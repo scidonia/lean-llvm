@@ -2667,8 +2667,18 @@ def Beh (calls : Calls) (f : Function) (args : List Value) (o : Outcome) : Prop 
     (∃ n, runFuel calls n f (initState f args) = some o)
 
 /-- `target` refines `source`: every outcome the target can produce is one the
-source can produce.  The quantified argument lists are the model's defined ones;
-a caller states `ArgsDefined args` for the parameters that carried `noundef`. -/
+source can produce.
+
+The relation itself ranges over *every* argument list, a vector still carrying a
+poison lane included: `Beh` runs the list it is given, and `ArgsDefined` gates a
+concrete entry rather than the denotation.  The premise is supplied where the entry
+or the call is: the executable entry `runDefined` gates on `ArgsDefined`, and a
+modelled `call` whose operand reads are defined forwards the same predicate to the
+`Calls` environment (`ArgsDefined.of_evalOperands`).  A replacement that reads a
+vector lane by lane therefore states the lane-wise definedness at its own
+entrance — that is what the `runDefined` gate is for — and a theorem about it is
+stated for the argument lists that premise admits; it does not narrow this
+relation. -/
 def Refines (calls : Calls) (target source : Function) : Prop :=
   ∀ args o, Beh calls target args o → Beh calls source args o
 

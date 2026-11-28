@@ -83,6 +83,25 @@ arithmetic overflow flags `nuw`/`nsw` are accepted and dropped on `add`, `sub`,
 attribute is: an operation that wraps under a flag is poison, so dropping it
 models a superset of the text's defined inputs.
 
+An instruction's trailing metadata attachment is read and dropped for `!tbaa` on
+a `load`, `store` or `alloca`, and refused by name for every other kind.  TBAA is
+the optimiser's *aliasing licence*: `!tbaa !n` claims the accessed address holds
+the type that line names, which is what lets a pass assume two differently-typed
+accesses do not overlap.  The model's memory is byte-addressed and no
+instruction's behaviour depends on the accessed object's type or provenance, so
+the claim is neither statable nor needed here — the access's width and value type
+are in the instruction.  Dropping it therefore **widens**: it removes the licence
+and with it the restriction that only a well-typed access is defined, so the model
+admits every byte state, including those a contradicted promise would have let the
+annotated text's optimiser miscompile.  The price is not hidden: the import rests
+on the compiler's aliasing claim for the transformations it already made, and no
+proof about the imported text may cite TBAA to justify one.  The value must be a
+node reference (`!tbaa !6`), which the module header has shape-checked and this
+reader does not resolve, so the type tree is never read as a fact about the
+model's bytes; an inline value and every other kind are refused at
+`checkAttach`.  The same refusal covers a terminator's attachments
+(`!llvm.loop`, `!prof`), which no field here reads.
+
 A call is written `[<dst> =] [tail] call <ty> [<function type>]
 @<callee>(<args>)`, where the function type may be omitted.  `tail` is
 accepted and dropped: the model has no ABI, no stack discipline and no caller or
@@ -1452,13 +1471,82 @@ def shuffleMaskEntries (n : Nat) : P (List Nat) := fun ts =>
     | [_] => .error "incomplete shufflevector mask entry: expected '<i32> <value>'"
   go [] ts
 
-/-- Read an optional `, align N` after an instruction's operands, returning the
-written alignment or `none` when the text ends there.  The value is checked to be
-a decimal natural and then dropped by `alloca` only when it is absent; `load` and
-`store` have no field for it, so they accept and discard it — the printer writes
-`align 1` for them, the weakest alignment, rather than leave the ABI default to
-be assumed (see `LeanLLVM/Printer.lean`).  Any other trailing attribute is
-refused by name rather than parsed past. -/
+/-- Whether a token is a metadata node reference, `!<decimal>`: the form an
+instruction writes to name a module-level `!<n> = !{...}` line. -/
+def isMetadataNode (s : String) : Bool :=
+  s.length > 1 && s.startsWith "!" && (s.drop 1).toString.all Char.isDigit
+
+/-- Read one instruction metadata attachment's kind and value, dropping the one
+kind the model may drop and refusing every other by name.
+
+`!tbaa` on a load, store or alloca is the optimiser's aliasing licence: it claims
+the accessed address holds the named type, which is what lets a pass assume two
+differently-typed accesses do not overlap.  The model's memory is byte-addressed
+and no instruction's behaviour depends on the accessed object's type or
+provenance, so the claim is not a fact the model can state — and not one it needs,
+because the access's width and value type are already in the instruction.  So
+dropping it **widens**.  It removes the licence, and with it the restriction that
+only a well-typed access is a defined one: the model admits every byte state,
+including states against which a contradicted TBAA promise would have let the
+annotated text's optimiser miscompile.  That is the direction this fragment
+accepts elsewhere (`nuw`, `noundef`), and its price is stated rather than hidden:
+the import rests on the compiler's aliasing claim for the transformations it has
+already made, and no proof about the imported text may cite TBAA to justify one.
+
+Only a node reference is accepted as the value.  `!tbaa !0` names a line the
+module header has shape-checked and this reader does not resolve, so the type
+tree stays the compiler's and is never read as a fact about the model's bytes; a
+value written inline (`!tbaa !{...}`) is refused, because then the attachment
+would be the only statement of a type the module header never sees.  Every other
+kind — `!alias.scope`, `!noalias`, `!prof`, `!range`, `!nonnull`, `!llvm.loop`,
+`!dbg`, … — is refused by name: each states something else (a scope, a branch
+hint, a value range, a loop property, a source location) that no field here
+reads. -/
+def checkAttach (kind : String) : P Unit := do
+  if kind ≠ "!tbaa" then
+    P.fail s!"the metadata attachment '{kind}' is not modelled: neither the \
+        model's byte-addressed memory nor any instruction field reads what it \
+        states, and '!tbaa' is the only kind this reader has a direction for"
+  let v ← P.next
+  if !isMetadataNode v then
+    P.fail s!"the '!tbaa' attachment's value '{v}' is not modelled: the value \
+        must be a node reference '!<n>' naming a metadata line, not a value \
+        written inline"
+
+/-- Read zero or more instruction metadata attachments.  `fuel` counts tokens, so
+the recursion decreases a value the equation compiler can see; a token list whose
+head is not a comma ends the loop and is returned for the caller's exact-run
+check. -/
+def parseAttachOpts : Nat → P Unit
+  | 0, ts => .ok ((), ts)
+  | fuel + 1, ts =>
+      match ts with
+      | [] => .ok ((), [])
+      | "," :: rest =>
+          match rest with
+          | [] => .error "expected a metadata attachment after ','"
+          | kind :: more =>
+              if kind.startsWith "!" then
+                match checkAttach kind more with
+                | .error e => .error e
+                | .ok (_, rest') => parseAttachOpts fuel rest'
+              else
+                .error s!"expected a metadata attachment after ',', got '{kind}'"
+      | _ => .ok ((), ts)
+
+/-- Read zero or more instruction metadata attachments, taking the fuel from the
+token list it is given. -/
+def parseAttachSuffix : P Unit := fun ts => parseAttachOpts (ts.length + 1) ts
+
+/-- Read an instruction's optional trailing `, align N` and metadata attachments,
+returning the written alignment or `none` when the text ends there.  The
+alignment is checked to be a decimal natural and then dropped by `alloca` only
+when it is absent; `load` and `store` have no field for it, so they accept and
+discard it — the printer writes `align 1` for them, the weakest alignment, rather
+than leave the ABI default to be assumed (see `LeanLLVM/Printer.lean`).  The
+attachments that follow are read and dropped by `parseAttachSuffix`, whose note
+records which kind and which direction; a trailing attribute that is neither an
+alignment nor a metadata attachment is refused by name rather than parsed past. -/
 def parseAlignOpt : P (Option Nat) := do
   let more ← P.optional ","
   if more then do
@@ -1466,10 +1554,16 @@ def parseAlignOpt : P (Option Nat) := do
     if kw = "align" then
       let n ← P.next
       match n.toNat? with
-      | some k => pure (some k)
+      | some k => do
+          parseAttachSuffix
+          pure (some k)
       | none => P.fail s!"invalid alignment '{n}'"
-    else P.fail s!"expected 'align' after ',', got '{kw}': an alignment is the \
-        only trailing attribute modelled here"
+    else if kw.startsWith "!" then do
+      checkAttach kw
+      parseAttachSuffix
+      pure none
+    else P.fail s!"expected 'align' or a metadata attachment after ',', got \
+        '{kw}'"
   else pure none
 
 /-- Refuse a fast-math flag by name.  The model's floating point is IEEE 754
@@ -2007,23 +2101,27 @@ def parseSimple : P Stmt := do
   match op with
   | "ret" =>
       let t ← P.next
-      if t = "void" then pure (.term (.ret .void none))
+      if t = "void" then do
+        parseAttachSuffix
+        pure (.term (.ret .void none))
       else
         match parseTy t with
         | .error e => P.fail e
-        | .ok ty =>
+        | .ok ty => do
             let v ← parseOperand ty
+            parseAttachSuffix
             pure (.term (.ret ty (some v)))
   | "br" =>
       let t ← P.next
-      if t = "label" then
+      if t = "label" then do
         let d ← P.next
         let dest := if d.startsWith "%" then (d.drop 1).toString else d
+        parseAttachSuffix
         pure (.term (.br dest))
       else
         match parseTy t with
         | .error e => P.fail e
-        | .ok ty =>
+        | .ok ty => do
             let c ← parseOperand ty
             P.expect ","
             P.expect "label"
@@ -2033,8 +2131,11 @@ def parseSimple : P Stmt := do
             P.expect "label"
             let fb ← P.next
             let elseBlock := if fb.startsWith "%" then (fb.drop 1).toString else fb
+            parseAttachSuffix
             pure (.term (.condbr c thenBlock elseBlock))
-  | "unreachable" => pure (.term .unreachable)
+  | "unreachable" => do
+      parseAttachSuffix
+      pure (.term .unreachable)
   | "store" =>
       -- A vector value is written as its lanes packed little-endian, lane `k` to
       -- bits `[k * w, (k + 1) * w)` and `n * w / 8` bytes in all, so a vector

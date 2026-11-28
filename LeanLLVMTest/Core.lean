@@ -120,6 +120,69 @@ attributes #0 = { " ++ group ++ " }
   | .error e => mentions e "align" && mentions e "decimal"
   | .ok _ => false
 
+/-- An instruction carries a TBAA attachment the way the production emission
+writes one: `, !tbaa !6`, at both a load and a store.  It is read and dropped —
+`checkAttach` records that the drop widens — so the two bodies parse to the same
+function, and the printer's output (which omits it) parses back to that AST. -/
+def tbaaSrc (att : String) : String :=
+"define i64 @f(ptr %p) {
+entry:
+  %v = load i64, ptr %p" ++ att ++ "
+  store i64 %v, ptr %p" ++ att ++ "
+  ret i64 %v
+}
+
+!6 = !{!7, !7, i64 0}
+!7 = !{!\"long\", !8, i64 0}
+!8 = !{!\"omnipotent char\", !9, i64 0}
+!9 = !{!\"Simple C/C++ TBAA\"}
+"
+
+#guard
+  match parseModule (tbaaSrc ", !tbaa !6"), parseModule (tbaaSrc "") with
+  | .ok m, .ok n => m = n
+  | _, _ => false
+
+#guard
+  match parseModule (tbaaSrc ", !tbaa !6") with
+  | .ok m =>
+      match parseModule (Module.render m) with
+      | .ok m' => m' = m
+      | .error _ => false
+  | .error _ => false
+
+-- The control: an attachment of a kind the reader has no reading for is refused
+-- by name rather than dropped silently.
+#guard
+  match parseModule (tbaaSrc ", !prof !23") with
+  | .error e => mentions e "!prof" && mentions e "not modelled"
+  | .ok _ => false
+
+-- The second control: a TBAA value written inline is refused, because the
+-- module header never sees the type it would state.
+#guard
+  match parseModule (tbaaSrc ", !tbaa !{!0, !0, i64 0}") with
+  | .error e => mentions e "!tbaa" && mentions e "node reference"
+  | .ok _ => false
+
+-- The same refusal covers a terminator's attachments, which no field reads.
+#guard
+  match parseModule (
+"define void @g(i1 %c) {
+entry:
+  br i1 %c, label %a, label %b, !llvm.loop !2
+a:
+  ret void
+b:
+  ret void
+}
+
+!2 = distinct !{!2, !3}
+!3 = !{!\"llvm.loop.mustprogress\"}
+") with
+  | .error e => mentions e "!llvm.loop" && mentions e "not modelled"
+  | .ok _ => false
+
 -- A declaration's header is checked with the same discipline as a definition's:
 -- a token the model has no field for is refused by name rather than read past
 -- the closing parenthesis and dropped.  `declarationCleanSample` is the control.

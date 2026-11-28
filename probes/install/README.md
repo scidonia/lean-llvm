@@ -314,7 +314,9 @@ emitter refuses to print unless its own output parses back to the same
 function. For `baseline.ll` and `candidate.ll` `capture.sh` removes `noundef`
 and the other parameter attributes, `align`, `tbaa`, attribute groups and the
 module-level header lines the fixture does not need. The removal is now partly
-redundant: the parser would read the `noundef` parameters, and it would still
+redundant: the parser would read the `noundef` parameters and a `!tbaa` node
+reference (read and dropped, widening the model — the licence and its price are
+recorded at `checkAttach` in `LeanLLVM/Parser.lean`), and it would still
 refuse the unstripped `baseline.raw.ll` at the attribute group reference `#0`
 its header carries. That removal is justified
 per item in the script's comment and is an assertion about the value each

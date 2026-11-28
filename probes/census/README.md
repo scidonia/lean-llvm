@@ -100,6 +100,29 @@ tests/core-extension.lean`, exit 0):
   records the production fixture's stopping point at that `!tbaa` line, and the
   manifest check above runs clean.
 
+Measured 2026-11-28, with the driver reading a TBAA instruction attachment
+(`nix develop -c lake build leanllvm` and `nix develop -c lake build
+LeanLLVMTest`, both exit 0):
+
+- **The checked manifest still covers the whole tracked corpus: 53 files (62
+  `define`s) — 46 parse, 7 are refused — and `stage2.production.ll` is still the
+  one whose stopping point moved.**  Its 391 `!tbaa !n` attachments — on the
+  loads and stores of the emission, `%22 = load i64, ptr %8, align 8, !tbaa !6`
+  the first — are read and dropped, with the direction and the price recorded at
+  `checkAttach` in `LeanLLVM/Parser.lean`.  The refusal is now the `nonnull`
+  argument attribute on the entry block's first `llvm.lifetime.start.p0` call:
+  `in the arguments of @llvm.lifetime.start.p0: argument 2 of a call carries the
+  attribute 'nonnull'`.  That is the call-argument attribute policy, unchanged —
+  a caller obligation the model has no field for is refused by name — so the
+  next stop is a construct, not an attachment.  The other six refusals are
+  unchanged.
+- **Coverage is unchanged: 0 files with an `icmp … ptr` line, 0 with a written
+  callee function type, 8 with a literal vector operand, 6 with an
+  `extractelement` line, 6 with an `insertelement` line and 6 with a
+  `zeroinitializer` operand.**  `probes/install/ir/stage2.production.import.tsv`
+  records the production fixture's stopping point at that `nonnull` argument,
+  and the manifest check above runs clean.
+
 ## The stage-1 kernel
 
 `tests/v16/ci2.ll` is `v16.generated.ll`'s `@ci2` — the stage-1 index kernel the

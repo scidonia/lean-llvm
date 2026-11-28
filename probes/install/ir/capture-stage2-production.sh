@@ -134,8 +134,17 @@ BEGIN {
     tok = substr(msg, at + 28)
     sub(/[ \t]+$/, "", tok)
   } else {
+    # The last quoted run is not the construct when an apostrophe appears later
+    # in the sentence ("the argument's value"): splitting on `'` then lands
+    # mid-sentence.  Take the first quoted run that is a single word and is not
+    # the block name, which is the construct the refusal named.
     n = split(msg, q, "\047")
-    tok = (n >= 3) ? q[n - 1] : ""
+    tok = ""
+    for (k = 2; k <= n; k += 2)
+      if (q[k] != blk && length(q[k]) > 1 && index(q[k], " ") == 0) {
+        tok = q[k]
+        break
+      }
   }
 }
 { line[NR] = $0 }
