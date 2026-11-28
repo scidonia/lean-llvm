@@ -413,3 +413,4 @@ import LeanLLVM.Refinement.JsonEventCallerResultStaged
 import LeanLLVM.Refinement.JsonPipelineEntryResult
 import LeanLLVM.Refinement.JsonEventPipelineResult
 import LeanLLVM.Refinement.JsonEventPipelineStaged
+import LeanLLVM.Refinement.JsonEventPipelineCallReturn
