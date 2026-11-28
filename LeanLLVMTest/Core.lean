@@ -183,6 +183,71 @@ b:
   | .error e => mentions e "!llvm.loop" && mentions e "not modelled"
   | .ok _ => false
 
+-- Acceptance is by instruction kind, not by spelling: `!tbaa` is read and
+-- dropped at the load and store above, and refused at a terminator, which names
+-- no access for the attachment to constrain.
+#guard
+  match parseModule (
+"define void @g(i1 %c) {
+entry:
+  br i1 %c, label %a, label %b, !tbaa !6
+a:
+  ret void
+b:
+  ret void
+}
+
+!6 = distinct !{!6, !7}
+!7 = !{!\"omnipotent char\"}
+") with
+  | .error e => mentions e "!tbaa" && mentions e "load, store or alloca"
+  | .ok _ => false
+
+-- The `ret` reader is a second terminator call site, and it refuses the same
+-- attachment with the same reason, so the restriction is on the instruction kind
+-- and not on the `br` spelling.
+#guard
+  match parseModule (
+"define i32 @h() {
+entry:
+  ret i32 0, !tbaa !6
+}
+
+!6 = distinct !{!6, !7}
+!7 = !{!\"omnipotent char\"}
+") with
+  | .error e => mentions e "!tbaa" && mentions e "terminator"
+  | .ok _ => false
+
+/-- A call argument's `nonnull` constrains a value the body computed, and the
+reader drops it with the obligation recorded at `callArgAttributes`; the operand
+parses as if the attribute were absent. -/
+def callArgAttrSrc (att : String) : String :=
+"define void @f(ptr %p) {
+entry:
+  call void @llvm.lifetime.start.p0(i64 8, ptr" ++ att ++ " %p)
+  ret void
+}
+"
+
+#guard
+  match parseModule (callArgAttrSrc " nonnull"),
+      parseModule (callArgAttrSrc "") with
+  | .ok m, .ok n => m = n
+  | _, _ => false
+
+-- The control: the rest of the call-argument attribute set stays refused by
+-- name, so the drop is the one measured obligation and not a general licence.
+#guard
+  match parseModule (callArgAttrSrc " align 8") with
+  | .error e => mentions e "align" && mentions e "not modelled"
+  | .ok _ => false
+
+#guard
+  match parseModule (callArgAttrSrc " noundef") with
+  | .error e => mentions e "noundef" && mentions e "not modelled"
+  | .ok _ => false
+
 -- A declaration's header is checked with the same discipline as a definition's:
 -- a token the model has no field for is refused by name rather than read past
 -- the closing parenthesis and dropped.  `declarationCleanSample` is the control.

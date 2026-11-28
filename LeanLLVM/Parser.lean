@@ -84,7 +84,10 @@ attribute is: an operation that wraps under a flag is poison, so dropping it
 models a superset of the text's defined inputs.
 
 An instruction's trailing metadata attachment is read and dropped for `!tbaa` on
-a `load`, `store` or `alloca`, and refused by name for every other kind.  TBAA is
+a `load`, `store` or `alloca`, and refused by name for every other kind — and for
+`!tbaa` itself on a terminator, which names no access for the attachment to
+constrain.  Acceptance is therefore by instruction kind, not by attachment
+spelling alone.  TBAA is
 the optimiser's *aliasing licence*: `!tbaa !n` claims the accessed address holds
 the type that line names, which is what lets a pass assume two differently-typed
 accesses do not overlap.  The model's memory is byte-addressed and no
@@ -99,7 +102,7 @@ proof about the imported text may cite TBAA to justify one.  The value must be a
 node reference (`!tbaa !6`), which the module header has shape-checked and this
 reader does not resolve, so the type tree is never read as a fact about the
 model's bytes; an inline value and every other kind are refused at
-`checkAttach`.  The same refusal covers a terminator's attachments
+`checkAttach`.  The same refusal covers a terminator's other attachments
 (`!llvm.loop`, `!prof`), which no field here reads.
 
 A call is written `[<dst> =] [tail] call <ty> [<function type>]
@@ -777,10 +780,25 @@ def splitCallArgs (toks : List String) : List (List String) :=
   | (_, acc, cur) => (cur.reverse :: acc).reverse
 
 /-- Tokens that introduce a call argument's attribute, as in `ptr noundef %p` or
-`i64 range(i64 0, 65) %n`.  An attribute constrains the argument's value and no
-field here reads the constraint, so it is refused by name rather than dropped.
-The set is closed; a token outside it reaches the operand grammar, which names
-whatever it could not read. -/
+`i64 range(i64 0, 65) %n`.  An attribute constrains the argument's value and the
+instruction has no field for the constraint.  The set is closed; a token outside
+it reaches the operand grammar, which names whatever it could not read.
+
+The members are classified the way a definition parameter's attributes are, and
+`nonnull` is the one the reader accepts and drops.  The two situations differ in
+who the constraint binds.  A parameter attribute constrains an argument of the
+imported function, so dropping it would widen the class of arguments the body is
+claimed to implement; that is why `parseParamAttrs` refuses `nonnull` there.  A
+call argument's attribute constrains a value the body has already computed, so the
+function's own argument class is unchanged.  Dropping it adds model executions in
+which the call receives `.ptr 0` — undefined at that call in LLVM, and maybe the
+value whose absence the compiled body assumed.  That is the widening direction
+`!tbaa` takes, and it carries the same stated obligation: a refinement of this
+text is claimed only for executions in which the pointer argument is not
+`.ptr 0`, and no proof may cite the model's null-passing execution as evidence
+about the source.  The remaining members stay refused by name, each naming what
+it constrains: the reader admits one attribute because the production emission
+writes it, not a general licence to drop any value constraint. -/
 def callArgAttributes : List String :=
   ["noundef", "nonnull", "align", "dereferenceable", "dereferenceable_or_null",
    "range", "signext", "zeroext", "inreg", "byval", "byref", "preallocated",
@@ -788,20 +806,28 @@ def callArgAttributes : List String :=
    "swiftself", "swiftasync", "nofpclass", "allocalign", "allocptr",
    "alignstack", "inalloca", "nest"]
 
+/-- The call-argument attributes the reader accepts and drops.  `nonnull` is the
+one member; the obligation its drop states is in the section comment above. -/
+def isDroppedCallArgAttr (t : String) : Bool :=
+  ["nonnull"].contains t
+
 /-- Parse one argument of a call from the tokens between two commas.  A failure
 names the argument's position, and an attribute names itself and says what it
-constrains. -/
+constrains.  A dropped attribute is removed before the operand is read, so
+`ptr nonnull %p` parses to the same operand as `ptr %p`. -/
 def parseCallArg (idx : Nat) (toks : List String) : Except String (Ty × Operand) :=
   match toks with
   | [] => .error s!"argument {idx} of a call is empty"
   | _ =>
-      match toks.find? (fun t => callArgAttributes.contains t) with
+      match toks.find? (fun t =>
+          callArgAttributes.contains t && !isDroppedCallArgAttr t) with
       | some a =>
           .error s!"argument {idx} of a call carries the attribute '{a}', which is \
               not modelled: it constrains the argument's value and no field here \
               reads the constraint"
       | none =>
-          match P.runExact parseTypedOperand toks with
+          match P.runExact parseTypedOperand
+              (toks.filter fun t => !isDroppedCallArgAttr t) with
           | .ok a => .ok a
           | .error e => .error s!"in call argument {idx}: {e}"
 
@@ -1479,19 +1505,25 @@ def isMetadataNode (s : String) : Bool :=
 /-- Read one instruction metadata attachment's kind and value, dropping the one
 kind the model may drop and refusing every other by name.
 
-`!tbaa` on a load, store or alloca is the optimiser's aliasing licence: it claims
-the accessed address holds the named type, which is what lets a pass assume two
-differently-typed accesses do not overlap.  The model's memory is byte-addressed
-and no instruction's behaviour depends on the accessed object's type or
-provenance, so the claim is not a fact the model can state — and not one it needs,
-because the access's width and value type are already in the instruction.  So
-dropping it **widens**.  It removes the licence, and with it the restriction that
-only a well-typed access is a defined one: the model admits every byte state,
-including states against which a contradicted TBAA promise would have let the
-annotated text's optimiser miscompile.  That is the direction this fragment
-accepts elsewhere (`nuw`, `noundef`), and its price is stated rather than hidden:
-the import rests on the compiler's aliasing claim for the transformations it has
-already made, and no proof about the imported text may cite TBAA to justify one.
+`!tbaa` is the optimiser's aliasing licence: it claims the accessed address holds
+the named type, which is what lets a pass assume two differently-typed accesses
+do not overlap.  The model's memory is byte-addressed and no instruction's
+behaviour depends on the accessed object's type or provenance, so the claim is
+not a fact the model can state — and not one it needs, because the access's width
+and value type are already in the instruction.  So dropping it **widens**.  It
+removes the licence, and with it the restriction that only a well-typed access is
+a defined one: the model admits every byte state, including states against which
+a contradicted TBAA promise would have let the annotated text's optimiser
+miscompile.  That is the direction this fragment accepts elsewhere (`nuw`,
+`noundef`), and its price is stated rather than hidden: the import rests on the
+compiler's aliasing claim for the transformations it has already made, and no
+proof about the imported text may cite TBAA to justify one.
+
+`tbaaAdmitted` carries the instruction's kind: it is `true` for a `load`,
+`store` or `alloca`, the instructions that name an access with an addressed
+object, and `false` for a terminator.  A terminator has no access for the
+attachment to constrain, so `!tbaa` there is refused by name rather than read —
+the acceptance is by instruction kind, not by attachment spelling.
 
 Only a node reference is accepted as the value.  `!tbaa !0` names a line the
 module header has shape-checked and this reader does not resolve, so the type
@@ -1502,8 +1534,13 @@ kind — `!alias.scope`, `!noalias`, `!prof`, `!range`, `!nonnull`, `!llvm.loop`
 `!dbg`, … — is refused by name: each states something else (a scope, a branch
 hint, a value range, a loop property, a source location) that no field here
 reads. -/
-def checkAttach (kind : String) : P Unit := do
-  if kind ≠ "!tbaa" then
+def checkAttach (tbaaAdmitted : Bool) (kind : String) : P Unit := do
+  if kind = "!tbaa" then
+    if !tbaaAdmitted then
+      P.fail "the metadata attachment '!tbaa' is not modelled at a terminator: \
+          it constrains the type of an accessed object, and only a load, store or \
+          alloca names such an access"
+  else
     P.fail s!"the metadata attachment '{kind}' is not modelled: neither the \
         model's byte-addressed memory nor any instruction field reads what it \
         states, and '!tbaa' is the only kind this reader has a direction for"
@@ -1516,8 +1553,9 @@ def checkAttach (kind : String) : P Unit := do
 /-- Read zero or more instruction metadata attachments.  `fuel` counts tokens, so
 the recursion decreases a value the equation compiler can see; a token list whose
 head is not a comma ends the loop and is returned for the caller's exact-run
-check. -/
-def parseAttachOpts : Nat → P Unit
+check.  `tbaaAdmitted` is passed through to `checkAttach`, so the caller decides
+by instruction kind whether a `!tbaa` attachment can be dropped here. -/
+def parseAttachOpts (tbaaAdmitted : Bool) : Nat → P Unit
   | 0, ts => .ok ((), ts)
   | fuel + 1, ts =>
       match ts with
@@ -1527,16 +1565,19 @@ def parseAttachOpts : Nat → P Unit
           | [] => .error "expected a metadata attachment after ','"
           | kind :: more =>
               if kind.startsWith "!" then
-                match checkAttach kind more with
+                match checkAttach tbaaAdmitted kind more with
                 | .error e => .error e
-                | .ok (_, rest') => parseAttachOpts fuel rest'
+                | .ok (_, rest') => parseAttachOpts tbaaAdmitted fuel rest'
               else
                 .error s!"expected a metadata attachment after ',', got '{kind}'"
       | _ => .ok ((), ts)
 
 /-- Read zero or more instruction metadata attachments, taking the fuel from the
-token list it is given. -/
-def parseAttachSuffix : P Unit := fun ts => parseAttachOpts (ts.length + 1) ts
+token list it is given.  `tbaaAdmitted` is the instruction kind's answer to
+whether `!tbaa` names an access here; `parseAlignOpt` passes `true` for the
+memory instructions and the terminator parser passes `false`. -/
+def parseAttachSuffix (tbaaAdmitted : Bool) : P Unit :=
+  fun ts => parseAttachOpts tbaaAdmitted (ts.length + 1) ts
 
 /-- Read an instruction's optional trailing `, align N` and metadata attachments,
 returning the written alignment or `none` when the text ends there.  The
@@ -1546,7 +1587,10 @@ discard it — the printer writes `align 1` for them, the weakest alignment, rat
 than leave the ABI default to be assumed (see `LeanLLVM/Printer.lean`).  The
 attachments that follow are read and dropped by `parseAttachSuffix`, whose note
 records which kind and which direction; a trailing attribute that is neither an
-alignment nor a metadata attachment is refused by name rather than parsed past. -/
+alignment nor a metadata attachment is refused by name rather than parsed past.
+Only a `load`, `store` or `alloca` calls this reader, so the `true` it passes to
+`parseAttachSuffix` is the instruction-kind decision that admits `!tbaa` here and
+nowhere else. -/
 def parseAlignOpt : P (Option Nat) := do
   let more ← P.optional ","
   if more then do
@@ -1555,12 +1599,12 @@ def parseAlignOpt : P (Option Nat) := do
       let n ← P.next
       match n.toNat? with
       | some k => do
-          parseAttachSuffix
+          parseAttachSuffix true
           pure (some k)
       | none => P.fail s!"invalid alignment '{n}'"
     else if kw.startsWith "!" then do
-      checkAttach kw
-      parseAttachSuffix
+      checkAttach true kw
+      parseAttachSuffix true
       pure none
     else P.fail s!"expected 'align' or a metadata attachment after ',', got \
         '{kw}'"
@@ -2102,21 +2146,21 @@ def parseSimple : P Stmt := do
   | "ret" =>
       let t ← P.next
       if t = "void" then do
-        parseAttachSuffix
+        parseAttachSuffix false
         pure (.term (.ret .void none))
       else
         match parseTy t with
         | .error e => P.fail e
         | .ok ty => do
             let v ← parseOperand ty
-            parseAttachSuffix
+            parseAttachSuffix false
             pure (.term (.ret ty (some v)))
   | "br" =>
       let t ← P.next
       if t = "label" then do
         let d ← P.next
         let dest := if d.startsWith "%" then (d.drop 1).toString else d
-        parseAttachSuffix
+        parseAttachSuffix false
         pure (.term (.br dest))
       else
         match parseTy t with
@@ -2131,10 +2175,10 @@ def parseSimple : P Stmt := do
             P.expect "label"
             let fb ← P.next
             let elseBlock := if fb.startsWith "%" then (fb.drop 1).toString else fb
-            parseAttachSuffix
+            parseAttachSuffix false
             pure (.term (.condbr c thenBlock elseBlock))
   | "unreachable" => do
-      parseAttachSuffix
+      parseAttachSuffix false
       pure (.term .unreachable)
   | "store" =>
       -- A vector value is written as its lanes packed little-endian, lane `k` to
