@@ -1,6 +1,6 @@
 # The release claim, and every premise under it
 
-**28 November 2026 · `main` at `98bd149` (92 commits since the handoff at `e88ee2d`)**
+**28 November 2026 · `main` at `1a036ef` (101 commits since the handoff at `e88ee2d`)**
 
 This page exists so that a reader can see, without reconstructing it from the
 tree, exactly what a release claim for the certified JSON parser rests on at
@@ -19,12 +19,19 @@ reference decoder.
 | the emitted stream's value at the run's post is the reference decoder's canonical value, given the run's own facts | `JsonEventEmission.evb_emission_of_spec` | pinned in `LeanLLVMTest/Refinement.lean` |
 | the emission at `[1]`'s accept route, from the walk's four reads | `JsonStage2WalkSpansChain.evb_emission_of_bracket_walk` | `[propext, Classical.choice, Quot.sound]` |
 | the walk's interface: the `%ndst` and `%nev` words and the two payloads, each read at its own address and length | `JsonNumFastSpine.JsonWalkReads`, `JsonStage2WalkSpansNil.walk_accept_ndst_zero_of_reads` | `[propext, Quot.sound]` |
+| **the result at the modelled pipeline's entry** — verdict, both counts, both extents, both payloads, canonical value and certificate, at the pipeline run's own final memory; the verdict derived from the specification post plus the literal's parse | `JsonEventPipelineResult.evb_pipeline_result` | `[propext, Classical.choice, Quot.sound]` |
 | **the caller's result for staged `[1]`** — verdict, both cursors, both payloads, the canonical value and the certificate, with **no** segment, carry equation, numeral record, window or address-width row among its hypotheses — only the route's layout, the staged entry and the document's two facts | `JsonEventCallerResultEntry.evb_caller_result_staged` | `[propext, Classical.choice, Quot.sound]` |
 
 A frame cannot substitute for the interface: `UnchangedOutside` is silent
 inside its region list, and the report's list is not the walk's. Both failures
 are proved there (`frame_not_identifying`, `reportFrame_not_walkWideAt`), which
 is why the interface is four reads rather than an equality of the heap.
+
+| the stage-2 evidence at the literal, and the pipeline result with the universal replaced by it | `JsonEventPipelineStaged.evb_evidence_at_staged`, `evb_pipeline_result_at_staged` | `[propext, Quot.sound]`, `[propext, Classical.choice, Quot.sound]` |
+
+What the pipeline result still takes is named: the walk's five payload groups, and —
+until the exit composition builds them — the pipeline's **run and two counts**,
+which are the stage-1 loop's and the tail's record rather than the walk's.
 
 ## Theorem: the callees
 
