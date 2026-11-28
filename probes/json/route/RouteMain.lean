@@ -109,6 +109,7 @@ def usage : String :=
   "       leanllvm-json-route --value-fused <file>             (the fused prototype)\n" ++
   "       leanllvm-json-route --value-bench <file> [reps]      (in-process valueOf)\n" ++
   "       leanllvm-json-route --value-coverage <file>          (both readers, per arm)\n" ++
+  "       leanllvm-json-route --phases <file> [reps]           (the value arm's phases)\n" ++
   "       leanllvm-json-route --indexed-check <file>           (the two readers agree)\n" ++
   "       leanllvm-json-route --arm <events|noevent> --consume <file> [reps]"
 
@@ -1594,6 +1595,222 @@ def benchValuePair (reps : Nat) (indexed fused : Unit → IO RouteValue) :
       pairs := pairs.push (ins, fns)
   return (armOf ixs isum iout, armOf fxs fsum fout, pairs)
 
+/-! ### The value path's phases, in one repetition
+
+`--phases <file> [reps]` splits one value-arm repetition into the four phases
+this measurement is about, for both readers on the same returned buffers.  The
+document is loaded once, outside every interval.  Per repetition and per arm:
+
+* `admission` — `decide2`, the two-phase decision the value arm takes first;
+* `staging` — `stage`, the record's buffers and window, each a fresh
+  allocation and memset;
+* `copyin` / `copyout` — the adapter's two intervals, read from the slots a
+  `TIMING=1` build fills; `transfer` is their sum;
+* `native` — the adapter's slot 1, `leanllvm_json_pipeline` alone;
+* `decode` — the returned header and the two payload cuts;
+* `read` — the reader (`eventsOfBytesIndexed` then `valueOfEvents` for the
+  indexed arm, `valueOfFusedEvents` for the fused one);
+* `value` — `decode + read`, the Lean-side construction of the value;
+* `total` — the sum of the intervals above.
+
+The arms alternate order by repetition, as `--value-bench` does, and the two
+digests must agree.  A build without `ROUTE_TIMING` reports `no-instrument`
+rather than a zero. -/
+
+/-- One repetition's phase intervals, in nanoseconds, with the answer's class,
+its digest and the observation's event count. -/
+structure PhaseRow where
+  admission : Nat := 0
+  staging : Nat := 0
+  copyin : Nat := 0
+  native : Nat := 0
+  copyout : Nat := 0
+  callWall : Nat := 0
+  decode : Nat := 0
+  read : Nat := 0
+  verdict : Nat := 0
+  nev : Nat := 0
+  outcome : String := "-"
+  path : String := "-"
+  digest : UInt64 := 0
+
+def phaseTransfer (r : PhaseRow) : Nat := r.copyin + r.copyout
+def phaseValue (r : PhaseRow) : Nat := r.decode + r.read
+/-- The part of the adapter's wall interval the three slots do not name: its
+precondition checks and its own clock reads. -/
+def phaseAdapter (r : PhaseRow) : Nat :=
+  if r.callWall < phaseTransfer r + r.native then 0
+  else r.callWall - (phaseTransfer r + r.native)
+def phaseTotal (r : PhaseRow) : Nat :=
+  r.admission + r.staging + r.callWall + r.decode + r.read
+
+/-- A phase reader: the returned buffers to a value, no fallback behind it. -/
+abbrev PhaseReader := ByteArray → ByteArray → ByteArray → Option JSON.Value
+
+/-- The indexed reader, as `valueOfUsing`'s fast branch runs it. -/
+def phaseIndexedRead : PhaseReader := fun doc arena events =>
+  match eventsOfBytesIndexed doc events arena with
+  | some ces => valueOfEvents ces
+  | none => none
+
+/-- The fused reader, as `valueOfFusedUsing`'s fast branch runs it. -/
+def phaseFusedRead : PhaseReader := fun doc arena events =>
+  valueOfFusedEvents doc events arena
+
+/-- One repetition of one value arm, with every interval read at its boundary
+and the adapter's three slots read immediately after the call that filled
+them. -/
+def timePhaseArm (doc : ByteArray) (reader : PhaseReader) : IO PhaseRow := do
+  let a0 ← IO.monoNanosNow
+  let dec ← decide2 doc
+  let a1 ← IO.monoNanosNow
+  match dec with
+  | .failed _ => return { admission := a1 - a0, outcome := "failed" }
+  | .refused _ => return { admission := a1 - a0, outcome := "refused" }
+  | .admitted f =>
+      let s0 ← IO.monoNanosNow
+      let staged ← stage doc doc.size
+      let s1 ← IO.monoNanosNow
+      let c0 ← IO.monoNanosNow
+      let result ← call staged f.escapeSkip
+      let c1 ← IO.monoNanosNow
+      let ci ← stageNsAt 0
+      let na ← stageNsAt 1
+      let co ← stageNsAt 2
+      if ci == stageUnfilled || na == stageUnfilled || co == stageUnfilled then
+        return { admission := a1 - a0, staging := s1 - s0,
+                 callWall := c1 - c0, outcome := "no-instrument" }
+      else do
+        let d0 ← IO.monoNanosNow
+        let decoded ← decodeResult result
+        let d1 ← IO.monoNanosNow
+        match decoded with
+        | .error _ =>
+            return { admission := a1 - a0, staging := s1 - s0,
+                     copyin := ci, native := na, copyout := co,
+                     callWall := c1 - c0,
+                     decode := d1 - d0, outcome := "decode-failed" }
+        | .ok o =>
+            let (arena, events) := payloads result o.ndst o.nev
+            let r0 ← IO.monoNanosNow
+            let v := reader doc arena events
+            let r1 ← IO.monoNanosNow
+            let dig := match v with | some x => valueDigest x | none => 0
+            return { admission := a1 - a0, staging := s1 - s0,
+                     copyin := ci, native := na, copyout := co,
+                     callWall := c1 - c0,
+                     decode := d1 - d0, read := r1 - r0,
+                     verdict := o.verdict, nev := o.nev,
+                     outcome := if v.isSome then "value" else "value-none",
+                     path := if v.isSome then "fast" else "declined",
+                     digest := dig }
+
+/-- One repetition's row.  `slot` is the position in that repetition's
+alternation, so the execution order is in the record. -/
+def reportPhaseRow (name : String) (size : Nat) (arm slot : String)
+    (k : Nat) (r : PhaseRow) : IO Unit :=
+  IO.println s!"phase-arm doc={name} size={size} arm={arm} rep={k} slot={slot} \
+    admission_ns={r.admission} staging_ns={r.staging} \
+    transfer_in_ns={r.copyin} native_ns={r.native} transfer_out_ns={r.copyout} \
+    transfer_ns={phaseTransfer r} call_wall_ns={r.callWall} \
+    adapter_ns={phaseAdapter r} decode_ns={r.decode} read_ns={r.read} \
+    value_ns={phaseValue r} total_ns={phaseTotal r} \
+    verdict={r.verdict} nev={r.nev} outcome={r.outcome} path={r.path} \
+    digest={r.digest}"
+
+/-- The smallest interval in an array, or the unfilled slot's value. -/
+def phaseMin (xs : Array Nat) : Nat :=
+  xs.foldl (fun m x => if x < m then x else m) stageUnfilled
+
+/-- The largest interval in an array. -/
+def phaseMax (xs : Array Nat) : Nat :=
+  xs.foldl (fun m x => if m < x then x else m) 0
+
+/-- A phase's share of the repetition's measured total, as a per-mille median of
+the per-repetition quotients, so the share is paired with its own total rather
+than computed from two medians taken separately. -/
+def phaseShare (rows : Array PhaseRow) (f : PhaseRow → Nat) : Nat :=
+  median (rows.map (fun r =>
+    let t := phaseTotal r
+    if t == 0 then 0 else (f r * 1000) / t))
+
+/-- One arm's medians, extremes and shares. -/
+def reportPhaseSummary (name : String) (size : Nat) (arm : String)
+    (rows : Array PhaseRow) : IO Unit := do
+  let last := rows.getD (rows.size - 1) {}
+  let stat (f : PhaseRow → Nat) (label : String) : String :=
+    let xs := rows.map f
+    s!"{label}_med_ns={median xs} {label}_min_ns={phaseMin xs} \
+      {label}_max_ns={phaseMax xs} {label}_share_permille={phaseShare rows f}"
+  let adm := stat (fun r => r.admission) "admission"
+  let stg := stat (fun r => r.staging) "staging"
+  let tra := stat phaseTransfer "transfer"
+  let nat := stat (fun r => r.native) "native"
+  let adp := stat phaseAdapter "adapter"
+  let val := stat phaseValue "value"
+  let tot := stat phaseTotal "total"
+  IO.println s!"phase-summary doc={name} size={size} arm={arm} reps={rows.size} \
+    verdict={last.verdict} nev={last.nev} path={last.path} digest={last.digest} \
+    {adm} {stg} {tra} {nat} {adp} {val} {tot}"
+
+/-- `--phases <file> [reps]`: the value arm's four named phases plus admission,
+for both readers, on the same document loaded once.  It refuses to time when
+either reader declines: a fallback's interval is not the arm's. -/
+def runPhases (path : String) (reps : Nat) : IO UInt32 := do
+  let doc ← try
+      IO.FS.readBinFile path
+    catch e =>
+      IO.eprintln s!"route: cannot read '{path}': {e}"
+      return 2
+  let name := (System.FilePath.fileName path).getD path
+  let cov ← valueCoverage doc
+  let ctl ← valueCoverageControl doc
+  let distinguished := ctl.indexed.path == "fast" && ctl.fused.path == "declined"
+  if cov.decision != "admitted" || !cov.bothFast || !distinguished then
+    IO.println s!"phase-summary doc={name} size={doc.size} reps=0 \
+      decision={cov.decision} indexed_path={cov.indexed.path} \
+      fused_path={cov.fused.path} both_fast={if cov.bothFast then 1 else 0} \
+      control_distinguished={if distinguished then 1 else 0}"
+    IO.eprintln s!"route: --phases: '{name}' is not a document both readers \
+      answer on the fast path"
+    return 5
+  -- One untimed call per arm, so the first timed call is not the page faults.
+  let _ ← timePhaseArm doc phaseIndexedRead
+  let _ ← timePhaseArm doc phaseFusedRead
+  let mut irows : Array PhaseRow := #[]
+  let mut frows : Array PhaseRow := #[]
+  let mut agree := true
+  for k in List.range reps do
+    if k % 2 == 0 then
+      let ir ← timePhaseArm doc phaseIndexedRead
+      reportPhaseRow name doc.size "indexed" "first" k ir
+      irows := irows.push ir
+      let fr ← timePhaseArm doc phaseFusedRead
+      reportPhaseRow name doc.size "fused" "second" k fr
+      frows := frows.push fr
+    else
+      let fr ← timePhaseArm doc phaseFusedRead
+      reportPhaseRow name doc.size "fused" "first" k fr
+      frows := frows.push fr
+      let ir ← timePhaseArm doc phaseIndexedRead
+      reportPhaseRow name doc.size "indexed" "second" k ir
+      irows := irows.push ir
+    let ir := irows.getD (irows.size - 1) {}
+    let fr := frows.getD (frows.size - 1) {}
+    if ir.digest != fr.digest || ir.path != fr.path || ir.nev != fr.nev then
+      agree := false
+  reportPhaseSummary name doc.size "indexed" irows
+  reportPhaseSummary name doc.size "fused" frows
+  IO.println s!"phase-check doc={name} size={doc.size} reps={reps} \
+    indexed_path={cov.indexed.path} fused_path={cov.fused.path} \
+    reader_agree={if agree then 1 else 0} \
+    control_distinguished={if distinguished then 1 else 0}"
+  if !agree then
+    IO.eprintln s!"route: --phases: the two readers answered different values \
+      on '{name}'"
+    return 5
+  return 0
+
 /-- `--value-bench <file> [reps]`. -/
 def runValueBench (path : String) (reps : Nat) : IO UInt32 := do
   let doc ← try
@@ -2513,6 +2730,8 @@ def main (args : List String) : IO UInt32 := do
   | ["--value-bench", path] => runValueBench path 5
   | ["--value-bench", path, reps] => runValueBench path reps.toNat!
   | ["--value-coverage", path] => runValueCoverage path
+  | ["--phases", path] => runPhases path 21
+  | ["--phases", path, reps] => runPhases path reps.toNat!
   | ["--indexed-check", path] => runIndexedCheck path
   | _ =>
       IO.eprintln usage

@@ -1185,3 +1185,127 @@ documents; the seven standard documents of
 [the pipeline record](json-pipeline-performance.md) live outside the checkout and
 are not timed here.  Nothing here is a threshold or a pass/fail claim: a ratio
 above 1.0 is a measurement.
+
+## The value arm's four phases, and where its time goes
+
+The measurement above prices the object and the outcome stage.  It does not
+answer the question the fused reader raised: once the value arm is running, how
+much of its remaining time is the reader at all?  This section splits one value
+repetition on the two 1 MiB documents into the four phases — staging, the native
+call, the adapter's buffer transfer, and Lean value construction — for the
+indexed reader and the fused prototype, on the same returned buffers.
+
+The instrument is `--phases <file> [reps]`, added to the route as a
+benchmark-only mode (`probes/json/route/RouteMain.lean`), and
+`probes/json/route/phase-bench.sh`, which applies the same artifact binding as
+`value-bench.sh` before it times anything.  The build is the
+`TIMING=1` adapter, so the copy-in and copy-out intervals are the adapter's own
+slots; the instrument section above describes those slots and the `nm` gate that
+keeps the clock out of an ordinary build.
+
+| phase | the work inside the timed region |
+|---|---|
+| `admission` | `decide2`, the two-phase decision the value arm takes before staging |
+| `staging` | `stage`: the record's window and buffers, each a fresh allocation and `memset` |
+| `transfer` | the adapter's copy-in of the thirteen buffers plus its copy-out of the result (`copyin + copyout`); `call_wall` is the interval around the whole adapter and `adapter` is what the three slots leave over |
+| `native` | the adapter's slot 1, `leanllvm_json_pipeline` alone |
+| `value` | the returned header, the two payload cuts (~1.3 µs), and the reader: `eventsOfBytesIndexed` then `valueOfEvents` (indexed), or `valueOfFusedEvents` (fused) |
+| `total` | `admission + staging + call_wall + decode + read` |
+
+The document is loaded once, outside every interval.  The arms alternate order
+by repetition; each repetition's two digests must be equal, and both readers
+must have taken the fast path on the coverage probe and its decline control
+before any row is timed.  Two sessions of 21 repetitions were run on an
+eight-core `AMD EPYC 9B45` worker pinned to one core.  The two sessions are in
+[`probes/json/route/phase-bench-transcript.txt`](../probes/json/route/phase-bench-transcript.txt).
+
+Artifact: input `9e8975a41d466126136575102f5b5bb660eb6cf9e04427eedc612203677e51f4`,
+object `045448b820ad01fe4727a4839c21ac6cc5361cc524494f0d5b45bd3ce487f168`,
+route executable `bc74957ac23bccad37c4020ea877cdb5cdf7fca886c68defe0966d655beef854`,
+all checked against `build-manifest.tsv` and the capture record before the run.
+Documents: `dense-1MiB` `f2589d02…`, `strings-1MiB` `06fe689d…`, from the
+units generator's fixed seed.  The dense document carries 259,842 event records
+in 2,129,722 event bytes; strings carries 10,877 in 141,377.
+
+### Dense 1 MiB (unit: ns; medians of 21, the tenth-to-ninetieth percentile beside the session A median)
+
+| phase | indexed A | indexed B | fused A | fused B | indexed share | fused share |
+|---|---:|---:|---:|---:|---:|---:|
+| admission | 1,276,197 (1,257,067–1,299,232) | 1,267,245 | 1,269,215 (1,254,784–1,286,943) | 1,265,452 | 1.8% | 2.1% |
+| staging | 751,148 (580,502–1,011,861) | 761,783 | 738,128 (561,003–992,040) | 739,110 | 1.0% | 1.2% |
+| transfer | 1,376,116 (1,235,144–1,867,966) | 1,308,526 | 1,372,591 (1,273,832–1,625,621) | 1,386,302 | 1.9% | 2.3% |
+| native | 1,669,979 (1,601,245–1,821,156) | 1,653,440 | 1,692,681 (1,651,090–1,841,154) | 1,644,556 | 2.3% | 2.8% |
+| adapter | 3,005 | 2,353 | 2,715 | 2,154 | 0.0% | 0.0% |
+| value | 65,426,243 (64,089,646–67,160,655) | 64,423,830 | 54,373,586 (53,895,289–55,664,643) | 53,986,820 | 92.7% | 91.4% |
+| total | 70,508,905 (69,743,686–73,013,793) | 69,512,122 | 59,549,587 (58,873,896–61,036,169) | 58,919,629 | 100% | 100% |
+
+Construction: each cell is that phase's median over the session's 21
+repetitions; the parenthesised range is the tenth-to-ninetieth percentile of the
+same 21 intervals.  `share` is the per-mille median of each repetition's phase
+over its own total, rounded; the two sessions agree within one per-mille point
+on every dense row and within six on the strings rows.  `transfer` on this
+document is 1.28 ms of copy-in (the thirteen buffers include the 13.6 MB event
+buffer) and 0.07–0.08 ms of copy-out.  `value` is the header and payload cut
+plus the reader; the cut itself is 1.1–1.8 µs, so the reader is effectively all
+of it.
+
+### Strings 1 MiB (unit: ns; same construction)
+
+| phase | indexed A | indexed B | fused A | fused B | indexed share | fused share |
+|---|---:|---:|---:|---:|---:|---:|
+| admission | 5,422,836 (5,366,601–5,559,825) | 5,366,368 | 5,414,292 (5,376,385–5,490,090) | 5,349,673 | 15.1% | 15.4% |
+| staging | 823,205 (702,144–961,042) | 681,223 | 756,185 (727,652–929,705) | 696,235 | 2.2% | 2.1% |
+| transfer | 1,368,193 (1,291,098–1,472,008) | 1,254,635 | 1,385,109 (1,312,870–1,505,710) | 1,258,000 | 3.8% | 3.9% |
+| native | 778,849 (749,314–882,955) | 754,882 | 827,652 (736,194–919,500) | 754,622 | 2.2% | 2.3% |
+| adapter | 2,713 | 2,234 | 2,764 | 2,313 | 0.0% | 0.0% |
+| value | 27,250,451 (26,492,502–27,815,385) | 26,612,336 | 26,535,202 (26,208,927–27,058,059) | 26,144,505 | 76.2% | 75.7% |
+| total | 35,905,449 (34,990,497–36,559,608) | 34,687,302 | 34,962,940 (34,595,294–36,372,742) | 34,239,478 | 100% | 100% |
+
+On this document admission is 15%: the escape-bearing bytes make phase two's
+native policy scan run over the whole document, which is the price
+`--admit` reports as `policy_ns` and not a value-arm stage.
+
+### What the rows say
+
+**On dense input value construction is the value arm.**  It is 92.7% of the
+indexed arm and 91.4% of the fused one.  The fused reader's single pass costs
+54.37 ms, against 65.43 ms for the indexed reader: the event list is the
+10.96 ms difference, 15.5% of the indexed total and the same order as the
+"about 10 ms" the fused prototype was credited with.  Per event record, value
+construction is 251.8 ns indexed and 209.2 ns fused, the list 42.5 ns, and the
+native parse 6.4 ns.
+
+**The other phases are all small.**  In the fused arm the native call is 2.8%,
+the adapter's transfer 2.3%, the two-phase admission 2.1% and staging 1.2%.
+Making all four free would leave 91.4% of the arm standing; making the reader
+free would leave 8.6%.
+
+**The absolute level is the worker's, not the workstation's.**  The fused arm
+reads 59.55 ms here against the 145–148 ms recorded for the measurement
+workstation, a factor of about 2.4 in this host's favour; the same artifact,
+the same 259,842 event records and the same digest were measured.  The phase
+shares, not the milliseconds, are what carries across hosts.
+
+**Where the next optimisation belongs.**  The remaining time is not spendable
+by another reader rewrite.  The prototype has already removed the only part of
+the indexed reader a rewrite can remove — the materialised event list — for
+11.0 ms of 70.5 ms (15.5%) on dense, and for 0.9 ms of 35.9 ms (2.6%) on
+strings.  What remains is the construction of `JSON.Value` itself: the fused
+reader-and-build pass is 54.4 ms, 32 times the 1.7 ms native call, and 209 ns
+per event record.  Spending it means changing what the value is — a consumer
+that folds the event stream without materialising a tree, or a lazy/spanned
+value representation that keeps arena spans instead of allocating a node per
+token — which is a value-construction change, not a reader change.  Further
+reader-dispatch work is bounded by 15.5% on dense and 2.6% on strings.
+
+### What this does and does not establish
+
+It establishes the per-phase split of the value arm on two 1 MiB documents, for
+both readers, on one bound artifact over two sessions, with the readers agreeing
+on digest and the decline control distinguishing them.  It does not establish a
+portable absolute level: one worker, one core pin, 21 repetitions per session,
+and the host's level is not compared with the workstation's 145 ms record except
+through the shares.  It prices the value arm, not the route's default `--doc`
+path; the printing path's hex conversion and the process wall are outside every
+interval here, and the reference parser's fallback is never timed because both
+readers take the fast path on these documents.

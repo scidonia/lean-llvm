@@ -1,0 +1,114 @@
+# The value arm's phases, two sessions on an eight-core EPYC 9B45 worker
+#
+# Build: STAGE2_IR=probes/install/ir/stage2.production.ll TIMING=1 \
+#          nix develop -c bash probes/json/route/build.sh
+# Run:   REPS=21 nix develop -c bash probes/json/route/phase-bench.sh
+# The per-repetition phase-arm rows are omitted here; the harness prints
+# them, and the table below is derived from them (medians, p10-p90 and
+# min-max of each phase over the 21 repetitions).
+
+# Session A
+# -------
+build manifest: probes/json/route/build/build-manifest.tsv (input, object and executable agree)
+release artifact: object probes/json/route/build/stage2.o sha256 045448b820ad01fe4727a4839c21ac6cc5361cc524494f0d5b45bd3ce487f168
+release input: probes/install/ir/stage2.production.ll sha256 9e8975a41d466126136575102f5b5bb660eb6cf9e04427eedc612203677e51f4
+route binary: probes/json/route/build/leanllvm-json-route sha256 bc74957ac23bccad37c4020ea877cdb5cdf7fca886c68defe0966d655beef854
+host: Linux 6.18.64 x86_64; cpu: AMD EPYC 9B45; reps: 21
+doc dense-1MiB size=1048576 sha256=f2589d02d011b63ad799dc40c2ea05b7c4f4259726fc215fbf62f52a16c21f9c
+doc strings-1MiB size=1048576 sha256=06fe689dfaa9529cf840c0610e71013ea5e660979dc70e169518a91bafb04c4d
+valuecoverage doc=dense-1048576.json size=1048576 decision=admitted verdict=1 arena=0 events=2129722 indexed_path=fast fused_path=fast agree=1 both_fast=1 fused_fast_claim=1
+valuecoverage doc=strings-1048576.json size=1048576 decision=admitted verdict=1 arena=904459 events=141377 indexed_path=fast fused_path=fast agree=1 both_fast=1 fused_fast_claim=1
+phase-check doc=dense-1048576.json size=1048576 reps=21 indexed_path=fast fused_path=fast reader_agree=1 control_distinguished=1 artifact_sha256=045448b820ad01fe4727a4839c21ac6cc5361cc524494f0d5b45bd3ce487f168 route_sha256=bc74957ac23bccad37c4020ea877cdb5cdf7fca886c68defe0966d655beef854
+phase-check doc=strings-1048576.json size=1048576 reps=21 indexed_path=fast fused_path=fast reader_agree=1 control_distinguished=1 artifact_sha256=045448b820ad01fe4727a4839c21ac6cc5361cc524494f0d5b45bd3ce487f168 route_sha256=bc74957ac23bccad37c4020ea877cdb5cdf7fca886c68defe0966d655beef854
+
+# unit: ns; med = median of 21, p10-p90 and min-max beside it
+# doc          arm      phase            med       p10       p90       min       max share_permille
+  dense-1MiB   indexed  admission    1276197   1257067   1299232   1254133   1310918             18
+  dense-1MiB   indexed  staging       751148    580502   1011861    515374   1603287             10
+  dense-1MiB   indexed  transfer_in   1281454   1124059   1441064   1050988   1775397             17
+  dense-1MiB   indexed  native       1669979   1601245   1821156   1589026   1902256             23
+  dense-1MiB   indexed  transfer_out     82765     64236    290326     61001    752120              1
+  dense-1MiB   indexed  decode          1322      1132      1622      1112      1772              0
+  dense-1MiB   indexed  read        65424821  64088284  67159494  63900691  68970484            927
+  dense-1MiB   indexed  value       65426243  64089646  67160655  63902343  68972086            927
+  dense-1MiB   indexed  total       70508905  69743686  73013793  68847800  74742133           1000
+  dense-1MiB   fused    admission    1269215   1254784   1286943   1248786   1304138             21
+  dense-1MiB   fused    staging       738128    561003    992040    491197   1197318             12
+  dense-1MiB   fused    transfer_in   1284520   1200382   1373321   1052410   1818581             21
+  dense-1MiB   fused    native       1692681   1651090   1841154   1558450   1917350             28
+  dense-1MiB   fused    transfer_out     71457     62183    226270     60270    320381              1
+  dense-1MiB   fused    decode          1191      1052      1453       982      1783              0
+  dense-1MiB   fused    read        54372214  53894208  55663551  53583565  56202035            913
+  dense-1MiB   fused    value       54373586  53895289  55664643  53584737  56203488            914
+  dense-1MiB   fused    total       59549587  58873896  61036169  58272917  61713730           1000
+  strings-1MiB indexed  admission    5422836   5366601   5559825   5351892   5798770            151
+  strings-1MiB indexed  staging       823205    702144    961042    667712   1524237             22
+  strings-1MiB indexed  transfer_in   1322604   1244277   1434632   1186852   1713291             37
+  strings-1MiB indexed  native        778849    749314    882955    738438   1025299             22
+  strings-1MiB indexed  transfer_out     38988     34261     49625     33089    123916              1
+  strings-1MiB indexed  decode          1312      1162      1623       902      1753              0
+  strings-1MiB indexed  read        27248959  26491110  27813753  26405458  28147449            762
+  strings-1MiB indexed  value       27250451  26492502  27815385  26406670  28149202            762
+  strings-1MiB indexed  total       35905449  34990497  36559608  34786581  36854937           1000
+  strings-1MiB fused    admission    5414292   5376385   5490090   5366183   5541284            154
+  strings-1MiB fused    staging       756185    727652    929705    686560   2347383             21
+  strings-1MiB fused    transfer_in   1345960   1247272   1468462   1136846   1617698             38
+  strings-1MiB fused    native        827652    736194    919500    734161   1121603             23
+  strings-1MiB fused    transfer_out     36936     34502     49794     32889    133491              1
+  strings-1MiB fused    decode          1302      1031      1543       951      1582              0
+  strings-1MiB fused    read        26533670  26207494  27056516  26009832  27548460            757
+  strings-1MiB fused    value       26535202  26208927  27058059  26010783  27549491            757
+  strings-1MiB fused    total       34962940  34595294  36372742  34508414  36843842           1000
+
+# Session B
+# -------
+build manifest: probes/json/route/build/build-manifest.tsv (input, object and executable agree)
+release artifact: object probes/json/route/build/stage2.o sha256 045448b820ad01fe4727a4839c21ac6cc5361cc524494f0d5b45bd3ce487f168
+release input: probes/install/ir/stage2.production.ll sha256 9e8975a41d466126136575102f5b5bb660eb6cf9e04427eedc612203677e51f4
+route binary: probes/json/route/build/leanllvm-json-route sha256 bc74957ac23bccad37c4020ea877cdb5cdf7fca886c68defe0966d655beef854
+host: Linux 6.18.64 x86_64; cpu: AMD EPYC 9B45; reps: 21
+doc dense-1MiB size=1048576 sha256=f2589d02d011b63ad799dc40c2ea05b7c4f4259726fc215fbf62f52a16c21f9c
+doc strings-1MiB size=1048576 sha256=06fe689dfaa9529cf840c0610e71013ea5e660979dc70e169518a91bafb04c4d
+valuecoverage doc=dense-1048576.json size=1048576 decision=admitted verdict=1 arena=0 events=2129722 indexed_path=fast fused_path=fast agree=1 both_fast=1 fused_fast_claim=1
+valuecoverage doc=strings-1048576.json size=1048576 decision=admitted verdict=1 arena=904459 events=141377 indexed_path=fast fused_path=fast agree=1 both_fast=1 fused_fast_claim=1
+phase-check doc=dense-1048576.json size=1048576 reps=21 indexed_path=fast fused_path=fast reader_agree=1 control_distinguished=1 artifact_sha256=045448b820ad01fe4727a4839c21ac6cc5361cc524494f0d5b45bd3ce487f168 route_sha256=bc74957ac23bccad37c4020ea877cdb5cdf7fca886c68defe0966d655beef854
+phase-check doc=strings-1048576.json size=1048576 reps=21 indexed_path=fast fused_path=fast reader_agree=1 control_distinguished=1 artifact_sha256=045448b820ad01fe4727a4839c21ac6cc5361cc524494f0d5b45bd3ce487f168 route_sha256=bc74957ac23bccad37c4020ea877cdb5cdf7fca886c68defe0966d655beef854
+
+# unit: ns; med = median of 21, p10-p90 and min-max beside it
+# doc          arm      phase            med       p10       p90       min       max share_permille
+  dense-1MiB   indexed  admission    1267245   1258221   1282968   1251101   1285071             18
+  dense-1MiB   indexed  staging       761783    629286   1593260    614494   2112103             10
+  dense-1MiB   indexed  transfer_in   1217481   1032116   1367284    956663   1913446             17
+  dense-1MiB   indexed  native       1653440   1579539   1806907   1560111   1907027             24
+  dense-1MiB   indexed  transfer_out     74871     62623    330942     60240    356871              1
+  dense-1MiB   indexed  decode          1232      1082      1662       871      1903              0
+  dense-1MiB   indexed  read        64422298  63702574  65476810  62947336  66350944            927
+  dense-1MiB   indexed  value       64423830  63703656  65477912  62948497  66352466            927
+  dense-1MiB   indexed  total       69512122  68637759  70869402  67795686  72681903           1000
+  dense-1MiB   fused    admission    1265452   1254417   1296759   1247385   1306564             21
+  dense-1MiB   fused    staging       739110    580373    905848    528826   1044954             12
+  dense-1MiB   fused    transfer_in   1278271   1196079   1461324   1109750   1614953             21
+  dense-1MiB   fused    native       1644556   1591587   1798435   1567923   1862971             27
+  dense-1MiB   fused    transfer_out     66640     59999    156823     59729    276401              1
+  dense-1MiB   fused    decode          1302      1112      1532      1072      7281              0
+  dense-1MiB   fused    read        53979539  53542931  54359283  53450953  54708103            913
+  dense-1MiB   fused    value       53986820  53544153  54360735  53452616  54709254            913
+  dense-1MiB   fused    total       58919629  58546869  59614566  58442438  59819338           1000
+  strings-1MiB indexed  admission    5366368   5340551   5389534   5322274   5442673            154
+  strings-1MiB indexed  staging       681223    616717    887309    561835   1977550             19
+  strings-1MiB indexed  transfer_in   1215818   1104082   1270590    899818   1668351             35
+  strings-1MiB indexed  native        754882    733791    868011    727311    897785             21
+  strings-1MiB indexed  transfer_out     35523     34031     44657     32489    215560              1
+  strings-1MiB indexed  decode          1352      1141      1553       861      1872              0
+  strings-1MiB indexed  read        26611084  26297967  26785270  26262898  27301910            766
+  strings-1MiB indexed  value       26612336  26299149  26786662  26264119  27303212            766
+  strings-1MiB indexed  total       34687302  34353826  35350157  34117935  36027873           1000
+  strings-1MiB fused    admission    5349673   5326089   5397836   5227262   5449743            156
+  strings-1MiB fused    staging       696235    650127    998454    633001   1177581             20
+  strings-1MiB fused    transfer_in   1207896   1144171   1285832    996763   1608712             35
+  strings-1MiB fused    native        754622    732559    930343    729705    983803             22
+  strings-1MiB fused    transfer_out     39158     34401     44146     33580    200949              1
+  strings-1MiB fused    decode          1262      1032      1463       861      1473              0
+  strings-1MiB fused    read        26143213  25827529  26322702  25619880  26509127            763
+  strings-1MiB fused    value       26144505  25829002  26324124  25621343  26509988            763
+  strings-1MiB fused    total       34239478  33848491  34617393  33799008  34906603           1000
