@@ -91,6 +91,15 @@ name = "leanllvm-json-bench"
 srcDir = "probes/bench"
 root = "JsonBench"
 
+# The public entry's same-output baseline: `parseBytes Limits.default` on
+# generated dense, escaped, numeric and nested documents at 1 MiB plus small
+# inputs, driven by probes/bench/public-bench.sh.  Its scope is the measurement
+# only; it is not part of the library.
+[[lean_exe]]
+name = "leanllvm-json-public-bench"
+srcDir = "probes/bench"
+root = "PublicBench"
+
 # Prints the depth fold's specification over the installation corpus;
 # probes/install/DepthMain.lean, compared with the installed object by
 # tests/depth-count/check.sh.
