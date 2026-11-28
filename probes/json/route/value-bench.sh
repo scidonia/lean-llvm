@@ -20,12 +20,26 @@
 # the indexed `valueOf`, the previous list-materialising decode, the scalar
 # canonical reference, and the fused event-reader prototype, with the digests
 # required to agree (`equal=1`).  The fused arm is a benchmark arm only; it is
-# not the route's value path.  The aggregate line reports which answer the
-# route's value arm takes on the same bytes (`path=fast` or `path=fallback`), so
-# coverage and throughput are separate fields of the same run.
+# not the route's value path.
+#
+# Coverage is per arm, not per document.  `--value-coverage` runs the route's
+# decision and native call once and then reads the returned buffers with both
+# readers before either arm's fallback, reporting each reader's own path
+# (`indexed_path`, `fused_path`), their digest agreement and `both_fast`.
+# `--value-bench` carries the same fields on every run.  The two 1 MiB rows
+# publish a fused speed claim (`fused_fast_claim=1`) only when `both_fast=1`:
+# a fused arm that declined would be timed on the reference parser, so its
+# median would not be a fused fast-path measurement.
+#
+# The attribution is shown to be sensitive by a decline control: the same
+# document and native call with the fused reader replaced by one that declines.
+# The control row must print `indexed_path=fast fused_path=declined
+# distinguished=1`; a summary that read only the indexed reader would print
+# `fused_path=fast` here.  The coverage section below runs the control on both
+# 1 MiB documents and each benchmark row repeats its word.
 #
 # Every run is `taskset`-pinned.  `BENCH_CPU` selects the CPU (default 2),
-# `REPS_BIG` the 1 MiB repetition count (default 3) and `REPS_SMALL` the rest
+# `REPS_BIG` the 1 MiB repetition count (default 5) and `REPS_SMALL` the rest
 # (default 5); `CALL_TIMEOUT` bounds each call (default 900 s).
 set -uo pipefail
 
@@ -39,7 +53,7 @@ record=$repo/probes/install/ir/stage2.production.tsv
 input=$repo/probes/install/ir/stage2.production.ll
 gen=$build/gen
 cpu=${BENCH_CPU:-2}
-reps_big=${REPS_BIG:-3}
+reps_big=${REPS_BIG:-5}
 reps_small=${REPS_SMALL:-5}
 call_timeout=${CALL_TIMEOUT:-900}
 
@@ -111,10 +125,53 @@ printf 'host: %s; cpu: %s; reps: big=%s small=%s\n' \
   "$(awk -F: '/^model name/ { sub(/^ /, "", $2); print $2; exit }' /proc/cpuinfo)" \
   "$reps_big" "$reps_small"
 
-row() { # <path> <label> <reps>
-  local path=$1 label=$2 reps=$3 out status size indexed indexed_min indexed_max
-  local listed reference reference_min reference_max fused fused_min fused_max
-  local equal digest pathkind
+# --- the coverage control -------------------------------------------------
+# One native call per document, both readers on the same returned buffers
+# before either arm's fallback, then the decline control: the same attribution
+# with the fused reader replaced by one that declines.  `both_fast=1` says the
+# two readers both answered, so both timed arms run their fast path; the
+# control's `distinguished=1` (indexed fast, fused declined) is what shows the
+# attribution reads the fused arm and not only the indexed one.  These rows are
+# untimed and are the coverage the rows below report.
+coverage() { # <path> <label>
+  local path=$1 label=$2 out status sum ctl
+  out=$(taskset -c "$cpu" timeout "$call_timeout" "$route" --value-coverage "$path" 2>&1)
+  status=$?
+  if [ "$status" -ne 0 ]; then
+    printf 'coverage artifact_sha256=%s route_sha256=%s doc=%s status=%s\n' \
+      "$object_sha" "$binary_sha" "$label" "$status" >&2
+    printf '%s\n' "$out" >&2
+    return 1
+  fi
+  printf '%s\n' "$out"
+  sum=$(printf '%s\n' "$out" | grep '^valuecoverage doc=.* both_fast=')
+  ctl=$(printf '%s\n' "$out" | grep '^valuecoverage-control doc=.* distinguished=')
+  if [ -z "$sum" ] || [ -z "$ctl" ]; then
+    printf 'coverage artifact_sha256=%s route_sha256=%s doc=%s malformed-rows\n' \
+      "$object_sha" "$binary_sha" "$label" >&2
+    return 1
+  fi
+  case "$sum" in
+    *"both_fast=1"*) ;;
+    *) printf 'coverage artifact_sha256=%s route_sha256=%s doc=%s both_fast-not-1\n' \
+         "$object_sha" "$binary_sha" "$label" >&2
+       return 1 ;;
+  esac
+  case "$ctl" in
+    *"distinguished=1"*) ;;
+    *) printf 'coverage artifact_sha256=%s route_sha256=%s doc=%s control-not-distinguished\n' \
+         "$object_sha" "$binary_sha" "$label" >&2
+       return 1 ;;
+  esac
+  return 0
+}
+
+row() { # <path> <label> <reps> <claim: 1 requires both fast paths>
+  local path=$1 label=$2 reps=$3 require_both=${4:-0} out status size sumline
+  local indexed indexed_min indexed_max indexed_digest
+  local fused fused_min fused_max fused_digest
+  local listed reference reference_min reference_max
+  local equal indexed_path fused_path both_fast claim agree ctl_distinguished
   out=$(taskset -c "$cpu" timeout "$call_timeout" "$route" --value-bench "$path" "$reps" 2>&1)
   status=$?
   if [ "$status" -ne 0 ]; then
@@ -127,9 +184,15 @@ row() { # <path> <label> <reps>
     printf '%s\n' "$out" | awk -v a=" arm=$1 " -v k="$2=" \
       'index($0, a) {for (i = 1; i <= NF; i++) if (index($i, k) == 1) print substr($i, length(k) + 1)}'
   }
+  sfield() { # <field> from the one summary row
+    printf '%s\n' "$sumline" | awk -v k="$1=" \
+      '{for (i = 1; i <= NF; i++) if (index($i, k) == 1) print substr($i, length(k) + 1)}'
+  }
+  sumline=$(printf '%s\n' "$out" | grep '^valuebench doc=.* equal=')
   indexed=$(field indexed median_ns)
   indexed_min=$(field indexed min_ns)
   indexed_max=$(field indexed max_ns)
+  indexed_digest=$(field indexed digest)
   listed=$(field listed median_ns)
   reference=$(field reference median_ns)
   reference_min=$(field reference min_ns)
@@ -137,11 +200,16 @@ row() { # <path> <label> <reps>
   fused=$(field fused median_ns)
   fused_min=$(field fused min_ns)
   fused_max=$(field fused max_ns)
-  equal=$(printf '%s\n' "$out" | sed -n 's/^valuebench .* equal=\([^ ]*\).*/\1/p')
-  digest=$(printf '%s\n' "$out" | awk '/ arm=indexed /{for (i = 1; i <= NF; i++) if ($i ~ /^digest=/) print substr($i, 8)}')
-  pathkind=$(printf '%s\n' "$out" | sed -n 's/^valuebench .* path=\([^ ]*\).*/\1/p')
-  size=$(printf '%s\n' "$out" | sed -n 's/^valuebench doc=[^ ]* size=\([0-9]*\).*/\1/p' | head -1)
-  [ -n "$indexed" ] && [ -n "$listed" ] && [ -n "$reference" ] && [ -n "$fused" ] ||
+  fused_digest=$(field fused digest)
+  equal=$(sfield equal)
+  size=$(sfield size)
+  indexed_path=$(sfield indexed_path)
+  fused_path=$(sfield fused_path)
+  both_fast=$(sfield both_fast)
+  agree=$(sfield reader_agree)
+  ctl_distinguished=$(sfield control_distinguished)
+  [ -n "$indexed" ] && [ -n "$listed" ] && [ -n "$reference" ] && [ -n "$fused" ] &&
+    [ -n "$indexed_path" ] && [ -n "$fused_path" ] && [ -n "$both_fast" ] ||
     { printf 'valuebench artifact_sha256=%s route_sha256=%s doc=%s malformed-row\n' \
         "$object_sha" "$binary_sha" "$label" >&2
       printf '%s\n' "$out" >&2; return 1; }
@@ -149,34 +217,70 @@ row() { # <path> <label> <reps>
     { printf 'valuebench artifact_sha256=%s route_sha256=%s doc=%s equal=%s\n' \
         "$object_sha" "$binary_sha" "$label" "$equal" >&2
       printf '%s\n' "$out" >&2; return 1; }
-  printf 'valuebench artifact_sha256=%s route_sha256=%s doc=%s size=%s reps=%s path=%s indexed_ns=%s indexed_min_ns=%s indexed_max_ns=%s fused_ns=%s fused_min_ns=%s fused_max_ns=%s reference_ns=%s reference_min_ns=%s reference_max_ns=%s listed_ns=%s equal=%s digest=%s\n' \
-    "$object_sha" "$binary_sha" "$label" "${size:--}" "$reps" "${pathkind:--}" \
-    "$indexed" "$indexed_min" "$indexed_max" \
-    "$fused" "$fused_min" "$fused_max" \
+  # A fused speed claim is about the fused fast path.  It is published only
+  # when both readers answered, and the 1 MiB rows fail the run otherwise.
+  claim=$both_fast
+  if [ "$both_fast" = 1 ] && [ "$agree" != 1 ]; then
+    printf 'valuebench artifact_sha256=%s route_sha256=%s doc=%s both_fast=1 agree=%s\n' \
+      "$object_sha" "$binary_sha" "$label" "$agree" >&2
+    printf '%s\n' "$out" >&2
+    return 1
+  fi
+  if [ "$require_both" = 1 ] && [ "$both_fast" != 1 ]; then
+    printf 'valuebench artifact_sha256=%s route_sha256=%s doc=%s both_fast=%s: no fused claim\n' \
+      "$object_sha" "$binary_sha" "$label" "$both_fast" >&2
+    printf '%s\n' "$out" >&2
+    return 1
+  fi
+  printf 'valuebench artifact_sha256=%s route_sha256=%s doc=%s size=%s reps=%s indexed_path=%s fused_path=%s both_fast=%s fused_fast_claim=%s reader_agree=%s control_distinguished=%s indexed_ns=%s indexed_min_ns=%s indexed_max_ns=%s indexed_digest=%s fused_ns=%s fused_min_ns=%s fused_max_ns=%s fused_digest=%s reference_ns=%s reference_min_ns=%s reference_max_ns=%s listed_ns=%s equal=%s\n' \
+    "$object_sha" "$binary_sha" "$label" "${size:--}" "$reps" \
+    "${indexed_path:--}" "${fused_path:--}" "${both_fast:--}" "${claim:--}" \
+    "${agree:--}" "${ctl_distinguished:--}" \
+    "$indexed" "$indexed_min" "$indexed_max" "$indexed_digest" \
+    "$fused" "$fused_min" "$fused_max" "$fused_digest" \
     "$reference" "$reference_min" "$reference_max" \
-    "$listed" "$equal" "$digest"
+    "$listed" "$equal"
+  # The 1 MiB rows carry their per-repetition pairs, so the pairing the medians
+  # were taken over is in the record.
+  if [ "$require_both" = 1 ]; then
+    printf '%s\n' "$out" | grep '^valuebench-pair ' |
+      while IFS= read -r line; do
+        printf '%s artifact_sha256=%s route_sha256=%s\n' \
+          "$line" "$object_sha" "$binary_sha"
+      done
+  fi
   rows_total=$((rows_total + 1))
   rows_equal=$((rows_equal + 1))
-  case "$pathkind" in
-    fast) fast_total=$((fast_total + 1)) ;;
-    fallback) fallback_total=$((fallback_total + 1)) ;;
-    *) failed_total=$((failed_total + 1)) ;;
-  esac
+  if [ "$both_fast" = 1 ]; then
+    fast_total=$((fast_total + 1))
+  else
+    split_total=$((split_total + 1))
+  fi
 }
 
 status=0
 rows_total=0
 rows_equal=0
 fast_total=0
-fallback_total=0
-failed_total=0
-row "$dense1m" dense-1MiB "$reps_big" || status=1
-row "$strings1m" strings-1MiB "$reps_big" || status=1
+split_total=0
+
+printf '## coverage, per reader (unit: none; one native call, both readers on the\n'
+printf 'same returned buffers, and the decline control on the same bytes)\n\n'
+coverage "$dense1m" dense-1MiB || status=1
+coverage "$strings1m" strings-1MiB || status=1
+printf '\nA fused speed claim requires both fast paths to have run: the row field\n'
+printf 'fused_fast_claim is 1 exactly when both_fast is 1, and the two 1 MiB rows\n'
+printf 'below fail the run when it is not.\n\n'
+
+printf '## the measured rows (unit: ns; medians, then the extremes of the same\n'
+printf 'repetitions; the indexed and fused arms are paired and alternated)\n\n'
+row "$dense1m" dense-1MiB "$reps_big" 1 || status=1
+row "$strings1m" strings-1MiB "$reps_big" 1 || status=1
 row "$dense64" dense-64KiB "$reps_small" || status=1
 row "$nested" doc-nested "$reps_small" || status=1
 row "$bad" esc-bad "$reps_small" || status=1
-printf 'coverage docs=%s fast=%s fallback=%s failed=%s\n' \
-  "$rows_total" "$fast_total" "$fallback_total" "$failed_total"
+printf 'coverage docs=%s both_fast=%s not_both_fast=%s\n' \
+  "$rows_total" "$fast_total" "$split_total"
 printf 'agreement rows=%s equal=%s artifact_sha256=%s route_sha256=%s\n' \
   "$rows_total" "$rows_equal" "$object_sha" "$binary_sha"
 exit "$status"

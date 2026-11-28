@@ -108,6 +108,7 @@ def usage : String :=
   "       leanllvm-json-route --value <file>                   (the decoded value)\n" ++
   "       leanllvm-json-route --value-fused <file>             (the fused prototype)\n" ++
   "       leanllvm-json-route --value-bench <file> [reps]      (in-process valueOf)\n" ++
+  "       leanllvm-json-route --value-coverage <file>          (both readers, per arm)\n" ++
   "       leanllvm-json-route --indexed-check <file>           (the two readers agree)\n" ++
   "       leanllvm-json-route --arm <events|noevent> --consume <file> [reps]"
 
@@ -1157,30 +1158,168 @@ def valueOfFusedUsing (decode : ByteArray → IO (Except UInt32 Observation))
 def valueOfFused (doc : ByteArray) : IO RouteValue :=
   valueOfFusedUsing decodeResult doc
 
-/-- Which answer the route's value arm takes on `doc`: the fast reader's or the
-reference fallback's.  It repeats the indexed arm's decision and read once, so
-`--value-bench` can report coverage without putting this work in a timed
-interval.  An admitted document whose native answer is a refusal, whose stream
-is unreadable, or whose events are not one value is a fallback row. -/
-def valueArmPath (doc : ByteArray) : IO String := do
+/-- One word folded into a running digest. -/
+def probeStep (h : UInt64) (w : Nat) : UInt64 := h * 131 + UInt64.ofNat w
+
+/-- A value's digest: the UTF-8 bytes of its rendering. -/
+def valueDigest (v : JSON.Value) : UInt64 :=
+  (renderValue v).toUTF8.toList.foldl (fun h b => probeStep h b.toNat) 0
+
+/-! ### Reader coverage, per arm
+
+`--value-bench` publishes which path each value arm takes on the document it
+times.  One path word for "the value arm" cannot say that.  The indexed arm and
+the fused arm each consult their own reader on the buffers the native call
+returned, and either can decline while the other answers.  Both arms then fall
+back to the reference parser, so their digests still agree and a row naming one
+reader would call a fallback a fast-path measurement.  The coverage below reads
+both readers on the same returned buffers, before either arm's fallback, and
+keeps the two paths as separate facts.  A fused speed claim needs
+`both_fast = 1`; it is the only state in which neither timed arm took the
+fallback. -/
+
+/-- A buffer triple's reader: the document, the arena and the event stream, and
+the value read from them with the number of event records the indexed reader
+materialises (`0` where the reader is the fused one). -/
+abbrev BufferReader := ByteArray → ByteArray → ByteArray → Option (JSON.Value × Nat)
+
+/-- One reader's answer on the returned buffers, before any fallback.  `-` is a
+reader that had no returned buffers to read; `declined` is one that read them
+and produced no value. -/
+structure ReaderAnswer where
+  path : String := "-"
+  digest : UInt64 := 0
+  tokens : Nat := 0
+
+/-- An answer as a coverage word: a value is `fast` with its digest; nothing is
+`declined`, which is what sends the arm to the reference parser. -/
+def readerAnswer (r : Option (JSON.Value × Nat)) : ReaderAnswer :=
+  match r with
+  | some (v, n) => { path := "fast", digest := valueDigest v, tokens := n }
+  | none => { path := "declined" }
+
+/-- The indexed reader: the event list at the cursor, then the value from the
+list.  It is `valueOfUsing`'s fast branch with no fallback behind it. -/
+def indexedBuffersValue : BufferReader := fun doc arena events =>
+  match eventsOfBytesIndexed doc events arena with
+  | some ces => (valueOfEvents ces).map (fun v => (v, ces.length))
+  | none => none
+
+/-- The fused reader: the stream read and the value built in one pass. -/
+def fusedBuffersValue : BufferReader := fun doc arena events =>
+  (valueOfFusedEvents doc events arena).map (fun v => (v, 0))
+
+/-- The reader substituted into an attribution control: it declines every
+buffer. -/
+def decliningReader : BufferReader := fun _ _ _ => none
+
+/-- The document's decision and, where the native call returned a value stream,
+each reader's own answer on the same buffers.  `agree` is the readers' agreement
+on the outcome: both `fast` with one digest, or both `declined`.  `bothFast` is
+the only state in which a timing of either arm is a fast-path timing. -/
+structure ValueCoverage where
+  decision : String := "-"
+  status : UInt32 := 0
+  verdict : Nat := 0
+  arenaSize : Nat := 0
+  eventsSize : Nat := 0
+  indexed : ReaderAnswer := {}
+  fused : ReaderAnswer := {}
+  agree : Bool := false
+  bothFast : Bool := false
+
+/-- Both readers over one returned buffer triple, before either arm's fallback.
+The decision, staging and native call are the value arm's own, so the buffers
+the two readers see are exactly the ones `valueOf` and `valueOfFused` would
+read.  The reader functions are parameters: the control below substitutes one
+that declines, and a summary that ignored the fused reader would print the same
+row for both. -/
+def valueCoverageUsing (indexedReader fusedReader : BufferReader)
+    (doc : ByteArray) : IO ValueCoverage := do
   match ← decide2 doc with
-  | .failed _ => return "failed"
-  | .refused _ => return "fallback"
+  | .failed status => return { decision := "failed", status := status }
+  | .refused _ => return { decision := "refused" }
   | .admitted f =>
       let staged ← stage doc doc.size
       let result ← call staged f.escapeSkip
       match ← decodeResult result with
-      | .error _ => return "failed"
+      | .error status => return { decision := "failed", status := status }
       | .ok o =>
-          if o.verdict != 1 then return "fallback"
+          if o.verdict != 1 then
+            return { decision := "refused", verdict := o.verdict }
           else
             let (arena, events) := payloads result o.ndst o.nev
-            match eventsOfBytesIndexed doc events arena with
-            | none => return "fallback"
-            | some ces =>
-                match valueOfEvents ces with
-                | none => return "fallback"
-                | some _ => return "fast"
+            let i := readerAnswer (indexedReader doc arena events)
+            let z := readerAnswer (fusedReader doc arena events)
+            return { decision := "admitted", verdict := o.verdict,
+                     arenaSize := arena.size, eventsSize := events.size,
+                     indexed := i, fused := z,
+                     agree := i.path == z.path && i.digest == z.digest,
+                     bothFast := i.path == "fast" && z.path == "fast" }
+
+/-- The route's two readers on `doc`. -/
+def valueCoverage (doc : ByteArray) : IO ValueCoverage :=
+  valueCoverageUsing indexedBuffersValue fusedBuffersValue doc
+
+/-- The attribution control: the same document and native call, with the fused
+reader replaced by one that declines.  The indexed reader must still report its
+own path, so the pair `indexed=fast fused=declined` is the demonstration that
+the attribution reads the fused arm and not only the indexed one. -/
+def valueCoverageControl (doc : ByteArray) : IO ValueCoverage :=
+  valueCoverageUsing indexedBuffersValue decliningReader doc
+
+/-- `--value-coverage <file>`: the route's own decision and native call once,
+then each reader on the same returned buffers, then the decline control.  It
+prints one row per reader, one row combining them, and one row for the control;
+on an admitted value it exits 5 unless the control's fused path is `declined`
+while the indexed path is `fast`, so a summary that could not see a declining
+reader fails here rather than passing silently. -/
+def runValueCoverage (path : String) : IO UInt32 := do
+  let doc ← try
+      IO.FS.readBinFile path
+    catch e =>
+      IO.eprintln s!"route: cannot read '{path}': {e}"
+      return 2
+  let name := (System.FilePath.fileName path).getD path
+  let cov ← valueCoverage doc
+  let ctl ← valueCoverageControl doc
+  let readerRow (arm : String) (a : ReaderAnswer) : String :=
+    s!"valuecoverage doc={name} size={doc.size} arm={arm} path={a.path} \
+      digest={a.digest} tokens={a.tokens}"
+  let ctlRow (arm : String) (a : ReaderAnswer) : String :=
+    s!"valuecoverage-control doc={name} size={doc.size} injected=fused arm={arm} \
+      path={a.path} digest={a.digest} tokens={a.tokens}"
+  match cov.decision with
+  | "admitted" =>
+      IO.println (readerRow "indexed" cov.indexed)
+      IO.println (readerRow "fused" cov.fused)
+      IO.println s!"valuecoverage doc={name} size={doc.size} decision=admitted \
+        verdict={cov.verdict} arena={cov.arenaSize} events={cov.eventsSize} \
+        indexed_path={cov.indexed.path} fused_path={cov.fused.path} \
+        agree={if cov.agree then 1 else 0} \
+        both_fast={if cov.bothFast then 1 else 0} \
+        fused_fast_claim={if cov.bothFast then 1 else 0}"
+      IO.println (ctlRow "indexed" ctl.indexed)
+      IO.println (ctlRow "fused" ctl.fused)
+      let distinguished := ctl.indexed.path == "fast" && ctl.fused.path == "declined"
+      IO.println s!"valuecoverage-control doc={name} size={doc.size} injected=fused \
+        indexed_path={ctl.indexed.path} fused_path={ctl.fused.path} \
+        both_fast={if ctl.bothFast then 1 else 0} \
+        distinguished={if distinguished then 1 else 0}"
+      if cov.bothFast && !cov.agree then
+        IO.eprintln s!"route: --value-coverage: the two readers answered \
+          different values on '{name}'"
+        return 5
+      if !distinguished then
+        IO.eprintln s!"route: --value-coverage: the decline control did not \
+          distinguish the readers on '{name}'"
+        return 5
+      return 0
+  | d =>
+      IO.println s!"valuecoverage doc={name} size={doc.size} decision={d} \
+        verdict={cov.verdict} indexed_path=- fused_path=- both_fast=0 \
+        fused_fast_claim=0"
+      return cov.status
 
 /-- The value line: the arm's prefix, the verdict word the observation uses, and
 the value's rendering as lowercase hex of its UTF-8 bytes on acceptance; the
@@ -1294,9 +1433,6 @@ and no checksum — never timed as a successful fast path.  The digests must be
 the same on every repetition, which is the anti-elision discipline
 `--consume-events` applies to its two readings. -/
 
-/-- One word folded into a running digest. -/
-def probeStep (h : UInt64) (w : Nat) : UInt64 := h * 131 + UInt64.ofNat w
-
 /-- The event list's digest: every tag, length, payload and code point. -/
 def eventDigest (evs : List ConsumerEvent) : UInt64 :=
   evs.foldl (fun h e =>
@@ -1304,10 +1440,6 @@ def eventDigest (evs : List ConsumerEvent) : UInt64 :=
     let h := probeStep h e.len
     let h := probeStep h e.payload
     e.cps.foldl probeStep h) 0
-
-/-- A value's digest: the UTF-8 bytes of its rendering. -/
-def valueDigest (v : JSON.Value) : UInt64 :=
-  (renderValue v).toUTF8.toList.foldl (fun h b => probeStep h b.toNat) 0
 
 /-- One fast-path consumption probe's intervals and observables.  `decodeRan`
 distinguishes a `valueOfEvents` that returned `none` (its interval exists) from
@@ -1359,7 +1491,19 @@ header decode (`decodeResultListed`, the seven `be64` reads) and the scalar
 canonical reference (`fallbackValue`).  The three answers' digests must agree,
 which is the equal-output check; a disagreement is exit 5.  `--stages` on the
 same document prices the reader alone, so the value arm's total can be read
-against the review's 77.91 ms reader figure. -/
+against the review's 77.91 ms reader figure.
+
+The indexed and fused arms are timed as a pair: each repetition times both, and
+the order alternates, so a machine drift over the run lands on both medians.
+Each arm's row carries that reader's own path on the document's returned
+buffers, and the summary row carries both paths, their agreement and
+`both_fast`.  A speed claim about the fused reader is a claim about its fast
+path; it is published only when `both_fast=1`, because a fused arm that fell
+back would be timed on the reference parser.  The run also prints the decline
+control: the same attribution with a fused reader substituted that declines.
+The control's `distinguished=1` is what shows the summary reads the fused arm
+and not only the indexed one, and `--value-coverage <file>` prints the same
+per-reader rows on demand. -/
 
 /-- A value arm's answer as a digest, outside every timed interval.  A value
 folds its rendering's bytes; a refusal folds its class and offset. -/
@@ -1380,6 +1524,26 @@ structure BenchArm where
   outcome : String := "-"
   sum : UInt64 := 0
 
+/-- One timed call: its interval, the answer's digest and its outcome class.
+The digest is taken after the closing clock read, so it is not inside the
+interval it checks. -/
+def timeValue (f : Unit → IO RouteValue) : IO (Nat × UInt64 × String) := do
+  let t0 ← IO.monoNanosNow
+  let a ← f ()
+  let t1 ← IO.monoNanosNow
+  let d := routeValueDigest a
+  let out := match a with
+    | .value _ => "value"
+    | .refused _ => "refused"
+  return (t1 - t0, d, out)
+
+/-- An arm from its intervals, its digest sum and its outcome. -/
+def armOf (xs : Array Nat) (sum : UInt64) (outcome : String) : BenchArm :=
+  let mn := xs.foldl (fun m x => if x < m then x else m) stageUnfilled
+  let mx := xs.foldl (fun m x => if m < x then x else m) 0
+  { median := median xs, minNs := mn, maxNs := mx, runs := xs.size,
+    outcome := outcome, sum := sum }
+
 /-- Time `f` `reps` times.  The digest of each answer is taken after `t1`, so it
 is not inside the interval it checks.  One untimed call warms the arm, so the
 median is not the first call's page faults. -/
@@ -1389,20 +1553,46 @@ def benchArm (reps : Nat) (f : Unit → IO RouteValue) : IO BenchArm := do
   let mut sum : UInt64 := 0
   let mut outcome := "-"
   for _ in List.range reps do
-    let t0 ← IO.monoNanosNow
-    let a ← f ()
-    let t1 ← IO.monoNanosNow
-    xs := xs.push (t1 - t0)
+    let (ns, d, o) ← timeValue f
+    xs := xs.push ns
     -- Sum, not xor: an even repetition count would cancel an xor and make the
     -- equal-output check compare zeros.
-    sum := sum + routeValueDigest a
-    outcome := match a with
-      | .value _ => "value"
-      | .refused _ => "refused"
-  let mn := xs.foldl (fun m x => if x < m then x else m) stageUnfilled
-  let mx := xs.foldl (fun m x => if m < x then x else m) 0
-  return { median := median xs, minNs := mn, maxNs := mx, runs := xs.size,
-           outcome := outcome, sum := sum }
+    sum := sum + d
+    outcome := o
+  return armOf xs sum outcome
+
+/-- The indexed and fused arms, paired.  One untimed call warms each; then every
+repetition times both arms back to back, alternating which runs first, so a
+drift in the machine lands on both medians rather than on one.  These two are
+the comparison, so the reference arm's much longer run (tens of seconds on the
+1 MiB dense document) does not separate their intervals.  The per-repetition
+pairs are returned with the arms, so the pairing is in the record rather than
+only in this comment. -/
+def benchValuePair (reps : Nat) (indexed fused : Unit → IO RouteValue) :
+    IO (BenchArm × BenchArm × Array (Nat × Nat)) := do
+  let _ ← indexed ()
+  let _ ← fused ()
+  let mut ixs : Array Nat := #[]
+  let mut fxs : Array Nat := #[]
+  let mut isum : UInt64 := 0
+  let mut fsum : UInt64 := 0
+  let mut iout := "-"
+  let mut fout := "-"
+  let mut pairs : Array (Nat × Nat) := #[]
+  for k in List.range reps do
+    if k % 2 = 0 then
+      let (ins, idg, ioc) ← timeValue indexed
+      ixs := ixs.push ins; isum := isum + idg; iout := ioc
+      let (fns, fdg, foc) ← timeValue fused
+      fxs := fxs.push fns; fsum := fsum + fdg; fout := foc
+      pairs := pairs.push (ins, fns)
+    else
+      let (fns, fdg, foc) ← timeValue fused
+      fxs := fxs.push fns; fsum := fsum + fdg; fout := foc
+      let (ins, idg, ioc) ← timeValue indexed
+      ixs := ixs.push ins; isum := isum + idg; iout := ioc
+      pairs := pairs.push (ins, fns)
+  return (armOf ixs isum iout, armOf fxs fsum fout, pairs)
 
 /-- `--value-bench <file> [reps]`. -/
 def runValueBench (path : String) (reps : Nat) : IO UInt32 := do
@@ -1412,24 +1602,31 @@ def runValueBench (path : String) (reps : Nat) : IO UInt32 := do
       IO.eprintln s!"route: cannot read '{path}': {e}"
       return 2
   let name := (System.FilePath.fileName path).getD path
-  -- The coverage word is the value arm's own answer on the same bytes each arm
-  -- will take; it is read once, outside every timed interval.
-  let pathKind ← valueArmPath doc
-  let indexed ← benchArm reps (fun _ => valueOfUsing decodeResult doc)
-  -- The fused arm follows the indexed one directly: these two are the
-  -- comparison, so the reference arm's much longer run (tens of seconds on the
-  -- 1 MiB dense document) is kept from churning the machine between them.
-  let fused ← benchArm reps (fun _ => valueOfFused doc)
+  -- The coverage is each reader's own answer on the buffers the native call
+  -- returns, read once outside every timed interval, beside the decline
+  -- control.  A timing is a fast-path timing for an arm exactly when that
+  -- reader answered; the claim field below is both arms' answer.
+  let cov ← valueCoverage doc
+  let ctl ← valueCoverageControl doc
+  let distinguished := ctl.indexed.path == "fast" && ctl.fused.path == "declined"
+  let (indexed, fused, pairs) ←
+    benchValuePair reps (fun _ => valueOfUsing decodeResult doc) (fun _ => valueOfFused doc)
   let listed ← benchArm reps (fun _ => valueOfUsing decodeResultListed doc)
   let reference ← benchArm reps (fun _ => fallbackValue doc)
-  let report (arm : String) (a : BenchArm) : IO Unit :=
+  let report (arm pathKind : String) (a : BenchArm) : IO Unit :=
     IO.println s!"valuebench doc={name} size={doc.size} reps={a.runs} \
-      arm={arm} median_ns={a.median} min_ns={a.minNs} max_ns={a.maxNs} \
-      outcome={a.outcome} digest={a.sum}"
-  report "indexed" indexed
-  report "listed" listed
-  report "reference" reference
-  report "fused" fused
+      arm={arm} path={pathKind} median_ns={a.median} min_ns={a.minNs} \
+      max_ns={a.maxNs} outcome={a.outcome} digest={a.sum}"
+  report "indexed" cov.indexed.path indexed
+  report "listed" "-" listed
+  report "reference" "-" reference
+  report "fused" cov.fused.path fused
+  -- The pairing itself: each repetition's two intervals, in the order they ran.
+  for i in List.range pairs.size do
+    let (ins, fns) := pairs[i]!
+    let order := if i % 2 == 0 then "indexed-first" else "fused-first"
+    IO.println s!"valuebench-pair doc={name} rep={i + 1} order={order} \
+      indexed_ns={ins} fused_ns={fns}"
   let sameIL := decide (indexed.sum = listed.sum) && decide (indexed.outcome = listed.outcome)
   let sameIR := decide (indexed.sum = reference.sum) && decide (indexed.outcome = reference.outcome)
   let sameIF := decide (fused.sum = indexed.sum) && decide (fused.outcome = indexed.outcome)
@@ -1440,9 +1637,29 @@ def runValueBench (path : String) (reps : Nat) : IO UInt32 := do
     indexed_vs_reference={if sameIR then 1 else 0} \
     fused_vs_indexed={if sameIF then 1 else 0} \
     fused_vs_reference={if sameFR then 1 else 0} \
-    path={pathKind} fast={if pathKind == "fast" then 1 else 0} \
-    fallback={if pathKind == "fallback" then 1 else 0}"
-  return if equal then 0 else 5
+    indexed_path={cov.indexed.path} fused_path={cov.fused.path} \
+    reader_agree={if cov.agree then 1 else 0} \
+    both_fast={if cov.bothFast then 1 else 0} \
+    fused_fast_claim={if cov.bothFast then 1 else 0} \
+    control_indexed_path={ctl.indexed.path} control_fused_path={ctl.fused.path} \
+    control_distinguished={if distinguished then 1 else 0}"
+  -- A claim about the fused reader is about its fast path, so the two readers
+  -- must both have answered the same value on the same buffers.  A reader pair
+  -- that divides is not a failure of the run -- each arm falls back -- but the
+  -- row above says `both_fast=0` and carries no claim.
+  let mut status := 0
+  if !equal then status := 5
+  if cov.bothFast && !cov.agree then
+    IO.eprintln s!"route: --value-bench: both readers answered and disagreed on '{name}'"
+    status := 5
+  -- The control must show that substituting a declining reader moves that
+  -- reader's path.  A harness that read only the indexed reader would leave
+  -- `control_fused_path=fast` here.
+  if cov.decision == "admitted" && !distinguished then
+    IO.eprintln s!"route: --value-bench: the decline control did not distinguish \
+      the readers on '{name}'"
+    status := 5
+  return status
 
 /-! ### The indexed reader's differential check
 
@@ -2295,6 +2512,7 @@ def main (args : List String) : IO UInt32 := do
   | ["--value-fused", path] => runValueFused path
   | ["--value-bench", path] => runValueBench path 5
   | ["--value-bench", path, reps] => runValueBench path reps.toNat!
+  | ["--value-coverage", path] => runValueCoverage path
   | ["--indexed-check", path] => runIndexedCheck path
   | _ =>
       IO.eprintln usage

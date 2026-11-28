@@ -1805,3 +1805,116 @@ build leanllvm-json-pipeline-model` reports ``error: unknown target
 `leanllvm-json-pipeline-model` ``, and the script exits 3 at its model-presence
 check.  The corpus differential reported above is `check.sh`, the Lean route
 against `driver.c`; the object-versus-model differential was not run.
+
+## The paired value readers, measured at `bedd877`
+
+The value benchmark used to name one path for the document, taken by reading the
+indexed reader only.  A fused row whose reader declined the same buffers called
+the reference parser and could still print `path=fast`; both arms' digests then
+agreed because both had fallen back to the same parser.  `--value-coverage`, and
+every `--value-bench` row, now runs the route's own decision and native call once
+and reads the returned buffers with each reader before either arm's fallback:
+`indexed_path` is `eventsOfBytesIndexed` then `valueOfEvents`, `fused_path` is
+`valueOfFusedEvents`, and `both_fast=1` is the only state in which both timed
+arms run a fast path.  `--value-bench` times the two arms as a pair, alternating
+which runs first in each repetition, so the medians are taken under the same
+machine conditions and the per-repetition intervals are in the record.
+
+The attribution control substitutes a fused reader that declines and repeats the
+native call.  Its indexed slot still reads that call's buffers, so
+`indexed_path=fast fused_path=declined distinguished=1` demonstrates that the
+summary reads the fused reader and not only the indexed one.  The harness exits
+5 if the control does not distinguish the readers on an admitted value, and the
+two 1 MiB rows publish `fused_fast_claim=1` only when `both_fast=1`, failing the
+run otherwise.  A fused speed claim therefore requires both fast paths to have
+run, and every row below that carries the claim did.  Every benchmark row now
+carries `indexed_path`, `fused_path`, `both_fast`, `fused_fast_claim` and the
+control's word; the older per-document `path` field is gone, and a document with
+no returned buffers carries `-` on both arms.
+
+**Commands and exits.**
+
+| Command | Exit |
+|---|---|
+| `nix develop -c bash probes/install/lake-locked.sh build LeanLLVM.JsonKernelDomain LeanLLVM.JSON.Parse LeanLLVM.JSON.Render LeanLLVM.Refinement.JsonEventBytes LeanLLVM.Refinement.JsonEventCursor LeanLLVM.Refinement.JsonCanon LeanLLVM.Refinement.JsonPipelineSpec` | 0 (`Build completed successfully (73 jobs).`) |
+| `STAGE2_IR=probes/install/ir/stage2.production.ll nix develop -c bash probes/json/route/build.sh` | 0 (`stage2: bound to probes/install/ir/stage2.production.tsv`, route sha256 `359905d7…`) |
+| `taskset -c 2 probes/json/route/build/leanllvm-json-route --value-coverage <document>` on both 1 MiB documents | 0, both (the coverage rows below) |
+| `BENCH_CPU=2 REPS_BIG=5 REPS_SMALL=5 nix develop -c bash probes/json/route/value-bench.sh` | 0, twice (sessions A and B) |
+
+The artifact is the capture record's: production IR `9e8975a4…` (201,868 B),
+`stage2.o` `045448b8…` (25,264 B), executable
+`359905d797b23e3d4c0815f7bc543565aa2f00ca2016b890de68ab4ef56f68f9`.  The script
+refused nothing: the input, object and executable agreed with the record and the
+link manifest.  Host: Intel Core Ultra 7 268V, 8 vCPUs, 30.8 GiB, Linux
+7.0.0-43-generic, Lean 4.35.0, Nix 2.31.2.  It is a shared workstation and was
+loaded in both sessions: the scalar reference arm alone took 38.5 s and 41.5 s
+per call on the dense document.  These are not quiet-host numbers.
+
+The inputs are the generator's fixed seed (`0x243F6A8885A308D3`): dense 1 MiB
+(`f2589d02d011b63ad799dc40c2ea05b7c4f4259726fc215fbf62f52a16c21f9c`) and
+strings 1 MiB (`06fe689dfaa9529cf840c0610e71013ea5e660979dc70e169518a91bafb04c4d`),
+byte-identical to the documents in the earlier tables.
+
+**Coverage, per arm, on the same returned buffers** (units: none; one native
+call, both readers, then the decline control):
+
+```text
+valuecoverage doc=dense-1048576.json size=1048576 arm=indexed path=fast digest=11325138466751121342 tokens=259842
+valuecoverage doc=dense-1048576.json size=1048576 arm=fused path=fast digest=11325138466751121342 tokens=0
+valuecoverage doc=dense-1048576.json size=1048576 decision=admitted verdict=1 arena=0 events=2129722 indexed_path=fast fused_path=fast agree=1 both_fast=1 fused_fast_claim=1
+valuecoverage-control doc=dense-1048576.json size=1048576 injected=fused indexed_path=fast fused_path=declined both_fast=0 distinguished=1
+valuecoverage doc=strings-1048576.json size=1048576 arm=indexed path=fast digest=17852816307317104159 tokens=10877
+valuecoverage doc=strings-1048576.json size=1048576 arm=fused path=fast digest=17852816307317104159 tokens=0
+valuecoverage doc=strings-1048576.json size=1048576 decision=admitted verdict=1 arena=904459 events=141377 indexed_path=fast fused_path=fast agree=1 both_fast=1 fused_fast_claim=1
+valuecoverage-control doc=strings-1048576.json size=1048576 injected=fused indexed_path=fast fused_path=declined both_fast=0 distinguished=1
+```
+
+The indexed arm materialises 259,842 event records on dense and 10,877 on
+strings; the fused arm reads the same streams without the list, and both digests
+are one value digest on the same buffers.  On the 4-byte malformed `esc-bad`
+the coverage row is `indexed_path=- fused_path=- both_fast=0
+fused_fast_claim=0`: there are no returned buffers, both timed arms take the
+reference, and no fast path is claimed.
+
+**Session A: paired rows** (unit: ns; `taskset -c 2`, five repetitions, the
+order alternated; the parenthesised range is the same repetitions' extremes).
+
+| arm | dense 1 MiB median (min–max) | strings 1 MiB median (min–max) |
+|---|---|---|
+| indexed | 157,687,988 (154,827,800–171,803,955) | 77,123,048 (76,376,533–81,226,365) |
+| fused | 147,924,892 (145,622,261–152,077,715) | 76,248,516 (73,711,966–82,136,070) |
+| fused/indexed, median of per-pair ratios | 0.929 | 0.978 |
+
+Per-repetition pairs (indexed ns / fused ns), in the order they ran:
+
+| doc | rep 1 | rep 2 | rep 3 | rep 4 | rep 5 |
+|---|---|---|---|---|---|
+| dense | 157,687,988 / 146,412,176 | 156,383,126 / 147,924,892 | 171,803,955 / 152,077,715 | 154,827,800 / 151,101,450 | 158,496,845 / 145,622,261 |
+| strings | 76,376,533 / 82,136,070 | 77,123,048 / 75,265,550 | 77,974,109 / 76,248,516 | 76,886,276 / 73,711,966 | 81,226,365 / 82,028,478 |
+
+Each arm's digest is the sum over its five repetitions, and the two arms were
+equal on both documents: 1,285,460,112,626,951,862 (dense) and
+15,477,105,241,747,314,331 (strings).  The same run's scalar-reference medians
+were 38,516,252,846 ns (dense) and 117,461,679 ns (strings), and the previous
+list-materialising decode's were 2,483,513,157 ns and 1,084,507,436 ns; they are
+baselines, not the comparison.
+
+**Session B** (same artifact, binary, inputs and core): dense indexed
+155,335,751 (154,375,336–159,160,791) and fused 144,653,335
+(139,837,150–146,612,566), fused/indexed 0.934; strings indexed 83,029,827
+(82,173,938–88,112,306) and fused 78,377,991 (77,619,795–81,816,095),
+fused/indexed 0.945.  All ten pairs are below 1.
+
+**What the numbers support.**  Both fast paths ran on both 1 MiB inputs in both
+sessions, and the control shows the attribution distinguishes a reader that
+declines.  On dense the fused median is below the indexed median in both
+sessions, by 7.2% and 6.6% in the median of the per-pair ratios, and all ten
+pairs are below 1.  On strings the median of the per-pair ratios is 0.978 in
+session A and 0.945 in session B, 2.2% and 5.5% below 1; eight of those ten
+pairs are below 1, the two exceptions being one pair of 82,136,070 ns against
+76,376,533 ns and one of 82,028,478 ns against 81,226,365 ns.  The strings
+difference is therefore inside the per-arm spread and is not a speed claim
+beyond "the fused fast path is not slower".  The
+absolute medians are load-dependent (the reference arm alone moved from 38.5 s
+to 41.5 s per call on dense between the sessions); the earlier 131.699 ms and
+62.739 ms indexed figures are from a different host and are not a before/after.
