@@ -4024,6 +4024,63 @@ def pipelineLoopInvSplit (mem : Mem) (args : List Value) (base tab blocks : Nat)
         -- caller staged, and not at the growing counts.
         ∀ r ∈ stage2StagedCaps S, r.1 + r.2 ≤ s.next
 
+/-- **The split invariant at a named carried record.**  This is
+`pipelineLoopInvSplit`'s `r + 1` body with the existential witness `S` pulled
+out as a parameter, so a step can refer to the record it was entered with — the
+successor is `usUsSucc S …`, and its `k`, `xn` and `ent` are `S`'s.  The
+existential form is unchanged beside it; this is an addition, not a
+replacement.
+
+The two are definitionally equal at the witness: a hypothesis
+`pipelineLoopInvSplit … (r + 1) s` destructs to `S` and a proof of this
+predicate at `S`, and a proof of this predicate is the existential's witness. -/
+def pipelineLoopInvSplitAt (mem : Mem) (args : List Value) (base tab blocks : Nat) :
+    Nat → PipelineLoopCarried → State → Prop
+  | 0, _, _ => False
+  | r + 1, S, s =>
+        s.pc = S.arm.head ∧
+        s.pre = some S.arm.splitPre ∧
+        S.i = 0 ∧
+        S.sw = 0 ∧
+        S.i + (r + 1) = blocks ∧
+        S.shr = BitVec.ofNat 64 blocks ∧
+        S.iw = BitVec.ofNat 64 S.i ∧
+        AgreeOn (armUses S.arm.block) (stateAt (S.arm.splitIn s.env S) s) s ∧
+        S.b = base ∧
+        readBytes s.mem S.b (64 * blocks) = some S.doc ∧
+        readBytes s.mem S.sc 24 = some (carrySlot S.opened S.ppar S.inside) ∧
+        S.stM.oddRun = (S.opened && S.ppar) ∧
+        S.delim = S.maskSlot + 8 ∧
+        S.inString = S.maskSlot + 16 ∧
+        S.ws = S.maskSlot + 24 ∧
+        S.backslash = S.maskSlot + 32 ∧
+        S.ctl = S.maskSlot + 40 ∧
+        S.tab = tab ∧
+        readBytes s.mem S.tab 8192 = some pos8Table ∧
+        S.kw = BitVec.ofNat 64 S.k ∧
+        readBytes s.mem S.nxp 8 = some (wordBytes 8 S.xn) ∧
+        S.xpExtent = S.xn0 + 64 * blocks + 8 ∧
+        S.k ≤ 64 * S.i ∧
+        S.xn ≤ S.xn0 + 64 * S.i ∧
+        blocks = pipelineBlocks S.n.toNat ∧
+        readLanes32 s.mem S.ep S.k = some S.ent ∧
+        S.ent.Pairwise (· < ·) ∧
+        (∀ q ∈ S.ent, q < 64 * S.i) ∧
+        (S.arm.hasEscape = true →
+          carryPair s.mem S.xcarry S.stE S.prevb S.prevs) ∧
+        (S.arm.hasEscape = true →
+          S.opened = S.prevb ∧ S.ppar = S.prevs) ∧
+        cursorRoom S.k (blocks - S.i) 9 ∧
+        cursorRoom S.xn (blocks - S.i) 9 ∧
+        HasBytes s.mem S.xp (4 * S.xpExtent) ∧
+        DisjointRegions (pipelineLoopRegions S blocks) ∧
+        tailCells S s.env ∧
+        UnchangedOutside mem s.mem (pipelineLoopWrites S) ∧
+        exitArgs S args ∧
+        readBytes mem S.nxp 8 = some (wordBytes 8 S.xn0) ∧
+        S.xn0 < 2 ^ 63 ∧
+        ∀ r ∈ stage2StagedCaps S, r.1 + r.2 ≤ s.next
+
 /-- **The loop invariant.**  With `r + 1` iterations of budget the state is an
 iteration entry in one of the two shapes the loop can be entered in — the split
 shape at the first iteration and the back-edge shape above it; with the budget

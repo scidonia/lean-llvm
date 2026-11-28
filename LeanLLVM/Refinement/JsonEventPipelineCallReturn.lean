@@ -8,7 +8,7 @@ input.  This module joins the two at one execution: the stage-1 lane's exit is t
 staged entry, the pipeline's stage-2 call is the walk at the work space, and the
 wrapper's exit lemma returns the callee's memory.
 
-The stage-1 middle state is `EvbStage1Exit`: the reached exit state, the emitted
+The stage-1 middle state is `EvbStage1ExitAt`: the reached exit state, the emitted
 entry indices `[0, 1, 2]`, both stage-1 counts, the document's length, the two
 count slots' identity with the caller's, the staging bytes preserved at the memory
 the iteration produced, and the run prefix from the public entry.  `EvbStage2Staged`
@@ -52,12 +52,18 @@ open LeanLLVM.Refinement.JsonEntryIR
 open LeanLLVM.Refinement.JsonS1MasksIR
 open PipelineBodyFacts
 
-/-- **The agreed stage-1 middle state.**  The loop's exit at the concrete staging:
-the entry stream the single iteration wrote, both counts, the document's length,
-the two count slots as the caller names them, the staging the loop carried, and
-the prefix that reaches it from the public entry.  The prefix is at an arbitrary
-stage-2 selection because the loop calls none. -/
-structure EvbStage1Exit (j : Nat) (S : PipelineLoopCarried) (e : State) : Prop where
+/-- **The agreed stage-1 middle state, as hypotheses.**  The loop's exit at the
+concrete staging: the entry stream the single iteration wrote, both counts, the
+document's length, the two count slots as the caller names them, and the prefix
+that reaches it from the public entry (at an arbitrary stage-2 selection, because
+the loop calls none).
+
+Its named counterpart is `JsonPipelineStage1Exit.EvbStage1Exit`, which carries the
+same content as *data* - the state, the memory the iteration produced, the counts
+and the staging frame.  The bridge from that structure to this Prop is not proved
+here; the interface is the producer, and wiring it in is the next merge rather
+than a rewrite. -/
+structure EvbStage1ExitAt (j : Nat) (S : PipelineLoopCarried) (e : State) : Prop where
   j_le : j ≤ 4
   exitAt : pipelineLoopExitAt evbMem evbArgs evbLayout.tab S e
   k_eq : S.k = 3
@@ -149,7 +155,7 @@ theorem evb_pipeline_call_return
     (hpre : routePre evbLayout evbDoc)
     (hcount : EvbStage2CountFrame)
     {j : Nat} {S : PipelineLoopCarried} {e : State}
-    (hstage : EvbStage1Exit j S e)
+    (hstage : EvbStage1ExitAt j S e)
     (m30 : Mem) (n30 : Nat)
     (hm30 : m30 = writeBytes e.mem S.nk (natToBytes S.kw.toNat 8))
     (hcall30' : pipelineCalls evbLayout.tab evbLayout.base evbStage2Selection

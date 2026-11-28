@@ -5189,12 +5189,23 @@ theorem usUs_split_step (tab base : Nat) (s2 : Calls) (Γ2 : MemContract)
     (mem : Mem) (h : pipelineLoopInvSplit mem args base tab blocks (r + 1) s)
     (hpc0 : s.pc = "for.body.us.us") :
     ∃ (e : State) (j : Nat), j ≤ 1 ∧ pipelineLoopInv mem args base tab blocks r e ∧
-      ∀ k, runFuel (pipelineCalls tab base s2) (j + k) pipelineBody s =
-        runFuel (pipelineCalls tab base s2) k pipelineBody e := by
-  obtain ⟨S, hpcS, hpre', hi0, hsw, hiblk, hshr, hiw, hagree, hb, hwin, hsc, hodd,
+      (∀ k, runFuel (pipelineCalls tab base s2) (j + k) pipelineBody s =
+        runFuel (pipelineCalls tab base s2) k pipelineBody e) ∧
+      (∃ (S : PipelineLoopCarried) (S' : PipelineLoopCarried) (ins o p : Bool)
+          (k' : Nat) (sw w : BitVec 64) (r2 : CallOutcome),
+        pipelineLoopInvSplitAt mem args base tab blocks (r + 1) S s ∧
+        S' = usUsSucc S ins o p k' sw w ∧
+        readLanes32 e.mem S.ep k' = some (S.ent ++ streamPrefix [w] S.i 1) ∧
+        readBytes e.mem S.nxp 8 = some (wordBytes 8 S'.xn) ∧
+        e.next = s.next ∧
+        e.mem = r2.mem ∧
+        (r = 0 → pipelineLoopExitAt mem args tab S' e)) := by
+  obtain ⟨S, hS⟩ := h
+  have hAt : pipelineLoopInvSplitAt mem args base tab blocks (r + 1) S s := hS
+  obtain ⟨hpcS, hpre', hi0, hsw, hiblk, hshr, hiw, hagree, hb, hwin, hsc, hodd,
     hdelim, hinS, hwsS, hbsS, hctl, htabEq, htab, hkw, hcnt, hxpExt, hkgrow, hxngrow,
     hblocks, hstream, hord, hbnd, hcarry, hflags, hroomk, hroomxn, hhas,
-    hdisj, htail, hframe, hexitArgs, hnxpTie, hxn0lt, hcaps⟩ := h
+    hdisj, htail, hframe, hexitArgs, hnxpTie, hxn0lt, hcaps⟩ := hS
   have harm : S.arm = .pos8NoGate := by
     revert hpc0
     rw [hpcS]
@@ -5260,32 +5271,46 @@ theorem usUs_split_step (tab base : Nat) (s2 : Calls) (Γ2 : MemContract)
         simp only [usUsSplitOut]
         refine tailCells_builder (AgreeOn_tailRegs hagree) (by simpa only [tailCells, usUsSucc, harm, PipelineBodyArm.hasEscape] using htail) ?_
         tail_cells_absent
-      refine ⟨e, je, hje, ⟨usUsSucc S (carry64 lo hi stm).inside
-          (IsBackslashB (hi ⟨31, by decide⟩)) (carry64 lo hi stm).oddRun k'
-          (vshr13 w1 w2 w3 w4) w,
-        hpcE, exitArgs_usUsSucc hexitArgs, hsuccStream.1, hsuccStream.2.1, hsuccDoc,
-        hsuccStream.2.2, hpreE', htailE, ?_, ?_, ?_, by
-      show readBytes e.mem S.b (64 * pipelineBlocks S.n.toNat) = some S.doc
-      rw [hmemE, ← hblocks]
-      exact usUsSucc_window (S := S) (s := s.mem) (r1 := r1.mem) (r2 := r2.mem)
-        hsep (natToBytes_length ..) (by omega) hmaskFrame (frame_loose hentFrame') hwin, by
-      show HasBytes e.mem S.xp (4 * S.xn)
-      rw [hmemE]
-      exact hasBytes_of_le (usUsSucc_capacity (S := S) (s := s.mem) (r1 := r1.mem) (r2 := r2.mem) hsep (natToBytes_length ..) (by omega)
-        hmaskFrame (frame_loose hentFrame') hhas) (by omega), ?_, (by show S.i + 1 ≤ pipelineBlocks S.n.toNat; omega), hnxpTie, hxn0lt, ?_, htabEq⟩, hrunE⟩
-      · refine ⟨rfl, ?_⟩
-        show lookupName e.env "%call21.us.us" = some (.int 64 (BitVec.ofNat 64 k'))
-        rw [hcntE, hret2]
-      · rw [hmemE]
+      let S' : PipelineLoopCarried := usUsSucc S (carry64 lo hi stm).inside
+        (IsBackslashB (hi ⟨31, by decide⟩)) (carry64 lo hi stm).oddRun k'
+        (vshr13 w1 w2 w3 w4) w
+      have hcount : readBytes e.mem S.nxp 8 = some (wordBytes 8 S.xn) := by
+        rw [hmemE]
         exact usUsSucc_count (S := S) (blocks := blocks) (s := s.mem) (r1 := r1.mem)
           (r2 := r2.mem) (ext := k' + 8)
           (bs := natToBytes (vent S.n S.iw w1 w2 w3 w4 S.sw).toNat 8)
           hsep hbslen hextK hmaskFrame (frame_loose hentFrame) hcnt
-      · show S.xn ≤ S.xn0 + 64 * (S.i + 1)
-        omega
-      · rw [hmemE]
-        exact usUsSucc_frame hframe hmaskFrame hentFrame' (natToBytes_length ..) hkbase (by omega)
-      · exact stage2StagedCaps_mono (by rfl) (by omega) hcaps
+      have hExit : pipelineLoopExitAt mem args tab S' e := by
+        refine ⟨hpcE, exitArgs_usUsSucc hexitArgs, hsuccStream.1, hsuccStream.2.1,
+          hsuccDoc, hsuccStream.2.2, hpreE', htailE, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+          hnxpTie, hxn0lt, ?_, htabEq⟩
+        · refine ⟨rfl, ?_⟩
+          show lookupName e.env "%call21.us.us" = some (.int 64 (BitVec.ofNat 64 k'))
+          rw [hcntE, hret2]
+        · simpa [S', usUsSucc] using hcount
+        · show S.xn ≤ S.xn0 + 64 * (S.i + 1)
+          omega
+        · show readBytes e.mem S.b (64 * pipelineBlocks S.n.toNat) = some S.doc
+          rw [hmemE, ← hblocks]
+          exact usUsSucc_window (S := S) (s := s.mem) (r1 := r1.mem) (r2 := r2.mem)
+            hsep (natToBytes_length ..) (by omega) hmaskFrame (frame_loose hentFrame') hwin
+        · show HasBytes e.mem S.xp (4 * S.xn)
+          rw [hmemE]
+          exact hasBytes_of_le (usUsSucc_capacity (S := S) (s := s.mem) (r1 := r1.mem)
+            (r2 := r2.mem) hsep (natToBytes_length ..) (by omega)
+            hmaskFrame (frame_loose hentFrame') hhas) (by omega)
+        · rw [hmemE]
+          exact usUsSucc_frame hframe hmaskFrame hentFrame' (natToBytes_length ..) hkbase (by omega)
+        · show S.i + 1 ≤ pipelineBlocks S.n.toNat
+          omega
+        · exact stage2StagedCaps_mono (by rfl) (by omega) hcaps
+      refine ⟨e, je, hje, ⟨S', hExit⟩, hrunE, ?_⟩
+      refine ⟨S, S', (carry64 lo hi stm).inside, IsBackslashB (hi ⟨31, by decide⟩),
+        (carry64 lo hi stm).oddRun, k', vshr13 w1 w2 w3 w4, w, r2, hAt, rfl,
+        hsuccStream.1, ?_, hnextE, hmemE, ?_⟩
+      · simpa [S', usUsSucc] using hcount
+      · intro _
+        exact hExit
 
   | succ r' =>
       have hvexit : vexit 0 S.shr = 0 := by
@@ -5331,9 +5356,15 @@ theorem usUs_split_step (tab base : Nat) (s2 : Calls) (Γ2 : MemContract)
         simp only [usUsSplitOut]
         refine tailCells_builder (AgreeOn_tailRegs hagree) (by simpa only [tailCells, usUsSucc, harm, PipelineBodyArm.hasEscape] using htail) ?_
         tail_cells_absent
-      refine ⟨e, jt, hjt, Or.inr ?_, hrun⟩
-      refine ⟨usUsSucc S (carry64 lo hi stm).inside (IsBackslashB (hi ⟨31, by decide⟩))
-        (carry64 lo hi stm).oddRun k' (vshr13 w1 w2 w3 w4) w,
+      let S' : PipelineLoopCarried := usUsSucc S (carry64 lo hi stm).inside
+        (IsBackslashB (hi ⟨31, by decide⟩)) (carry64 lo hi stm).oddRun k'
+        (vshr13 w1 w2 w3 w4) w
+      have hcount : readBytes e.mem S.nxp 8 = some (wordBytes 8 S.xn) := by
+        rw [hmem]
+        exact usUsSucc_count (S := S) (s := s.mem) (r1 := r1.mem) (r2 := r2.mem) hsep
+          hbslen hextK hmaskFrame (frame_loose hentFrame') hcnt
+      refine ⟨e, jt, hjt, Or.inr ?_, hrun, ?_⟩
+      refine ⟨S',
         ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
         ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
         ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
@@ -5403,6 +5434,12 @@ theorem usUs_split_step (tab base : Nat) (s2 : Calls) (Γ2 : MemContract)
       · rw [hmem]
         exact usUsSucc_frame hframe hmaskFrame hentFrame' (natToBytes_length ..) hkbase (by omega)
       · exact stage2StagedCaps_mono (by rfl) (by omega) hcaps
+      · refine ⟨S, S', (carry64 lo hi stm).inside, IsBackslashB (hi ⟨31, by decide⟩),
+          (carry64 lo hi stm).oddRun, k', vshr13 w1 w2 w3 w4, w, r2, hAt, rfl,
+          hsuccStream.1, ?_, hnextE, hmem, ?_⟩
+        · simpa [S', usUsSucc] using hcount
+        · intro hr
+          exact absurd hr (by omega)
 
 /-! ### The `for.body.us83` first iteration -/
 
@@ -6612,7 +6649,9 @@ theorem pipelineLoop_step (tab base : Nat) (s2 : Calls) (Γ2 : MemContract)
       cases S.arm <;> simp
     rcases hcases with harm | harm | harm | harm
     · rw [harm] at hpc
-      exact usUs_split_step tab base s2 Γ2 units blocks hcap r s mem hsplit hpc
+      obtain ⟨e, j, hj, hInv, hrun, -⟩ :=
+        usUs_split_step tab base s2 Γ2 units blocks hcap r s mem hsplit hpc
+      exact ⟨e, j, hj, hInv, hrun⟩
     · rw [harm] at hpc
       exact us_split_step tab base s2 Γ2 units blocks hcap r s mem hsplit hpc
     · rw [harm] at hpc
