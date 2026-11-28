@@ -54,76 +54,26 @@ ninety-one rows**, not a comment (`epow_rows_e_bounds`).
 | the comparator's copy length, and the constant half | `numCmpCopyLen_le_of_value` (`8·n ≤ 776`) | same |
 | the producer's two counts, from the nests' own call counts | `ingest_limbs_le`, `pow_five_limbs_le`, `pow_ten_limbs_le`, `fold_limbs_le` (`41`, `42`, `59`, `58` limbs) | `JsonStage2NumFastProducerCount` |
 
-## Assumption: three, all named in the tree
+## Assumption: three, each scoped to the consumer that needs it
 
-| premise | anchor | what it says | what would discharge it |
+None of the three appears among the hypotheses of the staged consumer for `[1]`
+(`evb_caller_result_staged`, `JsonEventCallerResultEntry`), whose signature is seven
+layout rows, the staged entry in two, and the document's two facts. They are
+premises of *other* consumers, and the table says which — a page that listed them
+without their scope would overstate what the `[1]` claim rests on.
+
+| premise | scope: which theorem needs it | anchor | what would discharge it |
 |---|---|---|---|
-| `NumFastCalleesAnswered calls epow` | `JsonNumFastAssumed:176` | `calls = stage2NumFastCalls epow`: the selection is the model of the measured C | nothing in this tree — it is the trust statement |
-| `fbStkCounts mem v` | `JsonStage2NumFastFallback:349`, read at `NumFastProducerCount.stkBnCountTie` | the two bignum counts in memory, each within its ninety-six-limb array | a statement that each nest's memory is the model's run: the counts are bounded from the nests' guards (`41`, `42`, `59`, `58` limbs, each under `96`) and the store's own count is proved (`stkMulAddAnswer_count`), so what remains is that the emitted body is `stkMulAddRun` from the entry's zero or one |
+| `NumFastCalleesAnswered calls epow` | the `num_fast` arm (`if.end268`'s routes), not the walk's staged entry | `JsonNumFastAssumed:176` | nothing in this tree — it is the trust statement |
+| `fbStkCounts mem v` | the multi-digit number path, where the comparator copies a bignum; `[1]`'s digit takes the single-digit arm and never reaches it | `JsonStage2NumFastFallback:349`, read at `NumFastProducerCount.stkBnCountTie` | each nest's memory being the model's run: the counts are bounded from the nests' guards (`41`, `42`, `59`, `58`, each under `96`) and the store's own count is proved, so what remains is that the emitted body is `stkMulAddRun` |
+| the cursor record's words at `%c.i` | **the generic seam structure** (`HcontSeamStage.hpreS` is a field for exactly this) — *not* the staged consumer, which derives both words from the staging stores (`evbStagedBase`, `evbStagedErr`) | `JsonEventCallerResultSeamWords` | a proof that starts from the staging stores: `walkSeg3Stores` writes both and no block of the walk rewrites them, so the row is available to any consumer that begins at the entry |
 
-| the cursor record's words at `%c.i` | `JsonEventCallerResultSeamWords` (the seam's environment row), reported by the caller | the staged record's base and error pointer, which `walkSeg3Stores` writes and no block of the walk rewrites | nothing in the walk's invariant: `WalkInv` carries the record's address, its presence and a frame that is silent *inside* it, so the words have to be a row where the seam reads them — or `WalkInv` gains them beside a second frame, which is the widening this tree has been shrinking |
-
-| ~~the staged error pointer's width~~ | **removed in `98bd149`** | the bound is now part of the ABI precondition, the staging record, the route's precondition and the walk's stage, so the error word is produced from the entry memory rather than assumed | — |
-
-The fourth assumption — the staged error pointer's width — was removed rather than
-discharged by argument: the bound joined the ABI precondition's address-word group
-(beside `b`, `ep`, `dst` and `ev`), was threaded through the staging record and the
-route's precondition by the layout refusal, became a field of the walk's stage and
-geometry, and with it the seam's error word is produced from the entry memory. The
-measurement that made this worth doing is recorded in the commit: eleven files,
-+171/−52, one constructor that needed the workspace table's address word named.
-
-The second is the count tie. The third is the cursor record: its token half —
-position, end and kind — is now **proved** from the seam's own stores
-(`evbSeam_pos`, `evbSeam_end`, `evbSeam_kind`), and what remains unproved is the
-base word the staging reads at `%c.i`, without which the lexeme's window and
-therefore the numeral's record are not determined.
-
-The count tie. Its *numbers* are no longer only the C's:
-`JsonStage2NumFastProducerCount` bounds the counts the emitting blocks can write
-from the guards alone — one `stk_mul_add` appends at most one limb
-(`stkMulAddCalls_length_le`), the digit guard `R < 768` makes the ingest at most
-`41` limbs, and the clamps make the power nests at most `42` (sticky, `5 ^ 27`)
-and `59` (exact, `10 ^ 19`), with `58` for the significand on the one branch
-that folds `10 ^ S` into it. The store's own count is proved too: the add-carry
-answer `stkMulAddAnswer` leaves `stkCount mem a = some (stkMulAddLimbs ws m c).length`
-(`stkMulAddAnswer_count`), `stkMulAddRun_exact` keeps that invariant over a nest's
-calls, and `sticky_ties_of_runs` composes the ingest's and the sticky power's
-runs into `numCmp_copyLen_le_of_sticky_runs`, which carries no tie and no count
-bound. What is left of the tie is the one thing no arithmetic gives: that the
-emitted nests *are* those runs — `mem = (stkMulAddRun base a ws calls).1` with
-`calls.length = nestSteps` at the inlined stores
-(`for.body.i.i.i`:1415, `while.body.us.i.i.i.i`:1709, `for.body.i566.i.i`:2012).
-`stkBnCountTie` is that statement at each store, and `fbStkCounts_of_ties` turns
-it into the epilogue's premise. What *is* proved is the rest of the chain: the
-count word bounds the length, and the length bounds the bytes the copy is given.
-
-The tie's other side is now read off the store's own block rather than off the
-run: `stkCount_writeCount_bytes` (four bytes at `base + 768` read back as the
-count) composed with the block that writes the cell — `cleanup_denote` /
-`sinkSplit_denote` for the ingest, `end151_denote` for the power's `1`,
-`end176_denote` / `whileEnd_denote` for its counts — *is* the tie, so what is
-left at each of them is one `Nat` inequality on the word the block stored, with
-no memory shape carried (`fbStkCounts_of_cleanup_end151` takes `fbStkCounts`
-across the ingest's spill and the staging's two stores from `%78 ≤ nestSteps 19
-R`, and `powOneCountTie_of_end151` needs no bound at all). The remaining
-inequality is the nest's trip count. The residual digit-ingest append is stated:
-`while.body.us.i520.i.i` has its step and count readback (`bus520_step`,
-`bus520_count_read`), and `bus520_count_tie` derives both the `≤ 95` bound and
-the tie's `x + 1 ≤ nestSteps 19 R` from the chunk loop's exit invariant,
-`ingestChunkInvariant`, leaving `ingestCountTie` at `nestSteps 19 R`
-(`JsonStage2NumFastIngestAppend`). The same invariant gives `%78 ≤ nestSteps 19
-R`, so `fbStkCounts_of_chunkEnd151` feeds the cleanup path's
-`fbStkCounts_of_cleanup_end151`. What remains there is that invariant at the
-loop's own exit. The fold's append is now stated with its readback —
-`while.body.us.i.i624.i.i` (`bus624_step`, `bus624_readback`) — and the count
-store outside it, `while.end190.i.i`'s `%116` spill, reads back at the count's
-cell with the limbs untouched (`end190_readback`, `end190_spill_tie`), both in
-`JsonStage2NumFastFoldAppend`. The exact power's append of the same shape,
-`while.body.us.i.i557.i.i`, is stated with its readback in
-`JsonStage2NumFastPowAppend` (`bus557_readback`, `bus557_bnLimbs`), taking the
-loop invariant that the counter and the index name the same number
-(`c.toNat = w`) — which is the one premise no block statement can supply.
+The staged error pointer's width was removed rather than discharged by argument:
+the bound joined the ABI precondition's address-word group (beside `b`, `ep`, `dst`
+and `ev`), was threaded through the staging record and the route's precondition by
+the layout refusal, became a field of the walk's stage and geometry, and with it
+the seam's error word is produced from the entry memory — eleven files, `+171/−52`,
+one constructor needing the workspace table's address word named.
 
 ## Outside the proof: two items
 
