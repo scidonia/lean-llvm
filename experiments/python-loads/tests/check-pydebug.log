@@ -1,0 +1,10 @@
+== pydebug CPython 3.12.3: suite ==
+----------------------------------------------------------------------
+Ran 50 tests in 0.160s
+
+OK (skipped=1)
+[7014 refs, 4120 blocks]
+== pydebug CPython 3.12.3: refcount delta ==
+refcount delta refusal 1 acceptance 1
+refcount: stable
+[12 refs, 10 blocks]
