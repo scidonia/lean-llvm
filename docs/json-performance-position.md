@@ -101,8 +101,7 @@ the 1 MiB rows, and the first thing to do is replace it with a measurement.
 | question | lane | what it changes |
 |---|---|---|
 | C tape on the held-out corpus, measured | pending | turns the 3.6x from estimate into a claim, or kills it |
-| how the 134 ns/token splits between scan and allocation | `EntryProfile` | confirms or refutes that allocation is the lever, independently of the C tape |
-| what a packed `Array UInt64` tape saves, and what its correspondence proof costs | `PackedTapeProbe` | decides whether the Lean entry can close its 28x gap without FFI |
+| the three source fixes at the entry | `EntryFixes` | if they land, the suite's absolute rows drop by up to 48% and the tape ratio in section 2 moves with them |
 
 ### Measured since this page was first written
 
@@ -133,6 +132,40 @@ the 1 MiB rows, and the first thing to do is replace it with a measurement.
   prototype used `ByteArray` with explicit encoding. An `Array UInt32` carrier may halve
   the push count per token; untested.
 
+### Where the entry's time actually goes
+
+Attribution by callgrind over exactly `parseBytesRev` (no PMU on the instance), plus
+measured single-lever A/B swaps, all on the same host:
+
+| rank | cost | share | mechanism |
+|---|---|---:|---|
+| 1 | punctuation tests via generic `Option` equality | **28.7%** | two `Option`s allocated per test, through a closure; 2.06 M tests on nested |
+| 2 | BOM test `bs.take 3 = literal ...` | **15.1%** | `ByteString.take 3` converts the whole input to ~1,048,576 conses to compare three bytes |
+| 3 | token tape | **43.7%** of the entry (54.5% nested) | 96 bytes per token: record 24 + span 24 + cons 24 + reverse cons 24 |
+| 4 | literal pattern `.toList` per call | 3.4% | 69,904 conversions on dense |
+| 5 | string body scan | 6.7% (38.8% of escaped) | ~117 instructions per byte, Nat/boxing-bound |
+| 6 | number scan | 4.8% (42.4% of numeric) | ~142 instructions per byte |
+| 7 | whitespace skip | **~0 recoverable** | 92 instructions per call, 0-1 bytes skipped; an FFI call costs more than the skip saves |
+
+Two of those are **defects, not design**: the BOM test and the punctuation test allocate
+whole-input structures to compare fixed bytes, and the `HasPrefixB` pattern converts
+itself on every call. Applied alone, each was measured; together they are **-48.4% of the
+suite** (95.95 of 186.03 ms) and nearly additive. They need no new theory: a byte
+comparison and three direct reads, each with an equality lemma.
+
+That reorders the plan this page used to argue:
+
+1. **the two byte-level defects** - the largest measured gain available, and the only
+   one that is a source fix rather than a representation change;
+2. **the packed tape** - 1.28x on the suite, ~1,000 lines with a view;
+3. **a native string-body scan** - the only candidate that survives instruction counting:
+   38.8% of escaped, and about 63% of escaped *after* the fixes, with a windowed model
+   already proved.
+
+The skip is disconfirmed on the way: instruction counts and the mask kernel's paired rows
+(+0.1%, -1.2%, -3.1%, -1.4% across the four shapes) say no native whitespace operation can
+help this descent.
+
 ## 6 · The blunt summary
 
 **We can win, but not at the job yjson does.** We are faster than both competitors at
@@ -141,6 +174,11 @@ slower at turning a tape into Python objects, which is yjson's entire product an
 tuned C builder has already spent its effort. Choosing the tape as the deliverable turns a
 2.1x loss into a 3.6x win without another line of proof; choosing Python objects requires
 out-building yjson at construction, which no measurement in this tree supports.
+
+The profile adds one thing this page did not know when it was written: **before any of
+that, half of the entry's time is two bugs.** A three-byte check that conses a megabyte and
+a byte comparison that allocates an `Option` are worth more than every native experiment in
+the repository so far, and they cost an afternoon and two lemma statements.
 
 ## Provenance
 
