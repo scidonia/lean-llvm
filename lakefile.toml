@@ -131,12 +131,13 @@ moreLinkArgs = [".lake/build/callsite/mask_skip.o", ".lake/build/callsite/s1_blo
 # The same-output instrument over the native entry: times, the scalar result's
 # digest beside the native result's, and the linked adapter's block counter;
 # probes/bench/PublicNativeBench.lean, driven by
-# probes/bench/public-native-check.sh.
+# probes/bench/public-native-check.sh.  It links the counted adapter object,
+# because the eligibility assertions are what the counters certify.
 [[lean_exe]]
 name = "leanllvm-json-public-native-bench"
 srcDir = "probes/bench"
 root = "PublicNativeBench"
-moreLinkArgs = [".lake/build/callsite/mask_skip.o", ".lake/build/callsite/s1_block.o"]
+moreLinkArgs = [".lake/build/callsite/mask_skip_counted.o", ".lake/build/callsite/s1_block.o"]
 [[lean_exe]]
 name = "leanllvm-json-public-profile"
 srcDir = "probes/bench"
@@ -146,6 +147,10 @@ root = "PublicProfile"
 # probes/install/DepthMain.lean, compared with the installed object by
 # tests/depth-count/check.sh.
 
+# The paired instrument; probes/bench/PublicNativePaired.lean.  It links the
+# release adapter (no counters), so its rows time the configuration intended to
+# ship: the skip is a pure scan, and the counted build's increments are not in
+# the timed region.
 [[lean_exe]]
 name = "leanllvm-json-public-native-paired"
 srcDir = "probes/bench"

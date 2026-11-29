@@ -132,8 +132,13 @@ The instrument is `probes/bench/PublicProfile.lean`, driven by
 row, which is the check that every arm parsed the same bytes to the same tokens.
 The native substitution has a paired instrument of its own,
 `probes/bench/PublicNativePaired.lean` and `public-native-paired.sh`, which times
-the scalar entry, the same descent at the scalar skip, and the native one in one
-rotated round.
+the released entry, the reference descent at the scalar skip, and the reference
+descent at the mask operation in one rotated round. The operation interface is
+proved at the reference descent, so the last two arms are the like-for-like
+comparison of the skip, while the released entry's row is a different descent at
+this tree; the instrument prints both differences and the section that reads
+them is `docs/json-public-profile.md`'s "The native entry, measured against the
+scalar one".
 
 The existing route's phase shares (value construction 92.7% dense) identify a lead
 for *that* route; they are not a measurement of this entry, and the page says so

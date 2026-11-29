@@ -78,14 +78,26 @@ def maskSkipNativeOp : SkipOp :=
 /-! ### The native-call counter
 
 The adapter counts entries, executed 64-byte blocks and scalar-only entries in
-mutable state of the linked unit.  The readers are `IO` actions: a pure
-argument-less extern is a constant the compiler may fold once, which would
-report the first read for every later one. -/
+mutable state of the linked unit.  The counters are compiled into the adapter
+only for the certification build (`LEANLLVM_MASK_SKIP_COUNTERS`, set by
+`probes/bench/public-native-build.sh` for the object the certification
+executable links); the release adapter carries none, so concurrent parses share
+no C state.  Both builds define the readers below.  The readers are `IO`
+actions: a pure argument-less extern is a constant the compiler may fold once,
+which would report the first read for every later one. -/
 
 /-- Read one counter word of the linked adapter: `0` entries, `1` executed
-64-byte blocks, `2` entries that returned without a kernel block. -/
+64-byte blocks, `2` entries that returned without a kernel block.  Zero when the
+linked adapter is the release object, which carries no counters. -/
 @[extern "leanllvm_json_mask_stats"]
 opaque maskKernelStat (which : UInt64) : IO Nat
+
+/-- `1` when the linked adapter was compiled with the counters, `0` when it is
+the release object.  This is the field a gate asserts, because a zero from
+`maskKernelStat` alone cannot separate "not compiled in" from "the skip never
+ran". -/
+@[extern "leanllvm_json_mask_counters"]
+opaque maskCountersCompiled : IO Nat
 
 /-- `leanllvm_json_mask_skip` entries. -/
 def maskSkipCalls : IO Nat := maskKernelStat 0

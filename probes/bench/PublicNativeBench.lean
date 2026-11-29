@@ -15,6 +15,10 @@ One row is a document and one call, `parseBytes_op maskSkipSelectedOp
   input's did not.
 * the same three counters over the timed repetitions, so the timed region is
   known to have run the code the warmup counted.
+* `counters_compiled` — `1` for this executable, which links the counted
+  adapter object; the timing executable links the release one and reports `0`.
+  The field makes the counter configuration an assertion rather than an
+  inference from a zero.
 
 The ineligible rows are the small documents and any document below
 `nativeSkipMinInput` bytes: they take the scalar skip and report zero blocks.
@@ -158,6 +162,7 @@ private def readCounters : IO Counters := do
 the scalar entry's. -/
 private def runRow (artifact : String) (reps : Nat) (name : String) (doc : Bytes) :
     IO Nat := do
+  let present ← maskCountersCompiled
   let c0 ← readCounters
   -- Warmup: one parse, counted, so the timed repetitions are not the first
   -- evaluation and the counters name the row's own skip.
@@ -185,7 +190,7 @@ private def runRow (artifact : String) (reps : Nat) (name : String) (doc : Bytes
   let hi := if sorted.isEmpty then 0 else sorted[sorted.size - 1]!
   let perByte := med.toFloat / doc.length.toFloat
   let docFnv := hex (fnvBytes seed doc)
-  IO.println s!"scenario={name} bytes={doc.length} tokens_per_parse={tokensPerParse} reps={reps} artifact_sha256={artifact} limits=default median_ns={med} p25_ns={p25} p75_ns={p75} min_ns={lo} max_ns={hi} spread_ns={hi - lo} ns_per_byte={perByte} doc_fnv={docFnv} out_fnv={outFnv} scalar_fnv={scalarFnv} out_match={matchFlag} native_calls_warmup={c1.entries - c0.entries} kernel_blocks_warmup={c1.blocks - c0.blocks} scalar_entries_warmup={c1.scalar - c0.scalar} native_calls_reps={c2.entries - c1.entries} kernel_blocks_reps={c2.blocks - c1.blocks} scalar_entries_reps={c2.scalar - c1.scalar} times_ns={times.toList}"
+  IO.println s!"scenario={name} bytes={doc.length} tokens_per_parse={tokensPerParse} reps={reps} artifact_sha256={artifact} limits=default counters_compiled={present} median_ns={med} p25_ns={p25} p75_ns={p75} min_ns={lo} max_ns={hi} spread_ns={hi - lo} ns_per_byte={perByte} doc_fnv={docFnv} out_fnv={outFnv} scalar_fnv={scalarFnv} out_match={matchFlag} native_calls_warmup={c1.entries - c0.entries} kernel_blocks_warmup={c1.blocks - c0.blocks} scalar_entries_warmup={c1.scalar - c0.scalar} native_calls_reps={c2.entries - c1.entries} kernel_blocks_reps={c2.blocks - c1.blocks} scalar_entries_reps={c2.scalar - c1.scalar} times_ns={times.toList}"
   pure (if matchFlag == 1 then 0 else 1)
 
 end LeanLLVM.JSON.NativeBench

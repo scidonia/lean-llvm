@@ -4,28 +4,52 @@ The native entry against the scalar entry, paired on the same documents.
 One row is one document, timed in a round that calls three entries in a rotated
 order, so no entry is always first or always last:
 
-  scalar     `parseBytes Limits.default doc`            the released entry;
+  scalar     `parseBytes Limits.default doc`            the released entry,
+             compiled through `parseBytesRev` (value-free, reverse accumulator);
   op-scalar  `parseBytes_op SkipOp.scalar Limits.default doc`
-             the `SkipOp` descent at the scalar skip, which isolates the
-             operation interface and the descent copy from the mask kernel;
+             the `SkipOp` descent at the scalar skip: the reference descent,
+             which still builds the `Value` tree it discards, so it is the
+             control for the operation interface and for the kernel within that
+             descent, not a copy of the released implementation;
   native     `parseBytesNative Limits.default doc`
-             `parseBytes_op maskSkipSelectedOp`, the released entry with the
-             mask operation selected.
+             `parseBytes_op maskSkipSelectedOp`, the same reference descent at
+             the mask operation.
 
-The rotation inside one round makes the scalar and native samples paired: the
-`k`-th sample of each is taken in the same round, at the same document and the
-same process state, with the position rotated by `k mod 3`.  The three entries
-return the same tokens on every document — `parseBytesNative_eq` proves it, and
-the row's `out_fnv` values are the empirical check — so a time difference is the
+The rotation inside one round makes the samples paired: the `k`-th sample of
+each is taken in the same round, at the same document and the same process
+state, with the position rotated by `k mod 3`.  The three entries return the
+same tokens on every document — `parseBytesNative_eq` proves it, and the row's
+`out_fnv` values are the empirical check — so a time difference is the
 implementation's, not the output's.
+
+**Read `native` against `op-scalar`, not against `scalar`, for the kernel's own
+effect.**  The two `parseBytes_op` arms differ only in the whitespace operation,
+so `native − op-scalar` is the skip substitution and nothing else.  `scalar` is
+the released implementation, which is a different descent: it builds no `Value`
+tree and accumulates tokens in reverse, so `native − scalar` carries both the
+descent difference and the kernel, and it is not a native-skip effect.  The
+instrument prints all three medians and both differences so the two terms can be
+read apart; the paired row's `delta_ns`/`delta_pct` is `native − scalar` and is
+labelled as such, and `kernel_delta_ns`/`kernel_delta_pct` is
+`native − op-scalar`.
+
+A like-for-like test of the native skip on the *released* descent needs that
+descent at the `SkipOp` interface, which this tree does not have; the release
+selection is proved at the reference descent (`SkipOp.lean`).  Until it does,
+the kernel term below is measured on the reference descent, and the released
+entry's possible gain is bounded by its own whitespace share, not by these rows.
 
 The harness is the corrected one: an `IO` action per repetition bracketed by
 `IO.monoNanosNow`, the force value bound before the second clock read, every
 timed action passed to a `@[noinline]` collector as a function argument so no
 pure parse can be floated out of the loop, and the digest parses run only after
-all timed regions, so no earlier tape is live across a timed parse.  The linked
-adapter's counters are read around the warmup and around the timed round, per
-row, so the row names its own skip path.
+all timed regions, so no earlier tape is live across a timed parse.  The row
+reads the adapter's counters around the warmup and around the timed round.  The
+executable links the release adapter, which carries no counters: the row's
+`counters_compiled=0` and its zero counter fields are the build configuration,
+not evidence that the skip did not run.  The counted configuration, and the
+per-scenario block counts that certify the skip path, are
+`leanllvm-json-public-native-bench`'s rows under the same gate.
 
 `docs/json-public-profile.md` measures the scalar entry's phases and the
 whitespace scan's upper bound.  This instrument's job is narrower: whether the
@@ -238,6 +262,7 @@ digests agree; `main` exits nonzero otherwise rather than reporting a fast row
 for a changed output. -/
 private def runRow (artifact : String) (reps : Nat) (name : String)
     (doc : Bytes) : IO Bool := do
+  let present ← maskCountersCompiled
   let c0 ← readCounters
   let warmAcc ← warmupPaired oneScalar oneOpScalar oneNative doc
   let c1 ← readCounters
@@ -257,11 +282,15 @@ private def runRow (artifact : String) (reps : Nat) (name : String)
   let matchFlag := nativeFnv == scalarFnv && nNative == nScalar
   let nn := nativeStat.median
   let ss := scalarStat.median
+  let os := opScalarStat.median
   let deltaNs : Int := (nn : Int) - (ss : Int)
   let deltaPct :=
     if ss == 0 then 0.0 else (nn.toFloat - ss.toFloat) * 100.0 / ss.toFloat
+  let kernelDeltaNs : Int := (nn : Int) - (os : Int)
+  let kernelDeltaPct :=
+    if os == 0 then 0.0 else (nn.toFloat - os.toFloat) * 100.0 / os.toFloat
   let docFnv := hex (fnvBytes seed doc)
-  IO.println s!"scenario={name} bytes={doc.length} tokens={nScalar} artifact_sha256={artifact} reps={reps} doc_fnv={docFnv} out_fnv={nativeFnv} scalar_fnv={scalarFnv} op_scalar_fnv={opScalarFnv} out_match={if matchFlag then 1 else 0} tokens_match={if nNative == nScalar then 1 else 0} acc_mod={(acc + warmAcc) % 1000} delta_ns={deltaNs} delta_pct={deltaPct} {statFields "scalar_" scalarStat} {statFields "op_scalar_" opScalarStat} {statFields "native_" nativeStat} {counterFields "warmup" { entries := c1.entries - c0.entries, blocks := c1.blocks - c0.blocks, scalar := c1.scalar - c0.scalar }} {counterFields "reps" { entries := c2.entries - c1.entries, blocks := c2.blocks - c1.blocks, scalar := c2.scalar - c1.scalar }}"
+  IO.println s!"scenario={name} bytes={doc.length} tokens={nScalar} artifact_sha256={artifact} reps={reps} doc_fnv={docFnv} counters_compiled={present} out_fnv={nativeFnv} scalar_fnv={scalarFnv} op_scalar_fnv={opScalarFnv} out_match={if matchFlag then 1 else 0} tokens_match={if nNative == nScalar then 1 else 0} acc_mod={(acc + warmAcc) % 1000} delta_ns={deltaNs} delta_pct={deltaPct} kernel_delta_ns={kernelDeltaNs} kernel_delta_pct={kernelDeltaPct} {statFields "scalar_" scalarStat} {statFields "op_scalar_" opScalarStat} {statFields "native_" nativeStat} {counterFields "warmup" { entries := c1.entries - c0.entries, blocks := c1.blocks - c0.blocks, scalar := c1.scalar - c0.scalar }} {counterFields "reps" { entries := c2.entries - c1.entries, blocks := c2.blocks - c1.blocks, scalar := c2.scalar - c1.scalar }}"
   pure matchFlag
 
 end LeanLLVM.JSON.NativePaired

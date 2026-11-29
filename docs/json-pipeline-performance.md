@@ -58,7 +58,8 @@ complete parser against the scalar parser, and the 4–64 KiB law (measured
 the fair corpus and re-measures the scaling law on its host. A fifth, §"The
 shipped public entry, measured against the reference (measured 2026-11-29)",
 records the entry the executable now runs — `parseBytes` compiled through the
-value-free, reverse-order descent — beside the entry it replaced, on one worker,
+value-free, reverse-order descent — beside the value-building entry it replaced,
+built and timed by one instrument in an interleaved two-revision run on one host,
 with the instrument's correction, the native substitution's null result and its
 re-measurement trigger; it changes no row above.
 
@@ -3462,8 +3463,9 @@ done                                          # three rounds
 
 ## The shipped public entry, measured against the reference (measured 2026-11-29)
 
-Status: **a measured row for the entry the executable runs, and the entry it
-replaced.** The shipped call is `parseBytes Limits.default bs`, compiled through
+Status: **a paired two-revision measurement of the entry the executable runs and
+the value-building entry it replaced.** The shipped call is
+`parseBytes Limits.default bs`, compiled through
 `parseBytesRev` (`LeanLLVM/JSON/Parse.lean`): one value-free descent whose token
 accumulator is threaded in reverse and reversed once at the tape boundary.
 `parseBytesRev_eq` (`LeanLLVM/JSON/ParseRevCorrect.lean`) proves it returns the
@@ -3471,64 +3473,110 @@ reference parser's tape and refusal on every input, and
 `parseBytesRev_sound`/`parseBytesRev_complete`
 (`LeanLLVM/JSON/ParseRevPublic.lean`) restate the public obligations at it.
 Nothing in this section follows from the proof: the rows are observed times,
-and the gates that make them usable are the `out_fnv` agreements below. No row
-was re-run for this section; every figure is read from the transcript or the
-commit message named beside it.
+and the gate that makes them comparable is the `out_fnv` agreement below. Every
+measured number in the table is a row in
+`probes/bench/public-profile-revisions.txt`, produced by one run of
+`probes/bench/public-profile-revisions.sh`; the change and speedup columns are
+derived from those medians. The retired commit-message figure is named only to
+say why it is not used.
 
-**Rows.** Shipped is the 21-repetition `ref` row in
-`probes/bench/public-profile-shipped.txt` (artifact
-`a8159ce0b5ad62ed7989c95e0fd6821e139f303bc5f99139e54731a4a4ae177b`, 3,590,624
-bytes). Reference is the pre-change entry's medians as `cc60f01`'s message
-records them. The reference run's transcript is not in this checkout; the
-pre-change binary's surviving profile rows are the three 9-repetition `ref`
-runs in `probes/bench/public-native-paired-transcript.txt` (artifact
-`8020d210…`), which put dense at 176.2 / 120.0 / 122.7 ms, escaped at 23.4 /
-22.8 / 25.2, numeric at 36.3 / 35.5 / 35.4 and nested at 388.1 / 388.7 / 368.2.
-The table's reference is the commit's row; the dense change is larger against
-the slowest of those runs, not smaller, and the other three are within 3% of
-the nearest of them.
+**Rows.** Both columns are one run of `probes/bench/public-profile-revisions.sh`
+on one host, archived raw in `probes/bench/public-profile-revisions.txt` and
+summarised in `probes/bench/public-profile-revisions-summary.txt`. The script
+builds each revision's `leanllvm-json-public-profile` from that revision's
+`LeanLLVM/JSON` in one scratch checkout switched between the two commits,
+refuses a pair whose driver source differs, records the host, governor and
+affinity, pins every invocation to one CPU, and interleaves the arms: three
+rounds of 21 repetitions per scenario, with the arm order alternating each
+round. The table reports the median of the three per-process medians.
 
-|document|reference ms|shipped ms|change|shipped p25–p75|shipped min–max|
-|---|---:|---:|---:|---:|---:|
-|dense-1m|114.2|48.0|−66.2 (−58.0%)|44.4–49.9|43.6–54.2|
-|escaped-1m|22.2|18.6|−3.6 (−16.4%)|18.4–18.7|18.3–19.5|
-|numeric-1m|35.1|36.2|+1.1 (+3.2%)|36.1–36.3|35.9–36.5|
-|nested-1m|372.5|136.0|−236.5 (−63.5%)|133.2–136.5|130.5–139.4|
-|**sum of medians**|**544.0**|**238.9**|**−305.1 (−56.1%)**|—|—|
+Each arm's `ref` row is the whole public entry at that revision, and the arms
+differ in what the row materialises:
+
+|arm|revision|entry|a `ref` row materialises|
+|---|---|---|---|
+|reference|`672728b`|`parseBytes`, no `implemented_by`|the `Value` tree at every node, discarded by the tape projection; token lists assembled with `List.append`|
+|shipped|`7654ea1`|`parseBytes` `@[implemented_by] parseBytesRev`|no `Value`; the token list threaded in reverse and reversed once at the tape boundary|
+
+The `tape`, `tape-acc`, `count` and replay rows are the same driver source at
+both revisions. They price phases of one descent; the summary and the table
+below use only `ref`, the entry.
+
+|document|reference ms|shipped ms|change|speedup|
+|---|---:|---:|---:|---:|
+|dense-1m|219.64|131.26|−88.38 (−40.2%)|1.67×|
+|escaped-1m|39.49|39.53|+0.04 (+0.1%)|1.00×|
+|numeric-1m|78.00|77.83|−0.17 (−0.2%)|1.00×|
+|nested-1m|590.61|220.78|−369.83 (−62.6%)|2.68×|
+|**sum of medians**|**927.75**|**469.39**|**−458.36 (−49.4%)**|**1.98×**|
 
 A row is one whole-document `parseBytes` call over the named document, in
 nanoseconds; the table reports milliseconds, and the sum adds the four medians
-rather than timing a fifth pass. The numeric reference is the commit's "+1.1
-ms" against the measured 36.2. The 21 repetitions are one process, after a
-warmup, with the spread being max−min: 10.6 ms on dense (22.0% of its median),
-1.2 on escaped (6.3%), 0.6 on numeric (1.7%) and 8.8 on nested (6.5%). A second
-run of the same artifact at 9 repetitions
-(`probes/bench/public-profile-shipped-full.txt`) reads 51.5, 17.9, 35.5 and
-136.9 ms, a sum of 241.8; dense moves 7.2% between the two runs and the other
-three under 4%. Absolute levels are one worker's, not the entry's.
+rather than timing a fifth pass. The 21 repetitions are one process, after one
+warmup, with `spread` = max−min inside a row; the round medians are the repeat
+unit and the archive carries all of them. The three reference round medians are
+219.64 / 207.60 / 235.40 on dense, 567.19 / 590.61 / 596.42 on nested, 39.41 /
+46.59 / 39.49 on escaped and 79.72 / 72.79 / 78.00 on numeric; the shipped ones
+are 134.42 / 123.63 / 131.26, 220.78 / 219.79 / 220.83, 39.82 / 38.13 / 39.53
+and 77.83 / 72.28 / 87.08. Dense is the noisiest row (a 13% range on the
+reference arm); the shipped nested row moves 0.5% and the reference nested row 5%.
 
-**Why each document moved.** The shares are `docs/json-public-profile.md`'s,
-measured on the reference entry: dense was 60% the discarded `Value` tree,
+Host: 8 vCPU Intel Xeon Platinum 8581C at 2.10 GHz, 62 GiB, Linux 6.18.64,
+starting 2026-11-29T07:08Z, `taskset -c 0`, load average 0.16 / 0.61 / 0.82 when
+the run started. The image exposes no `cpufreq` interface, so the transcript
+records the governor as `unavailable (no cpufreq interface)` rather than
+claiming one. Artifacts:
+reference `1dcf53ceaf20e03d5c82751dc415cb5939e7f5e15917b748a2461845fbc98dc9`
+(3,594,896 bytes), shipped
+`ae6aacf65d3085a0b603ae7e9f863188440f0b374fad4d345974319b2e01d580`
+(3,590,624 bytes); each revision built 24 jobs, in 63 s and 35 s. A rebuild of
+the same source gives a different digest, so the digest names the binary that
+produced the rows, not a reproducible build output.
+
+**The published 2.28× is retired.** The earlier headline divided 544.0 ms by the
+shipped 238.9 ms, a reference recorded in `cc60f01`'s message. No transcript
+for that run is in the tree, and 544.0 is not an arm of this pair: the entry at
+`cc60f01`'s parent (`516b485`) is already value-free and assembles with
+`List.append`, whereas the reference the combined target was declared against —
+and the entry `docs/json-public-profile.md` profiles as `ref` — builds the
+`Value` tree. The paired run replaces the message's two numbers with two
+artifacts and one host: from the value-building entry to the shipped entry the
+four-document sums fall 927.75 → 469.39 ms, **1.98× on this host**, not 2.28×.
+
+The two host classes are not interchangeable. The shipped `a8159ce0…` rows the
+gate is judged on are an EPYC 9B45's; this run's Xeon 8581C at 2.1 GHz measures
+about 2.7× the EPYC row on dense for the same shipped binary, so the paired run
+establishes the ratio — both arms under one condition — and does not
+re-adjudicate an absolute gate set on another host.
+
+**Why each document moved.** The phase shares are `docs/json-public-profile.md`'s
+and were measured on the EPYC reference: dense 60% the discarded `Value` tree,
 escaped 21% that tree and 28% string decoding, nested 58% `List.append`
-copying, numeric 65% the number-lexeme path and 92% scan/control. The value's
-removal is therefore the change aimed at dense and the smaller escaped move;
-the accumulator's reversal is the change aimed at nested; numeric's dominant
-cost is in neither change, so its +1.1 ms is read as unchanged — inside §7.2's
-cross-binary spread, not a regression. The shipped entry carries both changes
-in one descent, so the table's deltas are the pair's measured effect, not a
+copying, numeric 65% the number-lexeme path and 92% scan/control. The direction
+is what this pair confirms: the value's removal is the change aimed at dense,
+the accumulator's reversal is the change aimed at nested, and escaped and
+numeric — whose dominant costs are string decoding and the number lexeme — do
+not move: their +0.04 and −0.17 ms lie inside their own round-to-round spreads
+(38.13–39.82 ms and 72.28–87.08 ms). The magnitudes are not portable: on this
+Xeon the archive's `tape` control puts the tree at 28% of reference dense
+(219.64 against 157.88 ms), not 60%, so the shares explain the ordering and the
+archive carries this host's split. The shipped entry carries both changes in
+one descent, so the table's deltas are the pair's measured effect, not a
 per-change attribution; the per-change shares are what the profile can
 attribute.
 
-**Instrument, corpus, flags, host.** `probes/bench/public-profile.sh` wraps
-`probes/bench/PublicProfile.lean`; it hashes the executable once and passes the
-digest and size into every row, so the artifact sha names the binary. The
+**Instrument, corpus, flags.** `probes/bench/public-profile-revisions.sh` builds
+and runs the two arms; it wraps `probes/bench/public-profile.sh`, which wraps
+`probes/bench/PublicProfile.lean`. The wrapper hashes each executable once and
+passes the digest and size into every row, so the artifact sha names the binary;
+the two-revision script records which revision each binary was built from. The
 corrected instrument is the profile harness, not the baseline
 `probes/bench/PublicBench.lean`: the baseline binds a second parse after its
 loop and takes a digest of it, which the compiler floats ahead of the timed
 region, so a 489,329-token tape stays live through every repetition; the
 profile times one `IO` action per repetition with the force value bound before
 the second clock read, and its `ref-live` row reproduces the baseline condition
-exactly. Every row used here is `ref`. The corpus is the nine documents
+exactly. Every row in the table is `ref`. The corpus is the nine documents
 `PublicProfile.lean` generates byte-for-byte as `PublicBench.lean` does; the
 headline is the four 1 MiB shapes:
 
@@ -3539,62 +3587,102 @@ headline is the four 1 MiB shapes:
 |numeric-1m|1048576|2d32298fcae7fa5a|74899|
 |nested-1m|1048576|dfeecf68eaa5ec45|1048451|
 
-The other five are `small-number` (1 B, 210 ns), `small-array` (7 B, 671 ns),
-`small-object` (10 B, 521 ns), `small-string` (8 B, 300 ns) and
-`small-1k-dense` (1 KiB, 32.1 µs), from the 9-repetition run. The invocation is
-the one the profile page records, at 21 repetitions:
+The script runs these four scenarios by default. The driver also carries the
+five small documents the profile page reports; they are not part of this table
+and the archive does not contain them. The invocation:
 
 ```bash
-nix develop -c env CC=leanc lake build leanllvm-json-public-profile
-nix develop -c bash probes/bench/public-profile.sh \
-  .lake/build/bin/leanllvm-json-public-profile --reps 21
+bash probes/bench/public-profile-revisions.sh --base 672728b --tip 7654ea1
+# exit 0; writes probes/bench/public-profile-revisions.txt and -summary.txt
 ```
 
-`CC=leanc` is required (the image's `CC=gcc` links `-lLean` before
-`-lLeanExport` and the link misses the runtime); the limits are
-`Limits.default`, `maxInput` 1,048,576, `maxDepth` 128 and `maxTokens`
-1,048,576, as the transcript's `entry=` line prints. Host class: the eight-vCPU
-AMD EPYC 9B45, 62 GiB, x86_64, NixOS, glibc 2.44, Lean 4.35.0 / Lake 5.0.0 that
-the paired transcript's header records. The profile transcript prints no host
-line of its own, and the recorded command carries no `taskset` and no
-governor; these are unpinned medians of one worker, not §7.3's per-core-class
-rows. Both columns are that worker's, taken in different sessions from
-different binaries: §7.2's ~6% cross-binary artefact bounds the comparison, so
-only the large changes are read as changes.
+Each build runs `nix develop -c env CC=leanc lake build
+leanllvm-json-public-profile` in that revision's checkout; `CC=leanc` is required
+because the image's `CC=gcc` links `-lLean` before `-lLeanExport` and the link
+misses the runtime. The limits are `Limits.default`, `maxInput` 1,048,576,
+`maxDepth` 128 and `maxTokens` 1,048,576, as each transcript's `entry=` line
+prints. The host is the Xeon 8581C named above, not the EPYC 9B45 of the
+`a8159ce0…` rows; the pair is compared to itself and the absolute gate is not.
 
-The gate is the `out_fnv` agreement. The `ref` row prints `ok=1`; its digest is
-dense `beb444efce00e5c7`, escaped `b96e2ca8343f025b`, numeric
-`f07ada5db228d12d`, nested `4b73c1d7626fd228`, the reference entry's own; the
-`tape`, `tape-acc`, `ref-live` and `replay-tokens` rows all carry
-`same_out=true` against it. `probes/bench/json-check-shipped.log` records the
+The gate is the `out_fnv` agreement, and it holds on both arms. Every `ref` row
+prints `ok=1`, and the summary's four `out_fnv_match=true` rows say the two arms
+returned the same digest per document: dense `beb444efce00e5c7`, escaped
+`b96e2ca8343f025b`, numeric `f07ada5db228d12d`, nested `4b73c1d7626fd228`. The
+`tape`, `tape-acc`, `ref-live` and `replay-tokens` rows of both arms carry
+`same_out=true` against them. `probes/bench/json-check-shipped.log` records the
 corpus check: `ok: the corpus agrees with the manifest; a tampered expectation
 is a mismatch`.
 
-### The native substitution: a null result, and the bench that cannot time it
+**No external parser is a baseline here.** The simdjson rows elsewhere in this
+note time a different API over a different corpus — the route's validation and
+lazy stage 2, with its own output shape — and a quotient against them answers a
+different question from this pair of same-host, same-corpus `parseBytes` calls.
+Nothing in this section uses an external parser's numbers, and none of the
+route's ratios is imported into the table above.
 
-The native skip substitution was measured rather than assumed. On this
-instrument, in a paired design with the order rotated, the native path is
-**equal to the scalar entry within the share the kernel could possibly affect**:
-the four-document suite is +0.32% slower, range −1.06%..+2.35%, against a
-measured whitespace share of 2.1–2.4%, and every document's difference lies
-inside that document's own share. The operation interface's second descent
-costs +1.16% and the kernel saves −0.27%; about 97.6% of the entry is outside
-the kernel's reach. On dense, escaped and numeric the kernel classifies no
-blocks while the adapter is entered once per token. Where the scan is the
-document the kernel does earn its keep — `spaces-4k` −43%, `spaces-1m` −61% —
-but those rows are outside the release corpus and are not evidence for it.
+### The native substitution: a null result, restated at the release entry
+
+The native skip substitution was measured rather than assumed. The paired
+instrument times three arms in one rotated round per document: the released
+entry (`parseBytes`, compiled through `parseBytesRev`), the reference descent at
+the scalar skip (`parseBytes_op SkipOp.scalar`), and the reference descent at
+the mask operation (`parseBytesNative`, i.e. `parseBytes_op maskSkipSelectedOp`).
+At this tree the first is a different descent from the other two, so the
+kernel's own term is `native − op-scalar`, not `native − scalar`; the
+instrument prints both differences.
+
+Re-measured after the adapter's counters were compiled out of the release object
+(2026-11-29, tree `7654ea1` plus that change), on an Intel Xeon Platinum 8581C
+worker, 21 repetitions per arm, artifact `8f91b810…` (3,608,256 bytes, release
+adapter, `counters_compiled=0`):
+
+|document|native − op-scalar|skip share of the entry|
+|---|---:|---:|
+|dense-1m|−1.20%|5.38%|
+|escaped-1m|−3.05%|3.88%|
+|numeric-1m|−1.38%|1.31%|
+|nested-1m|+0.10%|8.28%|
+|**suite**|**−0.47%**|**6.05%**|
+
+The kernel saves nothing measurable on the release corpus. Dense, escaped and
+nested lie inside their own whitespace shares; numeric's −1.38% sits 0.07 points
+outside its 1.31% share, and the adapter is entered about once per token there
+while classifying no block, so that row is alignment and median noise, not
+kernel work. Where the scan is the document the kernel does earn its keep —
+`spaces-4k` −61.9%, `spaces-1m` −68.4% against the same op-scalar arm — but
+those rows lie outside the release corpus and are not evidence for it.
+
+`native − scalar` is +67.1 / +12.7 / +1.6 / +162.6% on the four documents: that
+is the descent difference, not the kernel. The earlier statement of this result
+(+0.32% over a 2.1–2.4% bound) was measured at `d1be70b`, when `parseBytes` and
+`parseBytes_op` were the same descent; the shipped entry later became the
+value-free reverse accumulator and the instrument's scalar arm moved with it
+without a re-measure. Read at the tree, the null result does not move — it is
+the kernel term above, against the shares above — but its bound is the release
+entry's whitespace share, not 2.1–2.4%.
+
+The 6.05% suite bound is this host's; the profile instrument on the EPYC 9B45
+that produced the shipped rows gives 5.5%. Absolute levels are not comparable
+across the two host classes, and the table above replaces only the ratio
+evidence.
 
 The bound matters for the shipped row: the shipped entry carries no native
-skip, and no speed claim above rests on one. The older native bench is
-certification-only, for a recorded reason. `leanllvm-json-public-native-bench`
-(`probes/bench/PublicNativeBench.lean`, artifact `94a147cd…`, 3,580,200 bytes)
-binds its parse before the timed loop and consumes the result after it, so its
-medians are not entry times; it is used for the `out_match` and counter
-certification only. Every timing row in this subsection comes from the paired
-instrument, `leanllvm-json-public-native-paired` (`68382516…`, 3,607,824 bytes)
-under `probes/bench/public-native-paired.sh`, and the section that records it is
-`docs/json-public-profile.md`'s "The native entry, measured against the scalar
-one".
+skip, links no adapter, and no speed claim above rests on one. The possible gain
+from wiring the mask skip into that descent is bounded by its own whitespace
+scan. The counter change recorded here does not touch the shipped entry's time;
+it removes a data race from the variant that would enable the skip broadly,
+which is what a native arm on the shipped descent would need.
+
+The older native bench is certification-only, for a recorded reason.
+`leanllvm-json-public-native-bench` (`probes/bench/PublicNativeBench.lean`;
+recorded artifact `94a147cd…`, 3,580,200 bytes; rebuilt with the counted adapter
+at 3,580,544 bytes, sha256 `add8f1e2…`) binds its parse before the timed loop and
+consumes the result after it, so its medians are not entry times; it is used for
+the `out_match` and counter certification only. Every timing row in this
+subsection comes from the paired instrument, `leanllvm-json-public-native-paired`
+(`8f91b810…`, 3,608,256 bytes) under `probes/bench/public-native-paired.sh`, and
+the section that records it is `docs/json-public-profile.md`'s "The native
+entry, measured against the scalar one".
 
 ### Cadence
 
@@ -3603,30 +3691,28 @@ in another session — when one of these happens:
 
 |headline row|re-measure when|
 |---|---|
-|the shipped 48.0 / 18.6 / 36.2 / 136.0 ms and sum 238.9|the entry's implementation changes (any phase of the descent in `LeanLLVM/JSON/Parse.lean` — token assembly, the number and string scans, the reverse accumulator — or its `implemented_by` wiring, `TokenAssembly.lean`, `ParseRevCorrect.lean`, `ParseRevPublic.lean`), `Limits.default` changes, the corpus generator (`probes/bench/PublicProfile.lean`) or its doc digests change, the instrument (`PublicProfile.lean`, `public-profile.sh`) changes, or the host class changes; a new session replaces the 21-repetition discipline|
-|the reference 114.2 / 22.2 / 35.1 / 372.5|the same entry trigger, since the reference is a row of the entry it replaced; it is not re-derived from the shipped binary, and the paired transcript's three `ref` runs are the surviving record of that binary|
-|the native null (+0.32%, 2.1–2.4% bound)|the native entry or adapter, the skip kernel, the release corpus or the whitespace-share measurement changes, or the host class changes; it is not a trigger for the shipped row|
+|the paired 219.64 / 39.49 / 78.00 / 590.61 reference and 131.26 / 39.53 / 77.83 / 220.78 shipped ms, sum 927.75 → 469.39 (1.98×)|the entry's implementation changes (any phase of the descent in `LeanLLVM/JSON/Parse.lean` — token assembly, the number and string scans, the reverse accumulator — or its `implemented_by` wiring, `ParseRevCorrect.lean`, `ParseRevPublic.lean`), `Limits.default` changes, the corpus generator (`probes/bench/PublicProfile.lean`) or its doc digests change, either instrument (`PublicProfile.lean`, `public-profile.sh`, `public-profile-revisions.sh`) changes, or the host changes; a new session replaces the 21-repetition, three-round discipline|
+|the native null (−0.47% kernel term, 6.05% bound, measured 2026-11-29)|the native entry or adapter (including the counter build flag), the skip kernel, the release corpus or the whitespace-share measurement changes, the shipped entry changes (it is the bound's numerator), or the host class changes; it is not a trigger for the shipped row|
 |the certification-only status of the older native bench|only if the bench is rewritten to bind its parse inside the timed region, at which point it becomes an entry instrument and is re-measured as one; its current rows are not re-measured as timings|
 
-The shipped rows are tied to the artifact by the sha256 the transcript prints,
-so a reader can tell whether the build they have is the one these numbers
-belong to. The reference row is tied to `cc60f01`'s message, and the paired
-transcript ties that binary to `8020d210…`; neither is a substitute for the
-other.
+Each arm is tied to its artifact by the sha256 its rows print, and both digests
+are in the summary. A rebuild of the same revision produces a new digest, so
+the comparison is between rows, not bytes. `cc60f01`'s message is no longer a
+source for any figure in this section.
 
 ### What this establishes, and what it does not
 
-It establishes the shipped entry's medians on one worker over the four 1 MiB
-documents, against the entry it replaced, with the output digests held equal;
-the value's removal and the accumulator's reversal are priced together in that
-row, and the profile's shares are what separates them. It does not establish
-generality to another host, governor or core class (none is recorded for these
-rows), to another corpus (the documents are generated shapes, not a sample of
-production JSON), or to a consumer (the timed region stops at the returned
-`Tape`; nothing here prices `decodeTape` or a walk). It is not a measurement of
-the reference's old absolute levels — the paired transcript's three `ref` runs
-show the run-to-run spread that makes a single cross-session difference below
-§7.2's bound unreadable. And the proof is separate from the row: the row times
+It establishes the paired medians of the shipped entry and the value-building
+entry it replaced on one host over the four 1 MiB documents, with the output
+digests held equal: both changes are priced together in the pair, and the
+profile's shares are what separates them. On this host the four-document sum
+falls 927.75 → 469.39 ms, 1.98×. It does not establish that 1.98× is the ratio
+on another host — the EPYC 9B45 that produced the absolute gate's shipped rows
+runs the same shipped binary about 2.7× faster on dense than this Xeon does —
+nor generality to another governor or core class, to another corpus (the
+documents are generated shapes, not a sample of production JSON), or to a
+consumer (the timed region stops at the returned `Tape`; nothing here prices
+`decodeTape` or a walk). And the proof is separate from the row: the row times
 `parseBytesRev`, while `parseBytesRev_eq`, `parseBytesRev_sound` and
 `parseBytesRev_complete` are what make that the reference parser's result; a
 timing row neither strengthens nor weakens them.

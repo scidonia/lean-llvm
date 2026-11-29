@@ -5,8 +5,11 @@
 #
 # Asserts, in order:
 #
-#   0. the build script succeeds (it asserts the adapter imports the kernel and
-#      each executable defines the kernel, the adapter and the counter reader);
+#   0. the build script succeeds (it asserts each adapter object imports the
+#      kernel, defines neither it nor the kernel, and defines the counter reader
+#      and the presence word; the counted object carries the counters and the
+#      release object does not; each executable defines the kernel, the adapter,
+#      the counter reader and the presence word);
 #   1. every row's native result digest equals the scalar entry's on the same
 #      bytes (`out_match=1`), so the selected operation did not change the
 #      output;
@@ -18,7 +21,12 @@
 #      zero blocks;
 #   4. the linked unit's identity: executable and object digests, the target
 #      features the objects were compiled at, and the AVX2 instructions the
-#      stage-1 unit's body contains.
+#      stage-1 unit's body contains;
+#   5. the counter configuration: the certification executable links the
+#      counted adapter (`counters_compiled=1`, which the assertions above read)
+#      and the timing executable links the release adapter
+#      (`counters_compiled=0`, counter words zero).  The release adapter keeps
+#      no counter state, so concurrent parses share no mutable C state.
 #
 # Exit status: 0 when all hold, 1 when an assertion fails, 3 when the build or
 # an artifact is absent, so a setup fault is never read as a result.
@@ -100,5 +108,28 @@ for s in dense-1m escaped-1m numeric-1m; do
 done
 nested_blocks=$(field nested-1m kernel_blocks_warmup)
 echo "scenario=nested-1m kernel_blocks_warmup=$nested_blocks (its pad is a space run)"
+
+echo "== counter configuration =="
+# The certification executable, whose rows are above, links the counted adapter.
+# The timing executable links the release adapter.  The presence word makes each
+# an assertion: a zero from the release object is the compiled-out flag, not a
+# skip that failed to run.
+paired=$repo/.lake/build/bin/leanllvm-json-public-native-paired
+[ -x "$paired" ] || { echo "SETUP: absent: $paired" >&2; exit 3; }
+cert_present=$(field spaces-4k counters_compiled)
+paired_artifact=$(sha256sum "$paired" | cut -d' ' -f1)
+paired_rows=$("$paired" --artifact "$paired_artifact" --scenario spaces-4k --reps 1)
+release_present=$(echo "$paired_rows" | sed -n 's/.*counters_compiled=\([01]\).*/\1/p' | head -1)
+release_calls=$(echo "$paired_rows" | sed -n 's/.*warmup_native_calls=\([0-9]*\).*/\1/p' | head -1)
+echo "certification_artifact=$artifact counters_compiled=$cert_present"
+echo "timing_artifact=$paired_artifact counters_compiled=$release_present warmup_native_calls=$release_calls"
+echo "$paired_rows" | grep -q 'out_match=1' ||
+  { echo "FAIL: the timing unit's result differs from the scalar entry's" >&2; exit 1; }
+[ "$cert_present" = "1" ] ||
+  { echo "FAIL: the certification executable links an adapter without counters" >&2; exit 1; }
+[ "$release_present" = "0" ] ||
+  { echo "FAIL: the timing executable links an adapter with counters" >&2; exit 1; }
+[ "$release_calls" = "0" ] ||
+  { echo "FAIL: the release adapter reported a count it cannot have" >&2; exit 1; }
 
 echo "ok: linked unit certified"

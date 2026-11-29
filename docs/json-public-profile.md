@@ -2,6 +2,10 @@
 
 **29 November 2026 · source `2e9bb0c` · implementation scalar · no native kernel**
 
+The body of this page is the `2e9bb0c` profile. Its closing section, "The native
+entry, measured against the scalar one", was re-taken later, at `7654ea1` plus
+the counter change, and names its own tree, host and artifacts.
+
 Milestone C of the generic JSON programme: profile the public entry
 `parseBytes Limits.default bs`, choose the largest cost that can be changed while
 preserving the returned tape, and set a numerical target for the change. The
@@ -256,17 +260,23 @@ been timed on these documents. If only one of the two changes is funded, the
 assembly is the larger single cost on the suite and the tree is the larger one on
 dense; the target table above keeps both.
 
-**Outcome against the combined target.** The shipped entry's own rows (artifact
-`a8159ce0…`, 21 repetitions) are dense 48.05, escaped 18.56, numeric 36.22,
-nested 136.04 and 238.87 ms for the four medians' sum. Dense, escaped and numeric
-meet their bounds; **nested misses 115 by 21.0 ms and the sum misses 230 by
-8.9 ms**, so the combined target is not met and the nesting-assembly ticket stays
-open. An earlier record - the implementation commit's message - said all three
-targets were met; that statement referred to the assembly-only target above, which
-is indeed met, and not to this combined one. The comparison against 544.0 ms is an
-approximate before/after: the reference transcript for that figure is not in the
-tree, and the surviving pre-change rows are the three 9-repetition runs cited in
-the performance record.
+**Outcome against the combined target.** The shipped entry's rows on the host
+class the target was declared on are unchanged in
+`probes/bench/public-profile-shipped.txt` (artifact `a8159ce0…`, 21
+repetitions): dense 48.05, escaped 18.56, numeric 36.22, nested 136.04 and
+238.87 ms for the four medians' sum. Dense, escaped and numeric meet their
+bounds; **nested misses 115 by 21.0 ms and the sum misses 230 by 8.9 ms**, so
+the combined target is not met and the nesting-assembly ticket stays open. An
+earlier record - the implementation commit's message - said all three targets
+were met; that statement referred to the assembly-only target above, which is
+indeed met, and not to this combined one. The 2.28× headline divided 544.0 ms
+by the shipped 238.9 ms, a reference recorded in that message; the reference
+has no transcript in the tree, and the reproduced pair
+(`probes/bench/public-profile-revisions.sh`, `672728b` → `7654ea1`, archived in
+`probes/bench/public-profile-revisions.txt`) measures **1.98× on its host**, so
+the 2.28× is retired rather than carried.
+That pair is on a different host class (Xeon 8581C at 2.10 GHz) from the EPYC
+9B45 whose absolute rows the gate uses; the performance record states both.
 
 **If the numeric lane is funded separately:** the number lexeme path is 23.2 ms
 of the numeric document's 35.9 ms. `parseNumber` builds a fresh `Bytes` with
@@ -292,6 +302,22 @@ nix develop -c bash probes/bench/public-profile.sh \
 `-lLeanExport` and the link misses the Lean runtime. The driver computes the
 artifact digest and byte size once and passes them to every row, so each row's
 `artifact_sha256` names the exact linked binary that produced it.
+
+Both revisions on one host, interleaved:
+
+```bash
+bash probes/bench/public-profile-revisions.sh --base 672728b --tip 7654ea1
+# exit 0; writes probes/bench/public-profile-revisions.txt and -summary.txt
+```
+
+The base is the last commit whose `parseBytes` has no `implemented_by`, so its
+`ref` row builds the `Value` tree and assembles tokens with `List.append`; the
+tip is the shipped entry, value-free with the reverse accumulator. The script
+builds each revision in one scratch checkout, switched between the two commits,
+refuses a pair whose driver source differs, records the host, governor and
+affinity, pins every invocation to one CPU, and alternates the arm order each
+round. It needs `nix` and `taskset` on `PATH` and enters the dev shell per build
+itself.
 
 Repeat runs on the same worker show the machine's variance. The `ref` medians for
 dense in three consecutive runs were 135.1, 125.4 and 160.8 ms; nested 379.3,
@@ -319,24 +345,88 @@ binary that links only the public entry and its descent.
 
 ## The native entry, measured against the scalar one
 
-The first native substitution was measured on this instrument with a paired design:
-each document is timed in one round as scalar (`parseBytes`), op-scalar (the same
-`SkipOp` descent at the scalar skip - the control that separates the operation
-interface from the kernel), and native, with the order rotated so neither is always
-first or last. Every row agrees on `out_fnv` and `doc_fnv` with the rows above.
+The native substitution was measured on the paired instrument: each document is
+timed in one round as scalar (`parseBytes`), op-scalar (`parseBytes_op
+SkipOp.scalar`), and native (`parseBytesNative` = `parseBytes_op
+maskSkipSelectedOp`), with the order rotated so no arm is always first or last.
+Every row agrees on `out_fnv`, `doc_fnv` and the token count with the rows above.
 
-The verdict is a null result, and it is stated as one: on the release corpus the
-native path is **equal to the scalar entry within the share the kernel could
-possibly affect**. The four-document suite is +0.32% (slower), range
--1.06%..+2.35%, against a measured whitespace share of 2.1-2.4%. Every document's
-difference lies inside that document's own share.
+**The three arms are not three implementations of one descent at this tree.**
+`parseBytes` is compiled through `parseBytesRev`, the value-free reverse
+accumulator that ships; the two `parseBytes_op` arms are the reference descent,
+which still builds the `Value` tree it discards and assembles tokens with
+`List.append`. So `scalar` is the released implementation, and `op-scalar` and
+`native` differ from it by the descent as well as by the skip. The kernel's own
+term is `native − op-scalar`, which differ only in the whitespace operation.
 
-The two terms are opposite and nearly cancel: the operation interface's second
-descent costs +1.16%, the kernel saves -0.27%, and ~97.6% of the entry is outside
-the kernel's reach. On dense, escaped and numeric the kernel classifies no blocks
-while the adapter is entered once per token; where the scan *is* the document the
-kernel does earn its keep (`spaces-4k` -43%, `spaces-1m` -61%), but those rows lie
-outside the release corpus and are not evidence for it.
+The measurement below is the re-run after the adapter's counters were compiled
+out of the release object (change 2026-11-29, tree `7654ea1` plus that change).
+It was taken on a worker whose CPU is an **Intel Xeon Platinum 8581C** (8 vCPUs,
+62 GiB); the shipped rows above and the earlier paired transcript are from an
+**AMD EPYC 9B45**. Absolute levels are not comparable across the two host
+classes: the shipped entry's four medians here are 111.3 / 35.0 / 70.5 / 217.1
+ms (sum 433.9) against 48.0 / 18.6 / 36.2 / 136.0 (sum 238.9) on the EPYC. The
+profile binary's dense row reads 111.3 against the paired binary's 122.5 on this
+worker — the run-to-run spread this page records for that row — while escaped,
+numeric and nested agree within 3% across the two binaries. The ratios are what
+this section re-measures, and the paired design makes them host-robust because
+all three arms run in the same round.
+
+Paired medians, 21 repetitions per arm, artifact
+`8f91b810…` (3,608,256 bytes), `counters_compiled=0`:
+
+| document | scalar (entry) | op-scalar | native | native − scalar | native − op-scalar | skip share |
+|---|---:|---:|---:|---:|---:|---:|
+| dense-1m | 122.49 | 207.23 | 204.75 | +67.15% | −1.20% | 5.38% |
+| escaped-1m | 35.21 | 40.95 | 39.70 | +12.74% | −3.05% | 3.88% |
+| numeric-1m | 72.47 | 74.64 | 73.60 | +1.56% | −1.38% | 1.31% |
+| nested-1m | 214.67 | 563.11 | 563.68 | +162.58% | +0.10% | 8.28% |
+| **sum** | **444.85** | **885.93** | **881.73** | **+65.82%** | **−0.47%** | **6.05%** |
+
+The last column is the same worker's `public-profile` run: that document's
+`replay-skip` row over its `ref` row, i.e. an upper bound on the whitespace
+scan's share of the shipped entry: 5,983,891 / 111,258,985 ns on dense,
+1,357,141 / 34,995,717 on escaped, 921,456 / 70,536,710 on numeric, 17,984,601 /
+217,125,378 on nested, and 26,247,089 / 433,916,790 for the suite.
+
+**The null result does not move; the comparison that states it does.** The
+kernel's term is −1.20% dense, −3.05% escaped, −1.38% numeric and +0.10% nested,
+−0.47% on the suite. Dense, escaped and nested lie inside their own skip shares;
+numeric's −1.38% sits 0.07 points outside its 1.31% share, and the adapter is
+entered about once per token there while classifying no block (all its entries are
+scalar returns), so that row is alignment and median noise, not kernel work.
+Where the scan is the document the kernel still earns its keep:
+`spaces-4k` −61.9% and `spaces-1m` −68.4% against the op-scalar arm.
+
+The `native − scalar` column is not a kernel effect and is not the older null
+result: it is +162.6% on nested because the shipped entry became a different
+descent after `cc60f01`. The recorded +0.32% was measured at `d1be70b`, when
+`parseBytes` and `parseBytes_op` were the same descent; the instrument's scalar
+arm moved under it without a re-measure. Stated at the tree, the null result is
+the kernel term above, against the shares above — not the +0.32% against
+2.1–2.4%.
+
+**The bound for the shipped entry.** The shipped entry carries no native skip
+and links no adapter, so this work does not change its time; the possible gain
+from wiring the mask skip into that descent is bounded by its whitespace scan,
+which is at most 8.3% of one document and 6.05% of the suite's median sum on
+this host (5.5% of the suite on the EPYC shipped rows). A like-for-like test of
+the native skip on the released descent needs that descent at the `SkipOp`
+interface, which this tree does not have; the selection is proved at the
+reference descent (`SkipOp.lean`).
+
+**The counters.** The adapter's three counters were process-global words
+incremented on every skip entry and every classified block, so two Lean tasks
+calling the parser concurrently raced them. They are now compiled out of the
+release adapter (`mask_skip.o`, linked by the timing executable): the skip is a
+pure scan and the linked unit holds no mutable C state. A second object from the
+same source (`mask_skip_counted.o`, `-DLEANLLVM_MASK_SKIP_COUNTERS`, counters
+`_Thread_local`) is linked by the certification executable only, and
+`public-native-check.sh` asserts both configurations by the adapter's presence
+word, so the certification still counts blocks while the timed build carries
+none. The rows above are from the release link, which is why
+`counters_compiled=0`; the block counts that certify the skip path are the
+bench's, under the same gate.
 
 One instrument defect is recorded here because it changed a conclusion: the first
 native bench binds its parse before the timed loop and consumes the result after
