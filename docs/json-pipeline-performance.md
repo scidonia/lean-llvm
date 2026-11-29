@@ -3748,6 +3748,24 @@ are in the summary. A rebuild of the same revision produces a new digest, so
 the comparison is between rows, not bytes. `cc60f01`'s message is no longer a
 source for any figure in this section.
 
+### Comparability: which rows may be divided by which
+
+A ratio is a comparison only when the two rows share the host, the documents, the
+observation and the timed region. Every ratio in this note is one of the following,
+and none may be borrowed for another:
+
+| ratio | host | documents | observation | verdict |
+|---|---|---|---|---|
+| the two-revision pair (927.75 to 469.39 ms) | same | same | same tape | **a measurement** of the entry against the entry it replaced |
+| the Lean entry against the native tape producer | same | same, digest-locked | same tape | **a measurement of the observation**; the native arm refuses nothing, so it is not a measurement of a validating parser |
+| the stage-1 units against simdjson stage 1 | same session | same corpus | the stage boundary | **a stage ratio**, three calls against one fused pass, as stated where it is recorded |
+| the shipped entry against the Python decoders | **different** | **different** | **different** (tape vs Python values) | **not a ratio.** It is shape evidence: the direction is not in doubt, the magnitude would be a comparison of unlike things |
+| a budget of scan plus object construction | — | — | — | **arithmetic, not measurement** |
+
+Rates quoted per token or per record are shape evidence for the same reason: our
+documents carry about one token per byte on nested input, the Python corpus rather
+fewer, and a per-token figure from one corpus does not transfer to the other.
+
 ### What this establishes, and what it does not
 
 It establishes the paired medians of the shipped entry and the value-building
