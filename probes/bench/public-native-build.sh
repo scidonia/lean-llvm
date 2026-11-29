@@ -48,29 +48,33 @@ fi
 
 cd "$repo"
 CC=leanc lake build leanllvm-json-public-native-check \
-  leanllvm-json-public-native-bench
+  leanllvm-json-public-native-bench \
+  leanllvm-json-public-native-paired
 
 check_exe=$repo/.lake/build/bin/leanllvm-json-public-native-check
 bench_exe=$repo/.lake/build/bin/leanllvm-json-public-native-bench
-for exe in "$check_exe" "$bench_exe"; do
+paired_exe=$repo/.lake/build/bin/leanllvm-json-public-native-paired
+for exe in "$check_exe" "$bench_exe" "$paired_exe"; do
   [ -x "$exe" ] || { echo "build: absent executable: $exe" >&2; exit 1; }
 done
 
 # The check executable only reads the theorem values, so its `main` names no
-# skip and the linker drops the two objects.  The bench is the linked unit: its
-# parse calls the adapter, which calls the kernel, and both symbols must be in
-# the executable's symbol table.
-if [ "$(nm "$bench_exe" | grep -c ' T leanllvm_json_s1_masks$')" -ne 1 ]; then
-  echo "build: the bench does not define the stage-1 mask unit" >&2
-  exit 1
-fi
-if [ "$(nm "$bench_exe" | grep -cE ' [Tt] leanllvm_json_mask_skip$')" -ne 1 ]; then
-  echo "build: the bench does not define the FFI adapter" >&2
-  exit 1
-fi
-if [ "$(nm "$bench_exe" | grep -cE ' [Tt] leanllvm_json_mask_stats$')" -ne 1 ]; then
-  echo "build: the bench does not define the counter reader" >&2
-  exit 1
-fi
+# skip and the linker drops the two objects.  The two benchmarks are the linked
+# unit: their parse calls the adapter, which calls the kernel, and both symbols
+# must be in each executable's symbol table.
+for exe in "$bench_exe" "$paired_exe"; do
+  if [ "$(nm "$exe" | grep -c ' T leanllvm_json_s1_masks$')" -ne 1 ]; then
+    echo "build: $exe does not define the stage-1 mask unit" >&2
+    exit 1
+  fi
+  if [ "$(nm "$exe" | grep -cE ' [Tt] leanllvm_json_mask_skip$')" -ne 1 ]; then
+    echo "build: $exe does not define the FFI adapter" >&2
+    exit 1
+  fi
+  if [ "$(nm "$exe" | grep -cE ' [Tt] leanllvm_json_mask_stats$')" -ne 1 ]; then
+    echo "build: $exe does not define the counter reader" >&2
+    exit 1
+  fi
+done
 
 echo "ok: linked unit built"

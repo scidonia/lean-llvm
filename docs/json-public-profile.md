@@ -304,3 +304,30 @@ counterexamples.
 The event route's phase measurements, including its value-construction share, are
 not used as evidence anywhere above; the figures on this page were taken from a
 binary that links only the public entry and its descent.
+
+## The native entry, measured against the scalar one
+
+The first native substitution was measured on this instrument with a paired design:
+each document is timed in one round as scalar (`parseBytes`), op-scalar (the same
+`SkipOp` descent at the scalar skip - the control that separates the operation
+interface from the kernel), and native, with the order rotated so neither is always
+first or last. Every row agrees on `out_fnv` and `doc_fnv` with the rows above.
+
+The verdict is a null result, and it is stated as one: on the release corpus the
+native path is **equal to the scalar entry within the share the kernel could
+possibly affect**. The four-document suite is +0.32% (slower), range
+-1.06%..+2.35%, against a measured whitespace share of 2.1-2.4%. Every document's
+difference lies inside that document's own share.
+
+The two terms are opposite and nearly cancel: the operation interface's second
+descent costs +1.16%, the kernel saves -0.27%, and ~97.6% of the entry is outside
+the kernel's reach. On dense, escaped and numeric the kernel classifies no blocks
+while the adapter is entered once per token; where the scan *is* the document the
+kernel does earn its keep (`spaces-4k` -43%, `spaces-1m` -61%), but those rows lie
+outside the release corpus and are not evidence for it.
+
+One instrument defect is recorded here because it changed a conclusion: the first
+native bench binds its parse before the timed loop and consumes the result after
+it, so its medians are not entry times. It is used for the `out_match` and counter
+certification only; every timing row in this section comes from the paired
+instrument.
