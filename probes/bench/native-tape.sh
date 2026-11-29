@@ -109,6 +109,23 @@ if [ "$check_only" = 0 ] && [ "$bench_only" = 0 ] || [ "$check_only" = 1 ]; then
   s=$?
   [ "$s" = 0 ] || rc=1
   printf '\n'
+
+  # The minimized documents for the refusal diagnostics the replay covers, one
+  # per semantic cause.  They are a separate manifest so the 372-document
+  # corpus above stays the comparable series.
+  rejdir=$here/native-tape-errors
+  if [ -d "$rejdir" ]; then
+    rmanifest=$work/rejections.txt
+    find "$rejdir" -name '*.json' -print | sort > "$rmanifest"
+    rn=$(wc -l < "$rmanifest")
+    if [ "$rn" -gt 0 ]; then
+      printf '# regression: %s minimized refusal documents (%s)\n' "$rn" "$(sha256sum "$rmanifest" | cut -d' ' -f1)"
+      taskset -c "$cpu" "$bin" --list "$rmanifest"
+      s=$?
+      [ "$s" = 0 ] || rc=1
+      printf '\n'
+    fi
+  fi
 fi
 
 if [ "$check_only" = 0 ]; then

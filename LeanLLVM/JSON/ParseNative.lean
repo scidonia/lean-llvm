@@ -141,13 +141,33 @@ def rejectOfWord (reason : Nat) (offset : UInt64) (found : UInt8) (lit : Nat) :
   | 15 => .trailingData offset.toNat
   | _ => .byteOrderMark
 
-/-- **The native entry.**  One call to the native producer, and the packed tape
-or the refusal it reports.  The header is decoded here and nowhere else; the
-records stay in the buffer the adapter returned.
+/-- The producer's own refusal, decoded from the header.  This is the fallback
+the entry keeps for a refusal the reference does not share; on every input whose
+decision the two entries agree on, it is not what the entry returns. -/
+def producerRefusal (status reason : Nat) (offset : UInt64) (found : UInt8)
+    (lit : Nat) : ParseError :=
+  match status with
+  | 1 => .invalid (rejectOfWord reason offset found lit)
+  | 2 => .inputTooLong
+  | 3 => .depthExceeded
+  | _ => .outOfCapacity
 
-The refusal's payload is the producer's, not a re-derivation from the bytes, so
-`rejectOfWord` is a total function of the word and the entry cannot disagree
-with the object about which refusal it reported. -/
+/-- **The native entry.**  One call to the native producer, and the packed tape
+or the reference parser's refusal of the same bytes.  The header is decoded here
+and nowhere else; the records stay in the buffer the adapter returned.
+
+The producer decides *whether* an input is refused.  On a refusal the scalar
+reference entry is replayed on the same limits and bytes and its `ParseError` is
+returned verbatim, so the reason, its payload, the exposed offset and the
+precedence between a syntax refusal and a limit outcome are the reference's by
+construction; the producer's own diagnostic word is used only if the replay
+accepts, which a disagreement about the decision would have to explain.  A
+success never enters that branch and never calls the reference.
+
+The replay is sound under one hypothesis: the producer accepts exactly the
+documents the reference accepts.  That is what makes every refusal the entry
+reaches a refusal with a reference error to report, and it is what the 372-row
+differential observes and no theorem states. -/
 def parseBytesNativeTape (l : Limits) (input : ByteArray) : Except ParseError NativeTape :=
   let out := nativeTapeRun input l.maxInput.toUInt64 l.maxDepth.toUInt64
     l.maxTokens.toUInt64
@@ -159,9 +179,9 @@ def parseBytesNativeTape (l : Limits) (input : ByteArray) : Except ParseError Na
   let offset := readWord out 8
   match status with
   | 0 => .ok { input := input, buffer := out, count := (out.size - 16) / 8 }
-  | 1 => .error (.invalid (rejectOfWord reason offset found lit))
-  | 2 => .error .inputTooLong
-  | 3 => .error .depthExceeded
-  | _ => .error .outOfCapacity
+  | _ =>
+      match parseBytes l input with
+      | .error e => .error e
+      | .ok _ => .error (producerRefusal status reason offset found lit)
 
 end LeanLLVM.JSON

@@ -330,10 +330,53 @@ private def runTrial (trial reps : Nat) : IO UInt32 := do
   IO.println s!"ROW trial={trial} shape=suite ratio={nativeTotal.toFloat / shippedTotal.toFloat} gate={gate} per_mib_ms={ms (nativeTotal / 4)}"
   pure (if gate then 0 else 3)
 
+/-! ### The rejected-input cost
+
+The refusal path costs the producer's scan plus the reference replay.  This mode
+selects the corpus documents the reference refuses, times both arms per document
+with the same alternating collector the paired mode uses, and prints the replay's
+own time (the reference call) beside the whole refusal the caller now pays.  It
+also counts any document whose accept/refuse decision the two entries disagree
+on, which is the hypothesis the replay rests on. -/
+
+private def refusedRef : ParseResult → Bool
+  | .ok _ => false
+  | .error _ => true
+
+private def refusedNat : Except ParseError NativeTape → Bool
+  | .ok _ => false
+  | .error _ => true
+
+private def runRejectCost (manifest : String) (reps : Nat) : IO UInt32 := do
+  let text ← IO.FS.readFile manifest
+  let paths := (text.splitOn "\n").filter (fun l => l != "")
+  let mut rejects : Nat := 0
+  let mut disagreements : Nat := 0
+  let mut bytes : Nat := 0
+  let mut replayTotal : Nat := 0
+  let mut nativeTotal : Nat := 0
+  for p in paths do
+    let doc ← IO.FS.readBinFile p
+    let ref := parseBytes Limits.default doc
+    let nat := parseBytesNativeTape Limits.default doc
+    if refusedRef ref != refusedNat nat then
+      disagreements := disagreements + 1
+      IO.println s!"DIVERGE {p} decision: ref={verdict ref} native={nativeVerdict nat}"
+    if refusedRef ref then
+      rejects := rejects + 1
+      bytes := bytes + doc.size
+      let _ ← warmup oneShipped oneNative doc
+      let (st, sn, _) ← collect reps oneShipped oneNative doc
+      replayTotal := replayTotal + st.median
+      nativeTotal := nativeTotal + sn.median
+      IO.println s!"ROW path={p} bytes={doc.size} replay_median_ns={st.median} refusal_median_ns={sn.median} ms={ms st.median}"
+  IO.println s!"reject_cost docs={paths.length} rejected={rejects} partition_disagreements={disagreements} bytes={bytes} replay_total_ns={replayTotal} refusal_total_ns={nativeTotal} replay_ms={ms replayTotal} refusal_ms={ms nativeTotal}"
+  pure (if disagreements == 0 then 0 else 1)
+
 /-! ### `main` -/
 
 private def usage : IO UInt32 := do
-  IO.eprintln "usage: native-tape-check --suite | --list <manifest> | --paired --trial <k> --reps <n>"
+  IO.eprintln "usage: native-tape-check --suite | --list <manifest> | --reject-cost <manifest> --reps <n> | --paired --trial <k> --reps <n>"
   pure 2
 
 /-- The probe's argument dispatch.  Public so the exe root can name it: a
@@ -343,6 +386,10 @@ def runMain (args : List String) : IO UInt32 := do
   match args with
   | ["--suite"] => runSuite
   | ["--list", m] => runList m
+  | ["--reject-cost", m, "--reps", r] =>
+      match r.toNat? with
+      | some rn => runRejectCost m rn
+      | none => usage
   | ["--paired", "--trial", t, "--reps", r] =>
       match t.toNat?, r.toNat? with
       | some tn, some rn => runTrial tn rn

@@ -51,8 +51,16 @@ bracket descend, and that is the first thing a certification lane should do.
 `Tape.ofPacked input buf = ⟨input, view input buf⟩`, which keeps all 241 theorems that
 mention `Tape` true verbatim. Admitting the native entry through it needs **one**
 refinement theorem, `PackedRefines` — stated in `docs/json-tape-contract.md` and
-`TapeLayout.lean`, **not proved**. Until it is, the native path's equality claim is the
-differential over 372 documents, and nothing more.
+`TapeLayout.lean`, **not proved**.
+
+The refusal half no longer rests on the differential: the entry replays `parseBytes` on
+any producer refusal, so the reason, payload, offset and syntax-versus-limit precedence
+are the reference's by construction once the producer refuses exactly what the reference
+refuses. That partition is also **not proved**; it is observed on the 372-document
+differential and on the refused-input measurement, and two release-scope bounds
+(`maxDepth ≤ 520`, input below `2^30`) are where it can fail outside `Limits.default`.
+What remains differential is the accept side — decisions, token counts and spans — and
+`PackedRefines` is what would turn it into a theorem.
 
 ## And there is no artifact pin
 

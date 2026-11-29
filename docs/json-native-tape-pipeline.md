@@ -17,6 +17,11 @@ Output `[0..8)` status/reason/found/literal, `[8..16)` offset, then records. Sta
 rather than inventing a fifth outcome. Input is runtime-owned for the call and released by
 the adapter; output is caller-owned. Pure C: no runtime entered, no lock, no state.
 
+The entry returns the packed result on success. On a refusal it returns the reference
+parser's `ParseError` for the same bytes: the producer's status decides *whether* to
+refuse, and the scalar entry names *which* refusal and where (below). A success never
+calls the scalar entry, so the replay is not on the timed path.
+
 ## The measurement
 
 Paired against the shipped entry on one host, one process per trial, arms alternating,
@@ -59,26 +64,98 @@ them.
 
 ## The differential
 
-372 documents, **zero behavioural divergences**: identical decision, token count, every
-kind and every span on all 372. 317 agree exactly; 55 differ only in the `Reject`
-constructor or offset, which `Parse.lean`'s own docstring calls diagnostic. The one
+372 documents: identical decision, token count, every kind and every span on all 372.
+Before the replay below, 317 agreed exactly and 55 differed in the `Reject` constructor
+or offset; after it, all 372 return the reference's refusal verbatim. The one
 accept/refuse divergence the first run exposed — the reference's noncharacter policy,
 absent from the measured walk (13 documents accepted natively) — is closed by a policy
 layer in the writer, which only ever refuses where the reference refuses.
+
+## The 55 refusals, by first semantic cause
+
+Every one is a refusal: no decision, token count or span differed. Counts are documents.
+
+| cause | n | reference | producer |
+|---|---:|---|---|
+| invalid UTF-8 in a string | 18 | `badUTF8` at the first bad byte | `badUTF8` at the document length |
+| invalid UTF-8 that ends the document | 2 | `unterminatedString` at the opening quote | `badUTF8` at the length |
+| invalid UTF-8 outside a string | 1 | `unexpectedByte` at that byte | `badUTF8` at the length, before the walk |
+| malformed number | 16 | `badNumber` at the lexeme's first byte | `badNumber` at the first offending index |
+| malformed literal | 4 | `badLiteral` at the lexeme's first byte | `badLiteral` at the first differing byte, or the keyword's length |
+| scalar followed by a non-whitespace byte | 3 | the valid prefix parses, then `trailingData` at the next byte | the run includes it: `badNumber` or `badLiteral` at that byte |
+| `\u` escape truncated by the document | 3 | `unterminatedString` at the opening quote | `badEscape` at the backslash |
+| `\u` escape with non-hex digits | 2 | `badEscape` at the first hex digit | `badEscape` at the backslash |
+| high surrogate in a body with no closing quote | 2 | `unpairedSurrogate` at the escape | `unterminatedString` at the opening quote |
+| missing comma between members or elements | 4 | `expectedCloseBracket`/`expectedCloseBrace` at that byte | `expectedComma` at the same byte |
+
+The UTF-8 rows are the whole-document stage: it answers one error bit and no position,
+and it runs before the walk, so it names the length rather than the first bad byte and
+can lift a later byte over an earlier syntax refusal. The number, literal and
+scalar-trailing rows are the walk's scalar gap: it is delimited by the next entry
+position, and its checks report the byte that failed rather than the construct's start.
+The escape rows are the expander naming the escape it decoded where the reference's
+scanner names the construct, and letting truncation win only when the whole document
+ends. The separator rows have the same offset under a different constructor: the
+reference's element and member tails stop at a non-comma, and their caller expects the
+closer.
+
+## The repair: reference replay on the refusal path
+
+`parseBytesNativeTape` keeps the producer's success and, on any non-zero status, calls
+`parseBytes l input` once and returns its `ParseError`. Reason, payload, offset and the
+precedence between syntax and the limits are then the reference's by construction. The
+producer's own word survives only as the fallback for a refusal the reference does not
+share; its noncharacter policy stays, because it is part of what keeps the decisions
+equal. A writer patch per row was rejected: the UTF-8 rows need the first bad byte *and*
+parse order, the scalar rows need the reference's lexeme boundary and trailing-data rule,
+and the escape rows need the scanner's construct position and its truncation precedence.
+The one cheap writer change — naming the expected closer instead of `expectedComma` —
+would still have left 51 rows and the same replay.
+
+Soundness rests on one hypothesis: the producer accepts exactly the documents the
+reference accepts. The entry reaches the replay only on a producer refusal, so that
+hypothesis is what makes a reference error exist to return. On the 372-document corpus,
+and on 136 refused documents in the row measurement below, the decisions agree. The
+lemma shape is
+
+    Hpart : ∀ l bs, producerStatus l bs = 0 ↔ ∃ t, parseBytes l bs = .ok t
+
+from which the entry's refusal observation follows:
+`parseBytesNativeTape l bs = .error e ↔ parseBytes l bs = .error e`. `Hpart` is not
+proved; it is the walk's acceptance, the writer's policy and the stage-1 units observed
+on the corpus. Two release-scope conditions bound it: the producer refuses a container
+beyond `min(maxDepth, 520)` nesting and an input of `2^30` bytes or more, so a
+configuration above either is outside the claim; `Limits.default` is inside both.
+
+The replay costs a reference parse on rejected inputs only. `NativeTapeCheck.lean`'s
+`--reject-cost` measures it: on the 372-document corpus plus one appended 1 MiB refused
+document, 136 refusals totalling 1,049,629 bytes cost 20.40 ms of replay in 23.30 ms of
+refusal. The 135 corpus refusals are tiny and together cost 0.02 ms; the single 1 MiB
+document costs 20.38 ms of replay in 23.26 ms of refusal. The same-host paired success
+rows are unchanged: the native suite median was 14.90/14.78/14.95 ms before and
+14.60/14.90/14.78 ms after, three trials each, `steal = 0` on every round.
+`probes/bench/native-tape-errors/` keeps the minimized documents: one for every row
+above, plus two the corpus does not contain and the replay also canonicalises (an
+escaped noncharacter after a body byte, and a lone surrogate after a length-changing
+escape). All 16 were `diagnostic` before the replay and agree after it;
+`native-tape.sh --check-only` gates them as a separate manifest, so the 372-document
+series stays comparable.
 
 ## The trust boundary, which is the whole evidence
 
 - **proved units**: `s1_block`, `entry`, `utf8` and the escape arithmetic;
 - **not proved**: the walk (its `Rows` is a hypothesis; the refinement obligation is
   stated over a *pinned body*, not this object), the packed writer, separator recovery,
-  the closing-quote scan, the noncharacter policy, the reason mapping, the staging
-  arithmetic, and the `@[extern]` ABI (observed at build and run);
+  the closing-quote scan, the noncharacter policy, the staging arithmetic, the
+  `@[extern]` ABI (observed at build and run), and `Hpart`, which the replay needs and
+  only the corpus observes;
 - **no artifact pin**: the archive and exe are reproducible by the script but no
   certificate binds either.
 
-So the equality claim is a **differential over 372 documents**, and on no other input.
-"The walk is proved" is not a claim of this work; the tape's accepts and tokens are the
-walk's behaviour as observed.
+So the accept/token claim is a **differential over 372 documents**, and on no other
+input; the refusal claim is the reference's own error by construction once `Hpart`
+holds. "The walk is proved" is not a claim of this work; the tape's accepts and tokens
+are the walk's behaviour as observed.
 
 ## Integration notes
 
