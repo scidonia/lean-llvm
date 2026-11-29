@@ -3748,6 +3748,44 @@ are in the summary. A rebuild of the same revision produces a new digest, so
 the comparison is between rows, not bytes. `cc60f01`'s message is no longer a
 source for any figure in this section.
 
+### The shipped entry against yjson, on one machine, over one corpus
+
+The most-quoted comparison in this note was, until now, an inference: the entry on
+one host and the Python decoders on another. This is the measurement.
+
+`probes/bench/FileBench.lean` loads each document by path and times the shipped entry
+(`parseBytes Limits.default`, then forcing `tokens.length`) and, separately, `decodeTape`
+plus a fold over the value; `probes/bench/same-machine-compare.py` runs the Python
+decoders and the Lean child on one host, alternating arms inside every round, one core
+pinned, three rounds of nine repetitions, outputs checked outside the clock. The corpus
+is the Python experiment's, hash-checked against its manifest (`768dd008…69ae`).
+
+Two sessions, held-out documents (geomean of per-document medians):
+
+| arm | session 1 | session 2 | ratio to yjson |
+|---|---:|---:|---:|
+| Lean, tape only | 2059.7 us | 2052.7 | **10.83x / 10.73x** |
+| Lean, tape plus `decodeTape` | 3660.5 | 3660.6 | **19.24x / 19.14x** |
+| yjson | 190.2 | 191.3 | 1 |
+| orjson | 190.7 | 192.1 | ~1 |
+
+On the eight bench documents the same pair reads 10.06x and 17.92x. `decodeTape` plus
+forcing the value costs 1.78x the tape alone, so most of the decode row is parsing, not
+decoding.
+
+**What this settles and what it does not.** It settles the direction and the magnitude
+on one machine: the shipped entry is about an order of magnitude behind the fastest
+Python decoder on the tape row, and about two on the value row. It does not compare like
+with like in output - a tape is spans and kinds, the decoders return Python values - so
+the tape row is a claim about the entry's own job, and the decode row is the closest the
+two observations get. The interpreter is CPython 3.12.9, one patch release from the
+baseline's 3.12.3; host, corpus hash, wheels and raw rows are recorded in
+`probes/bench/same-machine/`.
+
+These ratios are a property of that 2.1 GHz Xeon. They should not be transplanted to
+another machine any more than the earlier cross-host figures should have been quoted
+as comparisons.
+
 ### Comparability: which rows may be divided by which
 
 A ratio is a comparison only when the two rows share the host, the documents, the

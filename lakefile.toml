@@ -161,3 +161,10 @@ name = "leanllvm-public-pin"
 srcDir = "probes/abi"
 root = "PinMain"
 
+# The file-driven timing instrument for a same-machine comparison: the driver
+# loads each document by path, so the shipped entry and another parser are
+# timed over the same bytes.  It is not part of the library.
+[[lean_exe]]
+name = "leanllvm-json-file-bench"
+srcDir = "probes/bench"
+root = "FileBench"
