@@ -285,6 +285,29 @@ Carried to the recorded host, the 2.35x projects numeric 36.22 to about 15.4 ms 
 sum 238.87 to about 218 ms - below the 230 target, leaving nesting as the only bound the
 entry still misses. It is a projection from a ratio, not a re-adjudication.
 
+**The combined target, met and measured.** `9d976f8` was built and timed against
+`7654ea1` in one checkout on an `n4d-highmem-8` (AMD EPYC 9B45) instance, arms
+alternating, three rounds of 21 repetitions. It is faster on **every shape in every
+round**, and it meets every declared bound on that instance:
+
+| bound | shipped arm | `9d976f8` | limit | margin |
+|---|---:|---:|---:|---:|
+| dense | 47.11 | **41.23** | 58 | -16.8 |
+| escaped | 20.15 | **19.73** | 22 | -2.3 |
+| numeric | 38.94 | **16.78** | 37 | -20.2 |
+| nested | 144.62 | **94.18** | 115 | -20.8 |
+| sum | 250.82 | **171.93** | 230 | -58.1 |
+
+Paired ratios: 1.14 / 1.02 / 2.32 / 1.54 / 1.46. Every margin is at least ten times
+the tip's cross-round spread; escaped is the tightest at 10% headroom.
+
+Two corrections belong beside it. First, the instance is not the recorded one and its
+absolute rows are up to 8.6% slower than the recorded shipped rows - the *paired* ratio
+is the like-for-like quantity, and the absolute pass is on an instance of the declared
+shape. Second, `9d976f8`'s own message projected nested near 118 by carrying the
+Xeon-measured 1.15 onto this class; on the gate shape the count's effect is 1.54, so
+nested lands at 94.18. The band labelled a projection, and the measurement overrode it.
+
 **Outcome against the combined target.** The shipped entry's rows on the host
 class the target was declared on are unchanged in
 `probes/bench/public-profile-shipped.txt` (artifact `a8159ce0…`, 21
