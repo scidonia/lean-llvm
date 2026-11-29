@@ -10,3 +10,4 @@
 /tests/json-units-bench/build-route-simdjson/
 /tests/json-fair/build/
 /tests/json-fair/corpus/
+/probes/abi/build/

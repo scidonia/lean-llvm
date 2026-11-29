@@ -150,6 +150,7 @@ root = "PublicProfile"
 name = "leanllvm-json-public-native-paired"
 srcDir = "probes/bench"
 root = "PublicNativePaired"
+moreLinkArgs = [".lake/build/callsite/mask_skip.o", ".lake/build/callsite/s1_block.o"]
 [[lean_exe]]
 name = "leanllvm-public-pin"
 srcDir = "probes/abi"
