@@ -112,14 +112,23 @@ the 1 MiB rows, and the first thing to do is replace it with a measurement.
   replaces the 50-57x cross-representation figure as the materialised claim, and it is
   an upper bound on an equal-node-weight comparison - our strings are `List Nat`, its
   are `std::string`, and its containers are reserved vectors where ours are spines.
-- **A packed-tape prototype.** A descent appending one 64-bit record per token into a
-  `ByteArray` (no cons cells, no boundary reverse) measured **3.11x** on the suite
-  against a *reference-style* value-building descent (dense 3.19x, nested 4.50x,
-  numeric 1.02x). Two corrections matter before anyone carries it further: the
-  comparison arm was not the shipped entry (the reference descent assembles its spine by
-  `++` at every container close, the shipped descent conses and reverses once), and the
-  gain would therefore be measured against the wrong baseline. A packed variant of
-  `parseBytesRev` itself is the measurement that would decide it.
+- **A packed variant of the shipped descent.** The accumulator replaced by 64-bit
+  records appended to a `ByteArray` - no cons cell, no boundary reverse - measured
+  against `parseBytes Limits.default` on one host, arms alternating, 3 rounds x 21:
+  dense **1.24x**, nested **1.45x**, escaped **1.00x**, numeric **0.99x**, sum
+  **1.28x** (three invocations agree within 1.4%). Digests identical to the gate rows.
+  Escaped and numeric do not move, because the scan dominates them; the saving is the
+  ~24 ns/token of tape allocation on the token-dense shapes. Projected onto the gate
+  host: sum 171.93 to about 134.5 ms, nested 94.18 to about 64.9.
+  The proof cost is a **view-based simulation**: 160 theorems mention `List Token`
+  across 42 files and none needs restating if `view : ByteArray -> List Token` preserves
+  order; the descent stores its accumulator reversed, so the invariant is
+  `view buf = acc.reverse`, and the cheapest route mirrors `ParseRevCorrect.lean` with
+  `view` in place of `tokens.reverse` plus three packed lemmas (framing, index, growth):
+  roughly **800-1,200 lines**. Without a view it is the full 160-theorem restatement plus
+  a packed decoder.
+  It does not close the competitive gap: ~1.28x against a 26x tape ratio leaves about
+  20x, the scan stays scalar Lean, and the decoder must be written for the packed form.
 - `Array UInt64` is **boxed** in Lean 4.35.0 - one heap object per element - so the
   prototype used `ByteArray` with explicit encoding. An `Array UInt32` carrier may halve
   the push count per token; untested.
