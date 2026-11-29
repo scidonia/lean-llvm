@@ -48,6 +48,12 @@ The derivative must keep the reference language at the deltas named in
 `README.md` §6. The blob list is provenance, not a build-time include from
 `kernel/`: the experiment builds its own copies.
 
+Pinned-unit finding: `entry.c`'s b8 emitter evaluates `ctz(0)` in unused tail
+lanes. It is x86-defined, C-UB, and the pinned text is not edited; the
+experiment's diagnostic build instruments pinned units with ASan only. This is
+a pre-existing finding surfaced by this experiment, also recorded for the Lean
+side.
+
 ## 3. Interpreter
 
 | item | pin |
@@ -107,12 +113,19 @@ manifest column.
 | build backend | `setuptools==84.2.1`, `wheel==0.48.0`, no build isolation |
 | compiler | the image's `clang` from the project's `nix develop` |
 | C flags | `-O2 -march=x86-64-v3 -mpclmul -std=gnu11 -falign-loops=64 -falign-functions=64` |
-| wheel | `leanllvm-json-loads-0.0.1-cp312-cp312-linux_x86_64.whl` |
+| wheel | `leanllvm_json_loads-0.0.1-cp312-cp312-linux_x86_64.whl`, 89 547 bytes |
+| wheel sha256 | `f3ea08a9175a0ef0ebfce85d0aa7f6b9986254876c22f4c466a1cf67647f7e9e` |
 
-The flags are the baseline kernel's (`tests/json-fair/run.sh`). The compiler's
-`--version` and the exact compile and link lines are recorded with the wheel's
-sha256 in the decision record. A different compiler or flag set is a manifest
-revision.
+The digest identifies the retained artifact. The wheel is not byte-reproducible:
+three builds of the same sources produced three digests because zip members carry
+build times, so the built source commit `3405bd2…` identifies the source. The
+recorded build used clang 21.1.8 and glibc 2.42 on a CPython 3.12.3 built from
+the official tarball; `build-record.md` carries the tarball hash and the exact
+compile and link lines.
+
+The flags are the baseline kernel's (`tests/json-fair/run.sh`); the compiler's
+version and the exact compile and link lines are in `build-record.md`. A
+different compiler or flag set is a manifest revision.
 
 A candidate timing also supplies a release-build attestation (`mode: release`,
 `counters: disabled`, with compiler, flags and artifact sha256). The harness
@@ -128,18 +141,19 @@ are run; the reporting host's flags are recorded, not pinned.
 |---|---|
 | contract commit | `5fa466ab094011e5878ee495b47438f5ef993683` |
 | harness commit | `25fca94b71fd8c4e1bc42178a27819cac96ae635` (`exp/python-bench`, parent `905b806`) |
-| producer commit | `<open: lands on this branch before the first candidate timing>` |
+| producer commit | `6799259d2633d22cd2e5b2899cc31b9729a7e7d0` (built source `3405bd2…`; later commits tests and records) |
 | corpus manifest | `768dd0081f6219ecf95304c0e54164d441c276de3dba21f4529c01be3b6469ae` |
 | predeclared threshold | `0.90` candidate/best-incumbent geomean, two sessions, in `decision-record.md` |
 | measurement gates | two sessions required; sessions must agree on host, corpus and harness digests; 2% incumbent noise gate; release-build attestation |
 | recorded baseline host | Intel Core Ultra 7 268V, CPU 2, CPython 3.12.3; `baseline/` |
-| candidate wheel sha256 | `<open: recorded at the first candidate timing>` |
+| candidate wheel | `leanllvm_json_loads-0.0.1-cp312-cp312-linux_x86_64.whl`, 89 547 bytes |
+| candidate wheel sha256 | `f3ea08a9175a0ef0ebfce85d0aa7f6b9986254876c22f4c466a1cf67647f7e9e` |
 | first candidate timing | `<open>` |
 
-The contract and the harness are merged into `exp/python-loads`; the producer
-tip is the remaining integration input. The exact integration SHA is published
-with the merge that contains both tips; a worker checks out that SHA detached
-and asserts `git rev-parse HEAD` against it.
+The contract, the harness and the producer are merged into `exp/python-loads`.
+The exact integration SHA is the merge commit that contains these three tips; it
+is published alongside this revision. A worker checks out that SHA detached and
+asserts `git rev-parse HEAD` against it.
 
 ## 7. Provenance commands
 

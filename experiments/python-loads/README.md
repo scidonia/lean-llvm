@@ -113,6 +113,11 @@ Integer values beyond 2⁵³ are therefore compared with the stdlib decoder and
 msgspec, and the two demoting decoders are recorded as type-different, not as a
 failure of `loads`.
 
+The stdlib decoder itself refuses an integer lexeme longer than its
+decimal-string digit cap (4300 by default). The prototype stays exact by
+converting in chunks, so such a lexeme is a named value delta from the stdlib;
+msgspec keeps it exact and is the reference alongside the contract.
+
 ### 3.4 Float precision and overflow
 
 A lexeme containing `.`, `e` or `E` becomes a binary64 at the value layer,
@@ -148,8 +153,15 @@ this revision) is an upper bound: a document deeper than
 `min(max_depth, capacity)` is refused. `max_tokens` counts sink calls, which is
 the no-event walk's own `tokens` count. It is **not** claimed equal to the
 tape's `Value.tokenCount`, whose separator accounting may differ; comparisons
-near the token limit are prototype-only. The input and depth limits are the reference's own numbers, and
-inputs within all three are adjudicated by the reference parser.
+near the token limit are prototype-only.
+
+At the frozen defaults it cannot bind through `loads()`: every sink call costs
+at least one document byte, so an input of at most `max_input_bytes` produces at
+most `max_input_bytes` events, equal to `max_tokens`. It is a guard for smaller
+custom configurations at the C entry, which the C harness exercises; it is not a
+bound the Python callable can reach. The input and depth limits are the
+reference's own numbers, and inputs within all three are adjudicated by the
+reference parser.
 
 A limit outcome is not a validity verdict: it says the document may be valid but
 exceeds a configured bound. This mirrors the reference's separation of `invalid`
@@ -200,6 +212,11 @@ experiments/python-loads/
   include/loads.h           C entry, limits, results and reason tags
   include/loads_sink.h      sink interface and span lifetimes
   loads.pyi                 the frozen Python module stub
+  walk/                     pinned copies, the adapted no-event unit, the entry
+  src/                      CPython builder and module surface
+  tests/                    policy suite, C transport checks, build transcripts
+  pyproject.toml, setup.py  pinned build backend and extension build
+  build-record.md           built artifact, wheel digest, toolchain, checks
   run-manifest.md           upstream blobs, interpreter and dependency pins
   decision-record.md        predeclared threshold, corpus, gates and evidence
   BENCH.md                  the measurement harness guide
@@ -209,10 +226,12 @@ experiments/python-loads/
   baseline/                 recorded incumbent sessions and raw rows
 ```
 
-`walk/` and `src/` belong to the implementation. Their starting blobs are
-recorded in the manifest; the derivative is a copy under this directory and no
-file under `kernel/` is edited. The harness and baseline measure the incumbents
-and the diagnostics; they say nothing about a candidate until one exists.
+`walk/` is a derivative: eleven pinned units are byte-identical to the
+manifest's closure, `stage2_noevent.c` and its header adapt the output surface,
+and `loads_run.c` adds the entry that drives the stage-1 units in place of
+`pipeline_noevent.c`. No file under `kernel/` is edited. The harness and
+baseline measure the incumbents and the diagnostics; they say nothing about a
+candidate until a timing exists.
 
 ## 5. What is not claimed
 

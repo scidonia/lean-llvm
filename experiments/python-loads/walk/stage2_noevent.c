@@ -1,0 +1,489 @@
+/* stage2_noevent.c -- the sink-driven walk.
+
+   The derivative base is `kernel/json/stage2_noevent.c` at blob
+   f69366061255b01f9072ea49f9ae584e1e174217, and the helper text is the
+   certified unit's own: `stage2.c` is included under a rename of its entry
+   point, so `s2_string_body`, `num_fast_el1`, `od_scalar_value`,
+   `od_gap_recover`, `is_ws`, the tag constants, `US_SLACK` and the refusal
+   record are that file's text byte for byte.  The include also defines the
+   renamed certified entry, which this unit never calls.
+
+   What is new is the output surface.  The base accumulated `tokens`, `terms`
+   and `arena`; this walk delivers the same events through a sink, in the same
+   order and at the same offsets, and keeps only the token count.  Nothing is
+   aggregated before the callback: a container is opened when its bracket is
+   read, a key is delivered when its body is decoded and before the colon is
+   checked, and a value is delivered when its lexeme or body is complete.
+
+   The per-entry dispatch and the refusal offsets are the base's.  The states
+   below are the explicit state machine its value-position and after-value
+   rules unfold to; a refusal returns immediately, so no open container is
+   closed on the failure path, which is the sink contract.
+
+   The deltas the value layer forces (`loads.h`, README.md):
+
+     - a number is validated grammatically and delivered as its source bytes.
+       The base converted every number to a `double` and summed its bits; this
+       walk performs the reference's grammar check and no conversion at all,
+       so an integer lexeme can become an exact integer in the sink and a
+       fraction/exponent lexeme can be rounded by the sink in its own time.
+     - a decoded body is scanned for an encoded surrogate (`ED A0..BF`) before
+       its callback and refused as `unpaired_surrogate`.  The expander joins a
+       surrogate pair and encodes a lone surrogate; the second half of that
+       behaviour is the one README.md §3.1 forbids.
+     - `max_depth` and `max_tokens` are the caller's, and their refusals are
+       limit outcomes rather than validity verdicts. */
+#include "stage2_noevent.h"
+
+#define leanllvm_json_stage2 leanllvm_json_stage2_lib
+#include "stage2.c"
+#undef leanllvm_json_stage2
+
+/* The literal check, packed into an integer rather than a string, is the
+   base's own text.  Its rule is the certified `lit_check`'s: `m = min(n, ln)`,
+   the first differing byte under `m`, and `m` when the lengths differ. */
+#define NE_LIT_TRUE  0x65757274ULL            /* "true"  */
+#define NE_LIT_FALSE 0x65736C6166ULL          /* "false" */
+#define NE_LIT_NULL  0x6C6C756EULL            /* "null"  */
+
+static inline int ne_lit(const uint8_t *q, uint64_t n, uint64_t lit,
+                         uint32_t ln, size_t *ei) {
+    for (uint32_t i = 0; i < ln; i++) {
+        if (i >= n) { *ei = (size_t)i; return 0; }
+        if (q[i] != (uint8_t)(lit >> (8 * i))) { *ei = (size_t)i; return 0; }
+    }
+    if (n != ln) { *ei = (size_t)ln; return 0; }
+    return 1;
+}
+
+/* The number grammar, with the reference's first offending index and no
+   conversion.  It is `num_scan`'s grammar text (`stage2.c`) with the final
+   `to_double` removed: the certified walk's number rule is grammatical, and
+   the base's `num_fast_el1` refuses exactly the lexemes this refuses, at the
+   same offset.  Nothing below turns a number into a `double`, so an integer
+   lexeme reaches the sink as its source bytes and an exact value is possible;
+   the sink owns the conversion (README.md §3.3-§3.4). */
+static int num_grammar(const uint8_t *p, uint64_t n, size_t *err) {
+    uint64_t i = 0;
+    if (i < n && p[i] == '-') i++;
+    if (i >= n) { *err = (size_t)i; return 0; }
+    if (p[i] == '0') {
+        i++;
+    } else if (p[i] >= '1' && p[i] <= '9') {
+        while (i < n && p[i] >= '0' && p[i] <= '9') i++;
+    } else {
+        *err = (size_t)i;
+        return 0;
+    }
+    if (i < n && p[i] == '.') {
+        i++;
+        if (i >= n || p[i] < '0' || p[i] > '9') { *err = (size_t)i; return 0; }
+        while (i < n && p[i] >= '0' && p[i] <= '9') i++;
+    }
+    if (i < n && (p[i] == 'e' || p[i] == 'E')) {
+        i++;
+        if (i < n && (p[i] == '+' || p[i] == '-')) i++;
+        if (i >= n || p[i] < '0' || p[i] > '9') { *err = (size_t)i; return 0; }
+        while (i < n && p[i] >= '0' && p[i] <= '9') i++;
+    }
+    if (i != n) { *err = (size_t)i; return 0; }
+    return 1;
+}
+
+/* The walk's failure channel and its one counter.  `tokens` counts callbacks
+   attempted, which is the no-event walk's own count. */
+typedef struct {
+    loads_error *err;
+    const loads_sink *sink;
+    uint64_t tokens;
+    uint64_t max_tokens;
+} Walk;
+
+static loads_result walk_invalid(Walk *w, loads_reason reason, uint64_t offset) {
+    w->err->result = LOADS_INVALID;
+    w->err->reason = reason;
+    w->err->offset = offset;
+    return LOADS_INVALID;
+}
+
+static loads_result walk_limit(Walk *w, loads_reason reason, uint64_t offset) {
+    w->err->result = LOADS_LIMIT;
+    w->err->reason = reason;
+    w->err->offset = offset;
+    return LOADS_LIMIT;
+}
+
+/* The sink's own failure: the walk stops and reports the transport result,
+   with the event's offset.  No further callback is made. */
+static loads_result walk_sink(Walk *w, loads_sink_status st, uint64_t offset) {
+    if (st == LOADS_SINK_OK) return LOADS_OK;
+    w->err->result =
+        (st == LOADS_SINK_NO_MEMORY) ? LOADS_NO_MEMORY : LOADS_ABORTED;
+    w->err->reason = (st == LOADS_SINK_NO_MEMORY) ? LOADS_REASON_NO_MEMORY
+                                                  : LOADS_REASON_SINK_ABORT;
+    w->err->offset = offset;
+    return w->err->result;
+}
+
+/* Count one event against `max_tokens` before it is delivered: the callback
+   that would be number `max_tokens + 1` is not made.  A limit refusal is an
+   outcome of its own, not a validity verdict. */
+#define EV(w, off)                                                            \
+    do {                                                                      \
+        if ((w)->tokens >= (w)->max_tokens)                                   \
+            return walk_limit((w), LOADS_REASON_TOKEN_LIMIT, (off));          \
+        (w)->tokens++;                                                        \
+    } while (0)
+
+/* Deliver one key or string body and return the walk's status.
+
+   `quote` is the opening quote's document offset and `close` the closing
+   quote's; `len` is the source body length.  The body is classified and, when
+   it carries an escape or a control byte, decoded through the certified
+   `s2_string_body` into `scratch`.  The decoding window is `win` because the
+   expander's vector run copies read past the body; the plain form returns a
+   span into `doc`, so nothing is copied for a body that needs no decoding. */
+static loads_result walk_body(Walk *w, OdCur *c, const uint8_t *win,
+                              uint8_t *scratch, uint64_t scratchcap,
+                              const uint32_t *xp, uint64_t *xj, uint64_t nxp,
+                              uint32_t quote, uint32_t close, int is_key) {
+    const uint8_t *body = win + quote + 1;
+    const uint8_t *saved;
+    uint64_t len = (uint64_t)close - quote - 1;
+    size_t outn = 0;
+    const uint8_t *p;
+    size_t pn;
+    loads_span span;
+    int form;
+
+    /* The caller stages `n + US_SLACK`; a body is at most `n - 2` bytes.  A
+       violation would be a staging bug, and the sink's MemoryError channel is
+       a truthful refusal for it rather than an overrun. */
+    if (len + US_SLACK > scratchcap) {
+        w->err->result = LOADS_NO_MEMORY;
+        w->err->reason = LOADS_REASON_NO_MEMORY;
+        w->err->offset = (uint64_t)quote + 1;
+        return LOADS_NO_MEMORY;
+    }
+
+    saved = c->b;
+    c->b = win;
+    form = s2_string_body(c, body, len, scratch, &outn, xp, xj, nxp, NULL, NULL);
+    c->b = saved;
+    if (!form) {
+        uint64_t off = c->e->off;
+        /* The expander's refusal offset is the body-relative byte of the
+           offending position: a control byte is that byte itself, while a
+           malformed escape is refused at its backslash. */
+        loads_reason reason = (off < c->n && c->b[off] < 0x20)
+                                  ? LOADS_REASON_CONTROL_CHARACTER
+                                  : LOADS_REASON_BAD_ESCAPE;
+        return walk_invalid(w, reason, off);
+    }
+    if (form == 1) {
+        p = c->b + quote + 1;
+        pn = (size_t)len;
+        span = LOADS_SPAN_INPUT;
+    } else {
+        /* A lone surrogate is encoded as ED A0..BF by the expander.  The raw
+           document is RFC 3629-valid and every other decoded scalar is a
+           well-formed encoding, so this three-byte shape is the only way a
+           surrogate reaches the decoded body. */
+        size_t i;
+        for (i = 0; i + 1 < outn; i++)
+            if (scratch[i] == 0xED && scratch[i + 1] >= 0xA0 &&
+                scratch[i + 1] <= 0xBF)
+                return walk_invalid(w, LOADS_REASON_UNPAIRED_SURROGATE,
+                                    (uint64_t)quote + 1 + i);
+        p = scratch;
+        pn = outn;
+        span = LOADS_SPAN_SCRATCH;
+    }
+    EV(w, (uint64_t)quote + 1);
+    if (is_key)
+        return walk_sink(
+            w,
+            w->sink->key(w->sink->ctx, (uint64_t)quote + 1, p, pn, span),
+            (uint64_t)quote + 1);
+    return walk_sink(
+        w, w->sink->string(w->sink->ctx, (uint64_t)quote + 1, p, pn, span),
+        (uint64_t)quote + 1);
+}
+
+loads_result leanllvm_json_walk(const uint8_t *doc, const uint8_t *win,
+                                uint64_t n, const uint32_t *ep, uint64_t nep,
+                                const uint32_t *xp, uint64_t nxp,
+                                uint8_t *scratch, uint64_t scratchcap,
+                                const loads_limits *lim,
+                                const loads_sink *sink, loads_error *err) {
+    uint64_t k = 0, xj = 0;
+    uint8_t stk[MAXD];
+    uint32_t sp = 0;
+    uint8_t frame = 0;
+    uint32_t p = 0;
+    OdCur c;
+    Err e;
+    Walk w;
+    uint64_t depth_lim;
+    const uint8_t *b = doc;
+
+    err->result = LOADS_OK;
+    err->reason = LOADS_REASON_NONE;
+    err->offset = 0;
+
+    w.err = err;
+    w.sink = sink;
+    w.tokens = 0;
+    w.max_tokens = lim->max_tokens;
+    /* The compiled container capacity bounds the request: a document deeper
+       than min(max_depth, MAXD) is refused at the bracket that would exceed
+       it (`loads.h`). */
+    depth_lim = lim->max_depth < (uint64_t)MAXD ? lim->max_depth : (uint64_t)MAXD;
+
+    e.ok = 1;
+    e.off = 0;
+    e.msg = "ok";
+    memset(&c, 0, sizeof c);
+    c.b = b;
+    c.n = n;
+    c.ix = ep;
+    c.nix = nep;
+    c.e = &e;
+
+value:
+    /* A value position: with the entry stream exhausted the walk reaches its
+       end-of-stream rule, which reports the document's length. */
+    if (k >= nep) return walk_invalid(&w, LOADS_REASON_UNEXPECTED_END, n);
+    p = ep[k++];
+    if (b[p] == '{') {
+        if ((uint64_t)sp >= depth_lim)
+            return walk_limit(&w, LOADS_REASON_DEPTH_EXCEEDED, p);
+        if (sp) stk[sp - 1] = frame;
+        frame = 0;
+        sp++;
+        EV(&w, p);
+        {
+            loads_result r =
+                walk_sink(&w, sink->open_object(sink->ctx, p), p);
+            if (r != LOADS_OK) return r;
+        }
+        goto obj_first;
+    }
+    if (b[p] == '[') {
+        if ((uint64_t)sp >= depth_lim)
+            return walk_limit(&w, LOADS_REASON_DEPTH_EXCEEDED, p);
+        if (sp) stk[sp - 1] = frame;
+        frame = 1;
+        sp++;
+        EV(&w, p);
+        {
+            loads_result r =
+                walk_sink(&w, sink->open_array(sink->ctx, p), p);
+            if (r != LOADS_OK) return r;
+        }
+        goto arr_first;
+    }
+    if (b[p] == '"') goto string_value;
+    goto scalar;
+
+obj_first:
+    /* An object's first member: `}` closes it, a key opens it, and every other
+       byte is a refusal at its own position. */
+    if (k >= nep) return walk_invalid(&w, LOADS_REASON_UNEXPECTED_END, n);
+    p = ep[k];
+    if (b[p] == '}') {
+        k++;
+        EV(&w, p);
+        {
+            loads_result r =
+                walk_sink(&w, sink->close_object(sink->ctx, p), p);
+            if (r != LOADS_OK) return r;
+        }
+        goto close_obj;
+    }
+    if (b[p] != '"') return walk_invalid(&w, LOADS_REASON_UNEXPECTED_BYTE, p);
+    k++;
+    goto key_body;
+
+obj_key:
+    /* After a member's comma the next entry is a key. */
+    if (k >= nep) return walk_invalid(&w, LOADS_REASON_UNEXPECTED_END, n);
+    p = ep[k];
+    if (b[p] != '"') return walk_invalid(&w, LOADS_REASON_UNEXPECTED_BYTE, p);
+    k++;
+key_body:
+    {
+        uint32_t close;
+        loads_result r;
+        if (k >= nep)
+            return walk_invalid(&w, LOADS_REASON_UNTERMINATED_STRING, p);
+        close = ep[k++];
+        c.k = k;
+        if (close >= n) return walk_invalid(&w, LOADS_REASON_UNEXPECTED_END, p);
+        r = walk_body(&w, &c, win, scratch, scratchcap, xp, &xj, nxp, p, close,
+                      1);
+        if (r != LOADS_OK) return r;
+    }
+    goto expect_colon;
+
+string_value:
+    {
+        uint32_t close;
+        loads_result r;
+        if (k >= nep)
+            return walk_invalid(&w, LOADS_REASON_UNTERMINATED_STRING, p);
+        close = ep[k++];
+        c.k = k;
+        if (close >= n) return walk_invalid(&w, LOADS_REASON_UNEXPECTED_END, p);
+        r = walk_body(&w, &c, win, scratch, scratchcap, xp, &xj, nxp, p, close,
+                      0);
+        if (r != LOADS_OK) return r;
+    }
+    goto after_value;
+
+expect_colon:
+    if (k >= nep) return walk_invalid(&w, LOADS_REASON_EXPECTED_COLON, n);
+    p = ep[k++];
+    if (b[p] != ':') return walk_invalid(&w, LOADS_REASON_EXPECTED_COLON, p);
+    goto value;
+
+arr_first:
+    /* An array's first value: `]` closes it, everything else is a value. */
+    if (k >= nep) return walk_invalid(&w, LOADS_REASON_UNEXPECTED_END, n);
+    p = ep[k];
+    if (b[p] == ']') {
+        k++;
+        EV(&w, p);
+        {
+            loads_result r =
+                walk_sink(&w, sink->close_array(sink->ctx, p), p);
+            if (r != LOADS_OK) return r;
+        }
+        goto close_arr;
+    }
+    goto value;
+
+close_obj:
+    sp--;
+    if (sp) frame = stk[sp - 1];
+    goto after_value;
+close_arr:
+    sp--;
+    if (sp) frame = stk[sp - 1];
+    goto after_value;
+
+after_value:
+    if (sp == 0) {
+        /* The root value is complete: any further entry is a refusal at that
+           entry's position, and an exhausted stream accepts. */
+        if (k < nep) return walk_invalid(&w, LOADS_REASON_TRAILING_DATA, ep[k]);
+        goto accept;
+    }
+    if (k >= nep)
+        return walk_invalid(&w,
+                            frame ? LOADS_REASON_EXPECTED_CLOSE_BRACKET
+                                  : LOADS_REASON_EXPECTED_CLOSE_BRACE,
+                            n);
+    p = ep[k++];
+    if (frame == 0) {
+        if (b[p] == '}') {
+            EV(&w, p);
+            {
+                loads_result r =
+                    walk_sink(&w, sink->close_object(sink->ctx, p), p);
+                if (r != LOADS_OK) return r;
+            }
+            goto close_obj;
+        }
+        if (b[p] != ',') return walk_invalid(&w, LOADS_REASON_EXPECTED_COMMA, p);
+        goto obj_key;
+    }
+    if (b[p] == ']') {
+        EV(&w, p);
+        {
+            loads_result r =
+                walk_sink(&w, sink->close_array(sink->ctx, p), p);
+            if (r != LOADS_OK) return r;
+        }
+        goto close_arr;
+    }
+    if (b[p] != ',') return walk_invalid(&w, LOADS_REASON_EXPECTED_COMMA, p);
+    goto value;
+
+scalar:
+    {
+        uint64_t ip = (k < nep) ? (uint64_t)ep[k] : n;
+        uint64_t ee = p;
+        OdTok tok;
+        tok.pos = p;
+        tok.gap = 1;
+        if (ip > p && !is_ws(b[ip - 1])) ee = ip;
+        else while (ee < ip && !is_ws(b[ee])) ee++;
+        tok.end = ee;
+        c.k = k;
+        {
+            uint8_t c0 = b[p];
+            if (c0 == '-' || (c0 >= '0' && c0 <= '9')) {
+                size_t ei = 0;
+                if (!num_grammar(b + p, ee - p, &ei)) {
+                    e.off = p + ei;
+                    od_gap_recover(&c, &tok);
+                    return walk_invalid(&w, LOADS_REASON_BAD_NUMBER, e.off);
+                }
+                /* The sink receives the source lexeme; no value has been
+                   computed here. */
+                EV(&w, p);
+                {
+                    loads_result r = walk_sink(
+                        &w, sink->number(sink->ctx, p, b + p,
+                                         (size_t)(ee - p)),
+                        p);
+                    if (r != LOADS_OK) return r;
+                }
+            } else {
+                uint64_t lit;
+                uint32_t ln;
+                int is_bool;
+                int val = 0;
+                size_t ei = 0;
+                if (c0 == 't')      { lit = NE_LIT_TRUE;  ln = 4; is_bool = 1; val = 1; }
+                else if (c0 == 'f') { lit = NE_LIT_FALSE; ln = 5; is_bool = 1; val = 0; }
+                else if (c0 == 'n') { lit = NE_LIT_NULL;  ln = 4; is_bool = 0; }
+                else {
+                    e.off = p;
+                    od_gap_recover(&c, &tok);
+                    return walk_invalid(&w, LOADS_REASON_UNEXPECTED_BYTE, e.off);
+                }
+                if (!ne_lit(b + p, ee - p, lit, ln, &ei)) {
+                    e.off = p + ei;
+                    od_gap_recover(&c, &tok);
+                    return walk_invalid(&w, LOADS_REASON_BAD_LITERAL, e.off);
+                }
+                EV(&w, p);
+                {
+                    loads_result r =
+                        is_bool
+                            ? walk_sink(&w,
+                                        sink->boolean(sink->ctx, p, val), p)
+                            : walk_sink(&w, sink->null(sink->ctx, p), p);
+                    if (r != LOADS_OK) return r;
+                }
+            }
+        }
+        /* Anything between the scalar's first-whitespace end and the next entry
+           is a second token in the same gap; the certified walk reaches it as
+           another scalar and refuses it at that byte. */
+        if (ee < ip) {
+            uint64_t q = ee;
+            while (q < ip && is_ws(b[q])) q++;
+            if (q < ip) return walk_invalid(&w, LOADS_REASON_UNEXPECTED_BYTE, q);
+        }
+    }
+    goto after_value;
+
+accept:
+    err->result = LOADS_OK;
+    err->reason = LOADS_REASON_NONE;
+    err->offset = 0;
+    return LOADS_OK;
+}

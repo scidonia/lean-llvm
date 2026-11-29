@@ -205,6 +205,50 @@ per-shape and small-message rows are published alongside the aggregate.
 Otherwise the experiment is `inconclusive` or `uncompetitive` and the wheel,
 measurements and branch are archived without a new Python correctness claim.
 
+## Producer build
+
+| item | value |
+|---|---|
+| built source commit | `3405bd21abc499bb181fb7c7b73a9ea5ec93c1c1` |
+| branch tip | `6799259d2633d22cd2e5b2899cc31b9729a7e7d0` (tests and records after the built commit; extension sources unchanged) |
+| wheel | `leanllvm_json_loads-0.0.1-cp312-cp312-linux_x86_64.whl`, 89 547 bytes |
+| sha256 | `f3ea08a9175a0ef0ebfce85d0aa7f6b9986254876c22f4c466a1cf67647f7e9e` |
+| record | `build-record.md`, with the build and check transcripts under `tests/` |
+
+The recorded evidence: the policy suite passes 50 of 50 under
+`PYTHONMALLOC=debug -X dev` (one locale test skips because the host has no
+`de_DE.UTF-8`; independence is structural through `PyOS_string_to_double`); the
+C limits and transport suite passes; the ASan+UBSan C suite passes; a pydebug
+CPython 3.12.3 build runs 50 of 50 with a total refcount delta of 1 over 3,000
+refusals and 1 over 3,000 acceptances; and a differential over 300,000 random
+byte strings and 120,000 generated or mutated documents against the stdlib
+decoder found only the named deltas. No policy in `README.md` §3 was
+unimplementable.
+
+The wheel is not byte-reproducible: three builds of the same sources produced
+three digests because zip members carry build times. The digest identifies the
+retained artifact, and the built source commit identifies the source; the
+digest is not a reproducibility proof.
+
+Four findings are binding on this record:
+
+1. **The token limit cannot bind through `loads()` at the frozen defaults.**
+   Every sink call costs at least one document byte, so events ≤ bytes ≤
+   `max_tokens`. The limit is a guard for smaller custom configurations at the
+   C entry, exercised there; it is not a bound the Python callable can reach,
+   and this record does not claim it as one.
+2. **Integers beyond 4,300 digits are a value delta from the stdlib decoder**,
+   which raises its decimal-string cap. The contract's exact-any-length policy
+   is met by chunked conversion; msgspec and the contract are the reference for
+   these lexemes.
+3. **The wheel digest is an artifact identity, not a reproducibility claim**,
+   as above.
+4. **The pinned `b8` emitter (`walk/entry.c`) evaluates `ctz(0)` in unused tail
+   slots.** It is x86-defined, C-UB, and the pinned text is not edited; the
+   diagnostic build instruments pinned units with ASan only. This is a
+   pre-existing pinned-unit finding surfaced by this experiment and handed to
+   the Lean side as well.
+
 ## Frozen interface this record measures
 
 The callable was frozen at `5fa466a`, before this record was merged into the
@@ -238,16 +282,18 @@ Alignment notes, none of which changes a predeclared term:
 | incumbent correctness | `baseline/correctness-incumbents.json`, zero failures |
 | native traversal | unavailable at `fb9124e`; recorded, not invented |
 | session gate | a single-session candidate run is refused (`--sessions >= 2`), exit 1 |
-| negative control | orjson as candidate, two sessions with a synthetic release attestation: 5 correctness failures (four exact-integer probes and depth 129); session ratios `1.1019` and `1.0791`, both above 0.90 |
-| noise gate | the same run's incumbent geomean spread was `1.0235`, above 2%; combined adjudication `inconclusive-by-measurement`, `passes_each_session = [false, false]` |
-| tree hygiene | no virtualenv, no `__pycache__` and no `.pyc` in the tree; `.venv/` in `.gitignore` |
+| producer wheel | `f3ea08a9175a0ef0ebfce85d0aa7f6b9986254876c22f4c466a1cf67647f7e9e`, 89 547 bytes; `build-record.md` |
+| negative control, final run | orjson as candidate, two sessions with a synthetic release attestation: 5 correctness failures (four exact-integer probes and depth 129); session ratios `1.0853` and `1.1085`, both above 0.90 |
+| noise gate | two control runs bracket the gate: spread `1.0235` → `inconclusive-by-measurement`; final run spread `1.0112` → `fail`. Both runs report `passes_each_session = [false, false]` |
+| tree hygiene | no virtualenv, no `__pycache__` and no `.pyc` in the tree; `.venv/` in `.gitignore`; host paths normalised in the transcripts |
 
 The negative control was run on the merged branch with the pinned venv and CPU 2.
 Its synthetic `release-build.json` attests the installed orjson wheel, not a
-producer build; `build_attested` is true. Both session ratios exceed 0.90, but
-the host's 2.35% incumbent spread puts the combined verdict at
-`inconclusive-by-measurement`, so no pass or fail is reported. That is the gate
-working as declared: a host this noisy cannot adjudicate the 10% threshold.
+producer build; `build_attested` is true. Both session ratios exceed 0.90 in
+both runs. The first run's 2.35% incumbent spread put the verdict at
+`inconclusive-by-measurement` and published no pass or fail; the final run at
+1.11% spread adjudicated `fail`. That is the gate working as declared: a noisy
+host cannot adjudicate the 10% threshold, and a quiet one can.
 
 ## Sign-off
 
