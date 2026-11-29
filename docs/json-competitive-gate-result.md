@@ -65,3 +65,35 @@ Not another fold, and not a proof. The measured candidates, in order of the evid
 2. **the UTF-8 stage** on documents that are mostly strings — `escaped-32k` at 6.3× is the
    worst row;
 3. **numbers stay**: the one win, and it is the operation we already proved.
+
+## The fix experiment, predeclared
+
+The diagnosis in flight attributes arm A's parse to per-phase terms; whichever term it names
+as largest, the fix is tested under this rule, recorded before the attribution is known.
+
+**Candidate fixes, by the hypothesis each answers**
+
+| hypothesis | candidate |
+|---|---|
+| per-call allocation of a buffer sized by input | retain one padded buffer and its capacity across calls, as the simdjson adapter does |
+| the copy-and-pad itself | parse in place when the tail can be read safely, or pad once per call rather than per parse of a reused buffer |
+| walk dispatch per event | a table or fused dispatch, measured against the same walk with only dispatch changed |
+| escape list / expand on string-heavy documents | reuse the escape scratch, or fold the expander into the walk |
+
+**Acceptance, before the gate is re-run**
+
+- the change is built as a separate arm, same compiler and flags as the measured one, with
+  archive and executable hashes recorded;
+- **improvement bar**: arm A's held-out parse time must fall by **at least 20%**, or the A/B
+  held-out geomean must improve by **at least 15%**, with **no priority document regressing
+  more than 5%**;
+- if the bar is met, the full gate is **re-run unchanged** — the same thresholds, the same
+  protocol, the same host class — and the verdict is whatever it returns;
+- if the bar is missed, the change is reported with its measured delta and the next candidate
+  is chosen from the phase table, not from preference;
+- a fix that improves the ratio without clearing the gate is recorded as progress with the
+  residual named, never as a pass.
+
+**What the rule forbids**: comparing a fixed arm measured on one host against an unfixed arm
+measured on another; re-running only the documents that improved; and moving the gate's
+thresholds after seeing the number.
