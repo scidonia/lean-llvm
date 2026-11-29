@@ -1,0 +1,10 @@
+{
+  "seed": "0x5eedf10a7c0de",
+  "generated_count": 10000,
+  "pattern": "1-9 then 16 digits, e<exp>, exp in [-323, 307], optional '-'",
+  "named_count": 22,
+  "files": {
+    "named.txt": "6e01073e588ea34fd32a1fbfdf139b8508e76169bb168eb8ae9b1d7bafd8bde2",
+    "random.txt": "623d058d6e5163fbd2c64ba42d9145066604aa3c531aef12a86060f3d412f96d"
+  }
+}

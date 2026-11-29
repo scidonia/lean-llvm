@@ -1,0 +1,216 @@
+{"decoder": "json", "case": "bom-leading", "query": "status", "id": "bom-leading", "status": "ok", "type": "array"}
+{"decoder": "json", "case": "trailing-junk", "query": "status", "id": "trailing-junk", "status": "error", "error": "JSONDecodeError", "message": "Extra data: line 1 column 4 (char 3)"}
+{"decoder": "json", "case": "trailing-space", "query": "status", "id": "trailing-space", "status": "ok", "type": "array"}
+{"decoder": "json", "case": "raw-control", "query": "status", "id": "raw-control", "status": "error", "error": "JSONDecodeError", "message": "Invalid control character at: line 1 column 4 (char 3)"}
+{"decoder": "json", "case": "invalid-utf8", "query": "status", "id": "invalid-utf8", "status": "error", "error": "UnicodeDecodeError", "message": "'utf-8' codec can't decode byte 0xff in position 2: invalid start byte", "reason": "invalid start byte"}
+{"decoder": "json", "case": "lone-surrogate", "query": "status", "id": "lone-surrogate", "status": "ok", "type": "array"}
+{"decoder": "json", "case": "noncharacter-ffff", "query": "status", "id": "noncharacter-ffff", "status": "ok", "type": "array"}
+{"decoder": "json", "case": "nan-literal", "query": "status", "id": "nan-literal", "status": "ok", "type": "array"}
+{"decoder": "json", "case": "infinity-literal", "query": "status", "id": "infinity-literal", "status": "ok", "type": "array"}
+{"decoder": "json", "case": "neginfinity-literal", "query": "status", "id": "neginfinity-literal", "status": "ok", "type": "array"}
+{"decoder": "json", "case": "leading-zero", "query": "status", "id": "leading-zero", "status": "error", "error": "JSONDecodeError", "message": "Expecting ',' delimiter: line 1 column 3 (char 2)"}
+{"decoder": "json", "case": "plus-sign", "query": "status", "id": "plus-sign", "status": "error", "error": "JSONDecodeError", "message": "Expecting value: line 1 column 2 (char 1)"}
+{"decoder": "json", "case": "leading-dot", "query": "status", "id": "leading-dot", "status": "error", "error": "JSONDecodeError", "message": "Expecting value: line 1 column 2 (char 1)"}
+{"decoder": "json", "case": "trailing-dot", "query": "status", "id": "trailing-dot", "status": "error", "error": "JSONDecodeError", "message": "Expecting ',' delimiter: line 1 column 3 (char 2)"}
+{"decoder": "json", "case": "bare-exponent", "query": "status", "id": "bare-exponent", "status": "error", "error": "JSONDecodeError", "message": "Expecting ',' delimiter: line 1 column 3 (char 2)"}
+{"decoder": "json", "case": "bare-exponent-sign", "query": "status", "id": "bare-exponent-sign", "status": "error", "error": "JSONDecodeError", "message": "Expecting ',' delimiter: line 1 column 3 (char 2)"}
+{"decoder": "json", "case": "depth-128", "query": "status", "id": "depth-128", "status": "ok", "type": "array"}
+{"decoder": "json", "case": "depth-129", "query": "status", "id": "depth-129", "status": "ok", "type": "array"}
+{"decoder": "json", "case": "depth-1023", "query": "status", "id": "depth-1023", "status": "ok", "type": "array"}
+{"decoder": "json", "case": "depth-1024", "query": "status", "id": "depth-1024", "status": "ok", "type": "array"}
+{"decoder": "json", "case": "depth-1025", "query": "status", "id": "depth-1025", "status": "ok", "type": "array"}
+{"decoder": "json", "case": "top-scalar", "query": "value", "id": "top-scalar", "status": "ok", "type": "int", "value": "1"}
+{"decoder": "json", "case": "empty-document", "query": "status", "id": "empty-document", "status": "error", "error": "JSONDecodeError", "message": "Expecting value: line 1 column 1 (char 0)"}
+{"decoder": "json", "case": "whitespace-only", "query": "status", "id": "whitespace-only", "status": "error", "error": "JSONDecodeError", "message": "Expecting value: line 2 column 4 (char 5)"}
+{"decoder": "json", "case": "duplicate-keys", "query": "object", "id": "duplicate-keys", "status": "ok", "type": "object", "keys": "a,b", "lookup_a": "2", "lookup_b": "3"}
+{"decoder": "json", "case": "key-order", "query": "object", "id": "key-order", "status": "ok", "type": "object", "keys": "b,a,c", "lookup_a": "2", "lookup_b": "1"}
+{"decoder": "json", "case": "int-2^53+1", "query": "value", "id": "int-2^53+1", "status": "ok", "type": "int", "value": "9007199254740993"}
+{"decoder": "json", "case": "int-2^64-1", "query": "value", "id": "int-2^64-1", "status": "ok", "type": "int", "value": "18446744073709551615"}
+{"decoder": "json", "case": "int-2^64", "query": "value", "id": "int-2^64", "status": "ok", "type": "int", "value": "18446744073709551616"}
+{"decoder": "json", "case": "int-30-digit", "query": "value", "id": "int-30-digit", "status": "ok", "type": "int", "value": "123456789012345678901234567890"}
+{"decoder": "json", "case": "int-1000-digit", "query": "value", "id": "int-1000-digit", "status": "ok", "type": "int", "value": "1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000", "digits": 1000, "equals_10_pow_digits_minus_1": true}
+{"decoder": "json", "case": "float-0.1", "query": "value", "id": "float-0.1", "status": "ok", "type": "double", "bits": "3fb999999999999a", "value": "0.1"}
+{"decoder": "json", "case": "float-max", "query": "value", "id": "float-max", "status": "ok", "type": "double", "bits": "7fefffffffffffff", "value": "1.7976931348623157e+308"}
+{"decoder": "json", "case": "float-overflow", "query": "value", "id": "float-overflow", "status": "ok", "type": "double", "bits": "7ff0000000000000", "value": "inf"}
+{"decoder": "json", "case": "float-1e400", "query": "value", "id": "float-1e400", "status": "ok", "type": "double", "bits": "7ff0000000000000", "value": "inf"}
+{"decoder": "json", "case": "float-neg-1e400", "query": "value", "id": "float-neg-1e400", "status": "ok", "type": "double", "bits": "fff0000000000000", "value": "-inf"}
+{"decoder": "orjson", "case": "bom-leading", "query": "status", "id": "bom-leading", "status": "error", "error": "JSONDecodeError", "message": "UTF-8 byte order mark (BOM) is not supported: line 1 column 1 (char 0)"}
+{"decoder": "orjson", "case": "trailing-junk", "query": "status", "id": "trailing-junk", "status": "error", "error": "JSONDecodeError", "message": "unexpected content after document: line 1 column 4 (char 3)"}
+{"decoder": "orjson", "case": "trailing-space", "query": "status", "id": "trailing-space", "status": "ok", "type": "array"}
+{"decoder": "orjson", "case": "raw-control", "query": "status", "id": "raw-control", "status": "error", "error": "JSONDecodeError", "message": "unexpected control character in string: line 1 column 4 (char 3)"}
+{"decoder": "orjson", "case": "invalid-utf8", "query": "status", "id": "invalid-utf8", "status": "error", "error": "JSONDecodeError", "message": "str is not valid UTF-8: surrogates not allowed: line 1 column 1 (char 0)"}
+{"decoder": "orjson", "case": "lone-surrogate", "query": "status", "id": "lone-surrogate", "status": "error", "error": "JSONDecodeError", "message": "no low surrogate in string: line 1 column 3 (char 2)"}
+{"decoder": "orjson", "case": "noncharacter-ffff", "query": "status", "id": "noncharacter-ffff", "status": "ok", "type": "array"}
+{"decoder": "orjson", "case": "nan-literal", "query": "status", "id": "nan-literal", "status": "error", "error": "JSONDecodeError", "message": "unexpected character, expected a JSON value: line 1 column 2 (char 1)"}
+{"decoder": "orjson", "case": "infinity-literal", "query": "status", "id": "infinity-literal", "status": "error", "error": "JSONDecodeError", "message": "unexpected character, expected a JSON value: line 1 column 2 (char 1)"}
+{"decoder": "orjson", "case": "neginfinity-literal", "query": "status", "id": "neginfinity-literal", "status": "error", "error": "JSONDecodeError", "message": "no digit after sign: line 1 column 3 (char 2)"}
+{"decoder": "orjson", "case": "leading-zero", "query": "status", "id": "leading-zero", "status": "error", "error": "JSONDecodeError", "message": "number with leading zero is not allowed: line 1 column 2 (char 1)"}
+{"decoder": "orjson", "case": "plus-sign", "query": "status", "id": "plus-sign", "status": "error", "error": "JSONDecodeError", "message": "no digit after sign: line 1 column 2 (char 1)"}
+{"decoder": "orjson", "case": "leading-dot", "query": "status", "id": "leading-dot", "status": "error", "error": "JSONDecodeError", "message": "no digit after sign: line 1 column 2 (char 1)"}
+{"decoder": "orjson", "case": "trailing-dot", "query": "status", "id": "trailing-dot", "status": "error", "error": "JSONDecodeError", "message": "no digit after decimal point: line 1 column 4 (char 3)"}
+{"decoder": "orjson", "case": "bare-exponent", "query": "status", "id": "bare-exponent", "status": "error", "error": "JSONDecodeError", "message": "no digit after exponent sign: line 1 column 4 (char 3)"}
+{"decoder": "orjson", "case": "bare-exponent-sign", "query": "status", "id": "bare-exponent-sign", "status": "error", "error": "JSONDecodeError", "message": "no digit after exponent sign: line 1 column 5 (char 4)"}
+{"decoder": "orjson", "case": "depth-128", "query": "status", "id": "depth-128", "status": "ok", "type": "array"}
+{"decoder": "orjson", "case": "depth-129", "query": "status", "id": "depth-129", "status": "ok", "type": "array"}
+{"decoder": "orjson", "case": "depth-1023", "query": "status", "id": "depth-1023", "status": "ok", "type": "array"}
+{"decoder": "orjson", "case": "depth-1024", "query": "status", "id": "depth-1024", "status": "ok", "type": "array"}
+{"decoder": "orjson", "case": "depth-1025", "query": "status", "id": "depth-1025", "status": "error", "error": "JSONDecodeError", "message": "depth limit exceeded: line 1 column 1026 (char 1025)"}
+{"decoder": "orjson", "case": "top-scalar", "query": "value", "id": "top-scalar", "status": "ok", "type": "int", "value": "1"}
+{"decoder": "orjson", "case": "empty-document", "query": "status", "id": "empty-document", "status": "error", "error": "JSONDecodeError", "message": "Input is a zero-length, empty document: line 1 column 1 (char 0)"}
+{"decoder": "orjson", "case": "whitespace-only", "query": "status", "id": "whitespace-only", "status": "error", "error": "JSONDecodeError", "message": "input data is empty: line 1 column 1 (char 0)"}
+{"decoder": "orjson", "case": "duplicate-keys", "query": "object", "id": "duplicate-keys", "status": "ok", "type": "object", "keys": "a,b", "lookup_a": "2", "lookup_b": "3"}
+{"decoder": "orjson", "case": "key-order", "query": "object", "id": "key-order", "status": "ok", "type": "object", "keys": "b,a,c", "lookup_a": "2", "lookup_b": "1"}
+{"decoder": "orjson", "case": "int-2^53+1", "query": "value", "id": "int-2^53+1", "status": "ok", "type": "int", "value": "9007199254740993"}
+{"decoder": "orjson", "case": "int-2^64-1", "query": "value", "id": "int-2^64-1", "status": "ok", "type": "int", "value": "18446744073709551615"}
+{"decoder": "orjson", "case": "int-2^64", "query": "value", "id": "int-2^64", "status": "ok", "type": "double", "bits": "43f0000000000000", "value": "1.8446744073709552e+19"}
+{"decoder": "orjson", "case": "int-30-digit", "query": "value", "id": "int-30-digit", "status": "ok", "type": "double", "bits": "45f8ee90ff6c373e", "value": "1.2345678901234568e+29"}
+{"decoder": "orjson", "case": "int-1000-digit", "query": "value", "id": "int-1000-digit", "status": "error", "error": "JSONDecodeError", "message": "number is infinity when parsed as double: line 1 column 1 (char 0)"}
+{"decoder": "orjson", "case": "float-0.1", "query": "value", "id": "float-0.1", "status": "ok", "type": "double", "bits": "3fb999999999999a", "value": "0.1"}
+{"decoder": "orjson", "case": "float-max", "query": "value", "id": "float-max", "status": "ok", "type": "double", "bits": "7fefffffffffffff", "value": "1.7976931348623157e+308"}
+{"decoder": "orjson", "case": "float-overflow", "query": "value", "id": "float-overflow", "status": "error", "error": "JSONDecodeError", "message": "number is infinity when parsed as double: line 1 column 1 (char 0)"}
+{"decoder": "orjson", "case": "float-1e400", "query": "value", "id": "float-1e400", "status": "error", "error": "JSONDecodeError", "message": "number is infinity when parsed as double: line 1 column 1 (char 0)"}
+{"decoder": "orjson", "case": "float-neg-1e400", "query": "value", "id": "float-neg-1e400", "status": "error", "error": "JSONDecodeError", "message": "number is infinity when parsed as double: line 1 column 1 (char 0)"}
+{"decoder": "msgspec", "case": "bom-leading", "query": "status", "id": "bom-leading", "status": "error", "error": "DecodeError", "message": "JSON is malformed: invalid character (byte 0)"}
+{"decoder": "msgspec", "case": "trailing-junk", "query": "status", "id": "trailing-junk", "status": "error", "error": "DecodeError", "message": "JSON is malformed: trailing characters (byte 4)"}
+{"decoder": "msgspec", "case": "trailing-space", "query": "status", "id": "trailing-space", "status": "ok", "type": "array"}
+{"decoder": "msgspec", "case": "raw-control", "query": "status", "id": "raw-control", "status": "error", "error": "DecodeError", "message": "JSON is malformed: invalid character (byte 3)"}
+{"decoder": "msgspec", "case": "invalid-utf8", "query": "status", "id": "invalid-utf8", "status": "error", "error": "DecodeError", "message": "Invalid UTF-8 encoded string"}
+{"decoder": "msgspec", "case": "lone-surrogate", "query": "status", "id": "lone-surrogate", "status": "error", "error": "DecodeError", "message": "Input data was truncated"}
+{"decoder": "msgspec", "case": "noncharacter-ffff", "query": "status", "id": "noncharacter-ffff", "status": "ok", "type": "array"}
+{"decoder": "msgspec", "case": "nan-literal", "query": "status", "id": "nan-literal", "status": "error", "error": "DecodeError", "message": "JSON is malformed: invalid character (byte 1)"}
+{"decoder": "msgspec", "case": "infinity-literal", "query": "status", "id": "infinity-literal", "status": "error", "error": "DecodeError", "message": "JSON is malformed: invalid character (byte 1)"}
+{"decoder": "msgspec", "case": "neginfinity-literal", "query": "status", "id": "neginfinity-literal", "status": "error", "error": "DecodeError", "message": "JSON is malformed: invalid character (byte 2)"}
+{"decoder": "msgspec", "case": "leading-zero", "query": "status", "id": "leading-zero", "status": "error", "error": "DecodeError", "message": "JSON is malformed: invalid number (byte 2)"}
+{"decoder": "msgspec", "case": "plus-sign", "query": "status", "id": "plus-sign", "status": "error", "error": "DecodeError", "message": "JSON is malformed: invalid character (byte 1)"}
+{"decoder": "msgspec", "case": "leading-dot", "query": "status", "id": "leading-dot", "status": "error", "error": "DecodeError", "message": "JSON is malformed: invalid character (byte 1)"}
+{"decoder": "msgspec", "case": "trailing-dot", "query": "status", "id": "trailing-dot", "status": "error", "error": "DecodeError", "message": "JSON is malformed: invalid number (byte 3)"}
+{"decoder": "msgspec", "case": "bare-exponent", "query": "status", "id": "bare-exponent", "status": "error", "error": "DecodeError", "message": "JSON is malformed: invalid number (byte 3)"}
+{"decoder": "msgspec", "case": "bare-exponent-sign", "query": "status", "id": "bare-exponent-sign", "status": "error", "error": "DecodeError", "message": "JSON is malformed: invalid number (byte 4)"}
+{"decoder": "msgspec", "case": "depth-128", "query": "status", "id": "depth-128", "status": "ok", "type": "array"}
+{"decoder": "msgspec", "case": "depth-129", "query": "status", "id": "depth-129", "status": "ok", "type": "array"}
+{"decoder": "msgspec", "case": "depth-1023", "query": "status", "id": "depth-1023", "status": "ok", "type": "array"}
+{"decoder": "msgspec", "case": "depth-1024", "query": "status", "id": "depth-1024", "status": "ok", "type": "array"}
+{"decoder": "msgspec", "case": "depth-1025", "query": "status", "id": "depth-1025", "status": "ok", "type": "array"}
+{"decoder": "msgspec", "case": "top-scalar", "query": "value", "id": "top-scalar", "status": "ok", "type": "int", "value": "1"}
+{"decoder": "msgspec", "case": "empty-document", "query": "status", "id": "empty-document", "status": "error", "error": "DecodeError", "message": "Input data was truncated"}
+{"decoder": "msgspec", "case": "whitespace-only", "query": "status", "id": "whitespace-only", "status": "error", "error": "DecodeError", "message": "Input data was truncated"}
+{"decoder": "msgspec", "case": "duplicate-keys", "query": "object", "id": "duplicate-keys", "status": "ok", "type": "object", "keys": "a,b", "lookup_a": "2", "lookup_b": "3"}
+{"decoder": "msgspec", "case": "key-order", "query": "object", "id": "key-order", "status": "ok", "type": "object", "keys": "b,a,c", "lookup_a": "2", "lookup_b": "1"}
+{"decoder": "msgspec", "case": "int-2^53+1", "query": "value", "id": "int-2^53+1", "status": "ok", "type": "int", "value": "9007199254740993"}
+{"decoder": "msgspec", "case": "int-2^64-1", "query": "value", "id": "int-2^64-1", "status": "ok", "type": "int", "value": "18446744073709551615"}
+{"decoder": "msgspec", "case": "int-2^64", "query": "value", "id": "int-2^64", "status": "ok", "type": "int", "value": "18446744073709551616"}
+{"decoder": "msgspec", "case": "int-30-digit", "query": "value", "id": "int-30-digit", "status": "ok", "type": "int", "value": "123456789012345678901234567890"}
+{"decoder": "msgspec", "case": "int-1000-digit", "query": "value", "id": "int-1000-digit", "status": "ok", "type": "int", "value": "1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000", "digits": 1000, "equals_10_pow_digits_minus_1": true}
+{"decoder": "msgspec", "case": "float-0.1", "query": "value", "id": "float-0.1", "status": "ok", "type": "double", "bits": "3fb999999999999a", "value": "0.1"}
+{"decoder": "msgspec", "case": "float-max", "query": "value", "id": "float-max", "status": "ok", "type": "double", "bits": "7fefffffffffffff", "value": "1.7976931348623157e+308"}
+{"decoder": "msgspec", "case": "float-overflow", "query": "value", "id": "float-overflow", "status": "error", "error": "ValidationError", "message": "Number out of range"}
+{"decoder": "msgspec", "case": "float-1e400", "query": "value", "id": "float-1e400", "status": "error", "error": "ValidationError", "message": "Number out of range"}
+{"decoder": "msgspec", "case": "float-neg-1e400", "query": "value", "id": "float-neg-1e400", "status": "error", "error": "ValidationError", "message": "Number out of range"}
+{"decoder": "yjson", "case": "bom-leading", "query": "status", "id": "bom-leading", "status": "error", "error": "JSONDecodeError", "message": "UTF-8 byte order mark (BOM) is not supported: line 1 column 1 (char 0)"}
+{"decoder": "yjson", "case": "trailing-junk", "query": "status", "id": "trailing-junk", "status": "error", "error": "JSONDecodeError", "message": "unexpected content after document: line 1 column 4 (char 3)"}
+{"decoder": "yjson", "case": "trailing-space", "query": "status", "id": "trailing-space", "status": "ok", "type": "array"}
+{"decoder": "yjson", "case": "raw-control", "query": "status", "id": "raw-control", "status": "error", "error": "JSONDecodeError", "message": "unexpected control character in string: line 1 column 4 (char 3)"}
+{"decoder": "yjson", "case": "invalid-utf8", "query": "status", "id": "invalid-utf8", "status": "error", "error": "JSONDecodeError", "message": "str is not valid UTF-8: surrogates not allowed: line 1 column 2 (char 1)"}
+{"decoder": "yjson", "case": "lone-surrogate", "query": "status", "id": "lone-surrogate", "status": "error", "error": "JSONDecodeError", "message": "no low surrogate in string: line 1 column 3 (char 2)"}
+{"decoder": "yjson", "case": "noncharacter-ffff", "query": "status", "id": "noncharacter-ffff", "status": "ok", "type": "array"}
+{"decoder": "yjson", "case": "nan-literal", "query": "status", "id": "nan-literal", "status": "error", "error": "JSONDecodeError", "message": "unexpected character, expected a JSON value: line 1 column 2 (char 1)"}
+{"decoder": "yjson", "case": "infinity-literal", "query": "status", "id": "infinity-literal", "status": "error", "error": "JSONDecodeError", "message": "unexpected character, expected a JSON value: line 1 column 2 (char 1)"}
+{"decoder": "yjson", "case": "neginfinity-literal", "query": "status", "id": "neginfinity-literal", "status": "error", "error": "JSONDecodeError", "message": "no digit after sign: line 1 column 2 (char 1)"}
+{"decoder": "yjson", "case": "leading-zero", "query": "status", "id": "leading-zero", "status": "error", "error": "JSONDecodeError", "message": "number with leading zero is not allowed: line 1 column 2 (char 1)"}
+{"decoder": "yjson", "case": "plus-sign", "query": "status", "id": "plus-sign", "status": "error", "error": "JSONDecodeError", "message": "unexpected character, expected a JSON value: line 1 column 2 (char 1)"}
+{"decoder": "yjson", "case": "leading-dot", "query": "status", "id": "leading-dot", "status": "error", "error": "JSONDecodeError", "message": "unexpected character, expected a JSON value: line 1 column 2 (char 1)"}
+{"decoder": "yjson", "case": "trailing-dot", "query": "status", "id": "trailing-dot", "status": "error", "error": "JSONDecodeError", "message": "unexpected character in number, expected a digit: line 1 column 4 (char 3)"}
+{"decoder": "yjson", "case": "bare-exponent", "query": "status", "id": "bare-exponent", "status": "error", "error": "JSONDecodeError", "message": "unexpected character in number, expected a digit: line 1 column 4 (char 3)"}
+{"decoder": "yjson", "case": "bare-exponent-sign", "query": "status", "id": "bare-exponent-sign", "status": "error", "error": "JSONDecodeError", "message": "unexpected character in number, expected a digit: line 1 column 5 (char 4)"}
+{"decoder": "yjson", "case": "depth-128", "query": "status", "id": "depth-128", "status": "ok", "type": "array"}
+{"decoder": "yjson", "case": "depth-129", "query": "status", "id": "depth-129", "status": "ok", "type": "array"}
+{"decoder": "yjson", "case": "depth-1023", "query": "status", "id": "depth-1023", "status": "ok", "type": "array"}
+{"decoder": "yjson", "case": "depth-1024", "query": "status", "id": "depth-1024", "status": "ok", "type": "array"}
+{"decoder": "yjson", "case": "depth-1025", "query": "status", "id": "depth-1025", "status": "error", "error": "JSONDecodeError", "message": "recursion limit exceeded: line 1 column 1025 (char 1024)"}
+{"decoder": "yjson", "case": "top-scalar", "query": "value", "id": "top-scalar", "status": "ok", "type": "int", "value": "1"}
+{"decoder": "yjson", "case": "empty-document", "query": "status", "id": "empty-document", "status": "error", "error": "JSONDecodeError", "message": "Input is a zero-length, empty document: line 1 column 1 (char 0)"}
+{"decoder": "yjson", "case": "whitespace-only", "query": "status", "id": "whitespace-only", "status": "error", "error": "JSONDecodeError", "message": "unexpected end of data: line 2 column 4 (char 5)"}
+{"decoder": "yjson", "case": "duplicate-keys", "query": "object", "id": "duplicate-keys", "status": "ok", "type": "object", "keys": "a,b", "lookup_a": "2", "lookup_b": "3"}
+{"decoder": "yjson", "case": "key-order", "query": "object", "id": "key-order", "status": "ok", "type": "object", "keys": "b,a,c", "lookup_a": "2", "lookup_b": "1"}
+{"decoder": "yjson", "case": "int-2^53+1", "query": "value", "id": "int-2^53+1", "status": "ok", "type": "int", "value": "9007199254740993"}
+{"decoder": "yjson", "case": "int-2^64-1", "query": "value", "id": "int-2^64-1", "status": "ok", "type": "int", "value": "18446744073709551615"}
+{"decoder": "yjson", "case": "int-2^64", "query": "value", "id": "int-2^64", "status": "ok", "type": "double", "bits": "43f0000000000000", "value": "1.8446744073709552e+19"}
+{"decoder": "yjson", "case": "int-30-digit", "query": "value", "id": "int-30-digit", "status": "ok", "type": "double", "bits": "45f8ee90ff6c373e", "value": "1.2345678901234568e+29"}
+{"decoder": "yjson", "case": "int-1000-digit", "query": "value", "id": "int-1000-digit", "status": "error", "error": "JSONDecodeError", "message": "number is infinity when parsed as double: line 1 column 1 (char 0)"}
+{"decoder": "yjson", "case": "float-0.1", "query": "value", "id": "float-0.1", "status": "ok", "type": "double", "bits": "3fb999999999999a", "value": "0.1"}
+{"decoder": "yjson", "case": "float-max", "query": "value", "id": "float-max", "status": "ok", "type": "double", "bits": "7fefffffffffffff", "value": "1.7976931348623157e+308"}
+{"decoder": "yjson", "case": "float-overflow", "query": "value", "id": "float-overflow", "status": "error", "error": "JSONDecodeError", "message": "number is infinity when parsed as double: line 1 column 1 (char 0)"}
+{"decoder": "yjson", "case": "float-1e400", "query": "value", "id": "float-1e400", "status": "error", "error": "JSONDecodeError", "message": "number is infinity when parsed as double: line 1 column 1 (char 0)"}
+{"decoder": "yjson", "case": "float-neg-1e400", "query": "value", "id": "float-neg-1e400", "status": "error", "error": "JSONDecodeError", "message": "number is infinity when parsed as double: line 1 column 1 (char 0)"}
+{"decoder": "wheel", "case": "bom-leading", "query": "status", "id": "bom-leading", "status": "error", "error": "JSONDecodeError", "message": "byte-order mark at offset 0", "reason": "byte_order_mark"}
+{"decoder": "wheel", "case": "trailing-junk", "query": "status", "id": "trailing-junk", "status": "error", "error": "JSONDecodeError", "message": "trailing data after the root value", "reason": "trailing_data"}
+{"decoder": "wheel", "case": "trailing-space", "query": "status", "id": "trailing-space", "status": "ok", "type": "array"}
+{"decoder": "wheel", "case": "raw-control", "query": "status", "id": "raw-control", "status": "error", "error": "JSONDecodeError", "message": "raw control byte in string", "reason": "control_character"}
+{"decoder": "wheel", "case": "invalid-utf8", "query": "status", "id": "invalid-utf8", "status": "error", "error": "JSONDecodeError", "message": "document is not valid UTF-8", "reason": "bad_utf8"}
+{"decoder": "wheel", "case": "lone-surrogate", "query": "status", "id": "lone-surrogate", "status": "error", "error": "JSONDecodeError", "message": "unpaired surrogate escape", "reason": "unpaired_surrogate"}
+{"decoder": "wheel", "case": "noncharacter-ffff", "query": "status", "id": "noncharacter-ffff", "status": "ok", "type": "array"}
+{"decoder": "wheel", "case": "nan-literal", "query": "status", "id": "nan-literal", "status": "error", "error": "JSONDecodeError", "message": "unexpected byte at this position", "reason": "unexpected_byte"}
+{"decoder": "wheel", "case": "infinity-literal", "query": "status", "id": "infinity-literal", "status": "error", "error": "JSONDecodeError", "message": "unexpected byte at this position", "reason": "unexpected_byte"}
+{"decoder": "wheel", "case": "neginfinity-literal", "query": "status", "id": "neginfinity-literal", "status": "error", "error": "JSONDecodeError", "message": "malformed number", "reason": "bad_number"}
+{"decoder": "wheel", "case": "leading-zero", "query": "status", "id": "leading-zero", "status": "error", "error": "JSONDecodeError", "message": "malformed number", "reason": "bad_number"}
+{"decoder": "wheel", "case": "plus-sign", "query": "status", "id": "plus-sign", "status": "error", "error": "JSONDecodeError", "message": "unexpected byte at this position", "reason": "unexpected_byte"}
+{"decoder": "wheel", "case": "leading-dot", "query": "status", "id": "leading-dot", "status": "error", "error": "JSONDecodeError", "message": "unexpected byte at this position", "reason": "unexpected_byte"}
+{"decoder": "wheel", "case": "trailing-dot", "query": "status", "id": "trailing-dot", "status": "error", "error": "JSONDecodeError", "message": "malformed number", "reason": "bad_number"}
+{"decoder": "wheel", "case": "bare-exponent", "query": "status", "id": "bare-exponent", "status": "error", "error": "JSONDecodeError", "message": "malformed number", "reason": "bad_number"}
+{"decoder": "wheel", "case": "bare-exponent-sign", "query": "status", "id": "bare-exponent-sign", "status": "error", "error": "JSONDecodeError", "message": "malformed number", "reason": "bad_number"}
+{"decoder": "wheel", "case": "depth-128", "query": "status", "id": "depth-128", "status": "ok", "type": "array"}
+{"decoder": "wheel", "case": "depth-129", "query": "status", "id": "depth-129", "status": "error", "error": "JSONDecodeError", "message": "container nesting exceeds the depth limit", "reason": "depth_exceeded"}
+{"decoder": "wheel", "case": "depth-1023", "query": "status", "id": "depth-1023", "status": "error", "error": "JSONDecodeError", "message": "container nesting exceeds the depth limit", "reason": "depth_exceeded"}
+{"decoder": "wheel", "case": "depth-1024", "query": "status", "id": "depth-1024", "status": "error", "error": "JSONDecodeError", "message": "container nesting exceeds the depth limit", "reason": "depth_exceeded"}
+{"decoder": "wheel", "case": "depth-1025", "query": "status", "id": "depth-1025", "status": "error", "error": "JSONDecodeError", "message": "container nesting exceeds the depth limit", "reason": "depth_exceeded"}
+{"decoder": "wheel", "case": "top-scalar", "query": "value", "id": "top-scalar", "status": "ok", "type": "int", "value": "1"}
+{"decoder": "wheel", "case": "empty-document", "query": "status", "id": "empty-document", "status": "error", "error": "JSONDecodeError", "message": "unexpected end of document", "reason": "unexpected_end"}
+{"decoder": "wheel", "case": "whitespace-only", "query": "status", "id": "whitespace-only", "status": "error", "error": "JSONDecodeError", "message": "unexpected end of document", "reason": "unexpected_end"}
+{"decoder": "wheel", "case": "duplicate-keys", "query": "object", "id": "duplicate-keys", "status": "ok", "type": "object", "keys": "a,b", "lookup_a": "2", "lookup_b": "3"}
+{"decoder": "wheel", "case": "key-order", "query": "object", "id": "key-order", "status": "ok", "type": "object", "keys": "b,a,c", "lookup_a": "2", "lookup_b": "1"}
+{"decoder": "wheel", "case": "int-2^53+1", "query": "value", "id": "int-2^53+1", "status": "ok", "type": "int", "value": "9007199254740993"}
+{"decoder": "wheel", "case": "int-2^64-1", "query": "value", "id": "int-2^64-1", "status": "ok", "type": "int", "value": "18446744073709551615"}
+{"decoder": "wheel", "case": "int-2^64", "query": "value", "id": "int-2^64", "status": "ok", "type": "int", "value": "18446744073709551616"}
+{"decoder": "wheel", "case": "int-30-digit", "query": "value", "id": "int-30-digit", "status": "ok", "type": "int", "value": "123456789012345678901234567890"}
+{"decoder": "wheel", "case": "int-1000-digit", "query": "value", "id": "int-1000-digit", "status": "ok", "type": "int", "value": "1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000", "digits": 1000, "equals_10_pow_digits_minus_1": true}
+{"decoder": "wheel", "case": "float-0.1", "query": "value", "id": "float-0.1", "status": "ok", "type": "double", "bits": "3fb999999999999a", "value": "0.1"}
+{"decoder": "wheel", "case": "float-max", "query": "value", "id": "float-max", "status": "ok", "type": "double", "bits": "7fefffffffffffff", "value": "1.7976931348623157e+308"}
+{"decoder": "wheel", "case": "float-overflow", "query": "value", "id": "float-overflow", "status": "error", "error": "JSONDecodeError", "message": "number overflows binary64", "reason": "float_overflow"}
+{"decoder": "wheel", "case": "float-1e400", "query": "value", "id": "float-1e400", "status": "error", "error": "JSONDecodeError", "message": "number overflows binary64", "reason": "float_overflow"}
+{"decoder": "wheel", "case": "float-neg-1e400", "query": "value", "id": "float-neg-1e400", "status": "error", "error": "JSONDecodeError", "message": "number overflows binary64", "reason": "float_overflow"}
+{"decoder": "simdjson", "case": "bom-leading", "id": "bom-leading", "status": "ok", "type": "array"}
+{"decoder": "simdjson", "case": "trailing-junk", "id": "trailing-junk", "status": "error", "error": "TAPE_ERROR", "message": "The JSON document has an improper structure: missing or superfluous commas, braces, missing keys, etc.  This is a fatal and unrecoverable error."}
+{"decoder": "simdjson", "case": "trailing-space", "id": "trailing-space", "status": "ok", "type": "array"}
+{"decoder": "simdjson", "case": "raw-control", "id": "raw-control", "status": "error", "error": "UNESCAPED_CHARS", "message": "Within strings, some characters must be escaped, we found unescaped characters"}
+{"decoder": "simdjson", "case": "invalid-utf8", "id": "invalid-utf8", "status": "error", "error": "UTF8_ERROR", "message": "The input is not valid UTF-8"}
+{"decoder": "simdjson", "case": "lone-surrogate", "id": "lone-surrogate", "status": "error", "error": "STRING_ERROR", "message": "Problem while parsing a string"}
+{"decoder": "simdjson", "case": "noncharacter-ffff", "id": "noncharacter-ffff", "status": "ok", "type": "array"}
+{"decoder": "simdjson", "case": "nan-literal", "id": "nan-literal", "status": "error", "error": "TAPE_ERROR", "message": "The JSON document has an improper structure: missing or superfluous commas, braces, missing keys, etc.  This is a fatal and unrecoverable error."}
+{"decoder": "simdjson", "case": "infinity-literal", "id": "infinity-literal", "status": "error", "error": "TAPE_ERROR", "message": "The JSON document has an improper structure: missing or superfluous commas, braces, missing keys, etc.  This is a fatal and unrecoverable error."}
+{"decoder": "simdjson", "case": "neginfinity-literal", "id": "neginfinity-literal", "status": "error", "error": "NUMBER_ERROR", "message": "Problem while parsing a number"}
+{"decoder": "simdjson", "case": "leading-zero", "id": "leading-zero", "status": "error", "error": "NUMBER_ERROR", "message": "Problem while parsing a number"}
+{"decoder": "simdjson", "case": "plus-sign", "id": "plus-sign", "status": "error", "error": "NUMBER_ERROR", "message": "Problem while parsing a number"}
+{"decoder": "simdjson", "case": "leading-dot", "id": "leading-dot", "status": "error", "error": "NUMBER_ERROR", "message": "Problem while parsing a number"}
+{"decoder": "simdjson", "case": "trailing-dot", "id": "trailing-dot", "status": "error", "error": "NUMBER_ERROR", "message": "Problem while parsing a number"}
+{"decoder": "simdjson", "case": "bare-exponent", "id": "bare-exponent", "status": "error", "error": "NUMBER_ERROR", "message": "Problem while parsing a number"}
+{"decoder": "simdjson", "case": "bare-exponent-sign", "id": "bare-exponent-sign", "status": "error", "error": "NUMBER_ERROR", "message": "Problem while parsing a number"}
+{"decoder": "simdjson", "case": "depth-128", "id": "depth-128", "status": "ok", "type": "array"}
+{"decoder": "simdjson", "case": "depth-129", "id": "depth-129", "status": "ok", "type": "array"}
+{"decoder": "simdjson", "case": "depth-1023", "id": "depth-1023", "status": "ok", "type": "array"}
+{"decoder": "simdjson", "case": "depth-1024", "id": "depth-1024", "status": "error", "error": "DEPTH_ERROR", "message": "The JSON document was too deep (too many nested objects and arrays)"}
+{"decoder": "simdjson", "case": "depth-1025", "id": "depth-1025", "status": "error", "error": "DEPTH_ERROR", "message": "The JSON document was too deep (too many nested objects and arrays)"}
+{"decoder": "simdjson", "case": "top-scalar", "id": "top-scalar", "status": "ok", "type": "int64", "value": "1"}
+{"decoder": "simdjson", "case": "empty-document", "id": "empty-document", "status": "error", "error": "EMPTY", "message": "no JSON found"}
+{"decoder": "simdjson", "case": "whitespace-only", "id": "whitespace-only", "status": "error", "error": "EMPTY", "message": "no JSON found"}
+{"decoder": "simdjson", "case": "duplicate-keys", "id": "duplicate-keys", "status": "ok", "type": "object", "keys": "a,a,b", "lookup_a": "1", "lookup_b": "3"}
+{"decoder": "simdjson", "case": "key-order", "id": "key-order", "status": "ok", "type": "object", "keys": "b,a,c", "lookup_a": "2", "lookup_b": "1"}
+{"decoder": "simdjson", "case": "int-2^53+1", "id": "int-2^53+1", "status": "ok", "type": "int64", "value": "9007199254740993"}
+{"decoder": "simdjson", "case": "int-2^64-1", "id": "int-2^64-1", "status": "ok", "type": "uint64", "value": "18446744073709551615"}
+{"decoder": "simdjson", "case": "int-2^64", "id": "int-2^64", "status": "error", "error": "BIGINT_ERROR", "message": "Big integer value that cannot be represented using 64 bits"}
+{"decoder": "simdjson", "case": "int-30-digit", "id": "int-30-digit", "status": "error", "error": "BIGINT_ERROR", "message": "Big integer value that cannot be represented using 64 bits"}
+{"decoder": "simdjson", "case": "int-1000-digit", "id": "int-1000-digit", "status": "error", "error": "BIGINT_ERROR", "message": "Big integer value that cannot be represented using 64 bits"}
+{"decoder": "simdjson", "case": "float-0.1", "id": "float-0.1", "status": "ok", "type": "double", "bits": "3fb999999999999a", "value": "0.10000000000000001"}
+{"decoder": "simdjson", "case": "float-max", "id": "float-max", "status": "ok", "type": "double", "bits": "7fefffffffffffff", "value": "1.7976931348623157e+308"}
+{"decoder": "simdjson", "case": "float-overflow", "id": "float-overflow", "status": "error", "error": "NUMBER_ERROR", "message": "Problem while parsing a number"}
+{"decoder": "simdjson", "case": "float-1e400", "id": "float-1e400", "status": "error", "error": "NUMBER_ERROR", "message": "Problem while parsing a number"}
+{"decoder": "simdjson", "case": "float-neg-1e400", "id": "float-neg-1e400", "status": "error", "error": "NUMBER_ERROR", "message": "Problem while parsing a number"}

@@ -1,0 +1,142 @@
+{
+  "json": {
+    "version": "2.0.9",
+    "random_total": 10000,
+    "random": {
+      "match": 10000,
+      "differ": 0,
+      "error": 0,
+      "other": 0,
+      "missing": 0
+    },
+    "named": {
+      "match": 21,
+      "differ": 0,
+      "error": 0,
+      "other": 1
+    },
+    "overflow": [
+      "`1e400` -> `7ff0000000000000` (inf)",
+      "`-1e400` -> `fff0000000000000` (-inf)",
+      "`1.7976931348623159e308` -> `7ff0000000000000` (inf)"
+    ]
+  },
+  "orjson": {
+    "version": "3.13.0",
+    "random_total": 10000,
+    "random": {
+      "match": 10000,
+      "differ": 0,
+      "error": 0,
+      "other": 0,
+      "missing": 0
+    },
+    "named": {
+      "match": 18,
+      "differ": 0,
+      "error": 3,
+      "other": 1
+    },
+    "overflow": [
+      "`1e400` -> JSONDecodeError",
+      "`-1e400` -> JSONDecodeError",
+      "`1.7976931348623159e308` -> JSONDecodeError"
+    ]
+  },
+  "msgspec": {
+    "version": "0.23.0",
+    "random_total": 10000,
+    "random": {
+      "match": 10000,
+      "differ": 0,
+      "error": 0,
+      "other": 0,
+      "missing": 0
+    },
+    "named": {
+      "match": 18,
+      "differ": 0,
+      "error": 3,
+      "other": 1
+    },
+    "overflow": [
+      "`1e400` -> ValidationError",
+      "`-1e400` -> ValidationError",
+      "`1.7976931348623159e308` -> ValidationError"
+    ]
+  },
+  "yjson": {
+    "version": "0.3.3",
+    "random_total": 10000,
+    "random": {
+      "match": 10000,
+      "differ": 0,
+      "error": 0,
+      "other": 0,
+      "missing": 0
+    },
+    "named": {
+      "match": 18,
+      "differ": 0,
+      "error": 3,
+      "other": 1
+    },
+    "overflow": [
+      "`1e400` -> JSONDecodeError",
+      "`-1e400` -> JSONDecodeError",
+      "`1.7976931348623159e308` -> JSONDecodeError"
+    ]
+  },
+  "leanllvm_json_loads": {
+    "version": "0.0.1",
+    "random_total": 10000,
+    "random": {
+      "match": 10000,
+      "differ": 0,
+      "error": 0,
+      "other": 0,
+      "missing": 0
+    },
+    "named": {
+      "match": 18,
+      "differ": 0,
+      "error": 3,
+      "other": 1
+    },
+    "overflow": [
+      "`1e400` -> JSONDecodeError",
+      "`-1e400` -> JSONDecodeError",
+      "`1.7976931348623159e308` -> JSONDecodeError"
+    ]
+  },
+  "simdjson_dom": {
+    "version": "5.0.5",
+    "random_total": 10000,
+    "random": {
+      "match": 10000,
+      "differ": 0,
+      "error": 0,
+      "other": 0,
+      "missing": 0
+    },
+    "named": {
+      "match": 18,
+      "differ": 0,
+      "error": 3,
+      "other": 1
+    },
+    "overflow": [
+      "`1e400` -> simdjson",
+      "`-1e400` -> simdjson",
+      "`1.7976931348623159e308` -> simdjson"
+    ]
+  },
+  "control:naive_mul": {
+    "random_total": 10000,
+    "bits_differ": 3973
+  },
+  "control:naive_horner": {
+    "random_total": 10000,
+    "bits_differ": 4705
+  }
+}

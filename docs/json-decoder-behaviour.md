@@ -14,57 +14,63 @@ simdjson policy cells are the subject of the run described under "What is being 
 
 ## Measured
 
-| case | stdlib `json` | orjson | msgspec | yjson | simdjson | our wheel |
+One run, one host (CPython 3.12.16, glibc 2.42, simdjson `icelake`), 36 cases x 6
+decoders with no blank cells, plus a 10,000-case bit-exact rounding comparison.
+Transcript: `tests/json-units-bench/float-round/transcript.txt`; all 216 cells in
+`matrix-records.jsonl`. A local cross-check on a different host reproduced 216/216 rows
+and identical rounding counts.
+
+### Rounding to binary64
+
+| decoder | random mismatches | hard literals | overflow |
+|---|---:|---|---|
+| stdlib, orjson, msgspec, yjson, our wheel, simdjson DOM | **0 / 10,000 each** | 18 match, 3 refused (the overflow literals), 1 integer | stdlib returns `+inf`; orjson/msgspec/yjson/wheel refuse; simdjson errors on the document |
+
+Detection power: the same corpus checked against a naive significand-times-power-of-ten
+conversion differs on **3,973/10,000**, and against Horner accumulation on
+**4,705/10,000**. So the zeros are a result, not a blind test.
+
+**Correct rounding is universal.** It is table stakes, not a differentiator, and the
+wheel's float cost is the generic conversion path rather than the requirement.
+
+### Acceptance and semantics
+
+| case | stdlib | orjson | msgspec | yjson | simdjson | wheel |
 |---|---|---|---|---|---|---|
-| `1e400` (float overflow) | **`inf`** | **refuses** | **refuses** | **refuses** | not measured | **refuses** (`float_overflow`) |
-| `9007199254740993` (2^53+1) | not measured | not measured | not measured | not measured | not measured | not measured |
-| 30-digit integer | **exact** | **binary64** | **exact** | **binary64** | not measured | **exact** |
-| lone-surrogate escape (`"\ud800"`) | **accepted, kept** | **refuses** | **refuses** | **refuses** | not measured | **refuses** |
-| `U+FFFF` (noncharacter) | accepted | accepted | accepted | accepted | not measured | **accepted** |
-| duplicate keys `{"a":1,"a":2}` | last wins | last wins | last wins | last wins | not measured | last wins |
-| float bit patterns vs correct rounding | **correct** (strtod) | not measured | not measured | not measured | not measured (claims correct) | **correct** (`PyOS_string_to_double`) |
+| leading BOM | **accept** | refuse | refuse | refuse | **accept** | refuse |
+| `NaN`/`Infinity`/`-Infinity` | **accept** | refuse | refuse | refuse | refuse | refuse |
+| lone-surrogate escape | **accept** | refuse | refuse | refuse | refuse | refuse |
+| `U+FFFF` escaped | accept | accept | accept | accept | accept | accept |
+| raw control byte, invalid UTF-8, trailing junk, leading zero, `+1`, `.5`, `1.`, `1e` | refuse | refuse | refuse | refuse | refuse | refuse |
+| depth 128 / 129 | accept / accept | accept / accept | accept / accept | accept / accept | accept / accept | accept / **refuse** |
+| depth 1023 / 1024 / 1025 | accept / accept / accept | accept / accept / refuse | accept / accept / accept | accept / accept / refuse | accept / **`DEPTH_ERROR`** / refuse | refuse / refuse / refuse |
+| `2^53+1` | exact | exact | exact | exact | exact `int64` | exact |
+| `2^64-1` | exact | exact | exact | exact | exact `uint64` | exact |
+| `2^64` and a 30-digit integer | exact | **binary64** | exact | **binary64** | **`BIGINT_ERROR`** | exact |
+| 1000-digit integer | exact | **refuse** | exact | **refuse** | `BIGINT_ERROR` | **exact** |
+| duplicate keys | all accept | last wins | last wins | last wins | **first wins** | last wins |
+| key order | preserved | preserved | preserved | preserved | preserved | preserved |
 
-The 2^53+1 row is deliberately blank: the probes that produced the other integer cell
-used a 30-digit value, and carrying its result down to a smaller magnitude would be an
-inference, not an observation. It is in the run that fills the remaining blanks.
+## What the measured cells establish
 
-## What the measured cells already establish
+- **The contract's numeric promises are not universal.** orjson and yjson demote a
+  30-digit integer to `binary64`; the stdlib, msgspec and the wheel keep it exact. At
+  1000 digits orjson and yjson refuse, simdjson errors, and three arms stay exact - our
+  exactness is real extra work, and the one place we are strictly stronger than all four
+  Python decoders.
+- **Overflow and surrogate refusal are the majority position**, with the stdlib the
+  outlier; they are table stakes.
+- **`U+FFFF` and last-wins duplicates are universal** among the Python decoders - except
+  that **simdjson is first-wins**, so a same-output comparison with it needs a partition
+  or a stated difference.
+- **simdjson accepts a BOM** where every Python decoder except the stdlib refuses it, and
+  its `DEPTH_ERROR` at 1024 sits one below its own documented default. Both are
+  differences a like-for-like claim has to name.
 
-- **Our contract's numeric promises are not universal among the competition.** Two of the
-  four Python decoders demote a 30-digit integer to `binary64`; the contract's exact
-  arbitrary-precision integers are real extra work, not a slogan.
-- **Overflow refusal is the majority position**, not ours alone - only the stdlib returns
-  `inf` - so that guarantee also is table stakes rather than a differentiator.
-- **Surrogate refusal is the majority position** among the fast decoders.
-- **`U+FFFF` acceptance and last-wins duplicates are universal** here, so our acceptance
-  of noncharacters and last-wins ordering are not divergences we introduced.
-- **Correct rounding is currently unproven as a differentiator**: we know stdlib and our
-  wheel are correct, and simdjson *claims* it; nothing else is measured.
+## Limits of these rows
 
-## What is being measured, and will fill the blanks
-
-One run, on one host, with the harness that produced the rounding oracle
-(`struct.pack('<d', float(lexeme))` over 22 hard literals and 10,000 seeded 17-digit
-cases), extended to the acceptance matrix:
-
-- **rounding**, per decoder, as bit-pattern mismatches against the oracle;
-- **acceptance**: leading BOM, trailing data, raw controls, invalid UTF-8,
-  lone-surrogate escape, `U+FFFF`, `NaN`/`Infinity` literals, leading zeros, `+1`, `.5`,
-  `1.`, `1e`, depth 129, duplicates and their winner, top-level scalar, empty,
-  whitespace-only;
-- **integers** at 2^53+1, 2^64-1, 2^64, 30 and 1000 digits, with type and value;
-- **floats** at `1e400`, `-1e400`, `1.7976931348623159e308` - refuse, `inf` or other.
-
-Rules for the result, recorded here so they cannot be relaxed later: no blank cells
-(accept / refuse / other with the exception class or error code), defaults named where an
-option changes behaviour, and "not exposed by the API" written as the result.
-
-## Why this page exists
-
-Two claims in other documents depend on cells that were blank until now:
-
-- **"our contract is stricter"** - true on integers and surrogates for two of four
-  decoders, not established for simdjson at all;
-- **"same-output comparison"** - a comparison is only like-for-like where both arms agree
-  on acceptance and on numeric results; the rows above are the size of that caveat, and
-  the run will bound it.
+- The matrix is 36 cases on one host; it bounds the divergences, it does not enumerate
+  every grammar edge.
+- simdjson's rows are its DOM API with default options; `get_double` on an integer tape
+  entry returned the oracle bits, and its error codes are the document-level ones.
+- A row is an observation of one pinned version; a new release is a new measurement.
