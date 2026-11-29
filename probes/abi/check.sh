@@ -37,6 +37,7 @@ pin_field() {
 }
 
 echo "== build"
+mkdir -p "$build"
 if ! bash "$here/build.sh" >"$build/build.log" 2>&1; then
   tail -40 "$build/build.log" >&2
   fail "the pinned build failed"

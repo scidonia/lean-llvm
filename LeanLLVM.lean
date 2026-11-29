@@ -419,3 +419,6 @@ import LeanLLVM.Refinement.JsonPipelineStage1ExitStep
 import LeanLLVM.Refinement.JsonPipelineStage1Exit
 import LeanLLVM.Refinement.JsonSkipMask
 import LeanLLVM.Refinement.JsonSkipMaskOp
+import LeanLLVM.Refinement.JsonEventPremisesEscaped
+import LeanLLVM.Refinement.JsonStage2ArenaDecision
+import LeanLLVM.JSON.Public
