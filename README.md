@@ -148,7 +148,10 @@ with the arms alternating, so the substitution and its cost are the only variabl
   cross-representation figure, not a materialised-data one. The controlled rows are
   tape against tape (28-29x) and tree against yjson's objects (17-19x); a materialised
   tree built from simdjson has not been measured. The tape row and simdjson's
-  stage-1 row are separate observations and are not compared. That is the like-for-like
+  stage-1 row are separate observations and are not compared. What each element produces, what it allocates per token, whether it is
+  proved and whether it is on the shipped path are assembled in
+  `docs/json-performance-position.md`, together with the three costed routes to a win
+  (the current wheel, parity at construction, and the tape as the product). That is the like-for-like
   measurement the earlier record lacked; it is on a different instance from the yjson
   figures above, whose absolutes are not transplanted to it.
 
