@@ -224,7 +224,7 @@ def parseValue (bs : Bytes) (i depth : Nat) : Step (Parsed i) :=
         have hi : i < bs.length := length_gt_of_get? hb
         let first := skipFrom bs (i + 1)
         have hfirst : i < first := by have := skipFrom_ge bs (i + 1); omega
-        if decide (bs[first]? = some 0x5D) then
+        if ByteAtB bs first 0x5D then
           .done { tokens := [.punct .openBracket ⟨i, i + 1⟩,
                              .punct .closeBracket ⟨first, first + 1⟩]
                   value := .array []
@@ -238,7 +238,7 @@ def parseValue (bs : Bytes) (i depth : Nat) : Step (Parsed i) :=
             match parseElemsTail bs pv.next (depth - 1) with
             | .fail e => .fail e
             | .done t =>
-              if decide (bs[t.next]? = some 0x5D) then
+              if ByteAtB bs t.next 0x5D then
                 .done { tokens := .punct .openBracket ⟨i, i + 1⟩ ::
                                    pv.tokens ++ t.tokens ++
                                    [.punct .closeBracket ⟨t.next, t.next + 1⟩]
@@ -254,7 +254,7 @@ def parseValue (bs : Bytes) (i depth : Nat) : Step (Parsed i) :=
         have hi : i < bs.length := length_gt_of_get? hb
         let first := skipFrom bs (i + 1)
         have hfirst : i < first := by have := skipFrom_ge bs (i + 1); omega
-        if decide (bs[first]? = some 0x7D) then
+        if ByteAtB bs first 0x7D then
           .done { tokens := [.punct .openBrace ⟨i, i + 1⟩,
                              .punct .closeBrace ⟨first, first + 1⟩]
                   value := .object []
@@ -267,7 +267,7 @@ def parseValue (bs : Bytes) (i depth : Nat) : Step (Parsed i) :=
             have hknext : i < k.next := by have := k.consumed; omega
             have hcolon : i < skipFrom bs k.next := by
               have h1 := skipFrom_ge bs k.next; omega
-            if !decide (bs[skipFrom bs k.next]? = some 0x3A) then
+            if !ByteAtB bs (skipFrom bs k.next) 0x3A then
               .fail (.invalid (.expectedColon (skipFrom bs k.next)))
             else
               have hcolonpos : i < skipFrom bs (skipFrom bs k.next + 1) := by
@@ -283,7 +283,7 @@ def parseValue (bs : Bytes) (i depth : Nat) : Step (Parsed i) :=
                 match parseMembersTail bs pv.next (depth - 1) with
                 | .fail e => .fail e
                 | .done t =>
-                  if decide (bs[t.next]? = some 0x7D) then
+                  if ByteAtB bs t.next 0x7D then
                     .done { tokens := .punct .openBrace ⟨i, i + 1⟩ :: k.token ::
                                        [.punct .colon ⟨skipFrom bs k.next,
                                                        skipFrom bs k.next + 1⟩] ++
@@ -355,7 +355,7 @@ def parseMembersTail (bs : Bytes) (i depth : Nat) : Step (ObjectTail i) :=
         have hknext : i < k.next := by have := k.consumed; omega
         have hcolon : i < skipFrom bs k.next := by
           have h1 := skipFrom_ge bs k.next; omega
-        if !decide (bs[skipFrom bs k.next]? = some 0x3A) then
+        if !ByteAtB bs (skipFrom bs k.next) 0x3A then
           .fail (.invalid (.expectedColon (skipFrom bs k.next)))
         else
           have hcolonpos : i < skipFrom bs (skipFrom bs k.next + 1) := by
@@ -390,7 +390,7 @@ end
 byte-order mark, then syntax, then token capacity. -/
 def parseBytes (l : Limits) (bs : Bytes) : ParseResult :=
   if bs.length > l.maxInput then .error .inputTooLong
-  else if bs.take 3 = ByteString.literal [0xEF, 0xBB, 0xBF] then
+  else if HasBOMB bs then
     .error (.invalid .byteOrderMark)
   else
     match parseValue bs (skipFrom bs 0) l.maxDepth with
@@ -594,7 +594,7 @@ def parseValueRev (bs : Bytes) (i depth : Nat) (acc : List Token) (accCount : Na
         have hi : i < bs.length := length_gt_of_get? hb
         let first := skipFrom bs (i + 1)
         have hfirst : i < first := by have := skipFrom_ge bs (i + 1); omega
-        if decide (bs[first]? = some 0x5D) then
+        if ByteAtB bs first 0x5D then
           .done { tokens := .punct .closeBracket ⟨first, first + 1⟩ ::
                              .punct .openBracket ⟨i, i + 1⟩ :: acc
                   count := accCount + 2
@@ -609,7 +609,7 @@ def parseValueRev (bs : Bytes) (i depth : Nat) (acc : List Token) (accCount : Na
             match parseElemsTailRev bs pv.next (depth - 1) pv.tokens pv.count with
             | .fail e => .fail e
             | .done t =>
-              if decide (bs[t.next]? = some 0x5D) then
+              if ByteAtB bs t.next 0x5D then
                 .done { tokens := .punct .closeBracket ⟨t.next, t.next + 1⟩ :: t.tokens
                         count := t.count + 1
                         next := t.next + 1
@@ -623,7 +623,7 @@ def parseValueRev (bs : Bytes) (i depth : Nat) (acc : List Token) (accCount : Na
         have hi : i < bs.length := length_gt_of_get? hb
         let first := skipFrom bs (i + 1)
         have hfirst : i < first := by have := skipFrom_ge bs (i + 1); omega
-        if decide (bs[first]? = some 0x7D) then
+        if ByteAtB bs first 0x7D then
           .done { tokens := .punct .closeBrace ⟨first, first + 1⟩ ::
                              .punct .openBrace ⟨i, i + 1⟩ :: acc
                   count := accCount + 2
@@ -636,7 +636,7 @@ def parseValueRev (bs : Bytes) (i depth : Nat) (acc : List Token) (accCount : Na
             have hknext : i < k.next := by have := k.consumed; omega
             have hcolon : i < skipFrom bs k.next := by
               have h1 := skipFrom_ge bs k.next; omega
-            if !decide (bs[skipFrom bs k.next]? = some 0x3A) then
+            if !ByteAtB bs (skipFrom bs k.next) 0x3A then
               .fail (.invalid (.expectedColon (skipFrom bs k.next)))
             else
               have hcolonpos : i < skipFrom bs (skipFrom bs k.next + 1) := by
@@ -656,7 +656,7 @@ def parseValueRev (bs : Bytes) (i depth : Nat) (acc : List Token) (accCount : Na
                 match parseMembersTailRev bs pv.next (depth - 1) pv.tokens pv.count with
                 | .fail e => .fail e
                 | .done t =>
-                  if decide (bs[t.next]? = some 0x7D) then
+                  if ByteAtB bs t.next 0x7D then
                     .done { tokens := .punct .closeBrace ⟨t.next, t.next + 1⟩ :: t.tokens
                             count := t.count + 1
                             next := t.next + 1
@@ -725,7 +725,7 @@ def parseMembersTailRev (bs : Bytes) (i depth : Nat) (acc : List Token) (accCoun
         have hknext : i < k.next := by have := k.consumed; omega
         have hcolon : i < skipFrom bs k.next := by
           have h1 := skipFrom_ge bs k.next; omega
-        if !decide (bs[skipFrom bs k.next]? = some 0x3A) then
+        if !ByteAtB bs (skipFrom bs k.next) 0x3A then
           .fail (.invalid (.expectedColon (skipFrom bs k.next)))
         else
           have hcolonpos : i < skipFrom bs (skipFrom bs k.next + 1) := by
@@ -759,7 +759,7 @@ end
 at the tape boundary.  Outcome priority is `parseBytes`'s. -/
 def parseBytesRev (l : Limits) (bs : Bytes) : ParseResult :=
   if bs.length > l.maxInput then .error .inputTooLong
-  else if bs.take 3 = ByteString.literal [0xEF, 0xBB, 0xBF] then
+  else if HasBOMB bs then
     .error (.invalid .byteOrderMark)
   else
     match parseValueRev bs (skipFrom bs 0) l.maxDepth [] 0 with

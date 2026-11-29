@@ -125,7 +125,7 @@ theorem parseBytes_of_bom {bs : List UInt8}
     (hbom : (ByteString.literal bs).take 3 = ByteString.literal [0xEF, 0xBB, 0xBF]) :
     parseBytes Limits.default (ByteString.literal bs) = .error (.invalid .byteOrderMark) := by
   unfold parseBytes
-  rw [ite_eq_right (by rw [literal_length]; omega), ite_eq_left hbom]
+  rw [ite_eq_right (by rw [literal_length]; omega), ite_eq_left (hasBOMB_take.mpr hbom)]
 
 /-- **The parser refuses a whitespace-only document at its end.**  The input bound
 is met and the document is not a byte-order mark, so the value parser is entered at
@@ -137,7 +137,7 @@ theorem parseBytes_allSpace {bs : List UInt8}
       .error (.invalid (.unexpectedEnd bs.length)) := by
   unfold parseBytes
   rw [ite_eq_right (by rw [literal_length]; omega),
-    ite_eq_right (take3_ne_bom_of_allSpace hws)]
+    ite_eq_right (fun h => take3_ne_bom_of_allSpace hws (hasBOMB_take.mp h))]
   have hfail := parseValue_of_getElem?_none
     (bs := ByteString.literal bs) (i := skipFrom (ByteString.literal bs) 0)
     Limits.default.maxDepth

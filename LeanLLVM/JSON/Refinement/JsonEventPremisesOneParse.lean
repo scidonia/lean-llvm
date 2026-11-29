@@ -142,8 +142,9 @@ theorem evb_parse :
   unfold parseBytes
   rw [ite_eq_right (by decide :
     ¬ (ByteString.literal evbDoc).length > Limits.default.maxInput)]
-  rw [ite_eq_right (by decide :
-    ¬ (ByteString.literal evbDoc).take 3 = ByteString.literal [0xEF, 0xBB, 0xBF])]
+  rw [ite_eq_right (fun h => (by decide :
+    ¬ (ByteString.literal evbDoc).take 3 = ByteString.literal [0xEF, 0xBB, 0xBF])
+    (hasBOMB_take.mp h))]
   rw [show parseValue (ByteString.literal evbDoc)
         (skipFrom (ByteString.literal evbDoc) 0) Limits.default.maxDepth =
       .done { tokens := evbTokens, value := .array [.number evbLex], next := 3,

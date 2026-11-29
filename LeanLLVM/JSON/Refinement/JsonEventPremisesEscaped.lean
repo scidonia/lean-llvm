@@ -149,8 +149,9 @@ theorem esc_parse :
   unfold parseBytes
   rw [ite_eq_right (by decide :
     ¬ (ByteString.literal escDoc).length > Limits.default.maxInput)]
-  rw [ite_eq_right (by decide :
-    ¬ (ByteString.literal escDoc).take 3 = ByteString.literal [0xEF, 0xBB, 0xBF])]
+  rw [ite_eq_right (fun h => (by decide :
+    ¬ (ByteString.literal escDoc).take 3 = ByteString.literal [0xEF, 0xBB, 0xBF])
+    (hasBOMB_take.mp h))]
   rw [show parseValue (ByteString.literal escDoc)
         (skipFrom (ByteString.literal escDoc) 0) Limits.default.maxDepth =
       .done { tokens := escTokens, value := .string escCps, next := 6,
@@ -359,8 +360,9 @@ theorem esc2_parse :
   unfold parseBytes
   rw [ite_eq_right (by decide :
     ¬ (ByteString.literal esc2Doc).length > Limits.default.maxInput)]
-  rw [ite_eq_right (by decide :
-    ¬ (ByteString.literal esc2Doc).take 3 = ByteString.literal [0xEF, 0xBB, 0xBF])]
+  rw [ite_eq_right (fun h => (by decide :
+    ¬ (ByteString.literal esc2Doc).take 3 = ByteString.literal [0xEF, 0xBB, 0xBF])
+    (hasBOMB_take.mp h))]
   rw [show parseValue (ByteString.literal esc2Doc)
         (skipFrom (ByteString.literal esc2Doc) 0) Limits.default.maxDepth =
       .done { tokens := esc2Tokens, value := .string esc2Cps, next := 12,

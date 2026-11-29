@@ -741,8 +741,8 @@ theorem depth_measured_no_refusal {bs : Bytes} (hbound : docDepth bs ≤ 128) :
   · rw [if_pos hin] at h; cases h
   · rw [if_neg hin] at h
     by_cases hbom : bs.take 3 = ByteString.literal [0xEF, 0xBB, 0xBF]
-    · rw [if_pos hbom] at h; cases h
-    · rw [if_neg hbom] at h
+    · rw [if_pos (hasBOMB_take.mpr hbom)] at h; cases h
+    · rw [if_neg (fun hb => hbom (hasBOMB_take.mp hb))] at h
       cases hpv : parseValue bs (skipFrom bs 0) Limits.default.maxDepth with
       | fail e =>
           rw [hpv] at h
@@ -767,8 +767,8 @@ theorem depth_refusal_deep {bs : Bytes}
   · rw [if_pos hin] at h; cases h
   · rw [if_neg hin] at h
     by_cases hbom : bs.take 3 = ByteString.literal [0xEF, 0xBB, 0xBF]
-    · rw [if_pos hbom] at h; cases h
-    · rw [if_neg hbom] at h
+    · rw [if_pos (hasBOMB_take.mpr hbom)] at h; cases h
+    · rw [if_neg (fun hb => hbom (hasBOMB_take.mp hb))] at h
       cases hpv : parseValue bs (skipFrom bs 0) Limits.default.maxDepth with
       | fail e =>
           rw [hpv] at h
@@ -1091,7 +1091,7 @@ theorem tokens_length_le_input (bs : Bytes) {p : Parsed (skipFrom bs 0)}
       show ¬ bs.length > Limits.default.maxInput
       omega
     unfold parseBytes
-    rw [if_neg hlen, if_neg hbom]
+    rw [if_neg hlen, if_neg (fun hb => hbom (hasBOMB_take.mp hb))]
     have hpL : parseValue bs (skipFrom bs 0) L.maxDepth = .done p := hp
     rw [hpL]
     dsimp only
@@ -1114,8 +1114,8 @@ theorem parseBytes_no_outOfCapacity (bs : Bytes)
   unfold parseBytes at h
   rw [if_neg (by omega : ¬ bs.length > Limits.default.maxInput)] at h
   by_cases hbom : bs.take 3 = ByteString.literal [0xEF, 0xBB, 0xBF]
-  · rw [if_pos hbom] at h; cases h
-  · rw [if_neg hbom] at h
+  · rw [if_pos (hasBOMB_take.mpr hbom)] at h; cases h
+  · rw [if_neg (fun hb => hbom (hasBOMB_take.mp hb))] at h
     cases hpv : parseValue bs (skipFrom bs 0) Limits.default.maxDepth with
     | fail e =>
         simp only [hpv] at h
@@ -1490,10 +1490,10 @@ theorem parseBytes_policyRefusal (bs : Bytes) (r : Reject)
   · rw [if_pos hin] at h; cases h
   · rw [if_neg hin] at h
     by_cases hbom : bs.take 3 = ByteString.literal [0xEF, 0xBB, 0xBF]
-    · rw [if_pos hbom] at h
+    · rw [if_pos (hasBOMB_take.mpr hbom)] at h
       cases h
       simp [isPolicyReject] at hp
-    · rw [if_neg hbom] at h
+    · rw [if_neg (fun hb => hbom (hasBOMB_take.mp hb))] at h
       cases hpv : parseValue bs (skipFrom bs 0) Limits.default.maxDepth with
       | fail e =>
           simp only [hpv] at h

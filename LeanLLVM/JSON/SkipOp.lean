@@ -235,7 +235,7 @@ end
 the scalar parser's: input length, byte-order mark, syntax, token capacity. -/
 def parseBytes_op (op : SkipOp) (l : Limits) (bs : Bytes) : ParseResult :=
   if bs.length > l.maxInput then .error .inputTooLong
-  else if bs.take 3 = ByteString.literal [0xEF, 0xBB, 0xBF] then
+  else if HasBOMB bs then
     .error (.invalid .byteOrderMark)
   else
     match parseValue_op op bs (op.run bs 0) l.maxDepth with

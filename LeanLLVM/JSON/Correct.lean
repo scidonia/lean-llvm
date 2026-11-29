@@ -2742,8 +2742,8 @@ theorem parseRef_sound (l : Limits) (bs : Bytes) :
     · rw [if_pos hin] at ht; cases ht
     · rw [if_neg hin] at ht
       by_cases hbom : bs.take 3 = ByteString.literal [0xEF, 0xBB, 0xBF]
-      · rw [if_pos hbom] at ht; cases ht
-      · rw [if_neg hbom] at ht
+      · rw [if_pos (hasBOMB_take.mpr hbom)] at ht; cases ht
+      · rw [if_neg (fun h => hbom (hasBOMB_take.mp h))] at ht
         cases hpv : parseValue bs (skipFrom bs 0) l.maxDepth with
         | fail e => simp only [hpv] at ht; cases ht
         | done p =>
@@ -2773,7 +2773,7 @@ theorem parseRef_sound (l : Limits) (bs : Bytes) :
     · rw [if_pos hin] at hr; cases hr
     · rw [if_neg hin] at hr
       by_cases hbom : bs.take 3 = ByteString.literal [0xEF, 0xBB, 0xBF]
-      · rw [if_pos hbom] at hr
+      · rw [if_pos (hasBOMB_take.mpr hbom)] at hr
         rintro ⟨v, hv⟩
         obtain ⟨i, j, h0, hva, hjlen⟩ := (valid_iff_strict bs v).mp hv
         have hbom0 : bs[0]? = some 0xEF := by
@@ -2789,7 +2789,7 @@ theorem parseRef_sound (l : Limits) (bs : Bytes) :
           simp [spaceRun_cons, hns]
         rw [← h0, hskip0] at hva
         exact valueAt_not_bom hva hbom0
-      · rw [if_neg hbom] at hr
+      · rw [if_neg (fun h => hbom (hasBOMB_take.mp h))] at hr
         cases hpv : parseValue bs (skipFrom bs 0) l.maxDepth with
         | fail e =>
             simp only [hpv] at hr
@@ -3122,7 +3122,7 @@ private theorem complete_all (bs : Bytes) :
     obtain ⟨vs, k, rfl, hbody, hk, hj'⟩ := valueAt_array_inv hv hb
     cases hbody with
     | empty h =>
-        have h' : decide (bs[first]? = some 0x5D) = true := by simpa using h
+        have h' : ByteAtB bs first 0x5D = true := by simpa using h
         exact absurd h' hnc
     | elems he h =>
         have hd1 : elemsDepth vs ≤ depth - 1 := by
@@ -3144,7 +3144,7 @@ private theorem complete_all (bs : Bytes) :
     obtain ⟨vs, k, rfl, hbody, hk, hj'⟩ := valueAt_array_inv hv hb
     cases hbody with
     | empty h =>
-        have h' : decide (bs[first]? = some 0x5D) = true := by simpa using h
+        have h' : ByteAtB bs first 0x5D = true := by simpa using h
         exact absurd h' hnc
     | elems he h =>
         have hd1 : elemsDepth vs ≤ depth - 1 := by
@@ -3193,7 +3193,7 @@ private theorem complete_all (bs : Bytes) :
     obtain ⟨vs, k, rfl, hbody, hk, hj'⟩ := valueAt_array_inv hv hb
     cases hbody with
     | empty h =>
-        have h' : decide (bs[first]? = some 0x5D) = true := by simpa using h
+        have h' : ByteAtB bs first 0x5D = true := by simpa using h
         exact absurd h' hnc
     | elems he h =>
         have hd1 : elemsDepth vs ≤ depth - 1 := by
@@ -3282,7 +3282,7 @@ private theorem complete_all (bs : Bytes) :
     obtain ⟨vs, k, rfl, hbody, hk, hj'⟩ := valueAt_array_inv hv hb
     cases hbody with
     | empty h =>
-        have h' : decide (bs[first]? = some 0x5D) = true := by simpa using h
+        have h' : ByteAtB bs first 0x5D = true := by simpa using h
         exact absurd h' hnc
     | elems he h =>
         have hd1 : elemsDepth vs ≤ depth - 1 := by
@@ -3360,7 +3360,7 @@ private theorem complete_all (bs : Bytes) :
     obtain ⟨ms, k, rfl, hbody, hk, hj'⟩ := valueAt_object_inv hv hb
     cases hbody with
     | empty h =>
-        have h' : decide (bs[first]? = some 0x7D) = true := by simpa using h
+        have h' : ByteAtB bs first 0x7D = true := by simpa using h
         exact absurd h' hnc
     | members hm h =>
         obtain ⟨nm, v1, j1, jc, j3, j4, j5, rest, hms, hkStr, hw1, hcol, hw2, hv1,
@@ -3374,7 +3374,7 @@ private theorem complete_all (bs : Bytes) :
     obtain ⟨ms, kk, rfl, hbody, hk, hj'⟩ := valueAt_object_inv hv hb
     cases hbody with
     | empty h =>
-        have h' : decide (bs[first]? = some 0x7D) = true := by simpa using h
+        have h' : ByteAtB bs first 0x7D = true := by simpa using h
         exact absurd h' hnc
     | members hm h =>
         obtain ⟨nm, v1, j1, jc, j3, j4, j5, rest, hms, hkStr, hw1, hcol, hw2, hv1,
@@ -3387,9 +3387,8 @@ private theorem complete_all (bs : Bytes) :
           rw [hkeyNext]
           exact skipFrom_eq_of_spaceAt hw1 hcol (by decide)
         have hbcolon : bs[skipFrom bs k.next]? = some 0x3A := by rw [hskip]; exact hcol
-        have hdec : decide (bs[skipFrom bs k.next]? = some 0x3A) = true := by
-          rw [hbcolon]
-          rfl
+        have hdec : ByteAtB bs (skipFrom bs k.next) 0x3A = true :=
+          byteAtB_eq_true_iff.mpr hbcolon
         rw [hdec] at hncColon
         exact Bool.noConfusion hncColon
   case c12 =>
@@ -3398,7 +3397,7 @@ private theorem complete_all (bs : Bytes) :
     obtain ⟨ms, kk, rfl, hbody, hk, hj'⟩ := valueAt_object_inv hv hb
     cases hbody with
     | empty h =>
-        have h' : decide (bs[first]? = some 0x7D) = true := by simpa using h
+        have h' : ByteAtB bs first 0x7D = true := by simpa using h
         exact absurd h' hnc
     | members hm h =>
         have hd1 : membersDepth ms ≤ depth - 1 := by
@@ -3433,7 +3432,7 @@ private theorem complete_all (bs : Bytes) :
     obtain ⟨ms, kk, rfl, hbody, hk, hj'⟩ := valueAt_object_inv hv hb
     cases hbody with
     | empty h =>
-        have h' : decide (bs[first]? = some 0x7D) = true := by simpa using h
+        have h' : ByteAtB bs first 0x7D = true := by simpa using h
         exact absurd h' hnc
     | members hm h =>
         have hd1 : membersDepth ms ≤ depth - 1 := by
@@ -3495,7 +3494,7 @@ private theorem complete_all (bs : Bytes) :
     obtain ⟨ms, kk, rfl, hbody, hk, hj'⟩ := valueAt_object_inv hv hb
     cases hbody with
     | empty h =>
-        have h' : decide (bs[first]? = some 0x7D) = true := by simpa using h
+        have h' : ByteAtB bs first 0x7D = true := by simpa using h
         exact absurd h' hnc
     | members hm h =>
         have hd1 : membersDepth ms ≤ depth - 1 := by
@@ -3598,7 +3597,7 @@ private theorem complete_all (bs : Bytes) :
     obtain ⟨ms, kk, rfl, hbody, hk, hj'⟩ := valueAt_object_inv hv hb
     cases hbody with
     | empty h =>
-        have h' : decide (bs[first]? = some 0x7D) = true := by simpa using h
+        have h' : ByteAtB bs first 0x7D = true := by simpa using h
         exact absurd h' hnc
     | members hm h =>
         have hd1 : membersDepth ms ≤ depth - 1 := by
@@ -3788,9 +3787,8 @@ private theorem complete_all (bs : Bytes) :
       rw [hkeyNext]
       exact skipFrom_eq_of_spaceAt hw1 hcol (by decide)
     have hbcolon : bs[skipFrom bs k.next]? = some 0x3A := by rw [hskip]; exact hcol
-    have hdec : decide (bs[skipFrom bs k.next]? = some 0x3A) = true := by
-      rw [hbcolon]
-      rfl
+    have hdec : ByteAtB bs (skipFrom bs k.next) 0x3A = true :=
+      byteAtB_eq_true_iff.mpr hbcolon
     rw [hdec] at hncColon
     exact Bool.noConfusion hncColon
   case c24 =>
@@ -4109,7 +4107,7 @@ theorem parseRef_complete (l : Limits) (bs : Bytes) (v : Value)
     exact valueAt_not_bom hva hbom0
   refine ⟨⟨bs, p.tokens⟩, ?_, rfl, ?_⟩
   · unfold parseBytes
-    rw [ite_eq_right (by omega : ¬ bs.length > l.maxInput), ite_eq_right hbom]
+    rw [ite_eq_right (by omega : ¬ bs.length > l.maxInput), ite_eq_right (fun h => hbom (hasBOMB_take.mp h))]
     rw [hpd]
     dsimp only
     rw [ite_eq_right (by rw [hpn]; omega : ¬ skipFrom bs p.next < bs.length)]

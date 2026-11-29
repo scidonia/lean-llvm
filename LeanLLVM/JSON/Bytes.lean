@@ -157,61 +157,192 @@ theorem skipFrom_def (bs : Bytes) (i : Nat) :
 /-- `bs[i…]` starts with exactly `p`. -/
 def HasPrefix (bs : Bytes) (i : Nat) (p : Bytes) : Prop := (bs.drop i).take p.length = p
 
-/-- Compare `p` with the bytes of `bs` at `i`, one byte at a time: the test reads
-the carrier at an index, so a token's prefix is checked without materialising
-the suffix it starts at. -/
-private def hasPrefixAt (bs : Bytes) (i : Nat) : List UInt8 → Bool
-  | [] => true
-  | b :: rest =>
-      match bs[i]? with
+/-- The byte at `i` is `c`, read as a byte rather than as an `Option`: the
+punctuation tests run once per token, and comparing `Option UInt8`s builds both
+sides of the comparison. -/
+@[inline] def ByteAtB (bs : Bytes) (i : Nat) (c : UInt8) : Bool :=
+  match bs[i]? with
+  | some b => decide (b = c)
+  | none => false
+
+/-- The byte test is the lookup at the same index, so it is `false` exactly where
+the lookup found nothing: past the end there is no byte to compare. -/
+@[simp] theorem byteAtB_eq_true_iff {bs : Bytes} {i : Nat} {c : UInt8} :
+    ByteAtB bs i c = true ↔ bs[i]? = some c := by
+  unfold ByteAtB
+  cases h : bs[i]? with
+  | none => simp
+  | some b => simp
+
+/-- The failing form: the byte test is `false` exactly when the lookup did not
+find `c`, which is the denial a branch condition becomes. -/
+@[simp] theorem byteAtB_eq_false_iff {bs : Bytes} {i : Nat} {c : UInt8} :
+    ByteAtB bs i c = false ↔ bs[i]? ≠ some c := by
+  constructor
+  · intro h hc
+    rw [byteAtB_eq_true_iff.mpr hc] at h
+    exact Bool.noConfusion h
+  · intro h
+    cases hb : ByteAtB bs i c with
+    | false => rfl
+    | true => exact absurd (byteAtB_eq_true_iff.mp hb) h
+
+/-- The in-band form: a byte test holds at `i` exactly when `i` is inside the
+carrier and the byte there is `c`. -/
+theorem byteAtB_iff_getElem {bs : Bytes} {i : Nat} {c : UInt8} :
+    ByteAtB bs i c = true ↔ ∃ (h : i < bs.size), bs[i] = c := by
+  have h := ByteString.getElem?_eq_some_iff (bs := bs) (i := i) (b := c)
+  rw [byteAtB_eq_true_iff]
+  exact h
+
+/-- `bs` starts with the UTF-8 byte-order mark, tested by three byte reads. -/
+def HasBOMB (bs : Bytes) : Bool :=
+  ByteAtB bs 0 0xEF && ByteAtB bs 1 0xBB && ByteAtB bs 2 0xBF
+
+/-- The three reads hold exactly when the three lookups do. -/
+theorem hasBOMB_reads {bs : Bytes} :
+    HasBOMB bs = true ↔
+      bs[0]? = some 0xEF ∧ bs[1]? = some 0xBB ∧ bs[2]? = some 0xBF := by
+  simp [HasBOMB, and_assoc]
+
+private theorem take_three_eq_iff {l : List UInt8} {a b c : UInt8} :
+    l.take 3 = [a, b, c] ↔ l[0]? = some a ∧ l[1]? = some b ∧ l[2]? = some c := by
+  cases l with
+  | nil => simp
+  | cons x l1 =>
+    cases l1 with
+    | nil => simp
+    | cons y l2 =>
+      cases l2 with
+      | nil => simp
+      | cons z l3 => simp [List.take]
+
+private theorem data_list_getElem?_iff {bs : Bytes} {i : Nat} {c : UInt8} :
+    bs.data.toList[i]? = some c ↔ bs[i]? = some c := by
+  rw [ByteString.getElem?_eq_data, ← Array.getElem?_toList]
+
+/-- The three-read test and the `take 3` comparison agree on every input: a short
+input fails both, because `take` stops at the input's length and one of the three
+lookups then finds nothing. -/
+theorem hasBOMB_take {bs : Bytes} :
+    HasBOMB bs = true ↔ bs.take 3 = ByteString.literal [0xEF, 0xBB, 0xBF] := by
+  rw [hasBOMB_reads]
+  constructor
+  · rintro ⟨h0, h1, h2⟩
+    apply ByteString.eq_of_data_toList_eq
+    rw [ByteString.data_toList_take, ByteString.data_toList_literal]
+    refine take_three_eq_iff.mpr ⟨?_, ?_, ?_⟩
+    · rw [data_list_getElem?_iff]; exact h0
+    · rw [data_list_getElem?_iff]; exact h1
+    · rw [data_list_getElem?_iff]; exact h2
+  · intro h
+    have h' : bs.data.toList.take 3 = [0xEF, 0xBB, 0xBF] := by
+      have := congrArg (fun x : Bytes => x.data.toList) h
+      rwa [ByteString.data_toList_take, ByteString.data_toList_literal] at this
+    obtain ⟨h0, h1, h2⟩ := take_three_eq_iff.mp h'
+    refine ⟨?_, ?_, ?_⟩
+    · exact (data_list_getElem?_iff (bs := bs) (i := 0) (c := 0xEF)).mp h0
+    · exact (data_list_getElem?_iff (bs := bs) (i := 1) (c := 0xBB)).mp h1
+    · exact (data_list_getElem?_iff (bs := bs) (i := 2) (c := 0xBF)).mp h2
+
+/-- Compare `p` with the bytes of `bs` at `i`, one byte at a time: both sides are
+read at an index, so neither the suffix of `bs` nor the pattern's list view is
+materialised.  `k` counts the pattern bytes still to check, from `p.size` down. -/
+private def hasPrefixAt (bs : Bytes) (i : Nat) (p : Array UInt8) : Nat → Bool
+  | 0 => true
+  | k + 1 =>
+      match bs[i + k]? with
+      | some c => decide (c = p.getD k 0) && hasPrefixAt bs i p k
       | none => false
-      | some c => decide (c = b) && hasPrefixAt bs (i + 1) rest
 
 def HasPrefixB (bs : Bytes) (i : Nat) (p : Bytes) : Bool :=
-  hasPrefixAt bs i p.data.toList
+  hasPrefixAt bs i p.data p.data.size
 
-/-- The index test compares the byte at `i + k` with the pattern's byte `k`: the
-list view of the carrier at the offset is the pattern when every byte agrees and
-the pattern is exhausted, which is the prefix relation on the list view. -/
-private theorem hasPrefixAt_iff (l : List UInt8) :
-    ∀ (bs : Bytes) (i : Nat),
-      hasPrefixAt bs i l = true ↔ (bs.data.toList.drop i).take l.length = l := by
-  induction l with
-  | nil => intro bs i; simp [hasPrefixAt]
-  | cons b rest ih =>
-      intro bs i
-      cases hk : bs[i]? with
+/-- The index test checks the bytes at `i + k` against the pattern's bytes `k`,
+so it holds exactly when the first `k` bytes of the suffix agree with the
+pattern's first `k` - which is the prefix relation once `k` is the pattern's
+length. -/
+private theorem hasPrefixAt_spec (bs : Bytes) (i : Nat) (p : Array UInt8) :
+    ∀ k, k ≤ p.size →
+      (hasPrefixAt bs i p k = true ↔
+        ∀ j, j < k → bs[i + j]? = some (p.getD j 0)) := by
+  intro k
+  induction k with
+  | zero => intro _; simp [hasPrefixAt]
+  | succ k ih =>
+      intro hk
+      have hk' : k < p.size := by omega
+      rw [hasPrefixAt]
+      cases hb : bs[i + k]? with
       | none =>
-          have hge : bs.size ≤ i := ge_of_getElem?_eq_none hk
-          rw [hasPrefixAt, hk, data_toList_drop_eq_nil hge]
-          simp
-      | some c =>
-          rw [hasPrefixAt, hk, data_toList_drop_eq_cons hk]
-          simp only [List.take_succ_cons, List.length_cons, Bool.and_eq_true,
-            decide_eq_true_eq, List.cons.injEq]
+          simp only
           constructor
-          · rintro ⟨h1, h2⟩
-            exact ⟨h1, (ih bs (i + 1)).mp h2⟩
-          · rintro ⟨h1, h2⟩
-            exact ⟨h1, (ih bs (i + 1)).mpr h2⟩
+          · intro h; cases h
+          · intro h
+            rw [h k (by omega)] at hb
+            cases hb
+      | some c =>
+          simp only [Bool.and_eq_true, decide_eq_true_eq]
+          rw [ih (by omega)]
+          constructor
+          · rintro ⟨h1, h2⟩ j hj
+            rcases Nat.lt_succ_iff_lt_or_eq.mp hj with hj' | rfl
+            · exact h2 j hj'
+            · rw [← h1]; exact hb
+          · intro h
+            have hk0 := h k (by omega)
+            rw [hb] at hk0
+            exact ⟨Option.some.inj hk0, fun j hj => h j (by omega)⟩
+
+private theorem take_eq_iff_getElem? {x l : List UInt8} {n : Nat} (hn : l.length = n) :
+    x.take n = l ↔ ∀ j, j < n → x[j]? = l[j]? := by
+  constructor
+  · intro h j hj
+    have h' := congrArg (fun z => z[j]?) h
+    simp only [List.getElem?_take, hj, ↓reduceIte] at h'
+    exact h'
+  · intro h
+    apply List.ext_getElem?
+    intro j
+    rw [List.getElem?_take]
+    by_cases hj : j < n
+    · simp only [hj, ↓reduceIte]; exact h j hj
+    · simp only [hj, ↓reduceIte]
+      have : l[j]? = none := List.getElem?_eq_none (by omega)
+      rw [this]
 
 /-- The Boolean prefix test and the proposition agree. -/
 theorem hasPrefixB_iff {bs : Bytes} {i : Nat} {p : Bytes} :
     HasPrefixB bs i p = true ↔ HasPrefix bs i p := by
-  unfold HasPrefixB HasPrefix
-  rw [hasPrefixAt_iff]
-  have hlen : p.length = p.data.toList.length := by
-    rw [ByteString.length_eq_size, ByteString.size_eq_data, Array.length_toList]
+  unfold HasPrefixB
+  rw [hasPrefixAt_spec bs i p.data p.data.size (Nat.le_refl _), HasPrefix]
+  have hlen : p.data.toList.length = p.data.size := Array.length_toList
   constructor
   · intro h
-    rw [hlen]
     apply ByteString.eq_of_data_toList_eq
-    rw [ByteString.data_toList_take, ByteString.data_toList_drop]
-    exact h
+    rw [ByteString.data_toList_take, ByteString.data_toList_drop,
+      ByteString.length_eq_size, ← ByteArray.size_data]
+    refine (take_eq_iff_getElem? (x := bs.data.toList.drop i) (l := p.data.toList)
+      (n := p.data.size) hlen).mpr ?_
+    intro j hj
+    have h1 := h j hj
+    rw [ByteString.getElem?_eq_data, ← Array.getElem?_toList] at h1
+    rw [List.getElem?_drop, h1, Array.getD,
+      dite_eq_left (by simpa [ByteArray.size_data] using hj), Array.getElem?_toList,
+      Array.getElem?_eq_getElem hj]
+    rfl
   · intro h
-    have := congrArg (fun x : Bytes => x.data.toList) h
-    rw [ByteString.data_toList_take, ByteString.data_toList_drop, hlen] at this
-    exact this
+    have h2 : (bs.data.toList.drop i).take p.data.size = p.data.toList := by
+      have := congrArg (fun x : Bytes => x.data.toList) h
+      rwa [ByteString.data_toList_take, ByteString.data_toList_drop,
+        ByteString.length_eq_size, ← ByteArray.size_data] at this
+    have h2 := (take_eq_iff_getElem? (x := bs.data.toList.drop i) (l := p.data.toList)
+      (n := p.data.size) hlen).mp h2
+    intro j hj
+    rw [ByteString.getElem?_eq_data, ← Array.getElem?_toList, ← List.getElem?_drop, h2 j hj,
+      Array.getD, dite_eq_left (by simpa [ByteArray.size_data] using hj), Array.getElem?_toList,
+      Array.getElem?_eq_getElem hj]
+    rfl
 
 /-- A byte that could continue a JSON number.  The number scan takes the maximal
 run of these and then validates it with the grammar. -/

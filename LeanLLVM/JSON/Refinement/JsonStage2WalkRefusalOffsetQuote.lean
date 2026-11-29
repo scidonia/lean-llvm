@@ -290,7 +290,7 @@ theorem parseBytes_spacePrefix_quote {pre body : List UInt8}
     (by rw [hskip]; exact hscan)
   unfold parseBytes
   rw [ite_eq_right (by rw [literal_length]; omega),
-    ite_eq_right (take3_ne_bom_append_quote pre body hws)]
+    ite_eq_right (fun h => take3_ne_bom_append_quote pre body hws (hasBOMB_take.mp h))]
   split
   · rename_i p hp
     rw [hfail] at hp
