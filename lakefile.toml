@@ -122,3 +122,30 @@ root = "JsonUtf8Main"
 [[lean_exe]]
 name = "leanllvm-json-pipeline-model"
 root = "JsonPipelineModelMain"
+[[lean_exe]]
+name = "leanllvm-json-public-native-check"
+srcDir = "probes/bench"
+root = "PublicNativeCheck"
+moreLinkArgs = [".lake/build/callsite/mask_skip.o", ".lake/build/callsite/s1_block.o"]
+
+# The same-output instrument over the native entry: times, the scalar result's
+# digest beside the native result's, and the linked adapter's block counter;
+# probes/bench/PublicNativeBench.lean, driven by
+# probes/bench/public-native-check.sh.
+[[lean_exe]]
+name = "leanllvm-json-public-native-bench"
+srcDir = "probes/bench"
+root = "PublicNativeBench"
+moreLinkArgs = [".lake/build/callsite/mask_skip.o", ".lake/build/callsite/s1_block.o"]
+[[lean_exe]]
+name = "leanllvm-json-public-profile"
+srcDir = "probes/bench"
+root = "PublicProfile"
+
+# Prints the depth fold's specification over the installation corpus;
+# probes/install/DepthMain.lean, compared with the installed object by
+# tests/depth-count/check.sh.
+[[lean_exe]]
+name = "leanllvm-public-pin"
+srcDir = "probes/abi"
+root = "PinMain"
