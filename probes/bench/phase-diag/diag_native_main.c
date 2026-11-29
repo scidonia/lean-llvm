@@ -9,7 +9,7 @@
 
    Treatments
      P     the measured call: fresh staging arena and fresh tape buffer
-     NC    P without the decoded-body noncharacter policy
+     NC    P without the noncharacter policy (document prefilter included)
      REC   P without record emission: no store, no separator or span scan
      RS    P with the staging arena retained across calls
      RO    P with the tape buffer retained across calls
@@ -32,11 +32,34 @@
 #include <sys/resource.h>
 #include <time.h>
 
-/* The probe's entry, defined in `diag_tape.c`. */
-uint64_t diag_tape(const uint8_t *data, uint64_t n, uint64_t max_input,
-                   uint64_t max_depth, uint64_t max_tokens, uint64_t *rec,
-                   uint64_t cap, tape_outcome *out, unsigned char **retained,
-                   size_t *retained_bytes, unsigned ablation, diag_phases *ph);
+/* The probe's entries: `diag_tape.c` compiled once per sink variant, each with
+   its own renamed walk and stage-2 entry. */
+uint64_t diag_tape_real(const uint8_t *data, uint64_t n, uint64_t max_input,
+                        uint64_t max_depth, uint64_t max_tokens, uint64_t *rec,
+                        uint64_t cap, tape_outcome *out, unsigned char **retained,
+                        size_t *retained_bytes, unsigned ablation, diag_phases *ph);
+uint64_t diag_tape_nochar(const uint8_t *data, uint64_t n, uint64_t max_input,
+                          uint64_t max_depth, uint64_t max_tokens, uint64_t *rec,
+                          uint64_t cap, tape_outcome *out, unsigned char **retained,
+                          size_t *retained_bytes, unsigned ablation, diag_phases *ph);
+uint64_t diag_tape_count(const uint8_t *data, uint64_t n, uint64_t max_input,
+                         uint64_t max_depth, uint64_t max_tokens, uint64_t *rec,
+                         uint64_t cap, tape_outcome *out, unsigned char **retained,
+                         size_t *retained_bytes, unsigned ablation, diag_phases *ph);
+uint64_t diag_tape_stats(const uint8_t *data, uint64_t n, uint64_t max_input,
+                         uint64_t max_depth, uint64_t max_tokens, uint64_t *rec,
+                         uint64_t cap, tape_outcome *out, unsigned char **retained,
+                         size_t *retained_bytes, unsigned ablation, diag_phases *ph);
+
+typedef uint64_t (*diag_entry)(const uint8_t *, uint64_t, uint64_t, uint64_t,
+                               uint64_t, uint64_t *, uint64_t, tape_outcome *,
+                               unsigned char **, size_t *, unsigned,
+                               diag_phases *);
+
+static const diag_entry diag_entries[4] = {
+    diag_tape_real, diag_tape_nochar, diag_tape_count, diag_tape_stats
+};
+enum { SINK_REAL = 0, SINK_NOCHAR, SINK_COUNT, SINK_STATS };
 
 /* `kernel/json/tape_native.c` compiled with `-Dleanllvm_json_tape=
    leanllvm_json_tape_bare`: the measured entry, unmodified. */
@@ -182,23 +205,24 @@ typedef struct {
     const char *name;
     unsigned abl;
     int retain_stage, retain_out, bare;
+    int sink;
 } Treat;
 
 static const Treat treats[T_COUNT] = {
-    {"P",     0u,                                 0, 0, 0},
-    {"NC",    ABL_NO_NONCHAR,                     0, 0, 0},
-    {"REC",   ABL_COUNT_SINK,                     0, 0, 0},
-    {"RS",    0u,                                 1, 0, 0},
-    {"RO",    0u,                                 0, 1, 0},
-    {"RB",    0u,                                 1, 1, 0},
-    {"S1",    ABL_STAGE1_ONLY,                    0, 0, 0},
-    {"S1NE",  ABL_STAGE1_ONLY | ABL_NO_ESCAPE,    0, 0, 0},
-    {"BARE",  0u,                                 0, 0, 1},
+    {"P",     0u,                                 0, 0, 0, SINK_REAL},
+    {"NC",    0u,                                 0, 0, 0, SINK_NOCHAR},
+    {"REC",   0u,                                 0, 0, 0, SINK_COUNT},
+    {"RS",    0u,                                 1, 0, 0, SINK_REAL},
+    {"RO",    0u,                                 0, 1, 0, SINK_REAL},
+    {"RB",    0u,                                 1, 1, 0, SINK_REAL},
+    {"S1",    ABL_STAGE1_ONLY,                    0, 0, 0, SINK_REAL},
+    {"S1NE",  ABL_STAGE1_ONLY | ABL_NO_ESCAPE,    0, 0, 0, SINK_REAL},
+    {"BARE",  0u,                                 0, 0, 1, SINK_REAL},
 };
 
 typedef struct {
-    uint64_t total, checks, alloc, copy, s1, utf8, walk, fre, out_alloc,
-        header, out_free;
+    uint64_t total, checks, alloc, copy, s1, utf8, prefilter, walk, fre,
+        out_alloc, header, out_free;
 } Phases;
 
 static int64_t faults(void) {
@@ -245,9 +269,10 @@ static void one_call(const Doc *d, const Treat *t, unsigned char **stage_ret,
         leanllvm_json_tape_bare(d->bytes, (uint64_t)d->n, 1048576ULL, 128ULL,
                                 1048576ULL, rec, cap, o);
     } else {
-        diag_tape(d->bytes, (uint64_t)d->n, 1048576ULL, 128ULL, 1048576ULL,
-                  rec, cap, o, t->retain_stage ? stage_ret : NULL,
-                  t->retain_stage ? stage_cap : NULL, t->abl, ph);
+        diag_entries[t->sink](d->bytes, (uint64_t)d->n, 1048576ULL, 128ULL,
+                              1048576ULL, rec, cap, o,
+                              t->retain_stage ? stage_ret : NULL,
+                              t->retain_stage ? stage_cap : NULL, t->abl, ph);
     }
     uint64_t tc = diag_tsc();
 
@@ -268,7 +293,8 @@ static void one_call(const Doc *d, const Treat *t, unsigned char **stage_ret,
     out->copy = ph->after_copy - ph->after_alloc;
     out->s1 = ph->after_s1 - ph->after_copy;
     out->utf8 = ph->after_utf8 - ph->after_s1;
-    out->walk = ph->after_walk - ph->after_utf8;
+    out->prefilter = ph->after_prefilter - ph->after_utf8;
+    out->walk = ph->after_walk - ph->after_prefilter;
     out->fre = ph->after_free - ph->after_walk;
     out->out_alloc = tb - ta;
     out->header = td - tc;
@@ -327,7 +353,7 @@ int main(int argc, char **argv) {
     double ghz = tsc_ghz();
     printf("TSC_GHZ %.6f\n", ghz);
     printf("doc\tbytes\tcount\ttreatment\treps\ttotal_ns\tchecks\talloc\tcopy"
-           "\ts1\tutf8\twalk\tfree\tout_alloc\theader\tout_free"
+           "\ts1\tutf8\tprefilter\twalk\tfree\tout_alloc\theader\tout_free"
            "\tminflt_per_call\tdigest_count\tdigest\tagree"
            "\tescapes\tstrings\tbody_bytes\texpanded\texpanded_bytes"
            "\texpand_ns\n");
@@ -370,15 +396,15 @@ int main(int argc, char **argv) {
             tape_outcome o;
             memset(&stats, 0, sizeof stats);
             if (sbuf) {
-                diag_tape(d->bytes, (uint64_t)d->n, 1048576ULL, 128ULL,
-                          1048576ULL, (uint64_t *)(void *)(sbuf + 16),
-                          (uint64_t)d->n, &o, NULL, NULL, 0u, &stats);
+                diag_tape_real(d->bytes, (uint64_t)d->n, 1048576ULL, 128ULL,
+                               1048576ULL, (uint64_t *)(void *)(sbuf + 16),
+                               (uint64_t)d->n, &o, NULL, NULL, 0u, &stats);
                 if (o.status == TAPE_STATUS_OK)
                     summary_of_records((const uint64_t *)(const void *)(sbuf + 16),
                                        o.count, &count, &digest);
-                diag_tape(d->bytes, (uint64_t)d->n, 1048576ULL, 128ULL,
-                          1048576ULL, (uint64_t *)(void *)(sbuf + 16),
-                          (uint64_t)d->n, &o, NULL, NULL, ABL_STATS, &stats);
+                diag_tape_stats(d->bytes, (uint64_t)d->n, 1048576ULL, 128ULL,
+                                1048576ULL, (uint64_t *)(void *)(sbuf + 16),
+                                (uint64_t)d->n, &o, NULL, NULL, ABL_STATS, &stats);
                 free(sbuf);
             }
         }
@@ -397,6 +423,7 @@ int main(int argc, char **argv) {
             MED(copy);
             MED(s1);
             MED(utf8);
+            MED(prefilter);
             MED(walk);
             MED(fre);
             MED(out_alloc);
@@ -418,8 +445,8 @@ int main(int argc, char **argv) {
             int64_t f1 = faults();
 
             int is_p = ti == T_P;
-            int no_records = treats[ti].abl &
-                             (ABL_STAGE1_ONLY | ABL_COUNT_SINK);
+            int no_records = (treats[ti].abl & ABL_STAGE1_ONLY) ||
+                             treats[ti].sink == SINK_COUNT;
             const char *agree =
                 no_records ? "abl"
                 : !d->have_expect ? "absent"
@@ -428,13 +455,14 @@ int main(int argc, char **argv) {
                       : "NO";
 #define N(f) ((double)med.f / ghz)
             printf("%s\t%zu\t%" PRIu64 "\t%s\t%d\t%.1f\t%.1f\t%.1f\t%.1f"
-                   "\t%.1f\t%.1f\t%.1f\t%.1f\t%.1f\t%.1f\t%.1f\t%.4f"
+                   "\t%.1f\t%.1f\t%.1f\t%.1f\t%.1f\t%.1f\t%.1f\t%.1f\t%.4f"
                    "\t%" PRIu64 "\t0x%016" PRIx64 "\t%s"
                    "\t%" PRIu64 "\t%" PRIu64 "\t%" PRIu64 "\t%" PRIu64
                    "\t%" PRIu64 "\t%.1f\n",
                    d->name, d->n, count, treats[ti].name, reps,
                    N(total), N(checks), N(alloc), N(copy), N(s1), N(utf8),
-                   N(walk), N(fre), N(out_alloc), N(header), N(out_free),
+                   N(prefilter), N(walk), N(fre), N(out_alloc), N(header),
+                   N(out_free),
                    (double)(f1 - f0) / reps, count, digest, agree,
                    stats.st_escapes,
                    is_p ? stats.st_strings : 0,

@@ -6,20 +6,23 @@
 #       --corpus ~/diag/corpus/corpus --manifest ~/diag/corpus/manifest.tsv \
 #       --expect <expect.tsv> --pair <pair exe>
 #
-# The probe compiles its own copies of `kernel/json/tape_native.c` and
-# `kernel/json/tape_walk.c` (with the brackets and the ablations) and the
-# unmodified proved units they call.  The measured archive is never rebuilt
-# here: `--build` compiles the probe only, and `--run` uses the pair executable
-# `structural-bench.sh` and `lake build` produced.
+# The probe compiles its own copy of `kernel/json/tape_native.c` once per sink
+# variant, each including the measured `kernel/json/tape_walk.c` directly (the
+# measured entry's own `TAPE_WALK_DIRECT` inclusion, with the brackets and the
+# ablations), beside the unmodified proved units they call.  The measured
+# archive is never rebuilt here: `--build` compiles the probe only, and `--run`
+# uses the pair executable `structural-bench.sh` and `lake build` produced.
 #
-# `measured-hashes.txt` records the measured units' C sources and objects; the
-# diffs of the probe copies against those sources are the whole diagnostic
-# modification, and are recorded beside the probe's own binary hashes.
+# `measured-hashes.txt` records the measured units' C sources and objects (from
+# `--measured`, default this tree); the diffs of the probe copies against those
+# sources are the whole diagnostic modification, and are recorded beside the
+# probe's own binary hashes.
 set -uo pipefail
 export LC_ALL=C
 
 here=$(cd "$(dirname "$0")" && pwd)
 repo=$(cd "$here/../../.." && pwd)
+measured=${MEASURED:-$repo}
 
 work=${WORK:-$HOME/diag/work/phase}
 cpu=${CPU:-0}
@@ -46,6 +49,7 @@ while [ "$#" -gt 0 ]; do
     --manifest) manifest=${2:-}; shift 2 ;;
     --expect) expect=${2:-}; shift 2 ;;
     --pair) pair=${2:-}; shift 2 ;;
+    --measured) measured=${2:-}; shift 2 ;;
     --reps) reps=${2:-}; shift 2 ;;
     --rounds) rounds=${2:-}; shift 2 ;;
     -h|--help) sed -n '2,20p' "$0"; exit 0 ;;
@@ -68,7 +72,7 @@ build() {
   printf 'compiler: %s\n' "$("$cc" --version | head -1)"
   printf 'cxx: %s\n' "$("$cxx" --version | head -1)"
 
-  for f in s1_block entry escape utf8 tape_walk; do
+  for f in s1_block entry escape utf8; do
     "$cc" "${kflags[@]}" -c "$repo/kernel/json/$f.c" -o "$out/$f.o" ||
       die "$f.c did not build"
   done
@@ -76,13 +80,27 @@ build() {
   "$cc" "${kflags[@]}" -Dleanllvm_json_tape=leanllvm_json_tape_bare \
     -c "$repo/kernel/json/tape_native.c" -o "$out/tape_native_bare.o" ||
     die "the bare entry did not build"
+  # One translation unit per sink variant: the walk is included directly in
+  # each, exactly as the measured entry includes it, and the walk's own
+  # external symbols are renamed so the four can be linked together.
+  for v in real nochar count stats; do
+    case "$v" in
+      real)   dv=0 ;;
+      nochar) dv=1 ;;
+      count)  dv=2 ;;
+      stats)  dv=3 ;;
+    esac
+    "$cc" "${kflags[@]}" -DDIAG_VARIANT="$dv" -Ddiag_tape="diag_tape_$v" \
+      -Dleanllvm_json_walk="leanllvm_json_walk_$v" \
+      -Dleanllvm_json_stage2_lib="leanllvm_json_stage2_lib_$v" \
+      -c "$here/diag_tape.c" -o "$out/diag_tape_$v.o" ||
+      die "diag_tape.c ($v) did not build"
+  done
   # The expander replayed over a call's own records; its external symbols are
-  # renamed so the stage2 text can coexist with the walk's copy.
+  # renamed so the stage2 text can coexist with the walk's copies.
   "$cc" "${kflags[@]}" -Dnum_el_el1=num_el_el1_rp \
     -c "$here/diag_expand.c" -o "$out/diag_expand.o" ||
     die "diag_expand.c did not build"
-  "$cc" "${kflags[@]}" -c "$here/diag_tape.c" -o "$out/diag_tape.o" ||
-    die "diag_tape.c did not build"
   "$cc" "${kflags[@]}" -c "$here/diag_native_main.c" -o "$out/diag_main.o" ||
     die "diag_native_main.c did not build"
   "$cc" -O2 -march=x86-64-v3 -o "$out/diag_native" "$out"/*.o -lm ||
@@ -100,26 +118,27 @@ build() {
     > "$work/diag_tape.diff"
   # The probe's copies of the proved units are the measured sources; the build
   # directory's object hashes are compared with the measured archive's below.
-  for f in s1_block entry escape utf8 tape_walk; do
+  for f in s1_block entry escape utf8; do
     printf 'probe_%s_sha256=%s\n' "$f" \
       "$(sha256sum "$out/$f.o" | cut -d' ' -f1)"
   done > "$work/probe-unit-objects.txt"
-  sha256sum "$repo"/kernel/json/{s1_block,entry,escape,utf8,tape_native,tape_walk,tape_abi}.c \
+  sha256sum "$measured"/kernel/json/{s1_block,entry,escape,utf8,tape_native,tape_walk,tape_abi}.c \
     > "$work/measured-sources.txt"
-  sha256sum "$repo"/kernel/json/{s1_block,entry,escape,utf8,tape_native,tape_walk,tape_abi}.h \
+  sha256sum "$measured"/kernel/json/{s1_block,entry,escape,utf8,tape_native,tape_bodyscan,tape_sink}.h \
     >> "$work/measured-sources.txt"
   {
+    printf 'measured_tree=%s\n' "$measured"
     printf 'pair=%s\n' "$pair"
     printf 'pair_sha256=%s\n' "$(sha256sum "$pair" | cut -d' ' -f1)"
-    printf 'archive=%s\n' "$repo/.lake/build/native-tape/libnative_tape.a"
+    printf 'archive=%s\n' "$measured/.lake/build/native-tape/libnative_tape.a"
     printf 'archive_sha256=%s\n' \
-      "$(sha256sum "$repo/.lake/build/native-tape/libnative_tape.a" | cut -d' ' -f1)"
-    for o in entry escape s1_block tape_abi tape_native tape_walk utf8; do
+      "$(sha256sum "$measured/.lake/build/native-tape/libnative_tape.a" | cut -d' ' -f1)"
+    for o in entry escape s1_block tape_abi tape_native utf8; do
       printf 'object_%s_sha256=%s\n' "$o" \
-        "$(sha256sum "$repo/.lake/build/native-tape/$o.o" | cut -d' ' -f1)"
+        "$(sha256sum "$measured/.lake/build/native-tape/$o.o" | cut -d' ' -f1)"
     done
     printf 'adapter_archive_sha256=%s\n' \
-      "$(sha256sum "$repo/.lake/build/simdjson-adapter/libll_simdjson_lean.a" | cut -d' ' -f1)"
+      "$(sha256sum "$measured/.lake/build/simdjson-adapter/libll_simdjson_lean.a" | cut -d' ' -f1)"
   } > "$work/measured-hashes.txt"
   cat "$work/diag-hashes.txt"
   cat "$work/measured-hashes.txt"

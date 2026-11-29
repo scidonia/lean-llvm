@@ -1,0 +1,10 @@
+api-64k.json bytes=67047 hi_bytes=0
+config-16k.json bytes=17302 hi_bytes=0
+escaped-32k.json bytes=32845 hi_bytes=0
+geo-64k.json bytes=65797 hi_bytes=0
+log-64k.json bytes=65618 hi_bytes=0
+unicode-32k.json bytes=33454 hi_bytes=0
+dense-1m.json bytes=1048576 hi_bytes=0
+escaped-1m.json bytes=1048576 hi_bytes=0
+nested-1m.json bytes=1048576 hi_bytes=0
+numeric-1m.json bytes=1048576 hi_bytes=0

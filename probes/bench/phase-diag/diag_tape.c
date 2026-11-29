@@ -1,22 +1,30 @@
 /* diag_tape.c -- the phase probe's copy of `kernel/json/tape_native.c`.
 
    The measured entry is this file with the brackets, the retained-arena option
-   and the sink vtable selection added; the sink bodies are generated from
+   and the sink variant selection added; the sink bodies are generated from
    `diag_sink_template.h` so a treatment's per-event work is its own, not a
-   branch on a global.  Everything else -- the capacity arithmetic, the padded
-   window, the block loop's mask/entry arithmetic, the UTF-8 gate, the walk
-   call and the outcome mapping -- is the measured file's text.
+   branch on a global.  The walk is included exactly as the measured entry
+   includes it (`TAPE_WALK_DIRECT`), so the probe's P treatment is the measured
+   call's shape: one object, every sink call a direct call, the writer inlined.
+
+   One translation unit is compiled per sink variant (`DIAG_VARIANT`), each
+   with its own renamed walk and stage-2 entry, so the variants can coexist in
+   one executable without a per-event switch.  Everything else -- the capacity
+   arithmetic, the padded window, the block loop's mask/entry arithmetic, the
+   UTF-8 gate, the policy prefilter, the walk call and the outcome mapping --
+   is the measured file's text.
 
    `run-diag.sh` records `diff -u kernel/json/tape_native.c` against this file
-   as the whole diagnostic modification, and compiles the measured sources for
-   the four proved units and the walk unchanged: their object hashes in the
-   probe's build directory equal the measured archive's, which is how the
-   probe's provenance is checked. */
+   as one of the diagnostic modifications, and compiles the measured sources
+   for the four proved units unmodified: their object hashes in the probe's
+   build directory equal the measured archive's, which is how the probe's
+   provenance is checked. */
 #include "tape_native.h"
 
 #include "entry.h"
 #include "escape.h"
 #include "s1_block.h"
+#include "tape_bodyscan.h"
 #include "tape_sink.h"
 #include "utf8.h"
 
@@ -37,6 +45,44 @@
 #define TAPE_PAD_BEFORE 3
 #define TAPE_PAD_AFTER  128
 
+/* ---------------------------------------------------------- sink variants -- */
+
+#define DV_REAL   0
+#define DV_NOCHAR 1
+#define DV_COUNT  2
+#define DV_STATS  3
+#ifndef DIAG_VARIANT
+#define DIAG_VARIANT DV_REAL
+#endif
+
+#if DIAG_VARIANT == DV_REAL
+#define SINK_SUFFIX   real
+#define SINK_COUNT    0
+#define SINK_CHECK    1
+#define SINK_PREFILTER 1
+#define SINK_STATS    0
+#elif DIAG_VARIANT == DV_NOCHAR
+#define SINK_SUFFIX   nochar
+#define SINK_COUNT    0
+#define SINK_CHECK    0
+#define SINK_PREFILTER 0
+#define SINK_STATS    0
+#elif DIAG_VARIANT == DV_COUNT
+#define SINK_SUFFIX   count
+#define SINK_COUNT    1
+#define SINK_CHECK    0
+#define SINK_PREFILTER 0
+#define SINK_STATS    0
+#elif DIAG_VARIANT == DV_STATS
+#define SINK_SUFFIX   stats
+#define SINK_COUNT    0
+#define SINK_CHECK    1
+#define SINK_PREFILTER 1
+#define SINK_STATS    1
+#else
+#error "unknown DIAG_VARIANT"
+#endif
+
 /* ------------------------------------------------------------- the sink -- */
 
 typedef struct {
@@ -48,6 +94,7 @@ typedef struct {
     uint64_t prev_stop;     /* where the last written record ends */
     uint64_t refuse_reason; /* a policy refusal the sink itself makes, or 0 */
     uint64_t refuse_offset;
+    int any_hi;             /* the document has a byte 0xB7 or 0xBF somewhere */
     /* The statistics sink's counters: string bodies delivered, their source
        body bytes, how many were decoded into the scratch, and the decoded
        bytes.  Written only by `sink_stats`. */
@@ -61,87 +108,41 @@ typedef struct {
     ((uint64_t)(tag) | ((uint64_t)(start) << 4) | ((uint64_t)(stop) << 34))
 
 /* `Scan.lean`'s noncharacter policy: U+FDD0..U+FDEF and every U+nFFFE/U+nFFFF
-   are refusals in the reference parser.  The measured walk does not apply the
-   policy -- it is a `Policy` refusal above the grammar -- and the decoded body
-   is where the code points are, so the check lives in the sink. */
-static int tw_noncharacter(const uint8_t *p, size_t n, uint64_t *at) {
-    size_t i = 0;
-    while (i < n) {
-        uint8_t c = p[i];
-        if (c < 0xE0) { i += (c < 0x80) ? 1 : 2; continue; }
-        if (c == 0xEF) {
-            if (i + 2 < n) {
-                uint32_t cp = ((uint32_t)(c & 0x0F) << 12) |
-                              ((uint32_t)(p[i + 1] & 0x3F) << 6) |
-                              ((uint32_t)(p[i + 2] & 0x3F));
-                if ((cp >= 0xFDD0 && cp <= 0xFDEF) || (cp & 0xFFFE) == 0xFFFE) {
-                    *at = i;
-                    return 1;
-                }
-            }
-            i += 3;
-            continue;
-        }
-        if (i + 3 < n) {
-            uint32_t cp = ((uint32_t)(c & 0x07) << 18) |
-                          ((uint32_t)(p[i + 1] & 0x3F) << 12) |
-                          ((uint32_t)(p[i + 2] & 0x3F) << 6) |
-                          ((uint32_t)(p[i + 3] & 0x3F));
-            if ((cp & 0xFFFE) == 0xFFFE) {
-                *at = i;
-                return 1;
-            }
-        }
-        i += 4;
+   are refusals in the reference parser.  A body delivered as source bytes is
+   checked here; a decoded body is checked by the walk in the pass it already
+   makes for the surrogate rule (`tape_bodyscan.h`).  A body without a byte
+   0xB7 or 0xBF cannot hold one, and `any_hi` says the whole document lacks
+   one, so a document without either reads no body twice. */
+static loads_sink_status tw_policy(TapeWriter *t, uint64_t o, const uint8_t *p,
+                                   size_t n) {
+    size_t at, sur;
+    if (!t->any_hi) return LOADS_SINK_OK;
+    if (tw_body_scan(p, n, &at, &sur) & TW_BODY_NONCHARACTER) {
+        t->refuse_reason = TAPE_REJECT_NONCHARACTER;
+        t->refuse_offset = o + (uint64_t)at;
+        return LOADS_SINK_ABORT;
     }
-    return 0;
+    return LOADS_SINK_OK;
 }
 
-/* The measured sink: records written, separators recovered, noncharacter
-   policy applied. */
-#define SINK_SUFFIX real
-#define SINK_COUNT 0
-#define SINK_CHECK 1
-#define SINK_STATS 0
 #include "diag_sink_template.h"
-#undef SINK_SUFFIX
-#undef SINK_COUNT
-#undef SINK_CHECK
-#undef SINK_STATS
 
-/* The same records without the noncharacter policy. */
-#define SINK_SUFFIX nochar
-#define SINK_COUNT 0
-#define SINK_CHECK 0
-#define SINK_STATS 0
-#include "diag_sink_template.h"
-#undef SINK_SUFFIX
-#undef SINK_COUNT
-#undef SINK_CHECK
-#undef SINK_STATS
+/* The walk's direct-call macros name the writer without a suffix; map them to
+   this translation unit's variant.  The walk is included after the sink so the
+   direct calls are visible to the inliner, exactly as `tape_native.c` orders
+   its own writer and its include of `tape_walk.c`. */
+#define tw_open_object  DIAG_TW(open_object)
+#define tw_close_object DIAG_TW(close_object)
+#define tw_open_array   DIAG_TW(open_array)
+#define tw_close_array  DIAG_TW(close_array)
+#define tw_key          DIAG_TW(key)
+#define tw_string       DIAG_TW(string)
+#define tw_number       DIAG_TW(number)
+#define tw_boolean      DIAG_TW(boolean)
+#define tw_null         DIAG_TW(null)
 
-/* Counting only: no record store, no gap or span scan, no policy. */
-#define SINK_SUFFIX count
-#define SINK_COUNT 1
-#define SINK_CHECK 0
-#define SINK_STATS 0
-#include "diag_sink_template.h"
-#undef SINK_SUFFIX
-#undef SINK_COUNT
-#undef SINK_CHECK
-#undef SINK_STATS
-
-/* The measured sink plus the string counters, for the untimed statistics
-   call. */
-#define SINK_SUFFIX stats
-#define SINK_COUNT 0
-#define SINK_CHECK 1
-#define SINK_STATS 1
-#include "diag_sink_template.h"
-#undef SINK_SUFFIX
-#undef SINK_COUNT
-#undef SINK_CHECK
-#undef SINK_STATS
+#define TAPE_WALK_DIRECT 1
+#include "tape_walk.c"
 
 /* --------------------------------------------------------------- staging -- */
 
@@ -184,11 +185,16 @@ static uint64_t tape_reject_of(loads_reason r) {
     case LOADS_REASON_EXPECTED_CLOSE_BRACE:  return TAPE_REJECT_EXPECTED_CLOSE_BRACE;
     case LOADS_REASON_TRAILING_DATA:         return TAPE_REJECT_TRAILING_DATA;
     case LOADS_REASON_BYTE_ORDER_MARK:       return TAPE_REJECT_BYTE_ORDER_MARK;
+    case LOADS_REASON_NONCHARACTER:          return TAPE_REJECT_NONCHARACTER;
     default:                                 return TAPE_REJECT_NONE;
     }
 }
 
-/* The keyword a `badLiteral` refusal was checking. */
+/* The keyword a `badLiteral` refusal was checking.  The walk refuses at the
+   first differing byte (or at the keyword's length when the gap is shorter), so
+   the keyword's first byte is the start of the contiguous letter run the
+   refusal sits in -- `true`, `false` and `null` are the only literals the
+   grammar has. */
 static uint64_t tape_literal_of(const uint8_t *b, uint64_t n, uint64_t off) {
     uint64_t i = off;
     if (n == 0) return 0;
@@ -230,6 +236,7 @@ uint64_t diag_tape(const uint8_t *data, uint64_t n,
     uint64_t nblk, ep_words, xp_words, scratch_bytes, window_bytes, bytes, i;
     uint64_t k = 0, nxp = 0;
     uint64_t prevS = 0;
+    uint64_t nquote = 0;
     unsigned char *mem;
     uintptr_t at;
     uint32_t *ep;
@@ -237,7 +244,6 @@ uint64_t diag_tape(const uint8_t *data, uint64_t n,
     uint8_t *scratch;
     uint8_t *window;
     const uint8_t *win;
-    const loads_sink *sinkp;
     TapeWriter tw;
     loads_limits lim;
     loads_error err;
@@ -249,6 +255,7 @@ uint64_t diag_tape(const uint8_t *data, uint64_t n,
     ph->after_copy = ph->start;
     ph->after_s1 = ph->start;
     ph->after_utf8 = ph->start;
+    ph->after_prefilter = ph->start;
     ph->after_walk = ph->start;
     ph->after_free = ph->start;
     ph->end = ph->start;
@@ -258,11 +265,6 @@ uint64_t diag_tape(const uint8_t *data, uint64_t n,
     ph->st_expanded_bytes = 0;
     ph->st_escapes = 0;
     ph->rp_cycles = 0;
-
-    sinkp = (ablation & ABL_COUNT_SINK) ? &sink_count
-            : (ablation & ABL_NO_NONCHAR) ? &sink_nochar
-            : (ablation & ABL_STATS)      ? &sink_stats
-                                          : &sink_real;
 
     out->status = TAPE_STATUS_OK;
     out->reason = TAPE_REJECT_NONE;
@@ -348,6 +350,7 @@ uint64_t diag_tape(const uint8_t *data, uint64_t n,
                 const uint8_t *p = win + (i << 6);
                 uint64_t S, ent, lim64;
                 leanllvm_json_s1_masks(p, &sc, &m);
+                nquote |= m.quote;
                 S = ~(m.quote | m.delim | m.in_string | m.ws);
                 ent = m.quote | (m.delim & ~m.in_string);
                 ent |= S & ~((S << 1) | prevS);
@@ -361,6 +364,7 @@ uint64_t diag_tape(const uint8_t *data, uint64_t n,
                 const uint8_t *p = win + (i << 6);
                 uint64_t S, ent, lim64;
                 leanllvm_json_s1_masks(p, &sc, &m);
+                nquote |= m.quote;
                 S = ~(m.quote | m.delim | m.in_string | m.ws);
                 ent = m.quote | (m.delim & ~m.in_string);
                 ent |= S & ~((S << 1) | prevS);
@@ -379,6 +383,7 @@ uint64_t diag_tape(const uint8_t *data, uint64_t n,
         if (ablation & ABL_STAGE1_ONLY) {
             if (!keep) free(mem);
             ph->after_utf8 = ph->after_s1;
+            ph->after_prefilter = ph->after_s1;
             ph->after_walk = ph->after_s1;
             ph->after_free = diag_tsc();
             ph->end = ph->after_free;
@@ -393,6 +398,7 @@ uint64_t diag_tape(const uint8_t *data, uint64_t n,
             out->reason = TAPE_REJECT_BAD_UTF8;
             out->offset = n;
             ph->after_utf8 = diag_tsc();
+            ph->after_prefilter = ph->after_utf8;
             ph->after_walk = ph->after_utf8;
             ph->after_free = ph->after_utf8;
             ph->end = ph->after_free;
@@ -414,15 +420,21 @@ uint64_t diag_tape(const uint8_t *data, uint64_t n,
     tw.prev_stop = 0;
     tw.refuse_reason = 0;
     tw.refuse_offset = 0;
+    tw.any_hi = 0;
     tw.st_strings = 0;
     tw.st_body_bytes = 0;
     tw.st_expanded = 0;
     tw.st_expanded_bytes = 0;
 
+    /* The measured entry's whole-document prefilter for the noncharacter
+       policy.  Its own bracket splits the policy from the document scan. */
+    if (SINK_PREFILTER)
+        tw.any_hi = nquote != 0 && tw_has_nonchar_byte(data, n);
+    ph->after_prefilter = diag_tsc();
+
     {
-        loads_sink sink;
+        loads_sink sink = *(&DIAG_CAT(sink_, SINK_SUFFIX));
         loads_result r;
-        sink = *sinkp;
         sink.ctx = &tw;
         r = leanllvm_json_walk(data, win, n, ep, k, xp, nxp, scratch,
                                scratch_bytes, &lim, &sink, &err);

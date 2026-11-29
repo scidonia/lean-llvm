@@ -7,6 +7,11 @@ Rows are medians across rounds of each round's median over the 21 samples; the
 spread column is (max-min)/median over the rounds.  Phase differences are
 computed per document from the ablations' treatment totals, each of which was
 measured in the same rotation as P.
+
+The noncharacter policy is reported twice: `nonchar` is P - NC (the whole
+policy, document prefilter included), `prefilter` is the P row's own bracket
+around the whole-document scan, and `policy` is the remainder -- the per-body
+source scans NC also removes.
 """
 import csv
 import glob
@@ -50,32 +55,48 @@ def order(rows):
     return seen
 
 
+def load_pair():
+    """The pair executable's own parse-only rows, per round, arm and document."""
+    rows = {}
+    for path in sorted(glob.glob(os.path.join(D, "pair-r*.tsv"))):
+        for line in open(path):
+            if not line.startswith("ROW "):
+                continue
+            kv = dict(tok.split("=", 1) for tok in line.split()[1:] if "=" in tok)
+            if kv.get("mode") != "parse-only":
+                continue
+            doc = os.path.basename(kv["doc"])
+            if not doc.endswith(".json"):
+                doc += ".json"
+            rows.setdefault((doc, kv["arm"]), []).append(float(kv["median_ns"]))
+    return rows
+
+
 def main():
     nat = load("native-r*.tsv")
     sim = load("simdjson-r*.tsv")
     docs = order(nat)
-    heldout = [d for d in docs if d.endswith("-64k.json") or
-               d in ("config-16k.json", "escaped-32k.json",
-                     "unicode-32k.json")][:6]
-    # The gate's held-out set is the corpus's six `heldout/` documents.
     heldout = ["api-64k.json", "config-16k.json", "escaped-32k.json",
                "geo-64k.json", "log-64k.json", "unicode-32k.json"]
-    shapes = ["dense-1m.json", "escaped-1m.json", "nested-1m.json",
-              "numeric-1m.json"]
+    worst = ["unicode-32k.json", "dense-1m.json", "escaped-32k.json",
+             "config-16k.json"]
 
-    print("== per-document phases, arm A probe (ns, median of 6 rounds) ==")
+    print("== per-document phases, arm A probe (ns, median of rounds) ==")
     hdr = ("doc\tbytes\ttotal\tP_spread%\tbare\tbare_vs_P%\tcopy\ts1\tesclist"
-           "\tutf8\tnonchar\trecord\texpand\twalk_core\tstage_alloc"
-           "\tstage_free\tout_alloc\theader\tout_free\tresid\tcount"
-           "\tescapes\tstrings\tbody_B\texpanded\texp_B")
+           "\tutf8\tprefilter\tpolicy\tnonchar\trecord\texpand\twalk_core"
+           "\tstage_alloc\tstage_free\tout_alloc\theader\tout_free\tresid"
+           "\tcount\tescapes\tstrings\tbody_B\texpanded\texp_B")
     print(hdr)
+
     def row(d):
         P = lambda f: med(nat, d, "P", f)
         total = P("total_ns")
         nonchar = total - med(nat, d, "NC")
+        prefilter = P("prefilter")
+        policy = nonchar - prefilter
         record = med(nat, d, "NC") - med(nat, d, "REC")
         rec_walk = med(nat, d, "REC", "walk")
-        expand = float(nat[(d, "P")][0].get("expand_ns", 0.0))
+        expand = med(nat, d, "P", "expand_ns")
         core = rec_walk - expand
         s1 = P("s1")
         esclist = med(nat, d, "S1", "s1") - med(nat, d, "S1NE", "s1")
@@ -89,7 +110,8 @@ def main():
             spread=spread(nat, d, "P"), bare=bare,
             bare_vs=(bare - total) / total * 100.0,
             copy=P("copy"), s1=s1, esclist=esclist, utf8=P("utf8"),
-            nonchar=nonchar, record=record, expand=expand, core=core,
+            prefilter=prefilter, policy=policy, nonchar=nonchar,
+            record=record, expand=expand, core=core,
             alloc=P("alloc"), free=P("free"), out_a=P("out_alloc"),
             hdr=P("header"), out_f=P("out_free"), resid=total - parts,
             count=p_row["digest_count"], escapes=p_row.get("escapes", "0"),
@@ -103,22 +125,23 @@ def main():
         print("\t".join(str(x) if not isinstance(x, float) else f"{x:.1f}"
                         for x in [r["doc"], r["bytes"], r["total"], r["spread"],
                                   r["bare"], r["bare_vs"], r["copy"], r["s1"],
-                                  r["esclist"], r["utf8"], r["nonchar"],
-                                  r["record"], r["expand"], r["core"],
-                                  r["alloc"], r["free"], r["out_a"], r["hdr"],
-                                  r["out_f"], r["resid"], r["count"],
-                                  r["escapes"], r["strings"], r["body"],
-                                  r["expanded"], r["exp_b"]]))
+                                  r["esclist"], r["utf8"], r["prefilter"],
+                                  r["policy"], r["nonchar"], r["record"],
+                                  r["expand"], r["core"], r["alloc"], r["free"],
+                                  r["out_a"], r["hdr"], r["out_f"], r["resid"],
+                                  r["count"], r["escapes"], r["strings"],
+                                  r["body"], r["expanded"], r["exp_b"]]))
 
     print("\n== shares of P total (%) ==")
-    print("doc\ttotal_us\tcopy\ts1\tesclist\tutf8\tnonchar\trecord\texpand"
-          "\tcore\talloc+free\tout_alloc+header")
+    print("doc\ttotal_us\tcopy\ts1\tesclist\tutf8\tprefilter\tpolicy\tnonchar"
+          "\trecord\texpand\tcore\talloc+free\tout_alloc+header")
     for d in docs:
         r = per[d]
         t = r["total"]
         sh = lambda v: v / t * 100.0
         print(f"{d:18s}\t{t/1000:9.1f}\t{sh(r['copy']):5.1f}\t{sh(r['s1']):5.1f}"
               f"\t{sh(r['esclist']):5.1f}\t{sh(r['utf8']):5.1f}"
+              f"\t{sh(r['prefilter']):6.1f}\t{sh(r['policy']):6.1f}"
               f"\t{sh(r['nonchar']):6.1f}\t{sh(r['record']):6.1f}"
               f"\t{sh(r['expand']):6.1f}\t{sh(r['core']):6.1f}"
               f"\t{sh(r['alloc']+r['free']+r['out_a']+r['out_f']):6.1f}"
@@ -167,36 +190,65 @@ def main():
               f"\t{a_copy/b_copy:6.2f}\t{a_val/b_parse:9.2f}"
               f"\t{a_walk/b_walk:6.2f}")
 
-    print("\n== held-out aggregates (six documents, equal weight) ==")
-    terms = ["copy", "s1", "esclist", "utf8", "nonchar", "record", "expand",
-             "core", "alloc", "free", "out_a", "hdr", "out_f", "resid"]
-    tot = sum(per[d]["total"] for d in heldout)
-    print(f"sum of P totals: {tot/1000:.1f} us")
-    for t in terms:
-        s = sum(per[d][t] for d in heldout)
-        g = math.exp(sum(math.log(max(per[d][t], 1e-9) / per[d]["total"])
-                         for d in heldout) / len(heldout)) * 100.0
-        print(f"  {t:8s} sum={s/1000:8.2f} us  share={s/tot*100:5.1f}%"
-              f"  geomean_share={g:5.1f}%")
-    print(f"  nonchar+record+expand+core sum="
-          f"{sum(per[d][t] for d in heldout for t in ('nonchar','record','expand','core'))/1000:.2f} us")
+    terms = ["copy", "s1", "esclist", "utf8", "prefilter", "policy",
+             "nonchar", "record", "expand", "core", "alloc", "free", "out_a",
+             "hdr", "out_f", "resid"]
 
-    print("\n== escaped-32k ==")
+    def agg(label, ds):
+        tot = sum(per[d]["total"] for d in ds)
+        print(f"\n== {label} ({len(ds)} documents) ==")
+        print(f"sum of P totals: {tot/1000:.1f} us")
+        for t in terms:
+            s = sum(per[d][t] for d in ds)
+            g = math.exp(sum(math.log(max(per[d][t], 1e-9) / per[d]["total"])
+                             for d in ds) / len(ds)) * 100.0
+            print(f"  {t:10s} sum={s/1000:8.2f} us  share={s/tot*100:5.1f}%"
+                  f"  geomean_share={g:5.1f}%")
+
+    agg("held-out aggregates (equal weight)", heldout)
+
+    print("\n== the current worst documents ==")
+    for d in worst:
+        r = per[d]
+        t = r["total"]
+        print(f"\n-- {d}  total {t/1000:.1f} us --")
+        ranked = sorted(
+            ((k, r[k]) for k in
+             ("copy", "s1", "esclist", "utf8", "prefilter", "policy",
+              "record", "expand", "core")),
+            key=lambda kv: kv[1], reverse=True)
+        for k, v in ranked:
+            print(f"  {k:10s} {v/1000:8.3f} us  {v/t*100:5.1f}%")
+
+    print("\n== escaped-32k detail ==")
     r = per["escaped-32k.json"]
     for t in terms:
-        print(f"  {t:8s} {r[t]/1000:8.3f} us  {r[t]/r['total']*100:5.1f}%")
+        print(f"  {t:10s} {r[t]/1000:8.3f} us  {r[t]/r['total']*100:5.1f}%")
 
     print("\n== A parse-only / B parse-only (probe P vs adapter PO) ==")
     print("doc\tA_us\tB_us\tratio")
-    rs = []
     for d in docs:
         if (d, "PO") not in sim:
             continue
         a = per[d]["total"] / 1000.0
         b = med(sim, d, "PO") / 1000.0
-        rs.append((d, a, b, a / b))
-    for d, a, b, q in rs:
-        print(f"{d:18s}\t{a:9.3f}\t{b:9.3f}\t{q:6.3f}")
+        print(f"{d:18s}\t{a:9.3f}\t{b:9.3f}\t{a/b:6.3f}")
+
+    pair = load_pair()
+    if pair:
+        print("\n== reproduction: probe P against the pair executable, parse-only ==")
+        print("doc\tpair_A_us\tprobe_P_us\tprobe_vs_pair%\tpair_B_us\tpair_A/B")
+        for d in docs:
+            a = statistics.median(pair[(d, "A-native-tape")]) / 1000.0
+            b = statistics.median(pair[(d, "B-simdjson")]) / 1000.0
+            p = per[d]["total"] / 1000.0
+            print(f"{d:18s}\t{a:10.3f}\t{p:10.3f}\t{(p-a)/a*100:+9.2f}"
+                  f"\t{b:9.3f}\t{a/b:6.3f}")
+        held = [a / b for d, a, b in
+                ((d, statistics.median(pair[(d, "A-native-tape")]),
+                  statistics.median(pair[(d, "B-simdjson")])) for d in heldout)]
+        print(f"held-out geomean A/B: "
+              f"{math.exp(sum(math.log(x) for x in held) / len(held)):.3f}")
 
 
 if __name__ == "__main__":

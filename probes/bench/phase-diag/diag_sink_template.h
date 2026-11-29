@@ -1,18 +1,20 @@
-/* diag_sink_template.h -- one record-sink implementation, included four times.
+/* diag_sink_template.h -- one record-sink implementation, included once.
 
-   `diag_tape.c` includes this file with SINK_SUFFIX and three flags, producing
-   the measured sink and the three ablations.  Generating them separately is
-   what keeps every treatment's hot path free of another treatment's branch:
-   the entry picks a `loads_sink` once per call, and the per-event callbacks
-   are the only thing that varies.
+   `diag_tape.c` includes this file once per translation unit and `run-diag.sh`
+   compiles one translation unit per sink variant, so each variant's hot path
+   is the measured sink's text and carries no other variant's branch.  The
+   entry picks the variant by which object it is compiled into, not by a
+   runtime switch.
 
    The flags
-     SINK_COUNT  1: count events, store no record, scan no gap or span
-     SINK_CHECK  1: apply the noncharacter policy to a decoded body
-     SINK_STATS  1: count string bodies and their sizes (same records written)
+     SINK_COUNT     1: count events, store no record, scan no gap or span
+     SINK_CHECK     1: apply the noncharacter policy to a body delivered as
+                        source bytes (the decoded body is the walk's own pass)
+     SINK_PREFILTER 1: the entry computed `any_hi` for this call
+     SINK_STATS     1: count string bodies and their sizes (same records written)
 
-   The template needs `TapeWriter`, `TW_REC`, `tw_noncharacter`, the
-   `LOADS_*` constants and the `TAPE_REJECT_*` words from the includer. */
+   The template needs `TapeWriter`, `TW_REC`, `tw_policy`, the `LOADS_*`
+   constants and the `TAPE_REJECT_*` words from the includer. */
 #ifndef DIAG_CAT_
 #define DIAG_CAT_(a, b) a##b
 #define DIAG_CAT(a, b) DIAG_CAT_(a, b)
@@ -71,20 +73,21 @@ static loads_sink_status DIAG_TW(rec)(TapeWriter *t, uint64_t tag,
     return LOADS_SINK_OK;
 }
 
+/* A body delivered as source bytes is where the sink applies the policy; the
+   walk checks a decoded body in the pass it already makes for the surrogate
+   rule.  The closing quote travels with the body, so no span scan is needed. */
 static loads_sink_status DIAG_TW(body)(TapeWriter *t, uint64_t o,
                                        uint64_t close, const uint8_t *p,
                                        size_t n, loads_span span) {
-    uint64_t at = 0;
 #if SINK_CHECK
-    /* A source body is where the sink applies the policy; the walk checks the
-       decoded bodies in the pass it already makes for the surrogate rule. */
-    if (span == LOADS_SPAN_INPUT && tw_noncharacter(p, n, &at)) {
-        t->refuse_reason = TAPE_REJECT_NONCHARACTER;
-        t->refuse_offset = (span == LOADS_SPAN_INPUT) ? o + at : o;
-        return LOADS_SINK_ABORT;
+    if (span == LOADS_SPAN_INPUT) {
+        loads_sink_status s = tw_policy(t, o, p, n);
+        if (s != LOADS_SINK_OK) return s;
     }
 #else
-    (void)at;
+    (void)p;
+    (void)n;
+    (void)span;
 #endif
 #if SINK_STATS
     t->st_strings++;

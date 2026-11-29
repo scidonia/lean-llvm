@@ -1,0 +1,545 @@
+--- /home/sa_109093299163291667573/reattr/kernel/json/tape_native.c	2026-11-29 22:42:10.762330380 +0000
++++ /home/sa_109093299163291667573/reattr/probes/bench/phase-diag/diag_tape.c	2026-11-29 22:43:21.408779936 +0000
+@@ -1,18 +1,24 @@
+-/* tape_native.c -- the native tape producer: stage 1, the walk, and a sink that
+-   writes packed records.
++/* diag_tape.c -- the phase probe's copy of `kernel/json/tape_native.c`.
+ 
+-   The call order is `experiments/python-loads/walk/loads_run.c`'s, which is the
+-   caller the walk was written for: the length checks first, then the byte-order
+-   mark, then the two windows and the stage-1 buffers, then the block loop
+-   (`s1_block`'s masks, the entry word, `entry`'s emitter, `escape`'s position
+-   list), then the UTF-8 stage, then the walk.  What changes is the sink: instead
+-   of building a value it appends one 64-bit record per event
+-   (`tape_native.h`).
+-
+-   Nothing here is proved.  The stage-1 units are the proved ones; the walk in
+-   `tape_walk.c` is the experiment's derivative and carries its own stated
+-   limits; the sink, the staging arithmetic and the reason mapping are this
+-   file's, and they are exercised by the differential, not by a theorem. */
++   The measured entry is this file with the brackets, the retained-arena option
++   and the sink variant selection added; the sink bodies are generated from
++   `diag_sink_template.h` so a treatment's per-event work is its own, not a
++   branch on a global.  The walk is included exactly as the measured entry
++   includes it (`TAPE_WALK_DIRECT`), so the probe's P treatment is the measured
++   call's shape: one object, every sink call a direct call, the writer inlined.
++
++   One translation unit is compiled per sink variant (`DIAG_VARIANT`), each
++   with its own renamed walk and stage-2 entry, so the variants can coexist in
++   one executable without a per-event switch.  Everything else -- the capacity
++   arithmetic, the padded window, the block loop's mask/entry arithmetic, the
++   UTF-8 gate, the policy prefilter, the walk call and the outcome mapping --
++   is the measured file's text.
++
++   `run-diag.sh` records `diff -u kernel/json/tape_native.c` against this file
++   as one of the diagnostic modifications, and compiles the measured sources
++   for the four proved units unmodified: their object hashes in the probe's
++   build directory equal the measured archive's, which is how the probe's
++   provenance is checked. */
+ #include "tape_native.h"
+ 
+ #include "entry.h"
+@@ -22,6 +28,8 @@
+ #include "tape_sink.h"
+ #include "utf8.h"
+ 
++#include "diag_phases.h"
++
+ #include <stdlib.h>
+ #include <string.h>
+ 
+@@ -37,6 +45,44 @@
+ #define TAPE_PAD_BEFORE 3
+ #define TAPE_PAD_AFTER  128
+ 
++/* ---------------------------------------------------------- sink variants -- */
++
++#define DV_REAL   0
++#define DV_NOCHAR 1
++#define DV_COUNT  2
++#define DV_STATS  3
++#ifndef DIAG_VARIANT
++#define DIAG_VARIANT DV_REAL
++#endif
++
++#if DIAG_VARIANT == DV_REAL
++#define SINK_SUFFIX   real
++#define SINK_COUNT    0
++#define SINK_CHECK    1
++#define SINK_PREFILTER 1
++#define SINK_STATS    0
++#elif DIAG_VARIANT == DV_NOCHAR
++#define SINK_SUFFIX   nochar
++#define SINK_COUNT    0
++#define SINK_CHECK    0
++#define SINK_PREFILTER 0
++#define SINK_STATS    0
++#elif DIAG_VARIANT == DV_COUNT
++#define SINK_SUFFIX   count
++#define SINK_COUNT    1
++#define SINK_CHECK    0
++#define SINK_PREFILTER 0
++#define SINK_STATS    0
++#elif DIAG_VARIANT == DV_STATS
++#define SINK_SUFFIX   stats
++#define SINK_COUNT    0
++#define SINK_CHECK    1
++#define SINK_PREFILTER 1
++#define SINK_STATS    1
++#else
++#error "unknown DIAG_VARIANT"
++#endif
++
+ /* ------------------------------------------------------------- the sink -- */
+ 
+ typedef struct {
+@@ -45,81 +91,28 @@
+     uint64_t count;
+     const uint8_t *doc;
+     uint64_t n;
+-    uint64_t prev_stop;   /* where the last written record ends */
++    uint64_t prev_stop;     /* where the last written record ends */
+     uint64_t refuse_reason; /* a policy refusal the sink itself makes, or 0 */
+     uint64_t refuse_offset;
+-    int any_hi;           /* the document has a byte 0xB7 or 0xBF somewhere */
++    int any_hi;             /* the document has a byte 0xB7 or 0xBF somewhere */
++    /* The statistics sink's counters: string bodies delivered, their source
++       body bytes, how many were decoded into the scratch, and the decoded
++       bytes.  Written only by `sink_stats`. */
++    uint64_t st_strings, st_body_bytes, st_expanded, st_expanded_bytes;
+ } TapeWriter;
+ 
+-/* One record, `TapePacked.enc tag start stop` as one word: the three fields are
+-   disjoint while both offsets are below 2^30, which the entry's input bound
+-   guarantees. */
++/* One record, `TapePacked.enc tag start stop` as one word: the three fields
++   are disjoint while both offsets are below 2^30, which the entry's input
++   bound guarantees. */
+ #define TW_REC(tag, start, stop)                                              \
+     ((uint64_t)(tag) | ((uint64_t)(start) << 4) | ((uint64_t)(stop) << 34))
+ 
+-static loads_sink_status tw_push(TapeWriter *t, uint64_t w) {
+-    if (t->count >= t->cap) return LOADS_SINK_ABORT;
+-    t->rec[t->count++] = w;
+-    return LOADS_SINK_OK;
+-}
+-
+-/* The sink has no callback for `,` or `:`, because the builder it was written
+-   for reads both from the grammar.  The tape carries them as tokens, and they
+-   are the only non-whitespace bytes between the previous token's end and this
+-   token's start, so the gaps the walk leaves are enough to recover them: skip
+-   whitespace from where the last record stopped, and a `,` or `:` there is the
+-   separator's own span.  At most one separator separates two tokens, and a body
+-   never contains one of these gaps, so this neither invents nor duplicates a
+-   token. */
+-static loads_sink_status tw_gap(TapeWriter *t, uint64_t start) {
+-    uint64_t q = t->prev_stop;
+-    while (q < start) {
+-        uint8_t c = t->doc[q];
+-        if (c == ' ' || c == '\t' || c == '\n' || c == '\r') { q++; continue; }
+-        if (c == ',') {
+-            if (tw_push(t, TW_REC(4, q, q + 1)) != LOADS_SINK_OK)
+-                return LOADS_SINK_ABORT;
+-        } else if (c == ':') {
+-            if (tw_push(t, TW_REC(5, q, q + 1)) != LOADS_SINK_OK)
+-                return LOADS_SINK_ABORT;
+-        } else {
+-            break;
+-        }
+-        q++;
+-    }
+-    return LOADS_SINK_OK;
+-}
+-
+-static loads_sink_status tw_rec(TapeWriter *t, uint64_t tag, uint64_t start,
+-                                uint64_t stop) {
+-    loads_sink_status s = tw_gap(t, start);
+-    if (s != LOADS_SINK_OK) return s;
+-    s = tw_push(t, TW_REC(tag, start, stop));
+-    if (s != LOADS_SINK_OK) return s;
+-    t->prev_stop = stop;
+-    return LOADS_SINK_OK;
+-}
+-
+-static loads_sink_status tw_open_object(void *ctx, uint64_t o) {
+-    return tw_rec((TapeWriter *)ctx, 2, o, o + 1);
+-}
+-static loads_sink_status tw_close_object(void *ctx, uint64_t o) {
+-    return tw_rec((TapeWriter *)ctx, 3, o, o + 1);
+-}
+-static loads_sink_status tw_open_array(void *ctx, uint64_t o) {
+-    return tw_rec((TapeWriter *)ctx, 0, o, o + 1);
+-}
+-static loads_sink_status tw_close_array(void *ctx, uint64_t o) {
+-    return tw_rec((TapeWriter *)ctx, 1, o, o + 1);
+-}
+-
+ /* `Scan.lean`'s noncharacter policy: U+FDD0..U+FDEF and every U+nFFFE/U+nFFFF
+-   are refusals in the reference parser.  The measured walk does not apply the
+-   policy — it is a `Policy` refusal above the grammar — so a body delivered as
+-   source bytes is checked here; a decoded body is checked by the walk in the
+-   pass it already makes for the surrogate rule (`tape_bodyscan.h`).  A body
+-   without a byte 0xB7 or 0xBF cannot hold one, and `any_hi` says the whole
+-   document lacks one, so a document without either reads no body twice. */
++   are refusals in the reference parser.  A body delivered as source bytes is
++   checked here; a decoded body is checked by the walk in the pass it already
++   makes for the surrogate rule (`tape_bodyscan.h`).  A body without a byte
++   0xB7 or 0xBF cannot hold one, and `any_hi` says the whole document lacks
++   one, so a document without either reads no body twice. */
+ static loads_sink_status tw_policy(TapeWriter *t, uint64_t o, const uint8_t *p,
+                                    size_t n) {
+     size_t at, sur;
+@@ -132,40 +125,24 @@
+     return LOADS_SINK_OK;
+ }
+ 
+-static loads_sink_status tw_body(TapeWriter *t, uint64_t o, uint64_t close,
+-                                 const uint8_t *p, size_t n, loads_span span) {
+-    if (span == LOADS_SPAN_INPUT) {
+-        loads_sink_status s = tw_policy(t, o, p, n);
+-        if (s != LOADS_SINK_OK) return s;
+-    }
+-    return tw_rec(t, 10, o - 1, close + 1);
+-}
++#include "diag_sink_template.h"
+ 
+-static loads_sink_status tw_key(void *ctx, uint64_t o, uint64_t close,
+-                                const uint8_t *p, size_t n, loads_span span) {
+-    return tw_body((TapeWriter *)ctx, o, close, p, n, span);
+-}
+-static loads_sink_status tw_string(void *ctx, uint64_t o, uint64_t close,
+-                                   const uint8_t *p, size_t n, loads_span span) {
+-    return tw_body((TapeWriter *)ctx, o, close, p, n, span);
+-}
+-static loads_sink_status tw_number(void *ctx, uint64_t o, const uint8_t *p,
+-                                   size_t n) {
+-    (void)p;
+-    return tw_rec((TapeWriter *)ctx, 9, o, o + (uint64_t)n);
+-}
+-static loads_sink_status tw_boolean(void *ctx, uint64_t o, int value) {
+-    return tw_rec((TapeWriter *)ctx, value ? 7 : 8, o, o + (value ? 4 : 5));
+-}
+-static loads_sink_status tw_null(void *ctx, uint64_t o) {
+-    return tw_rec((TapeWriter *)ctx, 6, o, o + 4);
+-}
++/* The walk's direct-call macros name the writer without a suffix; map them to
++   this translation unit's variant.  The walk is included after the sink so the
++   direct calls are visible to the inliner, exactly as `tape_native.c` orders
++   its own writer and its include of `tape_walk.c`. */
++#define tw_open_object  DIAG_TW(open_object)
++#define tw_close_object DIAG_TW(close_object)
++#define tw_open_array   DIAG_TW(open_array)
++#define tw_close_array  DIAG_TW(close_array)
++#define tw_key          DIAG_TW(key)
++#define tw_string       DIAG_TW(string)
++#define tw_number       DIAG_TW(number)
++#define tw_boolean      DIAG_TW(boolean)
++#define tw_null         DIAG_TW(null)
+ 
+-static const loads_sink tape_writer_sink = {
+-    NULL,
+-    tw_open_object, tw_close_object, tw_open_array, tw_close_array,
+-    tw_key, tw_string, tw_number, tw_boolean, tw_null
+-};
++#define TAPE_WALK_DIRECT 1
++#include "tape_walk.c"
+ 
+ /* --------------------------------------------------------------- staging -- */
+ 
+@@ -216,7 +193,7 @@
+ /* The keyword a `badLiteral` refusal was checking.  The walk refuses at the
+    first differing byte (or at the keyword's length when the gap is shorter), so
+    the keyword's first byte is the start of the contiguous letter run the
+-   refusal sits in — `true`, `false` and `null` are the only literals the
++   refusal sits in -- `true`, `false` and `null` are the only literals the
+    grammar has. */
+ static uint64_t tape_literal_of(const uint8_t *b, uint64_t n, uint64_t off) {
+     uint64_t i = off;
+@@ -235,18 +212,27 @@
+ 
+ /* ------------------------------------------------------------- the entry -- */
+ 
+-/* The walk is this file's text when the sink is this file's writer: including
+-   it lets every per-event call be direct and inline, so the writer's counters
+-   stay in registers across events instead of being reloaded through the
+-   table's context pointer.  The sink parameter of `leanllvm_json_walk` still
+-   carries the writer, so no call site of the walk changes. */
+-#define TAPE_WALK_DIRECT 1
+-#include "tape_walk.c"
+-
+-uint64_t leanllvm_json_tape(const uint8_t *data, uint64_t n,
+-                            uint64_t max_input, uint64_t max_depth,
+-                            uint64_t max_tokens, uint64_t *rec, uint64_t cap,
+-                            tape_outcome *out) {
++/* The expander replayed over this call's own records, from
++   `diag_expand.c`.  Run only for the untimed statistics call, after the walk
++   bracket closes. */
++uint64_t diag_expand_replay(const uint64_t *rec, uint64_t count,
++                            const uint8_t *win, uint64_t n,
++                            const uint32_t *xp, uint64_t nxp,
++                            uint8_t *scratch, uint64_t scratch_cap,
++                            uint64_t *out_bodies, uint64_t *out_bytes,
++                            uint64_t *out_expanded,
++                            uint64_t *out_expanded_bytes);
++
++/* The phase probe's entry.  `leanllvm_json_tape`'s body with the brackets and
++   ablations this lane measures: `retained` is the caller's staging arena, kept
++   across calls when non-NULL (grown, never shrunk), and `ph` receives the
++   readings.  With `ABL_STAGE1_ONLY` the call returns after the block loop. */
++uint64_t diag_tape(const uint8_t *data, uint64_t n,
++                   uint64_t max_input, uint64_t max_depth,
++                   uint64_t max_tokens, uint64_t *rec, uint64_t cap,
++                   tape_outcome *out, unsigned char **retained,
++                   size_t *retained_bytes, unsigned ablation,
++                   diag_phases *ph) {
+     uint64_t nblk, ep_words, xp_words, scratch_bytes, window_bytes, bytes, i;
+     uint64_t k = 0, nxp = 0;
+     uint64_t prevS = 0;
+@@ -261,6 +247,24 @@
+     TapeWriter tw;
+     loads_limits lim;
+     loads_error err;
++    int keep = retained != NULL;
++
++    ph->start = diag_tsc();
++    ph->after_checks = ph->start;
++    ph->after_alloc = ph->start;
++    ph->after_copy = ph->start;
++    ph->after_s1 = ph->start;
++    ph->after_utf8 = ph->start;
++    ph->after_prefilter = ph->start;
++    ph->after_walk = ph->start;
++    ph->after_free = ph->start;
++    ph->end = ph->start;
++    ph->st_strings = 0;
++    ph->st_body_bytes = 0;
++    ph->st_expanded = 0;
++    ph->st_expanded_bytes = 0;
++    ph->st_escapes = 0;
++    ph->rp_cycles = 0;
+ 
+     out->status = TAPE_STATUS_OK;
+     out->reason = TAPE_REJECT_NONE;
+@@ -270,23 +274,20 @@
+     out->count = 0;
+ 
+     /* `parsePacked`'s outcome priority: the input length, then the
+-       byte-order mark.  The record's 30-bit offset fields make the second
+-       length test the entry's own bound, not the document's. */
++       byte-order mark. */
+     if (n > max_input || n > TAPE_INPUT_BOUND) {
+         out->status = TAPE_STATUS_INPUT_TOO_LONG;
+         out->offset = n;
++        ph->end = diag_tsc();
+         return out->status;
+     }
+     if (n >= 3 && data[0] == 0xEF && data[1] == 0xBB && data[2] == 0xBF) {
+         out->status = TAPE_STATUS_INVALID;
+         out->reason = TAPE_REJECT_BYTE_ORDER_MARK;
++        ph->end = diag_tsc();
+         return out->status;
+     }
+-    /* Stage-1 capacities, `loads_run.c`'s: the entry emitters write up to seven
+-       slots past their counted stream in the last block (`entry.h`), and the
+-       escape list requires `*xn + 64 + 8` writable entries at every block
+-       (`escape.h`).  One 64-byte block contributes at most 64 entries to
+-       either stream. */
++    /* Stage-1 capacities, `loads_run.c`'s. */
+     nblk = (n + 63) >> 6;
+     ep_words = nblk * 64 + 8;
+     xp_words = nblk * 64 + 72;
+@@ -295,14 +296,27 @@
+     bytes = (ep_words + xp_words) * 4 + scratch_bytes + window_bytes + 32;
+     if (bytes > (uint64_t)SIZE_MAX) {
+         out->status = TAPE_STATUS_NO_MEMORY;
++        ph->end = diag_tsc();
+         return out->status;
+     }
++    ph->after_checks = diag_tsc();
+ 
+-    mem = (unsigned char *)malloc((size_t)bytes);
+-    if (!mem) {
+-        out->status = TAPE_STATUS_NO_MEMORY;
+-        return out->status;
++    if (keep && *retained != NULL && *retained_bytes >= (size_t)bytes) {
++        mem = *retained;
++    } else {
++        mem = (unsigned char *)malloc((size_t)bytes);
++        if (!mem) {
++            out->status = TAPE_STATUS_NO_MEMORY;
++            ph->end = diag_tsc();
++            return out->status;
++        }
++        if (keep) {
++            free(*retained);
++            *retained = mem;
++            *retained_bytes = (size_t)bytes;
++        }
+     }
++    ph->after_alloc = diag_tsc();
+ 
+     at = ((uintptr_t)mem + 15) & ~(uintptr_t)15;
+     ep = (uint32_t *)at;
+@@ -320,41 +334,80 @@
+     memset(window, 0, TAPE_PAD_BEFORE);
+     memset((uint8_t *)win + n, 0, TAPE_PAD_AFTER);
+     memcpy(window + TAPE_PAD_BEFORE, data, (size_t)n);
++    ph->after_copy = diag_tsc();
+ 
+-    /* Stage 1: `pipeline.c`'s block loop at arm b8 with the escape list, and
+-       the gated UTF-8 path. */
++    /* Stage 1: `pipeline.c`'s block loop at arm b8, with or without the escape
++       list.  The selection is outside the loop so neither variant carries the
++       other's branch. */
+     {
+         s1_carry sc;
+         s1_masks m;
+         uint64_t xcarry[2] = {0, 0};
+ 
+         memset(&sc, 0, sizeof sc);
+-        for (i = 0; i < nblk; i++) {
+-            const uint8_t *p = win + (i << 6);
+-            uint64_t S, ent, lim64;
+-            leanllvm_json_s1_masks(p, &sc, &m);
+-            nquote |= m.quote;
+-            S = ~(m.quote | m.delim | m.in_string | m.ws);
+-            ent = m.quote | (m.delim & ~m.in_string);
+-            ent |= S & ~((S << 1) | prevS);
+-            prevS = S >> 63;
+-            lim64 = n - (i << 6);
+-            if (lim64 < 64) ent &= (1ULL << lim64) - 1ULL;
+-            k = leanllvm_json_entry_b8(&ent, i, 1, ep, k);
+-            leanllvm_json_escape_list(m.backslash, m.ctl, m.in_string, i, xp,
+-                                      &nxp, xcarry);
++        if (ablation & ABL_NO_ESCAPE) {
++            for (i = 0; i < nblk; i++) {
++                const uint8_t *p = win + (i << 6);
++                uint64_t S, ent, lim64;
++                leanllvm_json_s1_masks(p, &sc, &m);
++                nquote |= m.quote;
++                S = ~(m.quote | m.delim | m.in_string | m.ws);
++                ent = m.quote | (m.delim & ~m.in_string);
++                ent |= S & ~((S << 1) | prevS);
++                prevS = S >> 63;
++                lim64 = n - (i << 6);
++                if (lim64 < 64) ent &= (1ULL << lim64) - 1ULL;
++                k = leanllvm_json_entry_b8(&ent, i, 1, ep, k);
++            }
++        } else {
++            for (i = 0; i < nblk; i++) {
++                const uint8_t *p = win + (i << 6);
++                uint64_t S, ent, lim64;
++                leanllvm_json_s1_masks(p, &sc, &m);
++                nquote |= m.quote;
++                S = ~(m.quote | m.delim | m.in_string | m.ws);
++                ent = m.quote | (m.delim & ~m.in_string);
++                ent |= S & ~((S << 1) | prevS);
++                prevS = S >> 63;
++                lim64 = n - (i << 6);
++                if (lim64 < 64) ent &= (1ULL << lim64) - 1ULL;
++                k = leanllvm_json_entry_b8(&ent, i, 1, ep, k);
++                leanllvm_json_escape_list(m.backslash, m.ctl, m.in_string, i,
++                                          xp, &nxp, xcarry);
++            }
++        }
++
++        ph->after_s1 = diag_tsc();
++        ph->st_escapes = nxp;
++
++        if (ablation & ABL_STAGE1_ONLY) {
++            if (!keep) free(mem);
++            ph->after_utf8 = ph->after_s1;
++            ph->after_prefilter = ph->after_s1;
++            ph->after_walk = ph->after_s1;
++            ph->after_free = diag_tsc();
++            ph->end = ph->after_free;
++            out->status = TAPE_STATUS_OK;
++            return out->status;
+         }
+ 
+         if (leanllvm_json_utf8(win, n, 0) != 0 ||
+             !tape_utf8_tail_complete(win, n)) {
+-            free(mem);
++            if (!keep) free(mem);
+             out->status = TAPE_STATUS_INVALID;
+             out->reason = TAPE_REJECT_BAD_UTF8;
+             out->offset = n;
++            ph->after_utf8 = diag_tsc();
++            ph->after_prefilter = ph->after_utf8;
++            ph->after_walk = ph->after_utf8;
++            ph->after_free = ph->after_utf8;
++            ph->end = ph->after_free;
+             return out->status;
+         }
+     }
+ 
++    ph->after_utf8 = diag_tsc();
++
+     lim.max_input_bytes = max_input;
+     lim.max_depth = max_depth;
+     lim.max_tokens = max_tokens;
+@@ -367,10 +420,20 @@
+     tw.prev_stop = 0;
+     tw.refuse_reason = 0;
+     tw.refuse_offset = 0;
+-    tw.any_hi = nquote != 0 && tw_has_nonchar_byte(data, n);
++    tw.any_hi = 0;
++    tw.st_strings = 0;
++    tw.st_body_bytes = 0;
++    tw.st_expanded = 0;
++    tw.st_expanded_bytes = 0;
++
++    /* The measured entry's whole-document prefilter for the noncharacter
++       policy.  Its own bracket splits the policy from the document scan. */
++    if (SINK_PREFILTER)
++        tw.any_hi = nquote != 0 && tw_has_nonchar_byte(data, n);
++    ph->after_prefilter = diag_tsc();
+ 
+     {
+-        loads_sink sink = tape_writer_sink;
++        loads_sink sink = *(&DIAG_CAT(sink_, SINK_SUFFIX));
+         loads_result r;
+         sink.ctx = &tw;
+         r = leanllvm_json_walk(data, win, n, ep, k, xp, nxp, scratch,
+@@ -396,14 +459,10 @@
+             }
+         } else if (r == LOADS_ABORTED) {
+             if (tw.refuse_reason != 0) {
+-                /* The writer's own policy refusal, made before the walk's
+-                   verdict could be reached; it refuses a document the
+-                   reference refuses too. */
+                 out->status = TAPE_STATUS_INVALID;
+                 out->reason = tw.refuse_reason;
+                 out->offset = tw.refuse_offset;
+             } else {
+-                /* The sink aborted only because the caller under-staged `rec`. */
+                 out->status = TAPE_STATUS_OUT_OF_CAPACITY;
+                 out->offset = err.offset;
+             }
+@@ -412,6 +471,25 @@
+         }
+     }
+ 
+-    free(mem);
++    ph->st_strings = tw.st_strings;
++    ph->st_body_bytes = tw.st_body_bytes;
++    ph->st_expanded = tw.st_expanded;
++    ph->st_expanded_bytes = tw.st_expanded_bytes;
++
++    ph->after_walk = diag_tsc();
++
++    /* Outside the walk bracket, and only for the untimed statistics call: the
++       expander replayed over the records this call just wrote, with this
++       call's escape list. */
++    if ((ablation & ABL_STATS) && out->status == TAPE_STATUS_OK && rec) {
++        uint64_t b = 0, by = 0, ex = 0, exb = 0;
++        ph->rp_cycles = diag_expand_replay(rec, out->count, win, n, xp, nxp,
++                                           scratch, scratch_bytes, &b, &by,
++                                           &ex, &exb);
++    }
++
++    if (!keep) free(mem);
++    ph->after_free = diag_tsc();
++    ph->end = ph->after_free;
+     return out->status;
+ }
