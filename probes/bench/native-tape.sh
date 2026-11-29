@@ -1,0 +1,188 @@
+#!/usr/bin/env bash
+# Build the native tape producer, link it behind the Lean entry, run the
+# differential and the paired measurement.
+#
+#   nix develop -c env CC=leanc bash probes/bench/native-tape.sh
+#   nix develop -c bash probes/bench/native-tape.sh --check-only
+#   nix develop -c bash probes/bench/native-tape.sh --bench-only --reps 31 --trials 5
+#
+# The producer is `kernel/json/tape_native.c` over the proved stage-1 units
+# (`s1_block`, `entry`, `escape`, `utf8`), the sink-driven walk
+# (`kernel/json/tape_walk.c`, the experiment's derivative) and the packed sink.
+# `kernel/json/tape_abi.c` is the Lean adapter.  The C is compiled here, with the
+# flags the fair harness records; Lake then links the archive behind
+# `parseBytesNative` (`LeanLLVM/JSON/ParseNative.lean`).
+#
+# `--check-only` runs the differential over the corpus manifest and the four
+# one-MiB shapes.  `--bench-only` runs the paired measurement.  With no argument
+# both run, the differential first, and the exit status is 1 if any document
+# diverged and 3 if a timing gate failed.
+#
+# Environment: CC (clang), REPS (21), TRIALS (5), CPU (0, `taskset`), OPT (-O3).
+set -uo pipefail
+export LC_ALL=C
+
+here=$(cd "$(dirname "$0")" && pwd)
+repo=$(cd "$here/../.." && pwd)
+work=$repo/.lake/build/native-tape
+bin=$repo/.lake/build/bin/leanllvm-native-tape-check
+exe=leanllvm-native-tape-check
+cc=${CC:-clang}
+reps=${REPS:-21}
+trials=${TRIALS:-5}
+cpu=${CPU:-0}
+opt=${OPT:--O3}
+
+check_only=0
+bench_only=0
+for arg in "$@"; do
+  case "$arg" in
+    --check-only) check_only=1 ;;
+    --bench-only) bench_only=1 ;;
+    -h|--help) sed -n '2,26p' "$0"; exit 0 ;;
+    *) printf 'SETUP: unknown argument %s\n' "$arg" >&2; exit 2 ;;
+  esac
+done
+
+die() { printf 'SETUP: %s\n' "$*" >&2; exit 2; }
+
+command -v "$cc" >/dev/null 2>&1 || die "no $cc on PATH; run this under nix develop"
+command -v lake >/dev/null 2>&1 || die "no lake on PATH; run this under nix develop"
+command -v leanc >/dev/null 2>&1 || die "no leanc on PATH; run this under nix develop"
+command -v taskset >/dev/null 2>&1 || die "no taskset on PATH"
+
+kflags=("$opt" -march=x86-64-v3 -mpclmul -std=gnu11 -falign-loops=64
+        -falign-functions=64 -I "$repo/kernel/json")
+leanflags=$(leanc --print-cflags)
+
+rm -rf "$work"
+mkdir -p "$work" || die "cannot create $work"
+
+printf '# build\n'
+printf 'compiler: %s (%s)\n' "$cc" "$("$cc" --version | head -1)"
+printf 'kernel flags: %s\n' "${kflags[*]}"
+printf 'adapter flags: -march=x86-64-v3 -mpclmul -std=gnu11 %s\n' "$leanflags"
+
+objs=()
+for f in s1_block entry escape utf8 tape_walk tape_native; do
+  "$cc" "${kflags[@]}" -c "$repo/kernel/json/$f.c" -o "$work/$f.o" || die "kernel/json/$f.c did not build"
+  objs+=("$work/$f.o")
+done
+"$cc" -O2 -march=x86-64-v3 -mpclmul -std=gnu11 $leanflags \
+  -c "$repo/kernel/json/tape_abi.c" -o "$work/tape_abi.o" ||
+  die "kernel/json/tape_abi.c did not build"
+objs+=("$work/tape_abi.o")
+
+ar rcs "$work/libnative_tape.a" "${objs[@]}" || die "ar failed"
+printf 'archive: %s (%s objects, sha256=%s)\n' "$work/libnative_tape.a" \
+  "${#objs[@]}" "$(sha256sum "$work/libnative_tape.a" | cut -d' ' -f1)"
+
+# The Lean entry's module is built by Lake, and the exe links the archive the
+# `moreLinkArgs` entry names.  Lake does not treat that archive as an input of
+# the exe, so a rebuilt archive alone leaves the old binary in place: the exe is
+# removed first, and the link is the whole run's link step.
+rm -f "$bin"
+( cd "$repo" && lake build "$exe" ) || die "lake build $exe failed"
+[ -x "$bin" ] || die "absent: $bin"
+printf 'exe: %s (sha256=%s)\n' "$bin" "$(sha256sum "$bin" | cut -d' ' -f1)"
+printf 'cpu: %s\n' "$(awk -F: '/^model name/ { sub(/^ /, "", $2); print $2; exit }' /proc/cpuinfo)"
+printf 'flags used by this binary: %s\n' "$(grep -o -m1 'avx512f\|avx2' /proc/cpuinfo | head -1 || true)"
+printf 'host: %s\n\n' "$(uname -srm)"
+
+rc=0
+
+if [ "$check_only" = 0 ] && [ "$bench_only" = 0 ] || [ "$check_only" = 1 ]; then
+  printf '# differential: the four one-MiB shapes\n'
+  taskset -c "$cpu" "$bin" --suite
+  s=$?
+  [ "$s" = 0 ] || rc=1
+  printf '\n'
+
+  manifest=$work/corpus.txt
+  { find "$repo/tests/json/corpus" "$repo/tests/json-adv/corpus" \
+         "$repo/tests/json-fair/corpus" "$repo/probes/bench/json" \
+         -name '*.json' -print 2>/dev/null | sort; } > "$manifest"
+  n=$(wc -l < "$manifest")
+  printf '# differential: %s corpus documents (%s)\n' "$n" "$(sha256sum "$manifest" | cut -d' ' -f1)"
+  [ "$n" -gt 0 ] || die "no corpus documents found"
+  taskset -c "$cpu" "$bin" --list "$manifest"
+  s=$?
+  [ "$s" = 0 ] || rc=1
+  printf '\n'
+fi
+
+if [ "$check_only" = 0 ]; then
+  rows=$work/rounds.tsv
+  : > "$rows"
+  printf '# paired measurement: reps=%s trials=%s cpu=%s\n' "$reps" "$trials" "$cpu"
+  for k in $(seq 1 "$trials"); do
+    load=$(cut -d' ' -f1 /proc/loadavg)
+    steal0=$(awk '/^cpu / { print $9 }' /proc/stat)
+    total0=$(awk '/^cpu / { s = 0; for (i = 2; i <= 11; i++) s += $i; print s }' /proc/stat)
+    taskset -c "$cpu" "$bin" --paired --trial "$k" --reps "$reps" |
+      awk -v r="$k" '{ print "round=" r "\t" $0 }' |
+      tee -a "$rows"
+    s=${PIPESTATUS[0]}
+    [ "$s" = 0 ] || rc=3
+    steal1=$(awk '/^cpu / { print $9 }' /proc/stat)
+    total1=$(awk '/^cpu / { s = 0; for (i = 2; i <= 11; i++) s += $i; print s }' /proc/stat)
+    printf 'ROUND round=%s load1=%s steal_ticks=%s cpu_ticks=%s loadavg=%s\n' \
+      "$k" "$load" "$((steal1 - steal0))" "$((total1 - total0))" "$(cat /proc/loadavg)"
+    printf '\n'
+  done
+
+  printf '# per-shape and suite: median over the %s trials of each arm, and the\n' "$trials"
+  printf '# median of the per-trial paired ratios.  Each shape is 1 MiB.\n'
+  awk -F'[ =\t]+' '
+    function sortn(a, n,   i, j, t) { for (i = 2; i <= n; i++) { t = a[i]; for (j = i - 1; j >= 1 && a[j] > t; j--) a[j+1] = a[j]; a[j+1] = t } }
+    function medof(a, n) { if (n == 0) return 0; if (n % 2) return a[(n + 1) / 2]; return 0.5 * (a[n / 2] + a[n / 2 + 1]) }
+    {
+      round = ""; shape = ""; arm = ""; medns = ""; bytes = ""; tok = ""; rat = ""
+      for (i = 1; i <= NF; i++) {
+        if ($i == "round") round = $(i+1)
+        else if ($i == "shape") shape = $(i+1)
+        else if ($i == "arm") arm = $(i+1)
+        else if ($i == "median_ns") medns = $(i+1)
+        else if ($i == "bytes") bytes = $(i+1)
+        else if ($i == "tokens") tok = $(i+1)
+        else if ($i == "ratio") rat = $(i+1)
+      }
+      if (shape == "" || round == "") next
+      key = shape SUBSEP round
+      if (!(key in seen)) { seen[key] = 1; order[++n] = key }
+      B[shape] = bytes; T[shape] = tok
+      if (arm == "shipped") S[key] = medns + 0
+      else if (arm == "native") N[key] = medns + 0
+      else if (shape == "suite" && rat != "") R[key] = rat + 0
+    }
+    END {
+      printf "shape\tbytes\ttokens\tshipped_ms\tnative_ms\tper_mib_ms\tratio\ttrials\n"
+      for (k = 1; k <= n; k++) { split(order[k], p, SUBSEP); if (p[1] != "suite" && !(p[1] in ord)) ord[p[1]] = ++ns }
+      for (si = 1; si <= ns; si++) {
+        shape = ""
+        for (s in ord) if (ord[s] == si) { shape = s; break }
+        m = 0
+        for (k = 1; k <= n; k++) {
+          split(order[k], p, SUBSEP); if (p[1] != shape) continue
+          key = order[k]
+          sh[++m] = S[key]; na[m] = N[key]; qs[m] = (S[key] > 0 ? N[key] / S[key] : 0)
+        }
+        sortn(sh, m); sortn(na, m); sortn(qs, m)
+        printf "%s\t%s\t%s\t%.3f\t%.3f\t%.3f\t%.4f\t%d\n", shape, B[shape], T[shape], medof(sh, m) / 1e6, medof(na, m) / 1e6, medof(na, m) / 1e6, medof(qs, m), m
+      }
+      m = 0; q = 0
+      for (k = 1; k <= n; k++) {
+        split(order[k], p, SUBSEP); if (p[1] != "suite") continue
+        key = order[k]; sh2[++m] = S[key]; na2[m] = N[key]
+        if (key in R) rs[++q] = R[key]
+      }
+      if (m > 0) {
+        sortn(sh2, m); sortn(na2, m); if (q > 0) sortn(rs, q)
+        printf "suite\t4194304\t-\t%.3f\t%.3f\t%.3f\t%.4f\t%d\n", medof(sh2, m) / 1e6, medof(na2, m) / 1e6, medof(na2, m) / 1e6 / 4, (q > 0 ? medof(rs, q) : 0), m
+      }
+    }
+  ' "$rows"
+  printf '\nrows: %s\n' "$rows"
+fi
+
+exit "$rc"

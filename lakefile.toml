@@ -174,3 +174,12 @@ root = "FileBench"
 name = "tolist-cost"
 srcDir = "probes/bench"
 root = "ToListCost"
+# The native tape producer differential and paired measurement.
+# The producer is kernel/json/tape_native.c and the units it calls, which
+# Lake does not build; probes/bench/native-tape.sh compiles them into this
+# archive first and the entry links against it.  Not a default target.
+[[lean_exe]]
+name = "leanllvm-native-tape-check"
+srcDir = "probes/bench"
+root = "NativeTapeCheck"
+moreLinkArgs = [".lake/build/native-tape/libnative_tape.a"]

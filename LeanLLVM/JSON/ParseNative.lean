@@ -1,0 +1,167 @@
+/-
+The native tape entry: one `@[extern]` call, and the packed result it returns.
+
+`parseBytes` (and `parseDocument`) build a `List Token`; this entry asks the
+native producer for the same observation in packed form and never builds the
+list.  The producer is `kernel/json/tape_native.c`: the proved stage-1 units,
+the sink-driven no-event walk, and a sink that writes `TapePacked`'s 64-bit
+records.  Nothing in this module is a theorem about that object; the entry is the
+call, and the differential (`probes/bench/NativeTapeCheck.lean`) is the evidence.
+
+## The record
+
+One `UInt64` per token, in document order:
+
+    bits  0..3   kind, `Token.tag`
+    bits  4..33  start
+    bits 34..63  stop
+
+which is `TapePacked.enc tag start stop` for both offsets below `2^30`.
+`TapePacked.lean` is the record's own module (its `enc`, `view`, `fold` and the
+round-trip theorems); it is not on this tree's base, so the decode below is
+written here in the same vocabulary and `recordToken` should be replaced by
+`TapePacked.tokenOf` when that module lands.  The entry refuses an input at or
+above `2^30` bytes before any span can truncate, which is `parsePacked`'s bound.
+
+## The ABI
+
+`leanllvm_json_tape_native(ByteArray input, u64 maxInput, u64 maxDepth,
+u64 maxTokens) -> ByteArray` (`kernel/json/tape_abi.c`).  The input is owned by
+the runtime for the call's duration and released by the adapter; the returned
+object is owned by the caller.  The returned bytes are
+
+    [0..8)   status | reason << 8 | found << 16 | lit << 24
+    [8..16)  offset
+    [16..)   one little-endian 64-bit record per token, `count` of them
+
+and the object's size is `16 + 8 * count`, so the records are the object's tail
+and are not copied.  `status` is `ParseError`'s four outcomes in its own order
+(0 ok, 1 invalid, 2 inputTooLong, 3 depthExceeded, 4 outOfCapacity); a staging
+allocation failure panics the runtime in the adapter rather than becoming a
+fifth outcome.
+-/
+import LeanLLVM.JSON.Parse
+
+namespace LeanLLVM.JSON
+
+/-! ### The record -/
+
+/-- The record's kind field, the same `Token.tag` the packed probe digests. -/
+@[inline] def recKind (w : UInt64) : Nat := (w &&& 0xF).toNat
+
+/-- The record's start field. -/
+@[inline] def recStart (w : UInt64) : Nat := ((w >>> 4) &&& 0x3FFFFFFF).toNat
+
+/-- The record's stop field. -/
+@[inline] def recStop (w : UInt64) : Nat := ((w >>> 34) &&& 0x3FFFFFFF).toNat
+
+/-- Decode one record into the token it denotes.  The inverse of the producer's
+one-word encoding; `TapePacked.tokenOf` is the same function. -/
+def recordToken (w : UInt64) : Token :=
+  let s : Span := ⟨recStart w, recStop w⟩
+  match recKind w with
+  | 0 => .punct .openBracket s
+  | 1 => .punct .closeBracket s
+  | 2 => .punct .openBrace s
+  | 3 => .punct .closeBrace s
+  | 4 => .punct .comma s
+  | 5 => .punct .colon s
+  | 6 => .null s
+  | 7 => .bool true s
+  | 8 => .bool false s
+  | 9 => .number s
+  | 10 => .string s
+  | _ => .null s
+
+/-- The producer's input bound: a record holds 30-bit offsets. -/
+def nativeInputBound : Nat := 2 ^ 30 - 1
+
+/-! ### The result -/
+
+/-- A successful native parse.  `buffer` is the packed tape and `count` its
+record count; `input` is the caller's bytes, which the spans index. -/
+structure NativeTape where
+  input : ByteArray
+  buffer : ByteArray
+  count : Nat
+
+/-- The byte offset of record `i` in the packed buffer. -/
+@[inline] def recordOffset (i : Nat) : Nat := 16 + 8 * i
+
+/-- Read a little-endian 64-bit word at `i`.  A bounds-checked read: the header
+and a record are eight bytes each inside `buffer`. -/
+@[inline] def readWord (b : ByteArray) (i : Nat) : UInt64 :=
+  (b.get! i).toUInt64 ||| ((b.get! (i + 1)).toUInt64 <<< 8) |||
+  ((b.get! (i + 2)).toUInt64 <<< 16) ||| ((b.get! (i + 3)).toUInt64 <<< 24) |||
+  ((b.get! (i + 4)).toUInt64 <<< 32) ||| ((b.get! (i + 5)).toUInt64 <<< 40) |||
+  ((b.get! (i + 6)).toUInt64 <<< 48) ||| ((b.get! (i + 7)).toUInt64 <<< 56)
+
+/-- Record `i` of the tape. -/
+@[inline] def NativeTape.word (t : NativeTape) (i : Nat) : UInt64 :=
+  readWord t.buffer (recordOffset i)
+
+/-- Token `i` of the tape, in document order. -/
+@[inline] def NativeTape.token (t : NativeTape) (i : Nat) : Token :=
+  recordToken (t.word i)
+
+/-- The tape's tokens, in document order.  This materialises the list the entry
+does not build; a consumer folds the records instead. -/
+def NativeTape.tokens (t : NativeTape) : List Token :=
+  (List.range t.count).map t.token
+
+/-! ### The call -/
+
+/-- The native producer.  Declared `opaque`: no Lean term is this function, and
+the adapter in `kernel/json/tape_abi.c` is its body. -/
+@[extern "leanllvm_json_tape_native"]
+opaque nativeTapeRun (input : ByteArray) (maxInput maxDepth maxTokens : UInt64) :
+    ByteArray
+
+/-- The reason word as `Reject`, with the payload the constructor carries. -/
+def rejectOfWord (reason : Nat) (offset : UInt64) (found : UInt8) (lit : Nat) :
+    Reject :=
+  match reason with
+  | 1 => .unexpectedEnd offset.toNat
+  | 2 => .unexpectedByte offset.toNat found
+  | 3 => .badLiteral offset.toNat (match lit with
+    | 1 => ByteString.literal [0x74, 0x72, 0x75, 0x65]
+    | 2 => ByteString.literal [0x66, 0x61, 0x6C, 0x73, 0x65]
+    | _ => ByteString.literal [0x6E, 0x75, 0x6C, 0x6C])
+  | 4 => .badNumber offset.toNat
+  | 5 => .unterminatedString offset.toNat
+  | 6 => .badEscape offset.toNat
+  | 7 => .badUTF8 offset.toNat
+  | 8 => .unpairedSurrogate offset.toNat
+  | 9 => .noncharacter offset.toNat
+  | 10 => .controlCharacter offset.toNat
+  | 11 => .expectedColon offset.toNat
+  | 12 => .expectedComma offset.toNat
+  | 13 => .expectedCloseBracket offset.toNat
+  | 14 => .expectedCloseBrace offset.toNat
+  | 15 => .trailingData offset.toNat
+  | _ => .byteOrderMark
+
+/-- **The native entry.**  One call to the native producer, and the packed tape
+or the refusal it reports.  The header is decoded here and nowhere else; the
+records stay in the buffer the adapter returned.
+
+The refusal's payload is the producer's, not a re-derivation from the bytes, so
+`rejectOfWord` is a total function of the word and the entry cannot disagree
+with the object about which refusal it reported. -/
+def parseBytesNativeTape (l : Limits) (input : ByteArray) : Except ParseError NativeTape :=
+  let out := nativeTapeRun input l.maxInput.toUInt64 l.maxDepth.toUInt64
+    l.maxTokens.toUInt64
+  let h := readWord out 0
+  let status := (h &&& 0xFF).toNat
+  let reason := ((h >>> 8) &&& 0xFF).toNat
+  let found := ((h >>> 16) &&& 0xFF).toUInt8
+  let lit := ((h >>> 24) &&& 0xFF).toNat
+  let offset := readWord out 8
+  match status with
+  | 0 => .ok { input := input, buffer := out, count := (out.size - 16) / 8 }
+  | 1 => .error (.invalid (rejectOfWord reason offset found lit))
+  | 2 => .error .inputTooLong
+  | 3 => .error .depthExceeded
+  | _ => .error .outOfCapacity
+
+end LeanLLVM.JSON
