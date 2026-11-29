@@ -141,8 +141,13 @@ with the arms alternating, so the substitution and its cost are the only variabl
   parser level is not met. Those rows are in `docs/json-pipeline-performance.md` with
   their raw data.
 - **against simdjson 5.0.5's decoded DOM, one AMD host and one corpus**: forcing the
-  decoded value is 50-57x slower than simdjson's parse plus full node traversal, and
-  17-19x slower than yjson measured in the same run. The tape row and simdjson's
+  decoded value is 50-57x slower than simdjson's parse plus node traversal, and 17-19x
+  slower than yjson in the same run - but those two comparisons are not alike, and the
+  page says why: simdjson's DOM is a flat tape with strings borrowed from the input,
+  while our decoded value is a boxed tree with copied strings, so 50-57x is a
+  cross-representation figure, not a materialised-data one. The controlled rows are
+  tape against tape (28-29x) and tree against yjson's objects (17-19x); a materialised
+  tree built from simdjson has not been measured. The tape row and simdjson's
   stage-1 row are separate observations and are not compared. That is the like-for-like
   measurement the earlier record lacked; it is on a different instance from the yjson
   figures above, whose absolutes are not transplanted to it.

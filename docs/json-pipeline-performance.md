@@ -3843,7 +3843,7 @@ medians, microseconds; parentheses give the range of the per-document medians.
 | simdjson 5.0.5, DOM + walk | 42.51 (16.0-109.9) | 72.07 (5.8-404.1) | 40.45 (15.7-99.5) | 69.71 (5.9-398.7) |
 | yjson 0.3.3 | 129.2 (42.8-293.3) | 214.6 (14.8-1051.3) | 126.6 (42.1-288.0) | 210.6 (14.5-1053.9) |
 
-| ratio, report (a) only | s1 heldout | s1 bench | s2 heldout | s2 bench |
+| ratio, report (a) only - the first row is cross-representation, see below | s1 heldout | s1 bench | s2 heldout | s2 bench |
 |---|---:|---:|---:|---:|
 | Lean decoded value / simdjson DOM | **56.64** | **51.63** | **56.03** | **50.01** |
 | simdjson DOM / yjson | 0.329 | 0.336 | 0.320 | 0.331 |
@@ -3900,14 +3900,31 @@ both rows above and no quotient to either is printed.
 |---|---:|---:|---:|---:|
 | simdjson 5.0.5, stage 1 | 3.25 (1.27-5.10) | 4.50 (0.37-20.47) | 3.19 (1.26-4.98) | 4.34 (0.36-20.26) |
 
-**What this establishes.** On this host and corpus, fully forcing the decoded value
-costs about 50-57 times simdjson's DOM parse and traversal, and about 17-19 times
-yjson's decode. simdjson's decoded DOM is itself about three times faster than
-yjson here. The tape row is roughly half the decoded-value row, so most of the
-decoded-value cost is still parsing, not building and visiting the value - the same
-shape the Xeon measurement found. It does not establish the ratio on another host,
-another corpus, another simdjson build or another release; the absolutes are this
-instance's and the quotients are this run's.
+**What the two arms materialise - and why 50-57 is not a materialised-data ratio.**
+simdjson's DOM is a **flat tape of 8-byte nodes**; every string in it is a
+`string_view` into the input, never copied, and the walk visits nodes and string
+views. Our `decodeTape` builds a **boxed tree**: one heap node per value, copied and
+unescaped strings, `List` spines - and then the fold visits it. So the 50-57x compares
+building a copied tree against building a flat tape with borrowed strings, and
+simdjson never pays for the tree our arm builds.
+
+The controlled ratios are therefore:
+
+| comparison | held-out, s1 / s2 | like-for-like? |
+|---|---:|---|
+| our **tape** against simdjson's **DOM tape** | **28.4x / 29.1x** | same observation class (a flat token/tape view), different representation - boxed list against a flat array, which is part of what is being compared |
+| our **tree** against **yjson's Python objects** | **18.6x / 17.9x** | the closest materialised comparison available: both build a tree of nodes, and Python objects are heavier per node than a C++ tree would be |
+| our tree against simdjson's DOM | 56.6x / 56.0x | **not like-for-like**: one side never built the tree |
+
+The missing measurement is the obvious one - simdjson driven to a **materialised
+tree** (owned strings, numbers in a variant, vectors of children) so that both arms
+pay for the same object graph. Until that arm exists, a "materialised data" claim
+against simdjson is not available, and the 56x should be quoted only as a
+cross-representation figure.
+
+It does not establish any ratio on another host, another corpus, another simdjson
+build or another release; the absolutes are this instance's and the quotients are this
+run's.
 
 Raw rows are `probes/bench/same-machine/same-output-raw-s1.jsonl` and
 `-s2.jsonl` (one row per arm, document, round and repetition, plus the per-round
