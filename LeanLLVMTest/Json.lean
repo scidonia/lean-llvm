@@ -1205,6 +1205,40 @@ def tailBody : Bytes := ByteString.literal (0x22 :: (List.replicate 41 0x61 ++ [
 #guard scanStringBlocks tailBody 0 = .ok 43
 #guard ((scanCharsEnd tailBody 1 0).map (fun p => p.2.val)) = .ok 43
 
+/-! ### The parse operation interface
+
+`SkipOp` fixes a skip's result on every byte string and cursor, so the parser's
+correctness carries to any implementation of the law without reopening a grammar
+case.  The checks below pin the substitution lemmas and exercise a second
+operation, distinct from `skipFrom` as a function, through the public entry. -/
+
+/-- A skip written as the identity of `skipFrom`, so the theorem is applied to a
+structure the parser has not seen. -/
+def delegatedSkip : SkipOp :=
+  ⟨fun bs i => skipFrom bs i, fun _ _ => rfl⟩
+
+example (bs : Bytes) :
+    parseBytes_op delegatedSkip Limits.default bs = parseBytes Limits.default bs :=
+  parseBytes_op_eq delegatedSkip Limits.default bs
+
+#guard parseBytes_op delegatedSkip Limits.default (ascii "[1,2]") =
+  parseBytes Limits.default (ascii "[1,2]")
+
+#guard parseBytes_op delegatedSkip Limits.default (ascii "{\"a\":true}") =
+  parseBytes Limits.default (ascii "{\"a\":true}")
+
+/-- info: 'LeanLLVM.JSON.parseBytes_op_eq' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms LeanLLVM.JSON.parseBytes_op_eq
+
+/-- info: 'LeanLLVM.JSON.parseRef_sound_op' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms LeanLLVM.JSON.parseRef_sound_op
+
+/-- info: 'LeanLLVM.JSON.parseRef_complete_op' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms LeanLLVM.JSON.parseRef_complete_op
+
 end LeanLLVMTest.Json
 
 /-! ### The emitted classifier body

@@ -417,3 +417,5 @@ import LeanLLVM.Refinement.JsonEventPipelineCallReturn
 import LeanLLVM.Refinement.JsonStreamPositions
 import LeanLLVM.Refinement.JsonPipelineStage1ExitStep
 import LeanLLVM.Refinement.JsonPipelineStage1Exit
+import LeanLLVM.Refinement.JsonSkipMask
+import LeanLLVM.Refinement.JsonSkipMaskOp
