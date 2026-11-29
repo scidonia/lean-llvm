@@ -26,7 +26,7 @@ module, so a construct or attribute the parser does not model cannot reach the
 fixture silently.
 -/
 import LeanLLVM
-import LeanLLVM.Refinement.JsonSeam
+import LeanLLVM.JSON.Refinement.JsonSeam
 
 open LeanLLVM
 

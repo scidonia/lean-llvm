@@ -16,7 +16,7 @@ counted run is the price premise this change states in the credit's form.
 
 Run: `nix develop -c lake env lean tests/stage2-walk-credit.lean`.
 -/
-import LeanLLVM.Refinement.JsonStage2WalkAssembly
+import LeanLLVM.JSON.Refinement.JsonStage2WalkAssembly
 
 set_option maxRecDepth 8000
 

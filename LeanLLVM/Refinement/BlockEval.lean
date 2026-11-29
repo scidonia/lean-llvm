@@ -59,14 +59,15 @@ block's `denoteCode`; the address bound, the memory facts and the call outcomes
 are the caller's, as they are in every block proof in this tree.
 -/
 import Lean
-import LeanLLVM.Refinement.JsonS1MasksIR
+import LeanLLVM.Refinement.BlockSemantics
+import LeanLLVM.Memory
 
 set_option autoImplicit false
 
 namespace LeanLLVM.Refinement.BlockEval
 
 open LeanLLVM
-open LeanLLVM.Refinement.JsonS1MasksIR
+open LeanLLVM.Refinement.BlockSemantics
   (evalInstr_load evalInstr_binop evalInstr_icmp evalInstr_select_true
    evalInstr_select_false evalInstr_zext evalInstr_store evalInstr_call)
 
@@ -1042,6 +1043,7 @@ a step reused against `denoteCode`'s own form needs this one rewrite to line up 
 namespace LeanLLVM.Refinement
 
 open LeanLLVM
+open LeanLLVM.Refinement.BlockSemantics
 
 /-- **The comparison instruction's value, at the model's form.**  `evalInstr`
 binds `evalICmpNat p w x.toNat y.toNat` — the operands are read as values and

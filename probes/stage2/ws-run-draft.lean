@@ -57,7 +57,7 @@ The pins are the module's own `#print axioms` block: `wsRun`, `contWsRunF`,
 `wsStopAt_pre43/46/48` at `[propext, Quot.sound]`; the leaf-state peels at `[propext]`.
 -/
 
-import LeanLLVM.Refinement.JsonStage2WalkRevolution
+import LeanLLVM.JSON.Refinement.JsonStage2WalkRevolution
 
 set_option autoImplicit false
 

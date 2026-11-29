@@ -240,6 +240,26 @@ re-elaborating the delta.
 
 - `LeanLLVM/` is the library: syntax, semantics, parser, printer, refinement,
   the pass framework, and the passes.
+- `LeanLLVM/Refinement/` is the generic refinement layer.  Its rule is that the
+  generic layer takes parameters and the JSON layer supplies them: a module here
+  names the semantics (`State`, `Instr`, `Function`, `Path`, `Calls`), the
+  carrier (`ByteArray`, `BitVec`) or the refinement relation, never a JSON
+  grammar, token, tape, mask or pipeline.  `BlockSemantics` is the shared
+  instruction-step vocabulary and the run-level *unwritten cell* lemma that
+  `BlockEval`, `BlockEvalVector` and `PathTransport` build on; `LoopFuel` and
+  `PathTransport` are the loop frame and the register transport, parameterised
+  over the block semantics; `BitLanes` and `Pclmul` are the lane and carry-less
+  algebra with no instance attached.  The JSON development that instantiates
+  them — the classifier's specification (`JsonScanSpec`), the emitted-IR
+  bridges, the stage-1/entry/UTF-8 units, the pipeline bodies, and
+  `QuoteDerive` — lives under `LeanLLVM/JSON/Refinement/` as modules
+  `LeanLLVM.JSON.Refinement.*`; those files keep their `Json*`,
+  `PipelineBody*`, `PipelineDischarge` and `QuoteDerive` names and their
+  existing Lean namespaces, and they import this layer, never the reverse.
+  `tests/refinement-boundary.sh` asserts both the direct and the transitive
+  form of that edge, so a generic module that names `LeanLLVM.JSON` fails the
+  suite.  The bullet below describes that JSON development; its module paths
+  are one directory deeper than the names it uses.
 - `LeanLLVM/Refinement/` is the refinement layer: `Contract`, `Refines` /
   `SemRefines`, `Correct`, the contextual theorems, the comma-mask instance,
   the emitted-IR bridge (`CommaMaskIR`), the IR-level caller (`SeamContext`),

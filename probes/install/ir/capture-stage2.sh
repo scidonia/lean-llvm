@@ -77,7 +77,7 @@
 #   el_pack, el_exact, num_d8_el1,  the number path: binary64 arithmetic the
 #   num_fast_el1, od_scalar_value    fragment has no operations for; its
 #                                   contract is the tier composition proved in
-#                                   `LeanLLVM/Refinement/JsonStage2Body.lean`
+#                                   `LeanLLVM/JSON/Refinement/JsonStage2Body.lean`
 #                                   (`numFastEmitted_strtodSpec`)
 #   num_scan                         binary64 conversion and the SSE word
 #                                   kernels; the same reason
@@ -100,7 +100,7 @@
 # Clang names the walk's temporaries after the source's values and numbers the
 # ones it has to disambiguate; an edit elsewhere in the source changes those
 # numbers, so the same instruction stream is emitted under a different set of
-# local names.  The fixture is what `LeanLLVM/Refinement/JsonStage2IR.lean` pins
+# local names.  The fixture is what `LeanLLVM/JSON/Refinement/JsonStage2IR.lean` pins
 # by text -- `stage2Body` compares the parsed registers and block labels as
 # strings -- so a shifted name is not free to adopt here.  The derivation
 # therefore renames the emission's local names to the fixture's spelling
@@ -145,7 +145,7 @@
 # unit's `%tab`: `capture-entry.sh` turns that unit's static table into a
 # parameter, and `JsonPipelineIR.Γ_entry_pos8at` re-indexes the record at the
 # appended argument.  The re-indexing adapter for this unit is stated with the
-# record, in `LeanLLVM/Refinement/JsonStage2IR.lean`, and the distance from the
+# record, in `LeanLLVM/JSON/Refinement/JsonStage2IR.lean`, and the distance from the
 # thirteen-argument ABI to the twenty-one-argument fixture is a mapping between
 # two named interfaces rather than an implied one.
 #
@@ -935,7 +935,7 @@ nalloca=$(grep -c ' alloca ' "$work/body.ll" || true)
   printf '%s\n' \
 "; operations for, and its contract is the tier composition proved in"
   printf '%s\n' \
-"; LeanLLVM/Refinement/JsonStage2Body.lean (\`numFastEmitted_strtodSpec\`)."
+"; LeanLLVM/JSON/Refinement/JsonStage2Body.lean (\`numFastEmitted_strtodSpec\`)."
   printf '%s\n' \
 ";"
   printf '%s\n' \
@@ -959,7 +959,7 @@ nalloca=$(grep -c ' alloca ' "$work/body.ll" || true)
   printf '%s\n' \
 "; The re-indexing between the twenty-one-argument body and the thirteen-argument"
   printf '%s\n' \
-"; ABI is stated in LeanLLVM/Refinement/JsonStage2IR.lean, and the pin there is"
+"; ABI is stated in LeanLLVM/JSON/Refinement/JsonStage2IR.lean, and the pin there is"
   printf '%s\n' \
 "; what makes this text the body those theorems run."
   printf '%s\n' \

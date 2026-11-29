@@ -19,7 +19,7 @@ Elaborated and run by `tests/json-indexed-reader.sh`:
 
     lake env lean --run tests/json-indexed-reader.lean
 -/
-import LeanLLVM.Refinement.JsonEventCursorInterface
+import LeanLLVM.JSON.Refinement.JsonEventCursorInterface
 
 namespace JsonIndexedReader
 

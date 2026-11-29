@@ -17,6 +17,15 @@ the whole-scan statement relating that scan to the parser's own string scanner.
 writes against.  `Bytes` abbreviates it, so every statement in this subtree is
 written over the array, not over a list; `ByteString` imports nothing and
 `Bytes` is its first user, so the carrier introduces no cycle.
+
+This barrel is the grammar, tape and parser subtree only.  The JSON
+development that proves refinement claims about the emitted bodies — the
+classifier's specification (`JsonScanSpec`), its emitted-IR bridges, the
+stage-1, entry and UTF-8 units, the pipeline bodies, and `QuoteDerive` — lives
+under `LeanLLVM/JSON/Refinement/` as modules `LeanLLVM.JSON.Refinement.*`.  It
+imports this subtree and the generic `LeanLLVM.Refinement` layer; nothing here
+imports it back, so no cycle is possible and the core grammar stays independent
+of any application proof.
 -/
 import LeanLLVM.JSON.Bytes
 import LeanLLVM.JSON.Utf8

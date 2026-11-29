@@ -77,7 +77,7 @@ to each is stated exactly, because the boundary matters:
   strictly stronger for the computed-by-member shape, not weaker than the list.
 -/
 import LeanLLVM.Memory
-import LeanLLVM.Refinement.JsonEscapeSteps
+import LeanLLVM.JSON.Refinement.JsonEscapeSteps
 
 namespace LeanLLVM
 

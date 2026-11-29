@@ -44,8 +44,8 @@ cd "$repo"
 
 # The library modules the oracle imports.  A no-op once built, and the reason a
 # fresh checkout can elaborate the program without a separate `lake build`.
-lake build LeanLLVM.JSON.Render LeanLLVM.Refinement.JsonCanon \
-  LeanLLVM.Refinement.JsonPipelineSpec
+lake build LeanLLVM.JSON.Render LeanLLVM.JSON.Refinement.JsonCanon \
+  LeanLLVM.JSON.Refinement.JsonPipelineSpec
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT

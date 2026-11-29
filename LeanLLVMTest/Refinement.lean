@@ -1,18 +1,20 @@
 import LeanLLVM
-import LeanLLVM.Refinement.JsonEntrySteps
-import LeanLLVM.Refinement.JsonScanABI
-import LeanLLVM.Refinement.JsonScanModel
-import LeanLLVM.Refinement.JsonScanIR
-import LeanLLVM.Refinement.JsonScanLane
-import LeanLLVM.Refinement.JsonScanSpec
+import LeanLLVM.JSON.Refinement.JsonEntrySteps
+import LeanLLVM.JSON.Refinement.JsonScanABI
+import LeanLLVM.JSON.Refinement.JsonScanModel
+import LeanLLVM.JSON.Refinement.JsonScanIR
+import LeanLLVM.JSON.Refinement.JsonScanLane
+import LeanLLVM.JSON.Refinement.JsonScanSpec
 import LeanLLVM.Refinement.Pclmul
-import LeanLLVM.Refinement.JsonS1MasksSteps
-import LeanLLVM.Refinement.JsonB8Steps
-import LeanLLVM.Refinement.JsonUnitContracts
-import LeanLLVM.Refinement.JsonEscapeSpec
-import LeanLLVM.Refinement.JsonEscapeSteps
-import LeanLLVM.Refinement.JsonStage2WalkCredit
-import LeanLLVM.Refinement.JsonEventValue
+import LeanLLVM.JSON.Refinement.JsonS1MasksSteps
+import LeanLLVM.JSON.Refinement.JsonB8Steps
+import LeanLLVM.JSON.Refinement.JsonUnitContracts
+import LeanLLVM.JSON.Refinement.JsonEscapeSpec
+import LeanLLVM.JSON.Refinement.JsonEscapeSteps
+import LeanLLVM.JSON.Refinement.JsonStage2WalkCredit
+import LeanLLVM.JSON.Refinement.JsonEventValue
+import LeanLLVM.JSON.Refinement.JsonPclmulMask
+import LeanLLVM.Refinement.BlockSemantics
 
 open LeanLLVM.Refinement
 
@@ -713,6 +715,7 @@ footprint.
 -/
 
 open LeanLLVM
+open LeanLLVM.Refinement.BlockSemantics
 open LeanLLVM.ITree
 
 /-- A fixed argument, so every check below uses one frame. -/
@@ -3497,6 +3500,7 @@ Each theorem's axiom footprint is pinned here, and each is restated as an
 -/
 
 open LeanLLVM
+open LeanLLVM.Refinement.BlockSemantics
 open LeanLLVM.JSON
 open LeanLLVM.Refinement.JsonScanSpec
 
@@ -5446,9 +5450,9 @@ here: `Nat.mod_mul_right_div_self` (replaced by `mod_mul_div`, derived from
 the `~~~x` route through `BitLanes.getLsbD_not_of_lt`).  The pins for those two
 replacements and their consumers are what hold that repair in place. -/
 
-/-- info: 'LeanLLVM.Refinement.JsonS1MasksIR.evalInstr_binopVec' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'LeanLLVM.Refinement.BlockSemantics.evalInstr_binopVec' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in
-#print axioms LeanLLVM.Refinement.JsonS1MasksIR.evalInstr_binopVec
+#print axioms LeanLLVM.Refinement.BlockSemantics.evalInstr_binopVec
 
 /-- info: 'LeanLLVM.Refinement.JsonS1MasksIR.zipReplicate_getElem?_len' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in
@@ -5466,9 +5470,9 @@ replacements and their consumers are what hold that repair in place. -/
 #guard_msgs in
 #print axioms LeanLLVM.Refinement.JsonS1MasksIR.mapM_some_map
 
-/-- info: 'LeanLLVM.Refinement.JsonS1MasksIR.evalOperands_cons' depends on axioms: [propext] -/
+/-- info: 'LeanLLVM.Refinement.BlockSemantics.evalOperands_cons' depends on axioms: [propext] -/
 #guard_msgs in
-#print axioms LeanLLVM.Refinement.JsonS1MasksIR.evalOperands_cons
+#print axioms LeanLLVM.Refinement.BlockSemantics.evalOperands_cons
 
 /-- info: 'LeanLLVM.Refinement.JsonS1MasksSteps.unpackLanes_getElem' depends on axioms: [propext] -/
 #guard_msgs in

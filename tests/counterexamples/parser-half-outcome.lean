@@ -35,7 +35,7 @@ Run from the repository root:
     nix develop -c probes/install/mem-capped.sh --cap 6G -- \
       lake env lean tests/counterexamples/parser-half-outcome.lean
 -/
-import LeanLLVM.Refinement.JsonPipelineRefine
+import LeanLLVM.JSON.Refinement.JsonPipelineRefine
 import LeanLLVM.JSON.Correct
 
 set_option autoImplicit false

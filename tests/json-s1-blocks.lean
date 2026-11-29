@@ -24,9 +24,9 @@ Elaborated by `nix develop -c lake env lean tests/json-s1-blocks.lean`.
 -/
 import LeanLLVM.Semantics
 import LeanLLVM.Refinement.BitLanes
-import LeanLLVM.Refinement.JsonS1MasksIR
-import LeanLLVM.Refinement.JsonS1BlocksIR
-import LeanLLVM.Refinement.JsonEntSpec
+import LeanLLVM.JSON.Refinement.JsonS1MasksIR
+import LeanLLVM.JSON.Refinement.JsonS1BlocksIR
+import LeanLLVM.JSON.Refinement.JsonEntSpec
 
 namespace JsonS1BlocksScenario
 

@@ -117,8 +117,8 @@ the step from the semantics to the object; see `missingBridgePieces`, the
 docstring of `nativePipeline`, and the artifact boundary recorded in
 `docs/json-route-artifact-boundaries.md`.
 -/
-import LeanLLVM.Refinement.JsonPipelineSpec
-import LeanLLVM.Refinement.JsonStage2TokenCorrespondence
+import LeanLLVM.JSON.Refinement.JsonPipelineSpec
+import LeanLLVM.JSON.Refinement.JsonStage2TokenCorrespondence
 import LeanLLVM.JsonKernelCertificate
 
 set_option autoImplicit false

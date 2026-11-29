@@ -44,10 +44,10 @@ import LeanLLVM.JsonKernelDomain
 import LeanLLVM.JSON.ByteString
 import LeanLLVM.JSON.Parse
 import LeanLLVM.JSON.Render
-import LeanLLVM.Refinement.JsonEventBytes
-import LeanLLVM.Refinement.JsonEventCursor
-import LeanLLVM.Refinement.JsonCanon
-import LeanLLVM.Refinement.JsonPipelineSpec
+import LeanLLVM.JSON.Refinement.JsonEventBytes
+import LeanLLVM.JSON.Refinement.JsonEventCursor
+import LeanLLVM.JSON.Refinement.JsonCanon
+import LeanLLVM.JSON.Refinement.JsonPipelineSpec
 
 open LeanLLVM
 open LeanLLVM.JSON

@@ -60,8 +60,8 @@ import Lean
 import LeanLLVM.Refinement.CommaMaskIR
 import LeanLLVM.Refinement.CommaMaskLoop
 import LeanLLVM.Refinement.DepthCountRefine
-import LeanLLVM.Refinement.JsonScanIR
-import LeanLLVM.Refinement.JsonStage2NoEventWalkAssembly
+import LeanLLVM.JSON.Refinement.JsonScanIR
+import LeanLLVM.JSON.Refinement.JsonStage2NoEventWalkAssembly
 import Lean.Util.CollectAxioms
 
 open Lean Elab Command

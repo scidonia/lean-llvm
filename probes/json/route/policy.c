@@ -316,7 +316,7 @@ static uint64_t policy_refusal_pos(const uint8_t *b, uint64_t n, uint64_t s) {
    character-policy refusal -- a bad escape, bad UTF-8, a control byte, the
    document ending -- refuses the body scan, and so does a policy refusal, so
    `next == P_STOP` is the refusing answer for both.  `policy_step` is untouched:
-   `LeanLLVM/Refinement/JsonPolicyModel.lean` is its transcription, and this
+   `LeanLLVM/JSON/Refinement/JsonPolicyModel.lean` is its transcription, and this
    function only walks it. */
 int leanllvm_route_body_stop(const uint8_t *b, uint64_t n, uint64_t i,
                              uint64_t *stop) {

@@ -26,7 +26,7 @@ print unless its own output parses back to the same function, so a construct or
 attribute the parser does not model cannot reach the fixture silently.
 -/
 import LeanLLVM
-import LeanLLVM.Refinement.JsonScanBody
+import LeanLLVM.JSON.Refinement.JsonScanBody
 
 open LeanLLVM
 

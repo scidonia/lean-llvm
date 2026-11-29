@@ -15,5 +15,5 @@ here=$(cd "$(dirname "$0")" && pwd)
 repo=$(cd "$here/.." && pwd)
 cd "$repo"
 
-bash probes/install/lake-locked.sh build LeanLLVM.Refinement.JsonEventCursorInterface
+bash probes/install/lake-locked.sh build LeanLLVM.JSON.Refinement.JsonEventCursorInterface
 lake env lean --run tests/json-indexed-reader.lean

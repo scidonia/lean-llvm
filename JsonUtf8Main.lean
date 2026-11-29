@@ -55,8 +55,8 @@ Modes:
   expectation in the stage's units.  A malformed line exits 2; a file that
   cannot be read exits 2 as well, since every row here is an assertion input.
 -/
-import LeanLLVM.Refinement.JsonUtf8Spec
-import LeanLLVM.Refinement.JsonUtf8IR
+import LeanLLVM.JSON.Refinement.JsonUtf8Spec
+import LeanLLVM.JSON.Refinement.JsonUtf8IR
 
 open LeanLLVM
 open LeanLLVM.Refinement

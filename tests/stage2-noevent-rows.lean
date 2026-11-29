@@ -11,9 +11,9 @@ rather than silently downstream.
 
 Run with `nix develop -c lake env lean tests/stage2-noevent-rows.lean`.
 -/
-import LeanLLVM.Refinement.JsonStage2NoEventWalkRowsAssemble
-import LeanLLVM.Refinement.JsonStage2NoEventWalkRowsContainerB
-import LeanLLVM.Refinement.JsonStage2NoEventWalkRowsBrace
+import LeanLLVM.JSON.Refinement.JsonStage2NoEventWalkRowsAssemble
+import LeanLLVM.JSON.Refinement.JsonStage2NoEventWalkRowsContainerB
+import LeanLLVM.JSON.Refinement.JsonStage2NoEventWalkRowsBrace
 
 open LeanLLVM
 open LeanLLVM.Refinement

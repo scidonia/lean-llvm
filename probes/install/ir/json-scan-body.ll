@@ -5,8 +5,8 @@
 ; masks); a shorter window takes the same lane body with the byte's own
 ; predicates as its skip bits.
 ;
-; Emitted from LeanLLVM.Refinement.JsonScanBody.scanWindowBody -- the AST in
-; LeanLLVM/Refinement/JsonScanBody.lean that LeanLLVM/Refinement/JsonScanIR.lean parses
+; Emitted from LeanLLVM.JSON.Refinement.JsonScanBody.scanWindowBody -- the AST in
+; LeanLLVM/JSON/Refinement/JsonScanBody.lean that LeanLLVM/JSON/Refinement/JsonScanIR.lean parses
 ; this file back to -- with
 ;
 ;   nix develop -c bash -c 'lake exe leanllvm-json-scan-emit > probes/install/ir/json-scan-body.ll'
@@ -14,7 +14,7 @@
 ; through LeanLLVM.Function.render, the framework's own printer.
 ;
 ; The refinement statement about this text is
-; LeanLLVM.Refinement.JsonScanIR.scanWindowStatement, and it is not proved:
+; LeanLLVM.JSON.Refinement.JsonScanIR.scanWindowStatement, and it is not proved:
 ; JsonScanIR pins the text to the AST, proves the prefix facts the statement
 ; rests on, and records in its header the instruction-level step, the loop
 ; induction and the footprint clause that remain.  Until that theorem exists,

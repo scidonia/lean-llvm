@@ -131,11 +131,11 @@ reasons=()
 expected_theorem=LeanLLVM.Refinement.CommaMaskIR.IR_refines
 expected_loop_theorem=LeanLLVM.Refinement.CommaMaskLoop.loop_refines_candidate_within
 expected_depth_theorem=LeanLLVM.Refinement.DepthCountRefine.depth_count_refines
-expected_json_scan_theorem=LeanLLVM.Refinement.JsonScanIR.scanWindowLLVM_refines
+expected_json_scan_theorem=LeanLLVM.JSON.Refinement.JsonScanIR.scanWindowLLVM_refines
 expected_noevent_theorem=LeanLLVM.Refinement.stage2NoEventWalkObligation_of_staging
 expected_contract=LeanLLVM.Refinement.commaContract
 expected_depth_contract=LeanLLVM.Refinement.DepthCountRefine.depthContract
-expected_json_scan_contract=LeanLLVM.Refinement.JsonScanABI.jsonScanContract
+expected_json_scan_contract=LeanLLVM.JSON.Refinement.JsonScanABI.jsonScanContract
 expected_noevent_contract=LeanLLVM.Refinement.stage2NoEventBoundary
 expected_axioms=Classical.choice,Quot.sound,propext
 expected_symbol=leanllvm_comma_mask8
@@ -439,8 +439,8 @@ check_certificate() { # unit
   # of the three modules above, so it is independent of their rebuilds.
   if [ "$sequence_ok" -eq 1 ] && [ "$unit" = json_scan ] &&
      ! (cd "$root" &&
-        rm -f .lake/build/lib/lean/LeanLLVM/Refinement/JsonScanIR.olean &&
-        lake build LeanLLVM.Refinement.JsonScanIR) \
+        rm -f .lake/build/lib/lean/LeanLLVM/JSON/Refinement/JsonScanIR.olean &&
+        lake build LeanLLVM.JSON.Refinement.JsonScanIR) \
       >/dev/null 2>"$work/json-scan-rebuild.log"; then
     sequence_ok=0
   fi
@@ -451,9 +451,9 @@ check_certificate() { # unit
   # build would accept an olean elaborated from different fixture bytes.
   if [ "$sequence_ok" -eq 1 ] && [ "$unit" = noevent ] &&
      ! (cd "$root" &&
-        rm -f .lake/build/lib/lean/LeanLLVM/Refinement/JsonStage2NoEventIR.olean \
-          .lake/build/lib/lean/LeanLLVM/Refinement/JsonStage2NoEventWalkAssembly.olean &&
-        lake build LeanLLVM.Refinement.JsonStage2NoEventWalkAssembly) \
+        rm -f .lake/build/lib/lean/LeanLLVM/JSON/Refinement/JsonStage2NoEventIR.olean \
+          .lake/build/lib/lean/LeanLLVM/JSON/Refinement/JsonStage2NoEventWalkAssembly.olean &&
+        lake build LeanLLVM.JSON.Refinement.JsonStage2NoEventWalkAssembly) \
       >/dev/null 2>"$work/noevent-rebuild.log"; then
     sequence_ok=0
   fi

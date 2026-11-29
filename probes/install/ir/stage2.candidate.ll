@@ -18,7 +18,7 @@
 ; `noinline` instead, so their bodies stay out of this text.  That boundary is
 ; the point: the number path's arithmetic is binary64, which this fragment has no
 ; operations for, and its contract is the tier composition proved in
-; LeanLLVM/Refinement/JsonStage2Body.lean (`numFastEmitted_strtodSpec`).
+; LeanLLVM/JSON/Refinement/JsonStage2Body.lean (`numFastEmitted_strtodSpec`).
 ;
 ; So this is the walk's text with its intra-unit helper boundaries preserved and
 ; the mode constant: NOT the measured object's text, which inlines the helpers.
@@ -30,7 +30,7 @@
 ; followed by the eight local objects the fragment cannot allocate (see
 ; stage2.staging.tsv): %d.i, %c.i, %ctype.i, %cst.i, %t352.i, %s, %z, %e.
 ; The re-indexing between the twenty-one-argument body and the thirteen-argument
-; ABI is stated in LeanLLVM/Refinement/JsonStage2IR.lean, and the pin there is
+; ABI is stated in LeanLLVM/JSON/Refinement/JsonStage2IR.lean, and the pin there is
 ; what makes this text the body those theorems run.
 ;
 ; Removed before the parser sees the text, each item with its class in

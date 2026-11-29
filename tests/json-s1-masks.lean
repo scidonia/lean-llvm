@@ -17,7 +17,7 @@ reached.  Elaborated by
 `nix develop -c lake env lean tests/json-s1-masks.lean`.
 -/
 import LeanLLVM
-import LeanLLVM.Refinement.JsonS1MasksIR
+import LeanLLVM.JSON.Refinement.JsonS1MasksIR
 
 namespace JsonS1MasksScenario
 

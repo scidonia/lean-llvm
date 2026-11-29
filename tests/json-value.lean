@@ -35,8 +35,8 @@ the lexeme in place would compare a source spelling against a canonical payload
 and report a value mismatch for a rendering bug.
 -/
 import LeanLLVM.JSON.Render
-import LeanLLVM.Refinement.JsonCanon
-import LeanLLVM.Refinement.JsonPipelineSpec
+import LeanLLVM.JSON.Refinement.JsonCanon
+import LeanLLVM.JSON.Refinement.JsonPipelineSpec
 
 namespace JsonValueOracle
 

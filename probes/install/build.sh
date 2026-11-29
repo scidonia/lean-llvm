@@ -37,7 +37,7 @@
 #
 # `noevent` is the no-event stage-2 entry.  Its fixture is the committed
 # emission `probes/install/ir/stage2-noevent.candidate.ll`, the text
-# `LeanLLVM/Refinement/JsonStage2NoEventIR.lean` parses and pins.  Its
+# `LeanLLVM/JSON/Refinement/JsonStage2NoEventIR.lean` parses and pins.  Its
 # certificate names the body theorem
 # `stage2NoEventWalkObligation_of_staging` and the unit's boundary
 # `stage2NoEventBoundary`; the theorem's type carries its premise tier and
@@ -289,7 +289,7 @@ source_check() {
   # never parsed.  Building it only when its olean is absent keeps the install
   # route from re-elaborating the whole walk family on every run.
   (cd "$repo" &&
-    lake build LeanLLVM.Refinement.JsonStage2NoEventWalkAssembly)
+    lake build LeanLLVM.JSON.Refinement.JsonStage2NoEventWalkAssembly)
 }
 certificate() { # unit
   local unit=$1

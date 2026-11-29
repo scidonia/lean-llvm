@@ -71,10 +71,10 @@ Exit status: `0` when every row was produced (and every expectation held), `1`
 on a mismatch or a usage error, `2` when an input cannot be read.
 -/
 import LeanLLVM
-import LeanLLVM.Refinement.JsonS1BlocksIR
-import LeanLLVM.Refinement.JsonS1MasksIR
-import LeanLLVM.Refinement.JsonUtf8IR
-import LeanLLVM.Refinement.JsonEscapeListContract
+import LeanLLVM.JSON.Refinement.JsonS1BlocksIR
+import LeanLLVM.JSON.Refinement.JsonS1MasksIR
+import LeanLLVM.JSON.Refinement.JsonUtf8IR
+import LeanLLVM.JSON.Refinement.JsonEscapeListContract
 
 open LeanLLVM
 open LeanLLVM.Refinement

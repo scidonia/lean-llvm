@@ -41,8 +41,8 @@ usage error, 2 when an input cannot be read, 3 when the model run itself fails
 fit).
 -/
 import LeanLLVM.JsonCallRoute
-import LeanLLVM.Refinement.JsonStage2Body
-import LeanLLVM.Refinement.JsonStage2WalkFlushPost
+import LeanLLVM.JSON.Refinement.JsonStage2Body
+import LeanLLVM.JSON.Refinement.JsonStage2WalkFlushPost
 
 set_option autoImplicit false
 set_option maxRecDepth 1000000

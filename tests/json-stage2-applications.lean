@@ -67,13 +67,13 @@ printed below.
 
 Run: `nix develop -c lake env lean tests/json-stage2-applications.lean`.
 -/
-import LeanLLVM.Refinement.JsonStage2WalkAssembly
-import LeanLLVM.Refinement.JsonStage2WalkDispatchAboveZeroDomain
-import LeanLLVM.Refinement.JsonStage2WalkDispatchClosersDomain
-import LeanLLVM.Refinement.JsonStage2WalkDispatchOpenersDomain
-import LeanLLVM.Refinement.JsonStage2WalkHcontDomain
-import LeanLLVM.Refinement.JsonStage2WalkHlastDomain
-import LeanLLVM.Refinement.JsonStage2Spec
+import LeanLLVM.JSON.Refinement.JsonStage2WalkAssembly
+import LeanLLVM.JSON.Refinement.JsonStage2WalkDispatchAboveZeroDomain
+import LeanLLVM.JSON.Refinement.JsonStage2WalkDispatchClosersDomain
+import LeanLLVM.JSON.Refinement.JsonStage2WalkDispatchOpenersDomain
+import LeanLLVM.JSON.Refinement.JsonStage2WalkHcontDomain
+import LeanLLVM.JSON.Refinement.JsonStage2WalkHlastDomain
+import LeanLLVM.JSON.Refinement.JsonStage2Spec
 
 set_option autoImplicit false
 set_option maxRecDepth 200000

@@ -26,7 +26,7 @@ different rule.
 
 There is no `sorry`, `admit` or `native_decide` below.
 -/
-import LeanLLVM.Refinement.JsonEntrySteps
+import LeanLLVM.Refinement.BlockSemantics
 import LeanLLVM.Refinement.LoopFuel
 
 set_option autoImplicit false
@@ -34,6 +34,7 @@ set_option autoImplicit false
 namespace LeanLLVM.Refinement
 
 open LeanLLVM
+open LeanLLVM.Refinement.BlockSemantics
 
 /-! ### The write-set readings -/
 
@@ -127,7 +128,7 @@ theorem step_lookupName {calls : Calls} {f : Function} {s s' : State} {n : Strin
       | some s1 =>
           simp only [hd] at hs
           rw [execTerm_env hs]
-          exact JsonEntrySteps.denoteCode_lookupName calls b.instrs n
+          exact denoteCode_lookupName calls b.instrs n
             (hno b hmem hname) s s1 hd
 
 /-! ### Transport along a path -/

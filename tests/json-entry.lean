@@ -25,7 +25,7 @@ reached.  Elaborated by
 `nix develop -c lake env lean tests/json-entry.lean`.
 -/
 import LeanLLVM
-import LeanLLVM.Refinement.JsonEntryIR
+import LeanLLVM.JSON.Refinement.JsonEntryIR
 
 namespace JsonEntryScenario
 

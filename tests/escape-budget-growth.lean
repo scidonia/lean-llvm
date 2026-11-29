@@ -18,7 +18,7 @@ replaced it; the library carries only the current definition.
 
 Run: `nix develop -c lake env lean tests/escape-budget-growth.lean`.
 -/
-import LeanLLVM.Refinement.JsonEscapeDecodeRun
+import LeanLLVM.JSON.Refinement.JsonEscapeDecodeRun
 
 set_option maxRecDepth 8000
 

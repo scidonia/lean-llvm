@@ -12,7 +12,7 @@
                 | (open & ~bs0 & ppar)
      ppar'   = top & (all-ones correction ^ clz(~bs) & 1)
 
-   The quantities are the ones `LeanLLVM/Refinement/QuoteDerive.lean` pins:
+   The quantities are the ones `LeanLLVM/JSON/Refinement/QuoteDerive.lean` pins:
    `kernelEscape_eq` says the escape mask is the parity mask on the lanes that
    are not backslashes, `kernelQuote64` says the unescaped quotes are the raw
    quotes without those lanes, and `ppn64` says the outgoing parity is the run

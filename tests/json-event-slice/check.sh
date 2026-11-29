@@ -6,7 +6,7 @@
 # The decoder side is `JsonEventPremisesOneParse.evb_sliceOne_value_closed`: the
 # event decoder's value at `[1]` is the reference parser's canonical value,
 # unconditionally.  The runtime/ABI step is the declared assumption `EvbEmission`
-# in `LeanLLVM/Refinement/JsonEventEmission.lean` — that the selected object
+# in `LeanLLVM/JSON/Refinement/JsonEventEmission.lean` — that the selected object
 # (`leanllvm_json_pipeline`, built by `probes/json/route/build.sh`, called through
 # `shim.c`) leaves the empty arena and the trace's event bytes at the destination
 # and event buffers; `evb_events_of_post` derives the event half from the post and

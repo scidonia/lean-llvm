@@ -8,7 +8,7 @@
 #
 # The bodies' Lean pins are generated from the same parse rather than copied
 # from the text; `--emit-pins [symbol]` prints them, which is how
-# LeanLLVM/Refinement/JsonStage2HelperIRNumFast's generated section and
+# LeanLLVM/JSON/Refinement/JsonStage2HelperIRNumFast's generated section and
 # JsonStage2HelperIROdScalar's body literal are produced (`num_fast_el1` by
 # default, `od_scalar_value` the other configured body):
 #
@@ -808,19 +808,19 @@ done
     case "$sym" in
       s2_string_body)
         verdict=expressible
-        basis="parsed by LeanLLVM.Parser; pinned in LeanLLVM/Refinement/JsonStage2HelperIR.lean and tests/core-extension.lean.  One strip rewrite: the refusal message becomes null, because Calls has no global table and the extracted block carries no global declaration; Operand.global's body-level evidence is tests/core-extension.lean's pins, not this fixture" ;;
+        basis="parsed by LeanLLVM.Parser; pinned in LeanLLVM/JSON/Refinement/JsonStage2HelperIR.lean and tests/core-extension.lean.  One strip rewrite: the refusal message becomes null, because Calls has no global table and the extracted block carries no global declaration; Operand.global's body-level evidence is tests/core-extension.lean's pins, not this fixture" ;;
       num_fast_el1)
         verdict=expressible
-        basis="aggregate and binary64 text ($nagg aggregate alloca(s), $nfp floating-point site(s)); parses after two strip rewrites — the one llvm.umin.i64 folds to its icmp/select pair (the fragment's umin is i32 at two registers), and ashr exact loses the flag, so the pinned body is the flag-erased form and 'the bits shifted out are zero' is a staging fact the text does not carry — and with %struct.Stk's 1568-byte extent supplied as the Layout the pin states; the decimal literals parse.  Pinned at every block in LeanLLVM/Refinement/JsonStage2HelperIRNumFast.lean (255 findBlock equations emitted by --emit-pins); the digit scan's BoundLoop is JsonStage2NumFastScan's, and the empty lexeme's refusal is proved of the body in JsonStage2NumFastBody.lean; the conversion arm is open" ;;
+        basis="aggregate and binary64 text ($nagg aggregate alloca(s), $nfp floating-point site(s)); parses after two strip rewrites — the one llvm.umin.i64 folds to its icmp/select pair (the fragment's umin is i32 at two registers), and ashr exact loses the flag, so the pinned body is the flag-erased form and 'the bits shifted out are zero' is a staging fact the text does not carry — and with %struct.Stk's 1568-byte extent supplied as the Layout the pin states; the decimal literals parse.  Pinned at every block in LeanLLVM/JSON/Refinement/JsonStage2HelperIRNumFast.lean (255 findBlock equations emitted by --emit-pins); the digit scan's BoundLoop is JsonStage2NumFastScan's, and the empty lexeme's refusal is proved of the body in JsonStage2NumFastBody.lean; the conversion arm is open" ;;
       od_gap_recover)
         verdict=expressible
-        basis="parsed by LeanLLVM.Parser; pinned whole in LeanLLVM/Refinement/JsonStage2HelperIROdGap.lean — the body literal and its #guard equality, with a mutated-tag control.  Three rewrites: the one llvm.umin.i64 unfolds, each refusal site stores its tag where the text stores the message symbol (nothing loads the word; the model records the site), and the literal compare's three symbols become appended pointer parameters (a global constant is not a declaration parseModule reads, nor a symbol a lone define assembles against).  The certified walk's emission inlines this helper and the additive entry keeps it a call, so the cross-check reads the declaration from stage2-noevent.candidate.ll, and the two arguments there are the fixture's first two.  Its block pins and the instruction and terminator steps a run proof is written in are in LeanLLVM/Refinement/JsonStage2HelperIROdGapSteps.lean; no contract theorem relates the body to the rule, so the helper's ledger row is unchanged" ;;
+        basis="parsed by LeanLLVM.Parser; pinned whole in LeanLLVM/JSON/Refinement/JsonStage2HelperIROdGap.lean — the body literal and its #guard equality, with a mutated-tag control.  Three rewrites: the one llvm.umin.i64 unfolds, each refusal site stores its tag where the text stores the message symbol (nothing loads the word; the model records the site), and the literal compare's three symbols become appended pointer parameters (a global constant is not a declaration parseModule reads, nor a symbol a lone define assembles against).  The certified walk's emission inlines this helper and the additive entry keeps it a call, so the cross-check reads the declaration from stage2-noevent.candidate.ll, and the two arguments there are the fixture's first two.  Its block pins and the instruction and terminator steps a run proof is written in are in LeanLLVM/JSON/Refinement/JsonStage2HelperIROdGapSteps.lean; no contract theorem relates the body to the rule, so the helper's ledger row is unchanged" ;;
       od_scalar_value)
         verdict=expressible
-        basis="parsed by LeanLLVM.Parser; pinned whole in LeanLLVM/Refinement/JsonStage2HelperIROdScalar.lean — the body literal and its #guard equality, with a mutated-pivot control — so the block and instruction counts above are a corollary of what the text is.  The three rewrites are the walk's own: the conversion slot becomes a pointer parameter, the message stores become null, and the one llvm.umin.i64 unfolds to its icmp/select pair.  The body's contract proof is obstructed by its num_fast_el1 call and by the outTag/emitBlobs record chain it must match" ;;
+        basis="parsed by LeanLLVM.Parser; pinned whole in LeanLLVM/JSON/Refinement/JsonStage2HelperIROdScalar.lean — the body literal and its #guard equality, with a mutated-pivot control — so the block and instruction counts above are a corollary of what the text is.  The three rewrites are the walk's own: the conversion slot becomes a pointer parameter, the message stores become null, and the one llvm.umin.i64 unfolds to its icmp/select pair.  The body's contract proof is obstructed by its num_fast_el1 call and by the outTag/emitBlobs record chain it must match" ;;
       *)
         verdict=expressible
-        basis="parsed by LeanLLVM.Parser; pinned in LeanLLVM/Refinement/JsonStage2HelperIR.lean" ;;
+        basis="parsed by LeanLLVM.Parser; pinned in LeanLLVM/JSON/Refinement/JsonStage2HelperIR.lean" ;;
     esac
     printf '%s\t%d\t%d\t%d\t%d\t%s\t%s\n' "$sym" "$lines" "$blocks" "$instrs" "$params" "$verdict" "$basis"
   done

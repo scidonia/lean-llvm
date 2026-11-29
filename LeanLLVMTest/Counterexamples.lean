@@ -43,7 +43,7 @@ number's emission each supply a cursor with no natural-number record count.
 the two instances.
 -/
 import LeanLLVM
-import LeanLLVM.Refinement.JsonStage2WalkScope
+import LeanLLVM.JSON.Refinement.JsonStage2WalkScope
 
 namespace LeanLLVMTest.Counterexamples
 

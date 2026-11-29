@@ -7,7 +7,7 @@
 # Two actors must agree, row for row, on the same rows:
 #
 #   * the Lean body — `s1BlocksFunction`, the AST
-#     `LeanLLVM/Refinement/JsonS1BlocksIR.lean` pins to
+#     `LeanLLVM/JSON/Refinement/JsonS1BlocksIR.lean` pins to
 #     `probes/install/ir/json-s1-blocks.candidate.ll` — run by
 #     `leanllvm-json-s1-blocks` under the repository's semantics, with the
 #     classifier's intrinsics from `s1Calls` and `leanllvm_json_escape_list`

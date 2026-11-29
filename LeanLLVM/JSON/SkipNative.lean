@@ -23,7 +23,7 @@ the C object is the release's artifact-correspondence claim (trust row L3),
 measured by `probes/bench/public-native-check.sh`.
 -/
 import LeanLLVM.JSON.SkipOp
-import LeanLLVM.Refinement.JsonSkipMask
+import LeanLLVM.JSON.Refinement.JsonSkipMask
 
 namespace LeanLLVM.JSON
 

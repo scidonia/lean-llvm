@@ -26,7 +26,7 @@ here; the four aliasing findings are all inside the clauses that are.
 
 Run: `nix develop -c lake env lean tests/escape-expand-matrix.lean`.
 -/
-import LeanLLVM.Refinement.JsonEscapeDecodeRun
+import LeanLLVM.JSON.Refinement.JsonEscapeDecodeRun
 
 set_option maxRecDepth 20000
 
