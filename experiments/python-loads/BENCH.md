@@ -59,6 +59,10 @@ Every session records the interpreter sha256, the installed extension and
 manifest sha256 and the harness source sha256. The recorded baseline is
 `baseline/incumbent-baseline.json`; its raw rows are under `baseline/raw/`.
 
+The `prefix` field recorded under `baseline/` is the recording host's virtualenv
+prefix, normalised to `/…/<recording-host-venv>` at commit time; reproduction
+creates a fresh venv and never uses that path.
+
 ## Corpus
 
 ```bash

@@ -183,8 +183,9 @@ Alignment notes, none of which changes a predeclared term:
 - The harness's replay sink (`bench/sink.py`) mirrors the C sink's event
   grammar in Python: every body is valid only for its callback call, and a
   number span is the source lexeme.
-- The recorded venv `prefix` in `baseline/*.json` is the measurement host's own
-  path, kept as recorded evidence; it is environment metadata, not a dependency.
+- The venv `prefix` in `baseline/*.json` is normalised to
+  `/…/<recording-host-venv>`; it is environment metadata, and reproduction uses
+  a fresh venv.
 
 ## Evidence at integration
 
