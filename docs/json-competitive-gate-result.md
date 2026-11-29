@@ -66,6 +66,38 @@ Not another fold, and not a proof. The measured candidates, in order of the evid
    worst row;
 3. **numbers stay**: the one win, and it is the operation we already proved.
 
+## The fix, and the gate re-run
+
+Three changes, each measured alone before the combination: the noncharacter policy stops
+being a second pass (one scan for the surrogate and the noncharacter together, an AVX2
+filter on source bodies, and a whole-document skip when no `0xB7`/`0xBF` byte occurs); the
+walk delivers the closing quote with the body so the sink stops rescanning expanded bodies;
+and the sink calls are macros with the walk included directly, so per-event dispatch is not
+a function call and the writer inlines.
+
+| | before | after | bar |
+|---|---:|---:|---:|
+| arm A held-out parse | 513.3 us | **346.8 us (-32.4%)** | -20% met |
+| held-out parse geomean A/B | 3.73 | **2.494** | - |
+| gate geomean | 4.454 | **3.650** | <= 1.10 **missed** |
+| worst workload | 6.31 | 4.67 | <= 1.25 **missed** |
+| worst document regression | - | `numeric-1m` 4.5% *faster* | no document worse than 5% |
+
+Per-candidate deltas confirm the mechanism: the fusion wins exactly on the string-heavy
+documents (`unicode` 0.638, `api` 0.751, `log` 0.746) and is worth nothing on string-free
+ones; the direct walk wins on event-dense `nested-1m` (0.697); the closing-quote change wins
+on the escaped documents (0.763). The re-run is otherwise unchanged - same thresholds, same
+protocol, same host class - and its verdict is the one above: **miss**.
+
+**A pre-existing bug fell out of it.** The old scan advanced four bytes on a three-byte lead
+that was not `0xEF`, so a noncharacter after a three-byte character was accepted where the
+reference refuses (`"\u20AC\uFFFF"`). Refusal checks over 278 documents went from 276
+agreeing with 2 behavioural divergences to **278 agreeing, offsets included**.
+
+What remains, now that the three named terms are cheaper, is a re-attribution: the phase
+probe measures the revised units, and the next largest term should be named before the next
+change rather than guessed.
+
 ## The fix experiment, predeclared
 
 The diagnosis in flight attributes arm A's parse to per-phase terms; whichever term it names

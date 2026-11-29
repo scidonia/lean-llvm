@@ -1,5 +1,10 @@
 # Where arm A's parse time goes, phase by phase
 
+**This is the pre-fix record.** The attribution that follows motivated the three
+changes committed with `json-competitive-gate-result.md`'s fix section; the probe now
+measures the revised units, and a re-attribution is owed rather than implied.
+
+
 **29 November 2026 · host `diag-split-01a21253` (zone `asia-south1-a`), EPYC 9B45 ·
 source `ea6106a` · the gate it explains: `docs/json-competitive-gate-result.md`.**
 

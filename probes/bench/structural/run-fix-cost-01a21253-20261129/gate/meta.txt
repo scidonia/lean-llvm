@@ -1,0 +1,15 @@
+host=nixos
+kernel=Linux 6.18.64 x86_64
+cpu_model=AMD EPYC 9B45
+nproc=8
+affinity_cpu=0
+reps=21 batch=1000 rounds=6
+exe=/home/sa_109093299163291667573/fixcost/.lake/build/bin/leanllvm-json-structural-pair sha256=a93de13e05a94fcf52adf3cdafb84426991aab5168902d034466f7e1d5c0e10c
+archive_native_sha256=0881d367fdbba597bdb61f6a10b48a77a0dca41a5497da4c6a341124ac655f60
+archive_adapter_sha256=88e89139caa9ca3c3f006dba41f182fd0ecf7e05a1a2eddc3505435cfd2d11bc
+compiler_kernel=lean-llvm: Lean (version 4.35.0, Release)
+compiler_adapter=lean-llvm: Lean (version 4.35.0, Release)
+lean=lean-llvm: Lean (version 4.35.0, Release)
+Lean (version 4.35.0, Release)
+isa_flags=avx2 avx512bw avx512f avx512vbmi avx512vl avx_vnni gfni pclmulqdq vaes 
+governor=n/a

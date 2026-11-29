@@ -71,32 +71,14 @@ static loads_sink_status DIAG_TW(rec)(TapeWriter *t, uint64_t tag,
     return LOADS_SINK_OK;
 }
 
-/* The closing quote is not delivered with a body (see `tape_native.c`).  A
-   counting sink reads no spans at all, so it does not scan for it. */
-static uint64_t DIAG_TW(string_stop)(const TapeWriter *t, uint64_t body,
-                                     size_t n, loads_span span) {
-#if SINK_COUNT
-    (void)t; (void)body; (void)n; (void)span;
-    return 0;
-#else
-    uint64_t i;
-    if (span == LOADS_SPAN_INPUT) return body + (uint64_t)n + 1;
-    i = body;
-    while (i < t->n) {
-        uint8_t c = t->doc[i];
-        if (c == '"') return i + 1;
-        i += (c == '\\') ? 2 : 1;
-    }
-    return t->n;
-#endif
-}
-
 static loads_sink_status DIAG_TW(body)(TapeWriter *t, uint64_t o,
-                                       const uint8_t *p, size_t n,
-                                       loads_span span) {
+                                       uint64_t close, const uint8_t *p,
+                                       size_t n, loads_span span) {
     uint64_t at = 0;
 #if SINK_CHECK
-    if (tw_noncharacter(p, n, &at)) {
+    /* A source body is where the sink applies the policy; the walk checks the
+       decoded bodies in the pass it already makes for the surrogate rule. */
+    if (span == LOADS_SPAN_INPUT && tw_noncharacter(p, n, &at)) {
         t->refuse_reason = TAPE_REJECT_NONCHARACTER;
         t->refuse_offset = (span == LOADS_SPAN_INPUT) ? o + at : o;
         return LOADS_SINK_ABORT;
@@ -112,7 +94,7 @@ static loads_sink_status DIAG_TW(body)(TapeWriter *t, uint64_t o,
         t->st_expanded_bytes += (uint64_t)n;
     }
 #endif
-    return DIAG_TW(rec)(t, 10, o - 1, DIAG_TW(string_stop)(t, o, n, span));
+    return DIAG_TW(rec)(t, 10, o - 1, close + 1);
 }
 
 static loads_sink_status DIAG_TW(open_object)(void *ctx, uint64_t o) {
@@ -127,14 +109,15 @@ static loads_sink_status DIAG_TW(open_array)(void *ctx, uint64_t o) {
 static loads_sink_status DIAG_TW(close_array)(void *ctx, uint64_t o) {
     return DIAG_TW(rec)((TapeWriter *)ctx, 1, o, o + 1);
 }
-static loads_sink_status DIAG_TW(key)(void *ctx, uint64_t o, const uint8_t *p,
-                                      size_t n, loads_span span) {
-    return DIAG_TW(body)((TapeWriter *)ctx, o, p, n, span);
+static loads_sink_status DIAG_TW(key)(void *ctx, uint64_t o, uint64_t close,
+                                      const uint8_t *p, size_t n,
+                                      loads_span span) {
+    return DIAG_TW(body)((TapeWriter *)ctx, o, close, p, n, span);
 }
-static loads_sink_status DIAG_TW(string)(void *ctx, uint64_t o,
+static loads_sink_status DIAG_TW(string)(void *ctx, uint64_t o, uint64_t close,
                                          const uint8_t *p, size_t n,
                                          loads_span span) {
-    return DIAG_TW(body)((TapeWriter *)ctx, o, p, n, span);
+    return DIAG_TW(body)((TapeWriter *)ctx, o, close, p, n, span);
 }
 static loads_sink_status DIAG_TW(number)(void *ctx, uint64_t o,
                                          const uint8_t *p, size_t n) {

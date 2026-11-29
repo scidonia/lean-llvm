@@ -66,8 +66,11 @@ printf 'compiler: %s (%s)\n' "$cc" "$("$cc" --version | head -1)"
 printf 'kernel flags: %s\n' "${kflags[*]}"
 printf 'adapter flags: -march=x86-64-v3 -mpclmul -std=gnu11 %s\n' "$leanflags"
 
+# `tape_walk.c` is not its own archive member: `tape_native.c` includes it with
+# `TAPE_WALK_DIRECT`, so the walk and the writer are one object and every sink
+# call in the walk is a direct call.
 objs=()
-for f in s1_block entry escape utf8 tape_walk tape_native; do
+for f in s1_block entry escape utf8 tape_native; do
   "$cc" "${kflags[@]}" -c "$repo/kernel/json/$f.c" -o "$work/$f.o" || die "kernel/json/$f.c did not build"
   objs+=("$work/$f.o")
 done

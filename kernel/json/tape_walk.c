@@ -15,6 +15,14 @@
    read, a key is delivered when its body is decoded and before the colon is
    checked, and a value is delivered when its lexeme or body is complete.
 
+   Three deltas follow from that surface.  A decoded body is scanned once, for
+   the surrogate the expander may encode and for the noncharacter policy the
+   reference applies above the grammar, instead of once for each.  A key or
+   string's closing quote travels with its body, so the sink does not rescan
+   the source for it.  And the sink call sites are macros: compiled on its own
+   this file calls through the table, and included by `tape_native.c` with
+   `TAPE_WALK_DIRECT` it calls that file's writer directly.
+
    The per-entry dispatch and the refusal offsets are the base's.  The states
    below are the explicit state machine its value-position and after-value
    rules unfold to; a refusal returns immediately, so no open container is
@@ -28,16 +36,52 @@
        so an integer lexeme can become an exact integer in the sink and a
        fraction/exponent lexeme can be rounded by the sink in its own time.
      - a decoded body is scanned for an encoded surrogate (`ED A0..BF`) before
-       its callback and refused as `unpaired_surrogate`.  The expander joins a
-       surrogate pair and encodes a lone surrogate; the second half of that
-       behaviour is the one README.md §3.1 forbids.
+       its callback and refused as `unpaired_surrogate`, and the same pass
+       applies the noncharacter policy.  The expander joins a surrogate pair
+       and encodes a lone surrogate; the second half of that behaviour is the
+       one README.md §3.1 forbids.
      - `max_depth` and `max_tokens` are the caller's, and their refusals are
        limit outcomes rather than validity verdicts. */
+#include "tape_bodyscan.h"
 #include "tape_sink.h"
 
 #define leanllvm_json_stage2 leanllvm_json_stage2_lib
 #include "stage2.c"
 #undef leanllvm_json_stage2
+
+/* The sink call sites.  Included by the tape entry with `TAPE_WALK_DIRECT`,
+   the sink is that file's writer and every call is a direct call the compiler
+   can inline; compiled on its own, the same text calls through the table. */
+#ifdef TAPE_WALK_DIRECT
+#define WALK_OPEN_OBJECT(w, o)         tw_open_object((w)->tw, (o))
+#define WALK_CLOSE_OBJECT(w, o)        tw_close_object((w)->tw, (o))
+#define WALK_OPEN_ARRAY(w, o)          tw_open_array((w)->tw, (o))
+#define WALK_CLOSE_ARRAY(w, o)         tw_close_array((w)->tw, (o))
+#define WALK_KEY(w, o, c, p, n, s)     tw_key((w)->tw, (o), (c), (p), (n), (s))
+#define WALK_STRING(w, o, c, p, n, s)  tw_string((w)->tw, (o), (c), (p), (n), (s))
+#define WALK_NUMBER(w, o, p, n)        tw_number((w)->tw, (o), (p), (n))
+#define WALK_BOOLEAN(w, o, v)          tw_boolean((w)->tw, (o), (v))
+#define WALK_NULL(w, o)                tw_null((w)->tw, (o))
+#else
+#define WALK_OPEN_OBJECT(w, o)         \
+    ((w)->sink->open_object((w)->sink->ctx, (o)))
+#define WALK_CLOSE_OBJECT(w, o)        \
+    ((w)->sink->close_object((w)->sink->ctx, (o)))
+#define WALK_OPEN_ARRAY(w, o)          \
+    ((w)->sink->open_array((w)->sink->ctx, (o)))
+#define WALK_CLOSE_ARRAY(w, o)         \
+    ((w)->sink->close_array((w)->sink->ctx, (o)))
+#define WALK_KEY(w, o, c, p, n, s)     \
+    ((w)->sink->key((w)->sink->ctx, (o), (c), (p), (n), (s)))
+#define WALK_STRING(w, o, c, p, n, s)  \
+    ((w)->sink->string((w)->sink->ctx, (o), (c), (p), (n), (s)))
+#define WALK_NUMBER(w, o, p, n)        \
+    ((w)->sink->number((w)->sink->ctx, (o), (p), (n)))
+#define WALK_BOOLEAN(w, o, v)          \
+    ((w)->sink->boolean((w)->sink->ctx, (o), (v)))
+#define WALK_NULL(w, o)                \
+    ((w)->sink->null((w)->sink->ctx, (o)))
+#endif
 
 /* The literal check, packed into an integer rather than a string, is the
    base's own text.  Its rule is the certified `lit_check`'s: `m = min(n, ln)`,
@@ -95,6 +139,9 @@ static int num_grammar(const uint8_t *p, uint64_t n, size_t *err) {
 typedef struct {
     loads_error *err;
     const loads_sink *sink;
+#ifdef TAPE_WALK_DIRECT
+    void *tw;   /* the writer the direct calls take */
+#endif
     uint64_t tokens;
     uint64_t max_tokens;
 } Walk;
@@ -155,6 +202,8 @@ static loads_result walk_body(Walk *w, OdCur *c, const uint8_t *win,
     size_t pn;
     loads_span span;
     int form;
+    int nonchar = 0;
+    size_t nonchar_at = 0;
 
     /* The caller stages `n + US_SLACK`; a body is at most `n - 2` bytes.  A
        violation would be a staging bug, and the sink's MemoryError channel is
@@ -185,28 +234,40 @@ static loads_result walk_body(Walk *w, OdCur *c, const uint8_t *win,
         pn = (size_t)len;
         span = LOADS_SPAN_INPUT;
     } else {
-        /* A lone surrogate is encoded as ED A0..BF by the expander.  The raw
+        /* The decoded body is the only place an escaped code point exists, and
+           it is already scanned for the surrogate the expander may encode.  A
+           lone surrogate is encoded as ED A0..BF by the expander; the raw
            document is RFC 3629-valid and every other decoded scalar is a
            well-formed encoding, so this three-byte shape is the only way a
-           surrogate reaches the decoded body. */
-        size_t i;
-        for (i = 0; i + 1 < outn; i++)
-            if (scratch[i] == 0xED && scratch[i + 1] >= 0xA0 &&
-                scratch[i + 1] <= 0xBF)
-                return walk_invalid(w, LOADS_REASON_UNPAIRED_SURROGATE,
-                                    (uint64_t)quote + 1 + i);
+           surrogate reaches the decoded body.  The same pass applies the
+           noncharacter policy, which reads the same bytes. */
+        size_t nc = 0, sur = 0;
+        unsigned pol = tw_body_scan(scratch, outn, &nc, &sur);
+        if (pol & TW_BODY_SURROGATE)
+            return walk_invalid(w, LOADS_REASON_UNPAIRED_SURROGATE,
+                               (uint64_t)quote + 1 + (uint64_t)sur);
         p = scratch;
         pn = outn;
         span = LOADS_SPAN_SCRATCH;
+        nonchar = (pol & TW_BODY_NONCHARACTER) != 0;
+        nonchar_at = nc;
     }
     EV(w, (uint64_t)quote + 1);
+    /* After the token the walk would have counted: a body at the token limit
+       is refused by the limit, exactly as a sink's policy refusal would be.
+       The reported position is the source byte the expander read for the
+       decoded one, which is the reference's position and not a decoded index. */
+    if (nonchar)
+        return walk_invalid(w, LOADS_REASON_NONCHARACTER,
+                            tw_source_offset(win, quote, close, nonchar_at));
     if (is_key)
         return walk_sink(
             w,
-            w->sink->key(w->sink->ctx, (uint64_t)quote + 1, p, pn, span),
+            WALK_KEY(w, (uint64_t)quote + 1, (uint64_t)close, p, pn, span),
             (uint64_t)quote + 1);
     return walk_sink(
-        w, w->sink->string(w->sink->ctx, (uint64_t)quote + 1, p, pn, span),
+        w,
+        WALK_STRING(w, (uint64_t)quote + 1, (uint64_t)close, p, pn, span),
         (uint64_t)quote + 1);
 }
 
@@ -233,6 +294,9 @@ loads_result leanllvm_json_walk(const uint8_t *doc, const uint8_t *win,
 
     w.err = err;
     w.sink = sink;
+#ifdef TAPE_WALK_DIRECT
+    w.tw = sink->ctx;
+#endif
     w.tokens = 0;
     w.max_tokens = lim->max_tokens;
     /* The compiled container capacity bounds the request: a document deeper
@@ -264,7 +328,7 @@ value:
         EV(&w, p);
         {
             loads_result r =
-                walk_sink(&w, sink->open_object(sink->ctx, p), p);
+                walk_sink(&w, WALK_OPEN_OBJECT(&w, p), p);
             if (r != LOADS_OK) return r;
         }
         goto obj_first;
@@ -278,7 +342,7 @@ value:
         EV(&w, p);
         {
             loads_result r =
-                walk_sink(&w, sink->open_array(sink->ctx, p), p);
+                walk_sink(&w, WALK_OPEN_ARRAY(&w, p), p);
             if (r != LOADS_OK) return r;
         }
         goto arr_first;
@@ -296,7 +360,7 @@ obj_first:
         EV(&w, p);
         {
             loads_result r =
-                walk_sink(&w, sink->close_object(sink->ctx, p), p);
+                walk_sink(&w, WALK_CLOSE_OBJECT(&w, p), p);
             if (r != LOADS_OK) return r;
         }
         goto close_obj;
@@ -356,7 +420,7 @@ arr_first:
         EV(&w, p);
         {
             loads_result r =
-                walk_sink(&w, sink->close_array(sink->ctx, p), p);
+                walk_sink(&w, WALK_CLOSE_ARRAY(&w, p), p);
             if (r != LOADS_OK) return r;
         }
         goto close_arr;
@@ -390,7 +454,7 @@ after_value:
             EV(&w, p);
             {
                 loads_result r =
-                    walk_sink(&w, sink->close_object(sink->ctx, p), p);
+                    walk_sink(&w, WALK_CLOSE_OBJECT(&w, p), p);
                 if (r != LOADS_OK) return r;
             }
             goto close_obj;
@@ -402,7 +466,7 @@ after_value:
         EV(&w, p);
         {
             loads_result r =
-                walk_sink(&w, sink->close_array(sink->ctx, p), p);
+                walk_sink(&w, WALK_CLOSE_ARRAY(&w, p), p);
             if (r != LOADS_OK) return r;
         }
         goto close_arr;
@@ -435,8 +499,7 @@ scalar:
                 EV(&w, p);
                 {
                     loads_result r = walk_sink(
-                        &w, sink->number(sink->ctx, p, b + p,
-                                         (size_t)(ee - p)),
+                        &w, WALK_NUMBER(&w, p, b + p, (size_t)(ee - p)),
                         p);
                     if (r != LOADS_OK) return r;
                 }
@@ -464,8 +527,8 @@ scalar:
                     loads_result r =
                         is_bool
                             ? walk_sink(&w,
-                                        sink->boolean(sink->ctx, p, val), p)
-                            : walk_sink(&w, sink->null(sink->ctx, p), p);
+                                        WALK_BOOLEAN(&w, p, val), p)
+                            : walk_sink(&w, WALK_NULL(&w, p), p);
                     if (r != LOADS_OK) return r;
                 }
             }

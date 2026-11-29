@@ -18,6 +18,7 @@
 #include "entry.h"
 #include "escape.h"
 #include "s1_block.h"
+#include "tape_bodyscan.h"
 #include "tape_sink.h"
 #include "utf8.h"
 
@@ -47,6 +48,7 @@ typedef struct {
     uint64_t prev_stop;   /* where the last written record ends */
     uint64_t refuse_reason; /* a policy refusal the sink itself makes, or 0 */
     uint64_t refuse_offset;
+    int any_hi;           /* the document has a byte 0xB7 or 0xBF somewhere */
 } TapeWriter;
 
 /* One record, `TapePacked.enc tag start stop` as one word: the three fields are
@@ -113,83 +115,39 @@ static loads_sink_status tw_close_array(void *ctx, uint64_t o) {
 
 /* `Scan.lean`'s noncharacter policy: U+FDD0..U+FDEF and every U+nFFFE/U+nFFFF
    are refusals in the reference parser.  The measured walk does not apply the
-   policy — it is a `Policy` refusal above the grammar — and the decoded body is
-   where the code points are, so the check lives here.  The body is valid UTF-8
-   with no surrogate (the walk refused those already), so a lead byte decides
-   the sequence's width and only a three- or four-byte sequence can hold a
-   noncharacter. */
-static int tw_noncharacter(const uint8_t *p, size_t n, uint64_t *at) {
-    size_t i = 0;
-    while (i < n) {
-        uint8_t c = p[i];
-        if (c < 0xE0) { i += (c < 0x80) ? 1 : 2; continue; }
-        if (c == 0xEF) {
-            if (i + 2 < n) {
-                uint32_t cp = ((uint32_t)(c & 0x0F) << 12) |
-                              ((uint32_t)(p[i + 1] & 0x3F) << 6) |
-                              ((uint32_t)(p[i + 2] & 0x3F));
-                if ((cp >= 0xFDD0 && cp <= 0xFDEF) || (cp & 0xFFFE) == 0xFFFE) {
-                    *at = i;
-                    return 1;
-                }
-            }
-            i += 3;
-            continue;
-        }
-        if (i + 3 < n) {
-            uint32_t cp = ((uint32_t)(c & 0x07) << 18) |
-                          ((uint32_t)(p[i + 1] & 0x3F) << 12) |
-                          ((uint32_t)(p[i + 2] & 0x3F) << 6) |
-                          ((uint32_t)(p[i + 3] & 0x3F));
-            if ((cp & 0xFFFE) == 0xFFFE) {
-                *at = i;
-                return 1;
-            }
-        }
-        i += 4;
-    }
-    return 0;
-}
-
-/* The closing quote is not delivered with a body.  For a body with no escape
-   the walk hands the source span, so the closing quote is one past it.  For an
-   escaped body the handed span is the decoded copy, whose length is not the
-   source's, and the closing quote is found by scanning: the walk has already
-   validated every escape, so a quote reached at an even offset terminates the
-   body. */
-static uint64_t tw_string_stop(const TapeWriter *t, uint64_t body, size_t n,
-                               loads_span span) {
-    uint64_t i;
-    if (span == LOADS_SPAN_INPUT) return body + (uint64_t)n + 1;
-    i = body;
-    while (i < t->n) {
-        uint8_t c = t->doc[i];
-        if (c == '"') return i + 1;
-        i += (c == '\\') ? 2 : 1;
-    }
-    return t->n;
-}
-
-static loads_sink_status tw_body(TapeWriter *t, uint64_t o, const uint8_t *p,
-                                 size_t n, loads_span span) {
-    uint64_t at;
-    if (tw_noncharacter(p, n, &at)) {
+   policy — it is a `Policy` refusal above the grammar — so a body delivered as
+   source bytes is checked here; a decoded body is checked by the walk in the
+   pass it already makes for the surrogate rule (`tape_bodyscan.h`).  A body
+   without a byte 0xB7 or 0xBF cannot hold one, and `any_hi` says the whole
+   document lacks one, so a document without either reads no body twice. */
+static loads_sink_status tw_policy(TapeWriter *t, uint64_t o, const uint8_t *p,
+                                   size_t n) {
+    size_t at, sur;
+    if (!t->any_hi) return LOADS_SINK_OK;
+    if (tw_body_scan(p, n, &at, &sur) & TW_BODY_NONCHARACTER) {
         t->refuse_reason = TAPE_REJECT_NONCHARACTER;
-        /* Diagnostic, and the only offset available: a decoded body's byte
-           index maps to a source index only for the no-escape form. */
-        t->refuse_offset = (span == LOADS_SPAN_INPUT) ? o + at : o;
+        t->refuse_offset = o + (uint64_t)at;
         return LOADS_SINK_ABORT;
     }
-    return tw_rec(t, 10, o - 1, tw_string_stop(t, o, n, span));
+    return LOADS_SINK_OK;
 }
 
-static loads_sink_status tw_key(void *ctx, uint64_t o, const uint8_t *p,
-                                size_t n, loads_span span) {
-    return tw_body((TapeWriter *)ctx, o, p, n, span);
+static loads_sink_status tw_body(TapeWriter *t, uint64_t o, uint64_t close,
+                                 const uint8_t *p, size_t n, loads_span span) {
+    if (span == LOADS_SPAN_INPUT) {
+        loads_sink_status s = tw_policy(t, o, p, n);
+        if (s != LOADS_SINK_OK) return s;
+    }
+    return tw_rec(t, 10, o - 1, close + 1);
 }
-static loads_sink_status tw_string(void *ctx, uint64_t o, const uint8_t *p,
-                                   size_t n, loads_span span) {
-    return tw_body((TapeWriter *)ctx, o, p, n, span);
+
+static loads_sink_status tw_key(void *ctx, uint64_t o, uint64_t close,
+                                const uint8_t *p, size_t n, loads_span span) {
+    return tw_body((TapeWriter *)ctx, o, close, p, n, span);
+}
+static loads_sink_status tw_string(void *ctx, uint64_t o, uint64_t close,
+                                   const uint8_t *p, size_t n, loads_span span) {
+    return tw_body((TapeWriter *)ctx, o, close, p, n, span);
 }
 static loads_sink_status tw_number(void *ctx, uint64_t o, const uint8_t *p,
                                    size_t n) {
@@ -250,6 +208,7 @@ static uint64_t tape_reject_of(loads_reason r) {
     case LOADS_REASON_EXPECTED_CLOSE_BRACE:  return TAPE_REJECT_EXPECTED_CLOSE_BRACE;
     case LOADS_REASON_TRAILING_DATA:         return TAPE_REJECT_TRAILING_DATA;
     case LOADS_REASON_BYTE_ORDER_MARK:       return TAPE_REJECT_BYTE_ORDER_MARK;
+    case LOADS_REASON_NONCHARACTER:          return TAPE_REJECT_NONCHARACTER;
     default:                                 return TAPE_REJECT_NONE;
     }
 }
@@ -276,6 +235,14 @@ static uint64_t tape_literal_of(const uint8_t *b, uint64_t n, uint64_t off) {
 
 /* ------------------------------------------------------------- the entry -- */
 
+/* The walk is this file's text when the sink is this file's writer: including
+   it lets every per-event call be direct and inline, so the writer's counters
+   stay in registers across events instead of being reloaded through the
+   table's context pointer.  The sink parameter of `leanllvm_json_walk` still
+   carries the writer, so no call site of the walk changes. */
+#define TAPE_WALK_DIRECT 1
+#include "tape_walk.c"
+
 uint64_t leanllvm_json_tape(const uint8_t *data, uint64_t n,
                             uint64_t max_input, uint64_t max_depth,
                             uint64_t max_tokens, uint64_t *rec, uint64_t cap,
@@ -283,6 +250,7 @@ uint64_t leanllvm_json_tape(const uint8_t *data, uint64_t n,
     uint64_t nblk, ep_words, xp_words, scratch_bytes, window_bytes, bytes, i;
     uint64_t k = 0, nxp = 0;
     uint64_t prevS = 0;
+    uint64_t nquote = 0;
     unsigned char *mem;
     uintptr_t at;
     uint32_t *ep;
@@ -365,6 +333,7 @@ uint64_t leanllvm_json_tape(const uint8_t *data, uint64_t n,
             const uint8_t *p = win + (i << 6);
             uint64_t S, ent, lim64;
             leanllvm_json_s1_masks(p, &sc, &m);
+            nquote |= m.quote;
             S = ~(m.quote | m.delim | m.in_string | m.ws);
             ent = m.quote | (m.delim & ~m.in_string);
             ent |= S & ~((S << 1) | prevS);
@@ -398,6 +367,7 @@ uint64_t leanllvm_json_tape(const uint8_t *data, uint64_t n,
     tw.prev_stop = 0;
     tw.refuse_reason = 0;
     tw.refuse_offset = 0;
+    tw.any_hi = nquote != 0 && tw_has_nonchar_byte(data, n);
 
     {
         loads_sink sink = tape_writer_sink;

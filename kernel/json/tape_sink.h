@@ -1,12 +1,19 @@
 /* tape_sink.h -- the sink-driven walk's output surface and its entry.
 
    The names and the contract are `experiments/python-loads/include/loads.h` and
-   `loads_sink.h` verbatim, so the walk beside this header (`tape_walk.c`) is
-   that experiment's unit with one include line changed and no other edit.  This
-   header exists so the experiment's two headers are not copied twice; the
-   `loads_` prefix is kept because renaming every use would be an edit to the
-   walk text that the reuse is meant to avoid.  Nothing else in this tree
-   includes both this header and `loads.h`.
+   `loads_sink.h`, with the deltas this tree's consumer needs:
+
+     - a key or string's closing quote is delivered beside its body, so a sink
+       that writes the token's span does not scan the source for it;
+     - `LOADS_REASON_NONCHARACTER` carries `Scan.lean`'s policy refusal, which
+       the walk applies to a decoded body in the pass it already makes;
+     - the walk's call sites are macros, so `tape_native.c` can include the
+       walk (`TAPE_WALK_DIRECT`) and call its own writer directly, while the
+       standalone compilation still calls through the table.
+
+   The `loads_` prefix is kept because renaming every use would be an edit to
+   the walk text.  Nothing else in this tree includes both this header and
+   `loads.h`.
 
    One callback per event, made synchronously in document order.  The callbacks
    spell the document:
@@ -34,8 +41,9 @@
    `offset` is the source byte offset of the event: the bracket for a container
    event, the first lexeme byte for number/boolean/null, and the first body byte
    for key/string (the byte after the opening quote, so the opening quote is at
-   `offset - 1`).  A key or string's closing quote is not delivered: the walk
-   owns the body extent and reports the decoded body instead.
+   `offset - 1`).  `close` is the key or string's closing quote, which the entry
+   stream already carries; a sink that wants the token's span does not scan for
+   it, and a body this header reports as decoded has no source length to add.
 
    A callback never decides document validity: acceptance is the walk's
    decision, and the return value is the failure channel only. */
@@ -86,6 +94,10 @@ typedef enum loads_reason {
     LOADS_REASON_EXPECTED_CLOSE_BRACE,
     LOADS_REASON_TRAILING_DATA,
     LOADS_REASON_BYTE_ORDER_MARK,
+    /* The policy above the grammar (`Scan.lean`): a decoded body contains a
+       noncharacter.  Reported by the walk, which already visits the decoded
+       bytes for the surrogate rule. */
+    LOADS_REASON_NONCHARACTER,
     /* Limit refusals. */
     LOADS_REASON_INPUT_TOO_LONG,
     LOADS_REASON_DEPTH_EXCEEDED,
@@ -118,10 +130,10 @@ typedef struct loads_sink {
     loads_sink_status (*close_object)(void *ctx, uint64_t offset);
     loads_sink_status (*open_array)(void *ctx, uint64_t offset);
     loads_sink_status (*close_array)(void *ctx, uint64_t offset);
-    loads_sink_status (*key)(void *ctx, uint64_t offset, const uint8_t *p,
-                             size_t n, loads_span span);
-    loads_sink_status (*string)(void *ctx, uint64_t offset, const uint8_t *p,
-                                size_t n, loads_span span);
+    loads_sink_status (*key)(void *ctx, uint64_t offset, uint64_t close,
+                             const uint8_t *p, size_t n, loads_span span);
+    loads_sink_status (*string)(void *ctx, uint64_t offset, uint64_t close,
+                                const uint8_t *p, size_t n, loads_span span);
     loads_sink_status (*number)(void *ctx, uint64_t offset, const uint8_t *p,
                                 size_t n);
     loads_sink_status (*boolean)(void *ctx, uint64_t offset, int value);
