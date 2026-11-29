@@ -128,6 +128,25 @@ from this tree (`docs/json-pipeline-performance.md` gives the harness's shape
 so a rebuild can repeat the comparisons). The throughput is a measurement of
 the Lean model in this tree, from `probes/bench/json-bench.sh`.
 
+A third kind is the **shipped entry's own rows**, taken in one checkout on one host
+with the arms alternating, so the substitution and its cost are the only variables:
+
+- **against the entry it replaced**: 1.46x on the four documents' sum (250.82 to
+  171.93 ms), faster on every shape in every round, and all five declared bounds met
+  on an instance of the machine type they were declared for - dense 41.23, escaped
+  19.73, numeric 16.78, nested 94.18, sum 171.93 against limits 58 / 22 / 37 / 115 /
+  230. The prior entry missed nesting and the sum.
+- **against a fast Python decoder (yjson), same host and corpus**: the entry's tape row
+  is 10.8x slower and forcing the decoded value 19.2x, so the competitive claim at the
+  parser level is not met. Those rows are in `docs/json-pipeline-performance.md` with
+  their raw data; no like-for-like measurement of the entry against simdjson itself
+  exists, and the numbers above are not a substitute for one.
+
+The two substitutions that produced the gain are Lean-level - a descent that does not
+build the value the tape API discards, and a number path that returns a span instead of
+a lexeme - not the LLVM-backed skip, whose measured contribution on this corpus is
+within its own share.
+
 Ratios to On-Demand under the two contracts that mean most; **below 1.0 is
 faster**, `E` and `P` are the host's two core classes.
 
