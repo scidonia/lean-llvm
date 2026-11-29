@@ -31,19 +31,28 @@ python -m bench.cli bench --set all --rounds 7 --reps 15 \
 
 | Arm | Session 1 | Session 2 |
 |---|---:|---:|
-| `incumbent:yjson` | 0.0900 ms | 0.0889 ms |
-| `incumbent:orjson` | 0.0982 ms | 0.0992 ms |
-| `incumbent:msgspec` | 0.1139 ms | 0.1124 ms |
-| `diagnostic:replay-sink` | 1.8255 ms | 1.8238 ms |
+| `incumbent:yjson` | 0.0904 ms | 0.0906 ms |
+| `incumbent:orjson` | 0.0985 ms | 0.1002 ms |
+| `incumbent:msgspec` | 0.1133 ms | 0.1116 ms |
+| `diagnostic:replay-sink` | 1.8198 ms | 1.8113 ms |
 
-Cross-session max/min spread: yjson 1.0124, orjson 1.0106, msgspec 1.0138,
-replay 1.0009. No candidate exists, so the threshold fields are empty.
+Cross-session max/min spread: yjson 1.0026, orjson 1.0168, msgspec 1.0158,
+replay 1.0047. The harness's 2% noise gate reports
+`noise.adjudicable: true` for this pair (max incumbent geomean spread 1.0168).
+Noise is host- and run-dependent: the timing-host preflight must be re-run
+there and its `noise.adjudicable` decides whether a 10% effect is readable.
+The per-document cross-session ratios are in
+`incumbent-baseline.json` under `noise.fixed_document_session_spread`.
+
+No candidate exists, so the threshold adjudication is `no-candidate` and the
+threshold fields are empty. A candidate run on the timing host must establish
+its own pair; these rows are provenance, never a denominator.
 
 ## Files
 
 - `incumbent-baseline.json` — both sessions in full: environment, arm
   identities and digests, held-out and per-shape medians, small-message rows,
-  threshold state and reproducibility spread.
+  threshold state, host noise and reproducibility spread.
 - `summary-baseline-s1.json`, `summary-baseline-s2.json` — the per-session
   summaries.
 - `raw/rows-baseline-s1.jsonl`, `raw/rows-baseline-s2.jsonl` — every

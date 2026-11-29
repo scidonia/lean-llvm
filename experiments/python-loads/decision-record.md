@@ -75,6 +75,11 @@ documents is at most **0.90×** the geometric mean of the best single incumbent
 on the same six documents, and the result is reproduced in a second independent
 session.
 
+The baseline in `baseline/` is provenance for the recorded host. It is never a
+denominator: a candidate is compared only with incumbents re-measured in the
+candidate's own sessions, on the same host, through the same `loads(bytes)`
+call path and per-call harness overhead.
+
 Operationally, for each session the harness computes:
 
 1. per arm and held-out document: the median of the per-round median elapsed
@@ -89,7 +94,40 @@ funding decision is positive only when it passes in **both** predeclared
 sessions, with the same candidate artifact (module source and installed-file
 digests recorded), the same corpus manifest, and the same comparison policy.
 The second session must be a separate process invocation, not a repetition
-inside the first.
+inside the first. A candidate comparison therefore requires `--sessions 2`;
+the harness refuses a single-session candidate run.
+
+## Adjudicability on the timing host
+
+Before a candidate result is believed, the two sessions must show that the
+host can resolve a 10% effect. For every incumbent, the harness compares its
+held-out geomean in session 1 with the same arm in session 2. If any incumbent
+varies by more than 2% between sessions (`max/min > 1.02`), the run is
+**inconclusive by measurement**, not a pass or a failure, and no threshold
+number is reported. Per-document cross-session spread is published alongside
+the geomean so a noisy document is visible; the gate is the aggregate geomean
+because the threshold is an aggregate effect.
+
+The sessions must also agree on host identity, corpus manifest sha256 and
+harness source digests; the combined summary refuses to combine sessions that
+disagree.
+
+## Build and invocation condition
+
+The timing phase uses the producer's **release** build with counters disabled.
+Candidates and incumbents are invoked identically through the same harness
+call (`loads(doc.data)` for every arm), including per-call overhead; the
+threshold is about the product call, not a scan. A candidate run supplies
+`--build-metadata <file>` with:
+
+```json
+{"mode": "release", "counters": "disabled",
+ "compiler": "...", "flags": "...", "artifact_sha256": "..."}
+```
+
+The harness records the file and its sha256. If `mode` is not `release` or
+`counters` is not disabled, or the file is absent, the combined result is
+`candidate-build-not-attested` and the threshold is not adjudicated.
 
 The threshold is a proposed investment gate for this experiment. It is not an
 existing project benchmark and it does not replace the Lean release criteria.
@@ -154,7 +192,9 @@ failure there is a harness or corpus defect and fails the run.
 The incumbent baseline is `baseline/incumbent-baseline.json` with its raw rows
 under `baseline/raw/`. The baseline contains no candidate. Candidate runs use
 the commands in `README.md`; the threshold is evaluated from the candidate's
-own session summaries and the same manifest.
+own session summaries and the same manifest. The combined outcome is one of
+`pass`, `fail`, `inconclusive-by-measurement`, `candidate-build-not-attested`
+or `no-candidate`.
 
 ## Decision
 
@@ -191,19 +231,23 @@ Alignment notes, none of which changes a predeclared term:
 
 | item | value |
 |---|---|
-| harness commit | `905b80622150d3e32fce104d585efc44dc6a0472` |
+| harness commit | `25fca94b71fd8c4e1bc42178a27819cac96ae635` |
 | corpus verify | `python -m bench.corpus verify` → 24 documents verified |
-| raw rows, session 1 | sha256 `a13714994ec43e3e5b0afe555e0bb3a9a217d803901ac9d3012e369e9271b5b7`, matches `incumbent-baseline.json` |
-| raw rows, session 2 | sha256 `88323f90ad7ce7bddcad2e3c4e17cc8cfd9e4c287ed9053fee09cdd9c8341460`, matches |
+| raw rows, session 1 | sha256 `e22cc02605f8fc0f6c436ec18967ac12b5f1eeb92976808a4ea6ac42922bf6fd`, matches `incumbent-baseline.json` |
+| raw rows, session 2 | sha256 `ca8da82c666555d6d034d83f93e79ae1637f6fbe65eeeff886dd8e538060cdda`, matches |
 | incumbent correctness | `baseline/correctness-incumbents.json`, zero failures |
 | native traversal | unavailable at `fb9124e`; recorded, not invented |
-| negative control | orjson as candidate: 5 correctness failures (four exact-integer probes and depth 129) and `candidate_ratio = 1.0909` > 0.90, threshold FAIL |
-| tree hygiene | no virtualenv, no `__pycache__` and no `.pyc` in the tree; `.venv/` added to `.gitignore` |
+| session gate | a single-session candidate run is refused (`--sessions >= 2`), exit 1 |
+| negative control | orjson as candidate, two sessions with a synthetic release attestation: 5 correctness failures (four exact-integer probes and depth 129); session ratios `1.1019` and `1.0791`, both above 0.90 |
+| noise gate | the same run's incumbent geomean spread was `1.0235`, above 2%; combined adjudication `inconclusive-by-measurement`, `passes_each_session = [false, false]` |
+| tree hygiene | no virtualenv, no `__pycache__` and no `.pyc` in the tree; `.venv/` in `.gitignore` |
 
-The negative control was run twice, with the pinned venv and CPU 2: against the
-harness commit in an exported tree (`candidate_ratio = 1.0909`) and on this
-branch after the merge (`candidate_ratio = 1.1146`). Both runs fail the
-threshold and the same five correctness cases.
+The negative control was run on the merged branch with the pinned venv and CPU 2.
+Its synthetic `release-build.json` attests the installed orjson wheel, not a
+producer build; `build_attested` is true. Both session ratios exceed 0.90, but
+the host's 2.35% incumbent spread puts the combined verdict at
+`inconclusive-by-measurement`, so no pass or fail is reported. That is the gate
+working as declared: a host this noisy cannot adjudicate the 10% threshold.
 
 ## Sign-off
 

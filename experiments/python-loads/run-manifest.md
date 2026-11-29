@@ -114,6 +114,11 @@ The flags are the baseline kernel's (`tests/json-fair/run.sh`). The compiler's
 sha256 in the decision record. A different compiler or flag set is a manifest
 revision.
 
+A candidate timing also supplies a release-build attestation (`mode: release`,
+`counters: disabled`, with compiler, flags and artifact sha256). The harness
+records the file and its sha256; a run without it is
+`candidate-build-not-attested`, never a pass.
+
 The CPU must report the x86-64-v3 feature set and PCLMUL before the SIMD units
 are run; the reporting host's flags are recorded, not pinned.
 
@@ -122,10 +127,11 @@ are run; the reporting host's flags are recorded, not pinned.
 | item | value |
 |---|---|
 | contract commit | `5fa466ab094011e5878ee495b47438f5ef993683` |
-| harness commit | `905b80622150d3e32fce104d585efc44dc6a0472` (`exp/python-bench`, parent `fb9124e`) |
+| harness commit | `25fca94b71fd8c4e1bc42178a27819cac96ae635` (`exp/python-bench`, parent `905b806`) |
 | producer commit | `<open: lands on this branch before the first candidate timing>` |
 | corpus manifest | `768dd0081f6219ecf95304c0e54164d441c276de3dba21f4529c01be3b6469ae` |
 | predeclared threshold | `0.90` candidate/best-incumbent geomean, two sessions, in `decision-record.md` |
+| measurement gates | two sessions required; sessions must agree on host, corpus and harness digests; 2% incumbent noise gate; release-build attestation |
 | recorded baseline host | Intel Core Ultra 7 268V, CPU 2, CPython 3.12.3; `baseline/` |
 | candidate wheel sha256 | `<open: recorded at the first candidate timing>` |
 | first candidate timing | `<open>` |
