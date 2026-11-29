@@ -26,9 +26,10 @@ import LeanLLVM.JSON.Tape
 import LeanLLVM.JSON.Parse
 import LeanLLVM.JSON.TapeCorrect
 import LeanLLVM.JSON.Correct
+import LeanLLVM.JSON.ParseRevCorrect
+import LeanLLVM.JSON.ParseRevPublic
+import LeanLLVM.JSON.TokenAssembly
 import LeanLLVM.JSON.SkipOp
-import LeanLLVM.JSON.ParseTapeCorrect
-import LeanLLVM.JSON.ParseTape
 import LeanLLVM.JSON.ScanBlock
 import LeanLLVM.JSON.ScanBody
 import LeanLLVM.JSON.ScanWindow

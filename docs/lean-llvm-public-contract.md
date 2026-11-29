@@ -54,21 +54,22 @@ caller's bytes. The parse therefore does not have to construct one, and the ship
 implementation does not:
 
 ```lean
-parseBytesTape (l : Limits) (bs : Bytes) : ParseResult
+parseBytesRev (l : Limits) (bs : Bytes) : ParseResult
 ```
 
-is the same descent without the value bookkeeping — same outcome priority, same
-tokens, same indices, same refusals. `Parse.lean` marks `parseBytes` with
-`@[implemented_by parseBytesTape]`, so the compiled entry is the value-free one;
+is the same descent without the value bookkeeping and with its token accumulator
+threaded in reverse order, reversed once at the tape boundary — same outcome
+priority, same tokens, same indices, same refusals. `Parse.lean` marks `parseBytes` with
+`@[implemented_by parseBytesRev]`, so the compiled entry is the value-free one;
 the kernel definition the proofs speak of is unchanged.
 
 Three theorems make this a refinement rather than a substitution:
 
 | obligation | repository name | what it says |
 |---|---|---|
-| agreement | `parseBytesTape_eq` | for every `l` and `bs`, `parseBytesTape l bs = parseBytes l bs` |
-| soundness at the tape entry | `parseBytesTape_sound` | the same two conjuncts as `parseRef_sound`, at `parseBytesTape` |
-| completeness at the tape entry | `parseBytesTape_complete` | the same statement as `parseRef_complete`, at `parseBytesTape` |
+| agreement | `parseBytesRev_eq` | for every `l` and `bs`, `parseBytesRev l bs = parseBytes l bs` |
+| soundness at the tape entry | `parseBytesRev_sound` | the same two conjuncts as `parseRef_sound`, at `parseBytesRev` |
+| completeness at the tape entry | `parseBytesRev_complete` | the same statement as `parseRef_complete`, at `parseBytesRev` |
 
 Neither obligation is weakened: a successful tape still decodes to a value
 `ValidDocument` assigns to the very bytes handed in, and completeness still
