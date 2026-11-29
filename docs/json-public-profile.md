@@ -311,6 +311,72 @@ has no transcript in the tree, and the reproduced pair
 (`probes/bench/public-profile-revisions.sh`, `672728b` → `7654ea1`, archived in
 `probes/bench/public-profile-revisions.txt`) measures **1.98× on its host**, so
 the 2.28× is retired rather than carried.
+**Nested input: the reverse accumulator with a carried count.** The
+forward-plus-count trial above won nested and lost escaped because the forward
+representation applies its count at every container boundary. The narrower
+change the nesting ticket asks for keeps the shipped reverse accumulator and
+adds the count to it: each cons increments a carried `Nat`, and `parseBytesRev`'s
+tape boundary tests `p.count ≤ l.maxTokens` instead of walking the finished
+token list. The three accumulator records carry the count; `Parsed.toRev_count`
+is the proof view's side of the invariant, `parseValueRev_count` with the two
+tail lemmas states it for every prefix of the descent, and `parseBytesRev_eq`
+consumes the value lemma for the capacity branch. At this tree the number leaf is
+the frozen `numScan` operation, which conses its one token the same way
+(`count := accCount + 1`), and its parse-level theorem is re-lifted through
+`numScan_some_parseNumber`/`numScan_none_parseNumber`. The outcome priority —
+input length, byte-order mark, syntax, then capacity — is untouched, and
+`tests/json-api.lean`'s bound-versus-syntax witnesses (`maxInput`, `maxDepth`
+and `maxTokens` set against a malformed input) still pass.
+
+Three executables were built from the same driver source and timed in one
+interleaved pass on one host at the shipped entry's own scenarios (`ref` rows),
+9 repetitions a round and 3 rounds, pinned to one CPU: the shipped tree at
+`0310948`; a control that carries the count in the accumulator but still walks
+the token list at the boundary, which separates carrying it from reading it; and
+the change itself, with the boundary check on `p.count`. `out_fnv` agreed on
+every scenario and every arm. The runner is
+`probes/bench/public-profile-pair.sh`; its transcript and summary are
+`probes/bench/public-profile-count-pair.txt` and `-summary.txt`.
+
+| scenario | shipped | carried, walked | count read | carried/shipped | count/shipped |
+| --- | --- | --- | --- | --- | --- |
+| dense | 73.74 | 72.19 | 66.64 | 1.02 | 1.11 |
+| escaped | 32.76 | 32.57 | 31.44 | 1.01 | 1.04 |
+| numeric | 23.88 | 22.56 | 22.45 | 1.06 | 1.06 |
+| nested | 159.34 | 153.10 | 138.94 | 1.04 | 1.15 |
+| **sum** | **289.72** | **280.41** | **259.46** | **1.03** | **1.12** |
+
+*Rows in ms; host Xeon Platinum 8581C at 2.10 GHz, 8 vCPU, 2026-11-29T10:55Z.
+The recorded gate's absolute rows are from an EPYC 9B45 where the shipped nested
+row is 136.04 ms; this host's shipped nested row is 159.34 ms, so the ratios,
+not the absolutes, carry this comparison.*
+
+**Per-shape verdict.** Dense: 1.11, of which the carried record is 1.02 and
+reading it the rest — merge. Escaped: 1.04, carried 1.01, so the forward trial's
+escaped regression does not appear under the reverse accumulator — merge.
+Numeric: 1.06, carried 1.06 — the row still moves under the frozen `numScan`
+leaf, and it moves because of the carried record rather than the removed lexeme
+path (the base's scanner is what took this row from 66.04 ms to 23.88 ms; the
+count then removes a further 1.4 ms) — merge. Nested: 1.15, carried 1.04 —
+merge. The four-median sum moves 1.12. Every shape is faster and none regresses,
+so the conjunctive gate has no shape to refuse.
+
+The pre-scanner pair of this change, on the same host class, read nested 1.34 and
+numeric 1.04 with a 1.18 sum. The base's number scanner is what moved those
+shares: shipped numeric fell from 66.04 to 23.88 ms, the carried record's nested
+share fell from 1.20 to 1.04, and the count's own boundary read now carries most
+of the nested gain (1.04 → 1.15). The numeric row's improvement survives the
+change of number path, so it was not an artefact of the old lexeme validation.
+
+The representation trial below pairs two executables instead of two commits: the
+shipped one built at this tree, the count-carrying one from the same driver
+source, and `public-profile.sh` is invoked on them alternately — the shipped arm
+first on odd rounds, the count arm first on even ones — pinned to one CPU. The
+runner records both artifact digests, the host, the governor and the affinity,
+derives each scenario's median of the rounds' medians, and exits non-zero if an
+arm's `ref` row is missing or the two arms disagree on `out_fnv`. Both arms are
+in the tree's own driver, so the token stream comparison is the usual one.
+
 That pair is on a different host class (Xeon 8581C at 2.10 GHz) from the EPYC
 9B45 whose absolute rows the gate uses; the performance record states both.
 

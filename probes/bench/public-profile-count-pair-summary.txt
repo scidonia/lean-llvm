@@ -1,0 +1,6 @@
+summary=public-profile-pair
+scenario=dense-1m out_fnv_match=true shipped_ms=73.74 carried_ms=72.19 count_ms=66.64 carried_ratio=1.02 count_ratio=1.11
+scenario=escaped-1m out_fnv_match=true shipped_ms=32.76 carried_ms=32.57 count_ms=31.44 carried_ratio=1.01 count_ratio=1.04
+scenario=numeric-1m out_fnv_match=true shipped_ms=23.88 carried_ms=22.56 count_ms=22.45 carried_ratio=1.06 count_ratio=1.06
+scenario=nested-1m out_fnv_match=true shipped_ms=159.34 carried_ms=153.10 count_ms=138.94 carried_ratio=1.04 count_ratio=1.15
+sum shipped_ms=289.72 carried_ms=280.41 count_ms=259.46 carried_ratio=1.03 count_ratio=1.12

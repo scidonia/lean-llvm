@@ -416,28 +416,35 @@ the tree is dead, and the append at every node copies the prefix repeatedly.
 The descent below is the same grammar with both costs removed: the per-node
 `Value` is not constructed, a key's decoded name is dropped, and one
 reverse-order token accumulator is threaded through the recursion, so a token
-costs one cons and a node costs nothing to combine.  A single `List.reverse` at
-the tape boundary restores the forward stream.  `parseBytes` is compiled to it,
-and `parseBytesRev_eq` (`ParseRevCorrect.lean`) proves the two definitions agree
-on every input. -/
+costs one cons and a node costs nothing to combine.  Each cons also increments a
+carried count, so the tape boundary's capacity test reads the count instead of
+walking the finished list.  A single `List.reverse` at the tape boundary
+restores the forward stream.  `parseBytes` is compiled to it, and
+`parseBytesRev_eq` (`ParseRevCorrect.lean`) proves the two definitions agree on
+every input; `parseValueRev_count` there proves the carried count is the token
+list's length at every prefix of the descent. -/
 
 /-- One parsed value's reverse-order token prefix.  `tokens` is the accumulator
 after the value's tokens have been consed on: the value's own tokens reversed,
-followed by the caller's suffix. -/
+followed by the caller's suffix.  `count` is that list's length, maintained by
+the same cons, so the tape boundary can test capacity without a second walk. -/
 structure ParsedRev (src : Nat) where
   tokens : List Token
+  count : Nat
   next : Nat
   consumed : src < next
 
 /-- An array's element tail, with the same reverse-order accumulator. -/
 structure ArrayTailRev (src : Nat) where
   tokens : List Token
+  count : Nat
   next : Nat
   moved : src ≤ next
 
 /-- An object's member tail. -/
 structure ObjectTailRev (src : Nat) where
   tokens : List Token
+  count : Nat
   next : Nat
   moved : src ≤ next
 
@@ -472,22 +479,23 @@ def parseKeyRev (bs : Bytes) (i : Nat) : Step (KeyRev i) :=
   | _ => .fail (.invalid (.unexpectedByte i (bs[i]?.getD 0)))
 
 /-- `parseString` without the value, consing its token on the accumulator. -/
-def parseStringRev (bs : Bytes) (i : Nat) (acc : List Token) :
+def parseStringRev (bs : Bytes) (i : Nat) (acc : List Token) (accCount : Nat) :
     Step (ParsedRev i) :=
   match parseKeyRev bs i with
   | .fail e => .fail e
   | .done k =>
-      .done { tokens := k.token :: acc, next := k.next, consumed := k.consumed }
+      .done { tokens := k.token :: acc, count := accCount + 1, next := k.next,
+              consumed := k.consumed }
 
 /-- `parseNumber` without the value, consing its token on the accumulator.  The
 decision is the frozen span operation's: `numScan` returns the reference's
 endpoint or its failure at the same cursor, so the leaf does not materialise the
 candidate lexeme. -/
-def parseNumberRev (bs : Bytes) (i : Nat) (acc : List Token) :
+def parseNumberRev (bs : Bytes) (i : Nat) (acc : List Token) (accCount : Nat) :
     Step (ParsedRev i) :=
   match h : numScan bs i with
   | some stop =>
-      .done { tokens := .number ⟨i, stop⟩ :: acc, next := stop,
+      .done { tokens := .number ⟨i, stop⟩ :: acc, count := accCount + 1, next := stop,
               consumed := by
                 have hlaw := numScan_eq bs i
                 rw [h] at hlaw
@@ -547,7 +555,7 @@ theorem numScan_none_parseNumber {bs : Bytes} {i : Nat} (h : numScan bs i = none
 /-- A refusal from the number leaf carries the number's own reason at its own
 offset: no other failure is reachable from the branch. -/
 theorem parseNumberRev_fail_badNumber {bs : Bytes} {i : Nat} {acc : List Token}
-    {e : ParseError} (h : parseNumberRev bs i acc = .fail e) :
+    {accCount : Nat} {e : ParseError} (h : parseNumberRev bs i acc accCount = .fail e) :
     e = .invalid (.badNumber i) := by
   unfold parseNumberRev at h
   split at h
@@ -557,7 +565,7 @@ theorem parseNumberRev_fail_badNumber {bs : Bytes} {i : Nat} {acc : List Token}
 
 /-- `parseLiteral` without the value, consing its token on the accumulator. -/
 def parseLiteralRev (bs : Bytes) (i : Nat) (lit : Bytes)
-    (tag : LitTag) (hlit : 0 < lit.length) (acc : List Token) :
+    (tag : LitTag) (hlit : 0 < lit.length) (acc : List Token) (accCount : Nat) :
     Step (ParsedRev i) :=
   match hl : HasPrefixB bs i lit with
   | true =>
@@ -566,6 +574,7 @@ def parseLiteralRev (bs : Bytes) (i : Nat) (lit : Bytes)
                           | .null => .null s
                           | .true => .bool true s
                           | .false => .bool false s) :: acc
+              count := accCount + 1
               next := i + lit.length
               consumed := by omega }
   | false => .fail (.invalid (.badLiteral i lit))
@@ -575,7 +584,7 @@ mutual
 /-- Parse one value at `i`, consing its tokens on `acc`.  The control flow and
 the cursor proofs are the reference parser's; only the token representation
 differs. -/
-def parseValueRev (bs : Bytes) (i depth : Nat) (acc : List Token) :
+def parseValueRev (bs : Bytes) (i depth : Nat) (acc : List Token) (accCount : Nat) :
     Step (ParsedRev i) :=
   match hb : bs[i]? with
   | none => .fail (.invalid (.unexpectedEnd i))
@@ -588,19 +597,21 @@ def parseValueRev (bs : Bytes) (i depth : Nat) (acc : List Token) :
         if decide (bs[first]? = some 0x5D) then
           .done { tokens := .punct .closeBracket ⟨first, first + 1⟩ ::
                              .punct .openBracket ⟨i, i + 1⟩ :: acc
+                  count := accCount + 2
                   next := first + 1
                   consumed := by omega }
         else
           match parseValueRev bs first (depth - 1)
-                  (.punct .openBracket ⟨i, i + 1⟩ :: acc) with
+                  (.punct .openBracket ⟨i, i + 1⟩ :: acc) (accCount + 1) with
           | .fail e => .fail e
           | .done pv =>
             have hnext : i < pv.next := by have := pv.consumed; omega
-            match parseElemsTailRev bs pv.next (depth - 1) pv.tokens with
+            match parseElemsTailRev bs pv.next (depth - 1) pv.tokens pv.count with
             | .fail e => .fail e
             | .done t =>
               if decide (bs[t.next]? = some 0x5D) then
                 .done { tokens := .punct .closeBracket ⟨t.next, t.next + 1⟩ :: t.tokens
+                        count := t.count + 1
                         next := t.next + 1
                         consumed := by
                           have := t.moved
@@ -615,6 +626,7 @@ def parseValueRev (bs : Bytes) (i depth : Nat) (acc : List Token) :
         if decide (bs[first]? = some 0x7D) then
           .done { tokens := .punct .closeBrace ⟨first, first + 1⟩ ::
                              .punct .openBrace ⟨i, i + 1⟩ :: acc
+                  count := accCount + 2
                   next := first + 1
                   consumed := by omega }
         else
@@ -633,38 +645,44 @@ def parseValueRev (bs : Bytes) (i depth : Nat) (acc : List Token) :
               match parseValueRev bs (skipFrom bs (skipFrom bs k.next + 1)) (depth - 1)
                       (.punct .colon ⟨skipFrom bs k.next,
                                       skipFrom bs k.next + 1⟩ ::
-                       k.token :: .punct .openBrace ⟨i, i + 1⟩ :: acc) with
+                       k.token :: .punct .openBrace ⟨i, i + 1⟩ :: acc)
+                      (accCount + 3) with
               | .fail e => .fail e
               | .done pv =>
                 have hpos : i < pv.next := by
                   have h1 := skipFrom_ge bs (skipFrom bs k.next + 1)
                   have h2 := pv.consumed
                   omega
-                match parseMembersTailRev bs pv.next (depth - 1) pv.tokens with
+                match parseMembersTailRev bs pv.next (depth - 1) pv.tokens pv.count with
                 | .fail e => .fail e
                 | .done t =>
                   if decide (bs[t.next]? = some 0x7D) then
                     .done { tokens := .punct .closeBrace ⟨t.next, t.next + 1⟩ :: t.tokens
+                            count := t.count + 1
                             next := t.next + 1
                             consumed := by
                               have := t.moved
                               omega }
                   else .fail (.invalid (.expectedCloseBrace t.next))
-  | some 0x22 => parseStringRev bs i acc
-  | some 0x74 => parseLiteralRev bs i (ByteString.literal [0x74, 0x72, 0x75, 0x65]) .true (by decide) acc
+  | some 0x22 => parseStringRev bs i acc accCount
+  | some 0x74 =>
+      parseLiteralRev bs i (ByteString.literal [0x74, 0x72, 0x75, 0x65]) .true (by decide)
+        acc accCount
   | some 0x66 =>
-      parseLiteralRev bs i (ByteString.literal [0x66, 0x61, 0x6C, 0x73, 0x65]) .false (by decide) acc
+      parseLiteralRev bs i (ByteString.literal [0x66, 0x61, 0x6C, 0x73, 0x65]) .false
+        (by decide) acc accCount
   | some 0x6E =>
-      parseLiteralRev bs i (ByteString.literal [0x6E, 0x75, 0x6C, 0x6C]) .null (by decide) acc
+      parseLiteralRev bs i (ByteString.literal [0x6E, 0x75, 0x6C, 0x6C]) .null (by decide)
+        acc accCount
   | some b =>
-      if decide (b = 0x2D) || IsDigitB b then parseNumberRev bs i acc
+      if decide (b = 0x2D) || IsDigitB b then parseNumberRev bs i acc accCount
       else .fail (.invalid (.unexpectedByte i b))
 termination_by bs.length - i
 decreasing_by all_goals omega
 
 /-- The element tail, entered at the raw cursor after a value, consing the
 comma and every following element on the accumulator. -/
-def parseElemsTailRev (bs : Bytes) (i depth : Nat) (acc : List Token) :
+def parseElemsTailRev (bs : Bytes) (i depth : Nat) (acc : List Token) (accCount : Nat) :
     Step (ArrayTailRev i) :=
   match hc : bs[skipFrom bs i]? with
   | some 0x2C =>
@@ -675,23 +693,23 @@ def parseElemsTailRev (bs : Bytes) (i depth : Nat) (acc : List Token) :
         have h2 := skipFrom_ge bs (skipFrom bs i + 1)
         omega
       match parseValueRev bs (skipFrom bs (skipFrom bs i + 1)) depth
-              (.punct .comma ⟨skipFrom bs i, skipFrom bs i + 1⟩ :: acc) with
+              (.punct .comma ⟨skipFrom bs i, skipFrom bs i + 1⟩ :: acc) (accCount + 1) with
       | .fail e => .fail e
       | .done pv =>
         have hnext : i < pv.next := by have := pv.consumed; omega
-        match parseElemsTailRev bs pv.next depth pv.tokens with
+        match parseElemsTailRev bs pv.next depth pv.tokens pv.count with
         | .fail e => .fail e
         | .done t =>
-          .done { tokens := t.tokens, next := t.next,
+          .done { tokens := t.tokens, count := t.count, next := t.next,
                   moved := by have := t.moved; omega }
-  | _ => .done { tokens := acc, next := skipFrom bs i,
+  | _ => .done { tokens := acc, count := accCount, next := skipFrom bs i,
                  moved := by have := skipFrom_ge bs i; omega }
 termination_by bs.length - i
 decreasing_by all_goals omega
 
 /-- The member tail, consing the comma, the key, the colon and every following
 member on the accumulator. -/
-def parseMembersTailRev (bs : Bytes) (i depth : Nat) (acc : List Token) :
+def parseMembersTailRev (bs : Bytes) (i depth : Nat) (acc : List Token) (accCount : Nat) :
     Step (ObjectTailRev i) :=
   match hc : bs[skipFrom bs i]? with
   | some 0x2C =>
@@ -717,19 +735,20 @@ def parseMembersTailRev (bs : Bytes) (i depth : Nat) (acc : List Token) :
                   (.punct .colon ⟨skipFrom bs k.next,
                                   skipFrom bs k.next + 1⟩ ::
                    k.token ::
-                   .punct .comma ⟨skipFrom bs i, skipFrom bs i + 1⟩ :: acc) with
+                   .punct .comma ⟨skipFrom bs i, skipFrom bs i + 1⟩ :: acc)
+                  (accCount + 3) with
           | .fail e => .fail e
           | .done pv =>
             have hnext : i < pv.next := by
               have h1 := skipFrom_ge bs (skipFrom bs k.next + 1)
               have h2 := pv.consumed
               omega
-            match parseMembersTailRev bs pv.next depth pv.tokens with
+            match parseMembersTailRev bs pv.next depth pv.tokens pv.count with
             | .fail e => .fail e
             | .done t =>
-              .done { tokens := t.tokens, next := t.next,
+              .done { tokens := t.tokens, count := t.count, next := t.next,
                       moved := by have := t.moved; omega }
-  | _ => .done { tokens := acc, next := skipFrom bs i,
+  | _ => .done { tokens := acc, count := accCount, next := skipFrom bs i,
                  moved := by have := skipFrom_ge bs i; omega }
 termination_by bs.length - i
 decreasing_by all_goals omega
@@ -743,11 +762,11 @@ def parseBytesRev (l : Limits) (bs : Bytes) : ParseResult :=
   else if bs.take 3 = ByteString.literal [0xEF, 0xBB, 0xBF] then
     .error (.invalid .byteOrderMark)
   else
-    match parseValueRev bs (skipFrom bs 0) l.maxDepth [] with
+    match parseValueRev bs (skipFrom bs 0) l.maxDepth [] 0 with
     | .done p =>
         if skipFrom bs p.next < bs.length then
           .error (.invalid (.trailingData (skipFrom bs p.next)))
-        else if p.tokens.length ≤ l.maxTokens then .ok ⟨bs, p.tokens.reverse⟩
+        else if p.count ≤ l.maxTokens then .ok ⟨bs, p.tokens.reverse⟩
         else .error .outOfCapacity
     | .fail e => .error e
 
