@@ -168,3 +168,9 @@ root = "PinMain"
 name = "leanllvm-json-file-bench"
 srcDir = "probes/bench"
 root = "FileBench"
+
+# The adapter cost: materialising a List Token from a packed buffer.
+[[lean_exe]]
+name = "tolist-cost"
+srcDir = "probes/bench"
+root = "ToListCost"
