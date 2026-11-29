@@ -127,23 +127,25 @@ number.
   replaces the 50-57x cross-representation figure as the materialised claim, and it is
   an upper bound on an equal-node-weight comparison - our strings are `List Nat`, its
   are `std::string`, and its containers are reserved vectors where ours are spines.
-- **A packed variant of the shipped descent.** The accumulator replaced by 64-bit
-  records appended to a `ByteArray` - no cons cell, no boundary reverse - measured
-  against `parseBytes Limits.default` on one host, arms alternating, 3 rounds x 21:
-  dense **1.24x**, nested **1.45x**, escaped **1.00x**, numeric **0.99x**, sum
-  **1.28x** (three invocations agree within 1.4%). Digests identical to the gate rows.
-  Escaped and numeric do not move, because the scan dominates them; the saving is the
-  ~24 ns/token of tape allocation on the token-dense shapes. Projected onto the gate
-  host: sum 171.93 to about 134.5 ms, nested 94.18 to about 64.9.
-  The proof cost is a **view-based simulation**: 160 theorems mention `List Token`
-  across 42 files and none needs restating if `view : ByteArray -> List Token` preserves
-  order; the descent stores its accumulator reversed, so the invariant is
-  `view buf = acc.reverse`, and the cheapest route mirrors `ParseRevCorrect.lean` with
-  `view` in place of `tokens.reverse` plus three packed lemmas (framing, index, growth):
-  roughly **800-1,200 lines**. Without a view it is the full 160-theorem restatement plus
-  a packed decoder.
-  It does not close the competitive gap: ~1.28x against a 26x tape ratio leaves about
-  20x, the scan stays scalar Lean, and the decoder must be written for the packed form.
+- **A packed variant of the shipped descent, measured with an equal observation.**
+  Both arms fold every token in document order and return a digest, so neither reads a
+  length or a size inside the timed region. Ratios on this host, two runs: dense
+  **1.355 / 1.330**, escaped 1.062 / 1.051, **numeric 0.962 / 0.969 (a 3-4%
+  regression)**, nested **1.343 / 1.340**, suite **1.269 / 1.261**. Against the same
+  host's asymmetric control (1.525), the observation asymmetry supplied about half of
+  the recorded gain. The recorded 1.28x was a cross-host coincidence with the corrected
+  suite figure, and the recorded nested 1.45x was partly the length walk.
+  **This fails the threshold recorded above** - the packed tape may not regress a shape -
+  so it is not adopted as it stands. The regression is token-density-bound: numeric has
+  75k tokens, and eight `ByteArray.push` calls per token cannot be amortised there,
+  while dense and nested trade a heap `Token` per token for eight bytes.
+  **Offset bound.** A record is 4-bit kind + 30+30, which fits iff the input is at most
+  2^30-1 bytes (just under 1 GiB). `Limits.default` (1 MiB) is covered 1024x over, but
+  `Limits` has no smart constructor, and a caller-passed `maxInput` above 2^30 makes bit
+  30 shift into stop's bit 0: `enc(0, 2^30, 2^30)` decodes as start 0, stop 1 - a
+  silently corrupt span, not a refusal. Two layouts widen at **no cost per token**,
+  because the tape spans the input and the leading byte names the kind: 2-bit class +
+  31+31 (2 GiB-1) and span-only 32+32 (4 GiB-1), both still 8 bytes.
 - `Array UInt64` is **boxed** in Lean 4.35.0 - one heap object per element - so the
   prototype used `ByteArray` with explicit encoding. An `Array UInt32` carrier may halve
   the push count per token; untested.
