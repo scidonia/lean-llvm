@@ -285,6 +285,24 @@ Carried to the recorded host, the 2.35x projects numeric 36.22 to about 15.4 ms 
 sum 238.87 to about 218 ms - below the 230 target, leaving nesting as the only bound the
 entry still misses. It is a projection from a ratio, not a re-adjudication.
 
+**The byte-level fixes, paired on the gate-class host.** `01153b9` against its parent
+`3d76486`, one checkout, arms alternating, three rounds of 21 repetitions, digests equal:
+
+| shape | before | after | ratio |
+|---|---:|---:|---:|
+| dense | 42.09 | **26.07** | 1.61 |
+| escaped | 18.43 | **11.80** | 1.56 |
+| numeric | 15.33 | **9.58** | 1.60 |
+| nested | 91.23 | **40.94** | 2.23 |
+| sum | 167.09 | **88.40** | **1.89** |
+
+Every declared ceiling is met with margin on this instance: dense 26.07 <= 58, escaped 11.80
+<= 22, numeric 9.58 <= 37, nested 40.94 <= 115, sum 88.40 <= 230. The cause is two source
+defects removed, not a representation change: a BOM check that consed the whole input to
+compare three bytes, and punctuation tests that allocated an `Option` per byte test. The
+tape is unchanged by this commit, and the native tape pipeline (`3d76486`) measures 9.9x
+against this fixed entry.
+
 **The combined target, met and measured.** `9d976f8` was built and timed against
 `7654ea1` in one checkout on an `n4d-highmem-8` (AMD EPYC 9B45) instance, arms
 alternating, three rounds of 21 repetitions. It is faster on **every shape in every
