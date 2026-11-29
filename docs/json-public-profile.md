@@ -256,6 +256,18 @@ been timed on these documents. If only one of the two changes is funded, the
 assembly is the larger single cost on the suite and the tree is the larger one on
 dense; the target table above keeps both.
 
+**Outcome against the combined target.** The shipped entry's own rows (artifact
+`a8159ce0…`, 21 repetitions) are dense 48.05, escaped 18.56, numeric 36.22,
+nested 136.04 and 238.87 ms for the four medians' sum. Dense, escaped and numeric
+meet their bounds; **nested misses 115 by 21.0 ms and the sum misses 230 by
+8.9 ms**, so the combined target is not met and the nesting-assembly ticket stays
+open. An earlier record - the implementation commit's message - said all three
+targets were met; that statement referred to the assembly-only target above, which
+is indeed met, and not to this combined one. The comparison against 544.0 ms is an
+approximate before/after: the reference transcript for that figure is not in the
+tree, and the surviving pre-change rows are the three 9-repetition runs cited in
+the performance record.
+
 **If the numeric lane is funded separately:** the number lexeme path is 23.2 ms
 of the numeric document's 35.9 ms. `parseNumber` builds a fresh `Bytes` with
 `numRunFrom` and then validates it by converting it to a `List UInt8` in

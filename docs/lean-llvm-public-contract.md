@@ -127,11 +127,13 @@ not the event route:
 - every row naming the linked artifact's digest and the fast-path coverage
   actually taken.
 
-The paired instrument is `probes/bench/TapeBench.lean`, driven by
-`probes/bench/tape-bench.sh`; its `tree` and `entry` arms print the same
-`doc_fnv`/`out_fnv` pair, which is the check that the two rows parsed the same
-bytes to the same tokens. The same source builds against a revision before and
-after the change.
+The instrument is `probes/bench/PublicProfile.lean`, driven by
+`probes/bench/public-profile.sh`; its arms print a `doc_fnv`/`out_fnv` pair per
+row, which is the check that every arm parsed the same bytes to the same tokens.
+The native substitution has a paired instrument of its own,
+`probes/bench/PublicNativePaired.lean` and `public-native-paired.sh`, which times
+the scalar entry, the same descent at the scalar skip, and the native one in one
+rotated round.
 
 The existing route's phase shares (value construction 92.7% dense) identify a lead
 for *that* route; they are not a measurement of this entry, and the page says so
