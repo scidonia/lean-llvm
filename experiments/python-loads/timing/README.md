@@ -154,3 +154,11 @@ extra bignum conversion work; no separate shape is reported.
   digests, interpreter build flags, git HEAD.
 - `build.json` — release/counters-disabled attestation recorded by the
   candidate session.
+
+## Archived artifact
+
+`artifacts/leanllvm_json_loads-0.0.1-cp312-cp312-linux_x86_64.whl`,
+sha256 `f3ea08a9175a0ef0ebfce85d0aa7f6b9986254876c22f4c466a1cf67647f7e9e`, 89,547 bytes.
+The wheel is **not byte-reproducible** (zip timestamps): this digest identifies the
+retained artifact, and `3405bd2` identifies the source that produced it. It is kept
+because an archived experiment that cannot be re-run should at least be inspectable.
