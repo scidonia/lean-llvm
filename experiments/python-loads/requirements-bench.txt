@@ -1,0 +1,7 @@
+# Incumbent decoders for the paired comparison.  Install with:
+#   python -m pip install --require-hashes --no-deps -r requirements-bench.txt
+# Pins are the cp312 x86-64 glibc wheels named in run-manifest.md section 4.
+# A different platform is a manifest revision, not a different hash here.
+orjson==3.13.0 --hash=sha256:bceadfd314bd238f584fc229a4bbaf0e573597e7a026dec5429fbf29fd66c641
+msgspec==0.23.0 --hash=sha256:c08f294663135183bd633efd843645687285a445054a876c37506d4e9de7d80b
+yjson==0.3.3 --hash=sha256:a1b71b2eaddf7201a6cda256bab62a2e43ec17c0600f06434a6b887d946bf9df
