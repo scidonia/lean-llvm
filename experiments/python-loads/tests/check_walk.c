@@ -184,6 +184,40 @@ static void limits_test(void) {
               err.offset == 3 && r.total == 0,
           "input limit is checked before any callback");
 
+    lim.max_input_bytes = 7;
+    r = run((const uint8_t *)doc, 7, &lim, &err);
+    CHECK(err.result == LOADS_OK && r.total == 5,
+          "a document exactly at max_input_bytes is read");
+
+    /* The 2^32 rule needs no allocation and reads no byte: the length alone
+       decides, so a one-byte buffer with a stated length of 2^32 exercises it
+       (ASan would catch a read). */
+    {
+        loads_limits wide = {(1ULL << 32), 128, 1u << 20};
+        r = run((const uint8_t *)"", (size_t)(1ULL << 32), &wide, &err);
+        CHECK(err.result == LOADS_LIMIT &&
+                  err.reason == LOADS_REASON_INPUT_TOO_LONG &&
+                  err.offset == (1ULL << 32) && r.total == 0,
+              "a document of 2^32 bytes or more is input_too_long unread");
+    }
+}
+
+static void capacity_test(void) {
+    /* max_depth is a request clamped to the compiled container capacity, and
+       the bracket that would exceed min(max_depth, capacity) is refused. */
+    loads_error err;
+    loads_limits deep = {1u << 20, 1000, 1u << 20};
+    char buf[2 * 522];
+    int d;
+    Recorder r;
+
+    for (d = 0; d < 522; d++) buf[d] = '[';
+    for (d = 0; d < 522; d++) buf[522 + d] = ']';
+    r = run((const uint8_t *)buf, sizeof buf, &deep, &err);
+    CHECK(err.result == LOADS_LIMIT && err.reason == LOADS_REASON_DEPTH_EXCEEDED,
+          "a request above the compiled capacity is clamped");
+    CHECK(err.offset == 520 && r.opens == 520 && r.closes == 0,
+          "the bracket at the compiled capacity is the one refused");
 }
 
 static void depth_test(void) {
@@ -390,6 +424,7 @@ static void span_test(void) {
 int main(void) {
     limits_test();
     depth_test();
+    capacity_test();
     transport_test();
     grammar_test();
     span_test();
