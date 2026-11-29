@@ -1989,21 +1989,31 @@ same-output comparison asks. This one does.
 `probes/bench/TapeBaseline.cpp` produces the public entry's observation natively —
 simdjson 5.0.5's stage 1 plus a closing-quote scan per string, a number-constituent
 run per number and the literal's fixed length — into a caller-staged array of
-(kind, start, stop). `probes/bench/tape-baseline.sh` runs the two arms interleaved,
-pinned, and refuses a round whose `out_fnv` or token count disagrees.
+(kind, start, stop). `probes/bench/tape-baseline.sh` runs the two arms interleaved
+and pinned. The Lean arm is the corrected public-entry instrument,
+`probes/bench/PublicProfile.lean`'s `ref` row: the timed region brackets the parse
+and a `tokens.length` force, and the digest parse runs after the loop, so no
+earlier tape is live across a repetition. The gate is per round: the two arms
+must agree on `out_fnv` and the token count, and each arm must repeat its
+first-round pair, so a disagreement in any round exits 3 rather than being
+recorded. `probes/bench/tape-baseline-negative-control.sh` plants a round-2
+digest mismatch in the native arm and shows the gate rejects it.
 
 |document|tokens|Lean `parseBytes`|native tape|ratio|
 |---|---:|---:|---:|---:|
-|dense-1m|489,329|48.49 ms|0.763 ms|**63.6×**|
-|escaped-1m|110,377|20.66|0.394|**52.4×**|
-|numeric-1m|74,899|39.93|0.455|**87.8×**|
-|nested-1m|1,048,451|145.36|1.432|**101.5×**|
+|dense-1m|489,329|110.31 ms|1.304 ms|**84.6×**|
+|escaped-1m|110,377|34.45|0.934|**36.9×**|
+|numeric-1m|74,899|70.04|0.869|**80.6×**|
+|nested-1m|1,048,451|215.44|1.661|**129.7×**|
 
-Rows from `probes/bench/tape-baseline-transcript.txt` (host, artifact digests and
-every round are there); five rounds of nine repetitions, alternating order, one
-core. All rounds agreed on the digest.
+Rows from `probes/bench/tape-baseline-transcript.txt`, a Xeon Platinum 8581C at
+2.10 GHz (host, artifact digests, every round's gate row and the exit status are
+there); five rounds of nine repetitions, alternating order, one core. The planted
+run is archived in `probes/bench/tape-baseline-negative-control-transcript.txt`:
+the clean run exits 0, the planted one prints `GATE:` for round 2 and exits 3.
 
-What the gap is made of, from the same instrument: token materialisation alone
+What the gap is made of, from the same instrument on the EPYC 9B45 host of
+`docs/json-public-profile.md`'s phase profile: token materialisation alone
 (`ref − count`) is 3.2–110.6 ms in the Lean arm, and rebuilding the list from a
 ready descriptor array is still 1.6–25.4 ms — 3.5–17.6× the entire native arm,
 whose tape assembly over the scanner is 0.31–1.35 ms. The client's `decodeTape` is

@@ -1,0 +1,51 @@
+== clean comparison: the gate must hold
+host: Linux 6.18.64 x86_64
+cpu: INTEL(R) XEON(R) PLATINUM 8581C CPU @ 2.10GHz
+cpus online: 8; pinned to: 0
+lean: .lake/build/bin/leanllvm-json-public-profile sha256=f4a8dbdf7fd4b0a9637a9efe41429f450709ab4c4a65978bd553ef39be3b88c5
+native: /tmp/tape-baseline sha256=125f7dd49731804758fb4a24f5ab60e892fd8e4e476491e8ff17d7a4031b098a
+rounds=3 reps=3 documents=dense-1m
+loadavg before: 0.90 0.58 0.25 1/227 2628
+round=1 doc=dense-1m arm=lean variant=ref tokens=489329 median_ns=107262415 out_fnv=beb444efce00e5c7
+round=1 doc=dense-1m arm=native variant=native-tape tokens=489329 median_ns=1288537 out_fnv=beb444efce00e5c7
+round=2 doc=dense-1m arm=native variant=native-tape tokens=489329 median_ns=1279933 out_fnv=beb444efce00e5c7
+round=2 doc=dense-1m arm=lean variant=ref tokens=489329 median_ns=102245735 out_fnv=beb444efce00e5c7
+round=3 doc=dense-1m arm=lean variant=ref tokens=489329 median_ns=101037442 out_fnv=beb444efce00e5c7
+round=3 doc=dense-1m arm=native variant=native-tape tokens=489329 median_ns=1282056 out_fnv=beb444efce00e5c7
+--- summary
+loadavg after: 0.92 0.60 0.26 1/227 2702
+gate: dense-1m round 1 tokens=489329 out_fnv=beb444efce00e5c7 (both arms)
+gate: dense-1m round 2 tokens=489329 out_fnv=beb444efce00e5c7 (both arms)
+gate: dense-1m round 3 tokens=489329 out_fnv=beb444efce00e5c7 (both arms)
+
+doc	lean_ns	native_ns	ratio	rounds
+dense-1m	102245735	1282056	79.751	3
+clean: exit 0
+
+== planted comparison: the native arm's round-2 digest is corrupted
+host: Linux 6.18.64 x86_64
+cpu: INTEL(R) XEON(R) PLATINUM 8581C CPU @ 2.10GHz
+cpus online: 8; pinned to: 0
+lean: .lake/build/bin/leanllvm-json-public-profile sha256=f4a8dbdf7fd4b0a9637a9efe41429f450709ab4c4a65978bd553ef39be3b88c5
+native: /tmp/tmp.67THlLP7fi/native-planted sha256=f66520d432cc2c43fdcb13390c8114107b4d85f75c070e833a638ec8eb147113
+rounds=3 reps=3 documents=dense-1m
+loadavg before: 0.92 0.60 0.26 1/228 2721
+round=1 doc=dense-1m arm=lean variant=ref tokens=489329 median_ns=101730705 out_fnv=beb444efce00e5c7
+round=1 doc=dense-1m arm=native variant=native-tape tokens=489329 median_ns=1325293 out_fnv=beb444efce00e5c7
+round=2 doc=dense-1m arm=native variant=native-tape tokens=489329 median_ns=1294154 out_fnv=0000000000000001
+round=2 doc=dense-1m arm=lean variant=ref tokens=489329 median_ns=104478155 out_fnv=beb444efce00e5c7
+round=3 doc=dense-1m arm=lean variant=ref tokens=489329 median_ns=110951944 out_fnv=beb444efce00e5c7
+round=3 doc=dense-1m arm=native variant=native-tape tokens=489329 median_ns=1322964 out_fnv=0000000000000001
+--- summary
+loadavg after: 0.92 0.60 0.26 1/228 2803
+GATE: dense-1m round 2 arm native differs from round 1: tokens 489329 vs 489329, out_fnv 0000000000000001 vs beb444efce00e5c7
+GATE: dense-1m round 3 arm native differs from round 1: tokens 489329 vs 489329, out_fnv 0000000000000001 vs beb444efce00e5c7
+gate: dense-1m round 1 tokens=489329 out_fnv=beb444efce00e5c7 (both arms)
+GATE: dense-1m round 2 tokens lean=489329 native=489329 out_fnv lean=beb444efce00e5c7 native=0000000000000001
+GATE: dense-1m round 3 tokens lean=489329 native=489329 out_fnv lean=beb444efce00e5c7 native=0000000000000001
+
+doc	lean_ns	native_ns	ratio	rounds
+dense-1m	104478155	1322964	78.973	3
+planted: exit 3
+negative-control: caught the round-2 mismatch (exit 3)
+control_exit_status=3

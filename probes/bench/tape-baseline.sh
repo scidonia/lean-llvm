@@ -3,7 +3,7 @@
 # four documents, and gate the two arms on the same output before comparing
 # their times.
 #
-#   bash probes/bench/tape-baseline.sh <lean-public-bench> <tape-baseline> \
+#   bash probes/bench/tape-baseline.sh <lean-public-profile> <tape-baseline> \
 #        [--rounds N] [--reps N] [--cpu N] [--scenario NAME]
 #
 # One row is one document and one arm.  A round runs both arms over every
@@ -11,17 +11,22 @@
 # the last sample in its round, and the round is the window both arms are taken
 # in.  Each invocation is pinned with `taskset -c <cpu>`.
 #
-# The Lean arm is the shipped entry: `parseBytes Limits.default doc`, the timed
-# region bracketed around the call and a traversal of the returned token list
-# (`probes/bench/PublicBench.lean`'s `oneRep`).  The native arm is
+# The Lean arm is the shipped entry's corrected instrument:
+# `parseBytes Limits.default doc` with its `ref` row
+# (`probes/bench/PublicProfile.lean`'s `oneRef`).  The timed region brackets the
+# call and a `tokens.length` force, and the digest parse runs after the timed
+# loop, so no earlier tape is live across a repetition.  The native arm is
 # `probes/bench/TapeBaseline.cpp`'s `native-tape` row: simdjson 5.0.5 stage 1
 # plus the tape assembly, into a caller-staged array of (kind, start, stop).
 #
 # Output gate.  The Lean entry's `out_fnv` and the native arm's `tape_fnv` are
 # the same digest over the same observation -- FNV-1a over the document, the
 # 0x01 marker, then each token's start, stop and kind -- and the row's token
-# count is the same count.  A round in which they disagree is not a timing row:
-# the script prints the disagreement and exits 3.
+# count is the same count.  The gate is evaluated per round: each round's two
+# arms must agree, and each arm must repeat the digest and count it produced in
+# the first round.  A round that fails either check is not a timing row: the
+# script prints `GATE:` for it and exits 3 after the summary.  The negative
+# control is `probes/bench/tape-baseline-negative-control.sh`.
 #
 # Summary.  Per document, the median of the rounds' medians for each arm and
 # their ratio (Lean nsec / native nsec), with every round's rows above it.
@@ -29,7 +34,7 @@ set -uo pipefail
 export LC_ALL=C
 
 usage() {
-  echo "usage: bash probes/bench/tape-baseline.sh <lean-public-bench> <tape-baseline> [--rounds N] [--reps N] [--cpu N] [--scenario NAME]" >&2
+  echo "usage: bash probes/bench/tape-baseline.sh <lean-public-profile> <tape-baseline> [--rounds N] [--reps N] [--cpu N] [--scenario NAME]" >&2
   exit 2
 }
 
@@ -89,7 +94,7 @@ for ((r = 1; r <= rounds; r++)); do
       if [ "$arm" = lean ]; then
         line=$(taskset -c "$cpu" "$lean" --reps "$reps" --scenario "$d" \
                  --artifact "$lean_artifact" 2>/dev/null |
-               awk -v d="$d" '$1 == "scenario=" d && $0 !~ /variant=/ { print; exit }')
+               awk -v d="$d" '$1 == "scenario=" d && $0 ~ / variant=ref / { print; exit }')
         variant=ref
       else
         line=$(taskset -c "$cpu" "$native" --reps "$reps" --scenario "$d" 2>/dev/null |
@@ -110,8 +115,10 @@ cat "$rows"
 echo "--- summary"
 echo "loadavg after: $(cat /proc/loadavg)"
 
-# The gate and the aggregation, in one pass: the arms must agree on the token
-# count and the digest for every document, in every round.
+# The gate and the aggregation, in one pass.  Every round is checked on its own:
+# the two arms must agree on the token count and the digest, and each arm must
+# repeat the pair it printed in round 1.  A disagreement in any round sets the
+# exit status, so no later-round mismatch can be recorded and ignored.
 awk '
 function pct(a, n, p) { if (n == 0) return 0; return a[int(p * (n - 1) / 100) + 1] }
 function sortarr(a, n,   i, j, t) {
@@ -122,24 +129,51 @@ function median(d, arm, n,   i, a) {
   sortarr(a, n)
   return pct(a, n, 50)
 }
+BEGIN { gate = 0; split("lean native", arms, " ") }
 {
   for (i = 1; i <= NF; i++) { n = index($i, "="); if (n) f[substr($i, 1, n - 1)] = substr($i, n + 1) }
-  d = f["doc"]; arm = f["arm"]
+  d = f["doc"]; arm = f["arm"]; r = f["round"] + 0
   if (!(d in seen)) { seen[d] = 1; order[++nd] = d }
-  key = d SUBSEP arm
-  fx = f["out_fnv"]; sub(/^0+/, "", fx); if (fx == "") fx = "0"
-  if (!(key in toks)) { toks[key] = f["tokens"]; fnv[key] = f["out_fnv"]; nfv[key] = fx }
-  else if (toks[key] != f["tokens"] || nfv[key] != fx) bad[key] = 1
-  t[key, ++cnt[key]] = f["median_ns"] + 0
+  if (r > maxround) maxround = r
+  rk = d SUBSEP r SUBSEP arm
+  if (rk in toks) {
+    printf "GATE: %s round %d arm %s printed two rows\n", d, r, arm
+    gate = 1
+  }
+  toks[rk] = f["tokens"]; fnv[rk] = f["out_fnv"]
+  t[d SUBSEP arm, ++cnt[d SUBSEP arm]] = f["median_ns"] + 0
 }
 END {
-  gate = 0
   for (i = 1; i <= nd; i++) {
     d = order[i]
-    lt = toks[d, "lean"]; nt = toks[d, "native"]
-    lf = fnv[d, "lean"]; nf = fnv[d, "native"]
-    if (lt != nt || lf != nf) { printf "GATE: %s tokens lean=%s native=%s out_fnv lean=%s native=%s\n", d, lt, nt, lf, nf; gate = 1 }
-    else printf "gate: %s tokens=%s out_fnv=%s (both arms)\n", d, lt, lf
+    for (a = 1; a <= 2; a++) {
+      arm = arms[a]
+      for (r = 2; r <= maxround; r++) {
+        first = d SUBSEP 1 SUBSEP arm; cur = d SUBSEP r SUBSEP arm
+        if (!(cur in toks)) {
+          printf "GATE: %s round %d arm %s has no row\n", d, r, arm
+          gate = 1
+        } else if (toks[cur] != toks[first] || fnv[cur] != fnv[first]) {
+          printf "GATE: %s round %d arm %s differs from round 1: tokens %s vs %s, out_fnv %s vs %s\n", \
+            d, r, arm, toks[cur], toks[first], fnv[cur], fnv[first]
+          gate = 1
+        }
+      }
+    }
+    for (r = 1; r <= maxround; r++) {
+      lk = d SUBSEP r SUBSEP "lean"; nk = d SUBSEP r SUBSEP "native"
+      if (!(lk in toks) || !(nk in toks)) {
+        printf "GATE: %s round %d missing an arm (lean=%s native=%s)\n", d, r, \
+          (lk in toks) ? toks[lk] : "absent", (nk in toks) ? toks[nk] : "absent"
+        gate = 1
+      } else if (toks[lk] != toks[nk] || fnv[lk] != fnv[nk]) {
+        printf "GATE: %s round %d tokens lean=%s native=%s out_fnv lean=%s native=%s\n", \
+          d, r, toks[lk], toks[nk], fnv[lk], fnv[nk]
+        gate = 1
+      } else {
+        printf "gate: %s round %d tokens=%s out_fnv=%s (both arms)\n", d, r, toks[lk], fnv[lk]
+      }
+    }
   }
   printf "\ndoc\tlean_ns\tnative_ns\tratio\trounds\n"
   for (i = 1; i <= nd; i++) {
@@ -148,6 +182,6 @@ END {
     lm = median(d, "lean", nl); nm = median(d, "native", nn)
     printf "%s\t%d\t%d\t%.3f\t%d\n", d, lm, nm, (nm > 0 ? lm / nm : 0), (nl < nn ? nl : nn)
   }
-  exit gate
+  exit (gate ? 3 : 0)
 }
 ' "$rows"
