@@ -8,17 +8,22 @@ process, and the Lean and simdjson arms are child processes that loaded the
 same path and recorded the FNV-1a digest of what they read, which this driver
 checks against its own digest of the file.
 
-Three reports, kept apart:
+Reports, kept apart:
 
-  (a) decoded value against decoded value: Lean's `decodeTape`+fold against
-      simdjson's `parser.parse` DOM traversal, and each against `yjson`;
+  (a) the like-for-like pair: Lean's `decodeTape` tree against a tree built
+      from simdjson's DOM (owned strings, exact integers, vectors of children),
+      both timed as parse + build + fold;
+  (a*) cross-representation decoded rows: Lean's tree against simdjson's flat
+      DOM walk (and against `yjson` when it is importable);
   (b) the Lean tape alone (`parseBytes` forced by `tokens.length`), which is
-      not a decoded value and is not comparable with (a);
-  (c) simdjson's stage 1 alone, a classification pass with no decoded value,
-      which is a different observation from both (a) and (b).
+      not a decoded value;
+  (b*) continuity: the Lean tape against simdjson's flat DOM tape, neither
+      side materialising a tree;
+  (c) simdjson's stage 1 alone, a classification pass with no decoded value.
 
-A ratio is printed only between arms inside report (a).  Reports (b) and (c)
-carry their own rows and their own medians, and no quotient to any other row.
+A ratio is printed only between arms that agree on the manifest's value digest
+for every timed document.  It is a like-for-like claim only inside (a); every
+other quotient is labelled cross-representation or carries no quotient.
 
 Arms alternate inside every round: the arm order rotates per round (and
 reverses on alternate rounds), and the document order rotates too.  Each arm is
@@ -206,9 +211,9 @@ class SimdjsonProcess:
             raise RuntimeError(f"unexpected rep reply {reply[:80]!r}")
         return [int(x) for x in parts[3:-1]], int(parts[-1])
 
-    def render(self, index: int) -> bytes:
+    def render(self, index: int, arm: str = "dom") -> bytes:
         """The decoded value's canonical bytes, computed outside every clock."""
-        reply = self.command(f"render {index}")
+        reply = self.command(f"render {index} {arm}")
         if not reply.startswith("VAL "):
             raise RuntimeError(f"unexpected render reply {reply[:80]!r}")
         return bytes.fromhex(reply[4:])
@@ -516,7 +521,11 @@ def main() -> int:
             doc_checks.append({"arm": name, "available": False, "error": f"{type(exc).__name__}: {exc}"})
 
     lean_arms = [("lean-tape", "tape"), ("lean-decode", "decode")]
-    simdjson_arms = [("simdjson-dom", "dom"), ("simdjson-stage1", "stage1")]
+    simdjson_arms = [
+        ("simdjson-dom", "dom"),
+        ("simdjson-tree", "tree"),
+        ("simdjson-stage1", "stage1"),
+    ]
     arm_names = ([name for name, _ in lean_arms] + [name for name, _ in simdjson_arms]
                  + [name for name, _ in python_arms])
     dispatch: dict[str, tuple[str, object]] = {}
@@ -586,6 +595,18 @@ def main() -> int:
             checks.append({"file": doc["row"]["file"], "arm": "simdjson-dom", "ok": False,
                            "error": f"{type(exc).__name__}: {exc}"})
         arm_ok["simdjson-dom"] = ok
+
+        try:
+            body = simdjson.render(i, "tree")
+            got = hashlib.sha256(body).hexdigest()
+            ok = got == expected
+            checks.append({"file": doc["row"]["file"], "arm": "simdjson-tree",
+                           "value_sha256": got, "expected": expected, "ok": ok})
+        except Exception as exc:  # noqa: BLE001
+            ok = False
+            checks.append({"file": doc["row"]["file"], "arm": "simdjson-tree",
+                           "ok": False, "error": f"{type(exc).__name__}: {exc}"})
+        arm_ok["simdjson-tree"] = ok
 
         failed = [name for name, ok in arm_ok.items() if not ok]
         doc["timed"] = not failed
@@ -725,8 +746,10 @@ def main() -> int:
                     statistics.median(list(round_samples.values()))
                 )
 
-    decoded_arms = [a for a in ("lean-decode", "simdjson-dom", "yjson") if a in arm_names]
+    tree_arms = [a for a in ("lean-decode", "simdjson-tree") if a in arm_names]
+    cross_arms = [a for a in ("lean-decode", "simdjson-dom", "yjson") if a in arm_names]
     tape_arms = [a for a in ("lean-tape",) if a in arm_names]
+    continuity_arms = [a for a in ("lean-tape", "simdjson-dom") if a in arm_names]
     stage1_arms = [a for a in ("simdjson-stage1",) if a in arm_names]
 
     def aggregate(arms: list[str], doc_set: str) -> dict:
@@ -748,6 +771,12 @@ def main() -> int:
 
     def ratios(agg: dict) -> dict:
         out = {}
+        if "lean-decode" in agg and "simdjson-tree" in agg:
+            out["lean_decode_over_simdjson_tree"] = (
+                agg["lean-decode"]["geomean_ns"] / agg["simdjson-tree"]["geomean_ns"])
+        if "simdjson-tree" in agg and "simdjson-dom" in agg:
+            out["simdjson_tree_over_simdjson_dom"] = (
+                agg["simdjson-tree"]["geomean_ns"] / agg["simdjson-dom"]["geomean_ns"])
         if "lean-decode" in agg and "simdjson-dom" in agg:
             out["lean_decode_over_simdjson_dom"] = (
                 agg["lean-decode"]["geomean_ns"] / agg["simdjson-dom"]["geomean_ns"])
@@ -758,6 +787,12 @@ def main() -> int:
             out["lean_decode_over_yjson"] = (
                 agg["lean-decode"]["geomean_ns"] / agg["yjson"]["geomean_ns"])
         return out
+
+    def tape_ratios(agg: dict) -> dict:
+        if "lean-tape" in agg and "simdjson-dom" in agg:
+            return {"lean_tape_over_simdjson_dom":
+                    agg["lean-tape"]["geomean_ns"] / agg["simdjson-dom"]["geomean_ns"]}
+        return {}
 
     governor = None
     for candidate in ("/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor",
@@ -824,7 +859,8 @@ def main() -> int:
             "sha256": sha256_file(simdjson_bin),
             "bytes": simdjson_bin.stat().st_size,
             "release": "5.0.5",
-            "entry": "dom::parser::parse",
+            "entry": "dom::parser::parse, then (dom arm) a cursor walk or "
+                     "(tree arm) an owned tree plus a fold",
         },
         "corpus": {
             "manifest": str(manifest_path),
@@ -858,24 +894,46 @@ def main() -> int:
                 "A token tape is not a decoded value and simdjson's stage 1 is "
                 "not a decoded value.",
             "representation_difference":
-                "ours is a Lean Value tree built from the token tape, with "
-                "string code points and number lexemes read back from it; "
-                "simdjson's DOM is its own materialised tape traversed by "
-                "cursors, with no second value tree.",
+                "`simdjson-tree` builds an owned C++ tree from the DOM - "
+                "std::string per string and key, exact 64-bit integers, "
+                "doubles, vectors of children - and folds it; that is the "
+                "like-for-like arm against Lean's decodeTape tree.  `simdjson-"
+                "dom` is the flat 8-byte-node tape with strings borrowed from "
+                "the input, walked by cursors, with no second value tree; the "
+                "row against it is cross-representation continuity.",
             "comparison":
-                "report (a) only: a ratio is printed only between decoded-value "
-                "arms that agree on the manifest's value_sha256 for every timed "
-                "document.",
+                "a ratio is printed only between arms that agree on the "
+                "manifest's value_sha256 for every timed document.  The "
+                "like-for-like ratio is lean-decode over simdjson-tree; the "
+                "tape-over-DOM and tree-over-DOM quotients are labelled "
+                "cross-representation continuity.",
         },
         "reports": {
+            "a_like_for_like_tree": {
+                "comparable": True,
+                "why":
+                    "both arms materialise an owned tree of the same shape - "
+                    "copied strings, exact integers, doubles, vectors of "
+                    "children - and both time parse + build + fold.  The C++ "
+                    "tree's nodes are cheaper than Lean's boxed ones, so this "
+                    "is like-for-like in object graph, not in bytes per node.",
+                "arms": tree_arms,
+                "sets": {
+                    s: {"aggregates": agg,
+                        "ratios": {k: v for k, v in ratios(agg).items()
+                                   if k == "lean_decode_over_simdjson_tree"}}
+                    for s in ("heldout", "bench")
+                    for agg in [aggregate(tree_arms, s)]
+                },
+            },
             "a_decoded_value": {
                 "comparable": True,
-                "arms": decoded_arms,
+                "arms": cross_arms,
                 "sets": {
                     s: {"aggregates": agg,
                         "ratios": ratios(agg)}
                     for s in ("heldout", "bench")
-                    for agg in [aggregate(decoded_arms, s)]
+                    for agg in [aggregate(cross_arms, s)]
                 },
             },
             "b_lean_tape_only": {
@@ -885,6 +943,21 @@ def main() -> int:
                 "sets": {
                     s: {"aggregates": aggregate(tape_arms, s)}
                     for s in ("heldout", "bench")
+                },
+            },
+            "b_continuity_tape_vs_dom": {
+                "comparable_to_tree": False,
+                "why":
+                    "our tape is spans and kinds; simdjson's DOM is a flat tape "
+                    "of 8-byte nodes with strings borrowed from the input, "
+                    "walked by cursors.  Neither side materialises a tree, so "
+                    "this is continuity for the earlier cross-representation "
+                    "row, not the like-for-like one.",
+                "arms": continuity_arms,
+                "sets": {
+                    s: {"aggregates": agg, "ratios": tape_ratios(agg)}
+                    for s in ("heldout", "bench")
+                    for agg in [aggregate(continuity_arms, s)]
                 },
             },
             "c_simdjson_stage1": {
@@ -966,11 +1039,17 @@ def main() -> int:
                 for key, value in block.get("ratios", {}).items():
                     print(f"    {key} = {value:.4f}")
 
-    print_report("(a) decoded value vs decoded value (comparable)",
-                 decoded_arms, summary["reports"]["a_decoded_value"]["sets"], True)
-    print_report("(b) Lean tape only — NOT comparable with (a)",
+    print_report("(a) materialised tree, same object graph — LIKE-FOR-LIKE",
+                 tree_arms, summary["reports"]["a_like_for_like_tree"]["sets"], True)
+    print_report("(a*) decoded value, cross-representation: Lean tree vs simdjson's "
+                 "flat DOM vs yjson — NOT like-for-like",
+                 cross_arms, summary["reports"]["a_decoded_value"]["sets"], True)
+    print_report("(b) Lean tape only — no decoded value, no quotient",
                  tape_arms, summary["reports"]["b_lean_tape_only"]["sets"], False)
-    print_report("(c) simdjson stage 1 — NOT comparable with (a) or (b)",
+    print_report("(b*) continuity: Lean tape vs simdjson's flat DOM tape — "
+                 "NOT the same object graph",
+                 continuity_arms, summary["reports"]["b_continuity_tape_vs_dom"]["sets"], True)
+    print_report("(c) simdjson stage 1 — NOT comparable with any row above",
                  stage1_arms, summary["reports"]["c_simdjson_stage1"]["sets"], False)
 
     hard_failures = [c for c in checks

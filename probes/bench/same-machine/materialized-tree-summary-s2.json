@@ -1,0 +1,3665 @@
+{
+  "label": "session-2",
+  "started_utc": "2026-11-29T16:31:07.565776+00:00",
+  "finished_utc": "2026-11-29T16:31:10.973069+00:00",
+  "host": {
+    "hostname": "nixos",
+    "cpu_model": "AMD EPYC 9B45",
+    "logical_cpus": 8,
+    "kernel": "6.18.64",
+    "governor": null,
+    "affinity_before": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "affinity_after": [
+      0
+    ],
+    "pinned_cpu": 0,
+    "loadavg_before": [
+      0.1005859375,
+      0.26220703125,
+      0.130859375
+    ],
+    "loadavg_after": [
+      0.1728515625,
+      0.27490234375,
+      0.1357421875
+    ],
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.40",
+    "machine": "x86_64",
+    "instance": {
+      "machine_type": "projects/477982241397/machineTypes/n4d-highmem-8",
+      "scheduling": "TERMINATE",
+      "cpu_platform": "AMD Turin",
+      "preemptible": "TRUE"
+    },
+    "round_gates": [
+      {
+        "kind": "round-gate",
+        "round": 0,
+        "stat_before": {
+          "user": 2364,
+          "nice": 0,
+          "system": 120,
+          "idle": 65622,
+          "iowait": 138,
+          "irq": 48,
+          "softirq": 17,
+          "steal": 0,
+          "total": 68309
+        },
+        "stat_after": {
+          "user": 2474,
+          "nice": 0,
+          "system": 121,
+          "idle": 65622,
+          "iowait": 138,
+          "irq": 48,
+          "softirq": 17,
+          "steal": 0,
+          "total": 68420
+        },
+        "steal_ticks": 0,
+        "steal_pct": 0.0,
+        "irq_ticks": 0,
+        "irq_pct": 0.0,
+        "loadavg_before": [
+          0.1005859375,
+          0.26220703125,
+          0.130859375
+        ],
+        "loadavg_after": [
+          0.1005859375,
+          0.26220703125,
+          0.130859375
+        ],
+        "load_max": 0.1005859375,
+        "ok": true,
+        "reason": null
+      },
+      {
+        "kind": "round-gate",
+        "round": 1,
+        "stat_before": {
+          "user": 2474,
+          "nice": 0,
+          "system": 121,
+          "idle": 65622,
+          "iowait": 138,
+          "irq": 48,
+          "softirq": 17,
+          "steal": 0,
+          "total": 68420
+        },
+        "stat_after": {
+          "user": 2585,
+          "nice": 0,
+          "system": 122,
+          "idle": 65622,
+          "iowait": 138,
+          "irq": 49,
+          "softirq": 17,
+          "steal": 0,
+          "total": 68533
+        },
+        "steal_ticks": 0,
+        "steal_pct": 0.0,
+        "irq_ticks": 1,
+        "irq_pct": 0.8849557522123894,
+        "loadavg_before": [
+          0.1005859375,
+          0.26220703125,
+          0.130859375
+        ],
+        "loadavg_after": [
+          0.1728515625,
+          0.27490234375,
+          0.1357421875
+        ],
+        "load_max": 0.1728515625,
+        "ok": true,
+        "reason": null
+      },
+      {
+        "kind": "round-gate",
+        "round": 2,
+        "stat_before": {
+          "user": 2585,
+          "nice": 0,
+          "system": 122,
+          "idle": 65622,
+          "iowait": 138,
+          "irq": 49,
+          "softirq": 17,
+          "steal": 0,
+          "total": 68533
+        },
+        "stat_after": {
+          "user": 2700,
+          "nice": 0,
+          "system": 123,
+          "idle": 65622,
+          "iowait": 138,
+          "irq": 49,
+          "softirq": 17,
+          "steal": 0,
+          "total": 68649
+        },
+        "steal_ticks": 0,
+        "steal_pct": 0.0,
+        "irq_ticks": 0,
+        "irq_pct": 0.0,
+        "loadavg_before": [
+          0.1728515625,
+          0.27490234375,
+          0.1357421875
+        ],
+        "loadavg_after": [
+          0.1728515625,
+          0.27490234375,
+          0.1357421875
+        ],
+        "load_max": 0.1728515625,
+        "ok": true,
+        "reason": null
+      }
+    ],
+    "aborted": null
+  },
+  "interpreter": {
+    "executable": "/nix/store/f2krmq3iv5nibcvn4rw7nrnrciqprdkh-python3-3.12.9/bin/python3",
+    "executable_sha256": "73c2d2758c9f3c4f978ac494a219a387d117826c0d1976aca83978beade4e888",
+    "version": "3.12.9 (main, Feb  4 2025, 14:38:38) [GCC 14.2.1 20241116]",
+    "version_info": [
+      3,
+      12,
+      9
+    ],
+    "implementation": "CPython",
+    "prefix": "/nix/store/f2krmq3iv5nibcvn4rw7nrnrciqprdkh-python3-3.12.9",
+    "gc_enabled": true
+  },
+  "lean": {
+    "binary": ".lake/build/bin/leanllvm-json-file-bench",
+    "sha256": "a075684d188c6b0758b32fc9429d165aa806f684c5c4d3b6b3202f274c045b85",
+    "bytes": 3468680,
+    "revision": "unknown",
+    "entry": "parseBytes Limits.default"
+  },
+  "simdjson": {
+    "binary": ".lake/build/bin/simdjson-dom-bench",
+    "sha256": "5d1bff1565d48184e1975937315fcf98d7a087303edd01f2bc81a14660724a9f",
+    "bytes": 77816,
+    "release": "5.0.5",
+    "entry": "dom::parser::parse, then (dom arm) a cursor walk or (tree arm) an owned tree plus a fold"
+  },
+  "corpus": {
+    "manifest": "/home/sa_109093299163291667573/mattree/py/py/manifest.tsv",
+    "manifest_sha256": "768dd0081f6219ecf95304c0e54164d441c276de3dba21f4529c01be3b6469ae",
+    "documents": 24,
+    "timed_documents": 24,
+    "bytes": 944638
+  },
+  "wheels": [],
+  "protocol": {
+    "rounds": 3,
+    "reps": 9,
+    "warmup": "one call per arm/document/round, inside the batch",
+    "arm_order": "rotation by round index, reversed on odd rounds",
+    "document_order": "rotation by round index",
+    "lockstep": "arms alternate batch by batch within a round",
+    "reduction": "per-document median of the per-round medians, as benchrun.py does",
+    "gc": "gc.collect() before every arm/document batch"
+  },
+  "documents": [
+    {
+      "file": "bench/dense-4k.json",
+      "set": "bench",
+      "shape": "dense",
+      "bytes": 4151,
+      "sha256": "5cbf0744a316c86b9981a79f3da467278e71bc96b31157c5b8ebd5891f482cf7",
+      "value_sha256": "e7c4fe9cdfa0ff9c8e6837697ffce5499e0697dd863bfe6e25aeb04f57a837fe"
+    },
+    {
+      "file": "bench/dense-64k.json",
+      "set": "bench",
+      "shape": "dense",
+      "bytes": 65669,
+      "sha256": "3f67043e4aa37cc01fd0b01ba79803380e0be0598eb04a04dcff40794a9f5b68",
+      "value_sha256": "120166af74531bff3d3b6af06ed0b148efb781b87219ccc1f25f747316056959"
+    },
+    {
+      "file": "bench/dense-256k.json",
+      "set": "bench",
+      "shape": "dense",
+      "bytes": 262585,
+      "sha256": "3f9ee232e717781b83d61e01da11995eb0c081de0fc34ead2e66557500c7bfad",
+      "value_sha256": "fa3b72b3e65c44188cc395262ca7bb1ed442b821753e0a9d3735f35921f19bd3"
+    },
+    {
+      "file": "bench/escaped-64k.json",
+      "set": "bench",
+      "shape": "escaped",
+      "bytes": 65699,
+      "sha256": "1b90031791c0a10ff4f4f088d6cd01e096f2c75d065a879e19e2aa329df8309b",
+      "value_sha256": "acacd38c865795577e1632b4ec8a03edc0de26125a0b928797ac27aedfa0a99d"
+    },
+    {
+      "file": "bench/numeric-64k.json",
+      "set": "bench",
+      "shape": "numeric",
+      "bytes": 65911,
+      "sha256": "fe2aa443d39133d91a59193bf749102eff77ce39fcc5d5e8f34918dfd2e5f9a4",
+      "value_sha256": "4aa42cb9a362c66366d007db0a418f284016f478ca9a4734877409c4f8e0e8d9"
+    },
+    {
+      "file": "bench/nested-64k.json",
+      "set": "bench",
+      "shape": "nested",
+      "bytes": 66161,
+      "sha256": "94f8405c2e9253fa1921e8537fa7d29861189a56ba5fd73d0e656d719c09578d",
+      "value_sha256": "f71702f52836b9bcfdecc07092c2e03cd689a02ac568ea77f1b9e2a71a89fafa"
+    },
+    {
+      "file": "bench/unicode-64k.json",
+      "set": "bench",
+      "shape": "unicode",
+      "bytes": 66125,
+      "sha256": "52c344b6b115ec36c164c80af5d57db107b2f5bb9119ffee4cd176e390e6f9a0",
+      "value_sha256": "7b9c0c029e5eaffe614ecbaa2975c7fe71e5f46dd0128a72c68b3478aaf5aaed"
+    },
+    {
+      "file": "bench/mixed-64k.json",
+      "set": "bench",
+      "shape": "mixed",
+      "bytes": 66198,
+      "sha256": "166acc4419af5d2ab6ff8b44e24142768cbf713ce6abeaf6483b873723fa4c72",
+      "value_sha256": "a19f68823c5e78ee3439309bfb50ede3567b2aaba6360bd18aebd20c7924ab17"
+    },
+    {
+      "file": "heldout/api-64k.json",
+      "set": "heldout",
+      "shape": "api",
+      "bytes": 67047,
+      "sha256": "cf47662bc535567d02e1750636c7dc54aa49b27bb5c1d35fdda641a8521a7ac3",
+      "value_sha256": "0bd9585618192c6dc1ed3d1c7e2cb20186b66a7758f3e7c0973ca0de6bb04f9d"
+    },
+    {
+      "file": "heldout/config-16k.json",
+      "set": "heldout",
+      "shape": "config",
+      "bytes": 17302,
+      "sha256": "1c3d2a6ce2eb98b8d9e0409b9b17c7431212623d17ec13bd89cc2648c23e78e4",
+      "value_sha256": "44a99ec4039c596f45457b0552dfd3008705d415b73e36bddddad669f82c93ae"
+    },
+    {
+      "file": "heldout/geo-64k.json",
+      "set": "heldout",
+      "shape": "geo",
+      "bytes": 65797,
+      "sha256": "4f835f53e446c7cceb62cc14b1ed643f56b37f5be272418677b9c87ef3070fc6",
+      "value_sha256": "96bae8fb9964b10890bc02e0f71944bb18e0e0966fc29298ec1e32293d6ef4d3"
+    },
+    {
+      "file": "heldout/log-64k.json",
+      "set": "heldout",
+      "shape": "log",
+      "bytes": 65618,
+      "sha256": "daa49fe52410e10c180618ca7bfe5ee8026aedf3cc58d9df7b7d1532e676719e",
+      "value_sha256": "13e7c2aa58fae9dca208373274220b54f91d0831ec30a48fdc7f0600cf4d99b1"
+    },
+    {
+      "file": "heldout/escaped-32k.json",
+      "set": "heldout",
+      "shape": "escaped",
+      "bytes": 32845,
+      "sha256": "8599216cd8ba6d1255a793a57007785dc744c4b0c7d6920101ce34d104efc4ff",
+      "value_sha256": "bd60335616f27c4e58263a1c79cc9c04fd65c133cce6ba5a54d1a32e1a013a54"
+    },
+    {
+      "file": "heldout/unicode-32k.json",
+      "set": "heldout",
+      "shape": "unicode",
+      "bytes": 33454,
+      "sha256": "08e2bef0c706c2944a88373e517f6a8cd3e4d04acdbb44d6a4f2d93cbe810512",
+      "value_sha256": "f76c72e1163bae7fcd93970dd82141ad338a649403802e4a1434e716193afc27"
+    },
+    {
+      "file": "small/empty-object.json",
+      "set": "small",
+      "shape": "tiny",
+      "bytes": 2,
+      "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "value_sha256": "dc596e3224ddc427738c415031d4d6b37dd35dd6d8539c45e6807e2997d27f0c"
+    },
+    {
+      "file": "small/empty-array.json",
+      "set": "small",
+      "shape": "tiny",
+      "bytes": 2,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "value_sha256": "336afa451cb67727c12f57ae53f4a608584f537b2388a46ac9ba0167489178d2"
+    },
+    {
+      "file": "small/true.json",
+      "set": "small",
+      "shape": "tiny",
+      "bytes": 4,
+      "sha256": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b",
+      "value_sha256": "e632b7095b0bf32c260fa4c539e9fd7b852d0de454e9be26f24d0d6f91d069d3"
+    },
+    {
+      "file": "small/null.json",
+      "set": "small",
+      "shape": "tiny",
+      "bytes": 4,
+      "sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "value_sha256": "8ce86a6ae65d3692e7305e2c58ac62eebd97d3d943e093f577da25c36988246b"
+    },
+    {
+      "file": "small/int.json",
+      "set": "small",
+      "shape": "tiny",
+      "bytes": 3,
+      "sha256": "a665a45920422f9d417e4867efdc4fb8a04a1f3fff1fa07e998e86f7f7a27ae3",
+      "value_sha256": "ff98f2592e1bceff46de1771f7b0d45767b7dbbd86aa45cdd43b87fb68a46d36"
+    },
+    {
+      "file": "small/float.json",
+      "set": "small",
+      "shape": "tiny",
+      "bytes": 3,
+      "sha256": "9f29a130438b81170b92a42650f9a94291ecad60bd47af2a3886e75f7f728725",
+      "value_sha256": "3e24fa6c5610855b8210a6c42f5b560c6c075164aee6f2559ca13c8600e2348d"
+    },
+    {
+      "file": "small/string.json",
+      "set": "small",
+      "shape": "tiny",
+      "bytes": 7,
+      "sha256": "5aa762ae383fbb727af3c7a36d4940a5b8c40a989452d2304fc958ff3f354e7a",
+      "value_sha256": "c19ea9662c2514cea9b8d9ad49b943e98f5de3abb975b1fd650b7a9703c6c960"
+    },
+    {
+      "file": "small/object.json",
+      "set": "small",
+      "shape": "tiny",
+      "bytes": 17,
+      "sha256": "d2f3f24b70b913115311e23ddaae230f5ac57d0cbcb278516f48c73018afa55f",
+      "value_sha256": "d5fe2a919edc6ad79349d062a771fb2d4f8c2b724ee4b6a9e9ca7263dd22bb88"
+    },
+    {
+      "file": "small/array.json",
+      "set": "small",
+      "shape": "tiny",
+      "bytes": 7,
+      "sha256": "a615eeaee21de5179de080de8c3052c8da901138406ba71c38c032845f7d54f4",
+      "value_sha256": "593ccbf9e9f0a55a4da18adea665d6488cfd06593d4f017ae31ab54e1181323c"
+    },
+    {
+      "file": "small/nested.json",
+      "set": "small",
+      "shape": "tiny",
+      "bytes": 27,
+      "sha256": "3fc63d8b6ea366b8fa1b0f9e0237dcbce8e57fcf36e545e2f75076ebe7c72de2",
+      "value_sha256": "856f6e9fd5b7ee6ebbd9eb624eceaba87e09b287e0cae3aedd31b0d0d015689b"
+    }
+  ],
+  "per_document": {
+    "bench/dense-4k.json": {
+      "lean-tape": {
+        "n": 27,
+        "median_ns": 136679,
+        "p25_ns": 132434,
+        "p75_ns": 140936,
+        "min_ns": 130460,
+        "max_ns": 180423,
+        "spread_ns": 49963,
+        "mean_ns": 141070,
+        "stdev_ns": 12696,
+        "median_of_round_medians_ns": 134085
+      },
+      "lean-decode": {
+        "n": 27,
+        "median_ns": 263224,
+        "p25_ns": 259379,
+        "p75_ns": 271477,
+        "min_ns": 256104,
+        "max_ns": 292177,
+        "spread_ns": 36073,
+        "mean_ns": 266366,
+        "stdev_ns": 9263,
+        "median_of_round_medians_ns": 263224
+      },
+      "simdjson-dom": {
+        "n": 27,
+        "median_ns": 5858,
+        "p25_ns": 5839,
+        "p75_ns": 5879,
+        "min_ns": 5798,
+        "max_ns": 15744,
+        "spread_ns": 9946,
+        "mean_ns": 6289,
+        "stdev_ns": 1865,
+        "median_of_round_medians_ns": 5858
+      },
+      "simdjson-tree": {
+        "n": 27,
+        "median_ns": 10776,
+        "p25_ns": 10065,
+        "p75_ns": 11378,
+        "min_ns": 9854,
+        "max_ns": 20701,
+        "spread_ns": 10847,
+        "mean_ns": 12070,
+        "stdev_ns": 3236,
+        "median_of_round_medians_ns": 10806
+      },
+      "simdjson-stage1": {
+        "n": 27,
+        "median_ns": 361,
+        "p25_ns": 360,
+        "p75_ns": 371,
+        "min_ns": 350,
+        "max_ns": 410,
+        "spread_ns": 60,
+        "mean_ns": 368,
+        "stdev_ns": 13,
+        "median_of_round_medians_ns": 370
+      }
+    },
+    "bench/dense-64k.json": {
+      "lean-tape": {
+        "n": 27,
+        "median_ns": 2168305,
+        "p25_ns": 2151521,
+        "p75_ns": 2177779,
+        "min_ns": 2134926,
+        "max_ns": 2216546,
+        "spread_ns": 81620,
+        "mean_ns": 2167628,
+        "stdev_ns": 20097,
+        "median_of_round_medians_ns": 2165671
+      },
+      "lean-decode": {
+        "n": 27,
+        "median_ns": 4331923,
+        "p25_ns": 4292286,
+        "p75_ns": 4364351,
+        "min_ns": 4274099,
+        "max_ns": 4681824,
+        "spread_ns": 407725,
+        "mean_ns": 4350721,
+        "stdev_ns": 80781,
+        "median_of_round_medians_ns": 4331734
+      },
+      "simdjson-dom": {
+        "n": 27,
+        "median_ns": 97987,
+        "p25_ns": 97486,
+        "p75_ns": 98969,
+        "min_ns": 97116,
+        "max_ns": 112298,
+        "spread_ns": 15182,
+        "mean_ns": 99194,
+        "stdev_ns": 3173,
+        "median_of_round_medians_ns": 97867
+      },
+      "simdjson-tree": {
+        "n": 27,
+        "median_ns": 162394,
+        "p25_ns": 158548,
+        "p75_ns": 168963,
+        "min_ns": 155664,
+        "max_ns": 362414,
+        "spread_ns": 206750,
+        "mean_ns": 171973,
+        "stdev_ns": 38219,
+        "median_of_round_medians_ns": 160801
+      },
+      "simdjson-stage1": {
+        "n": 27,
+        "median_ns": 5027,
+        "p25_ns": 4967,
+        "p75_ns": 5108,
+        "min_ns": 4847,
+        "max_ns": 5258,
+        "spread_ns": 411,
+        "mean_ns": 5046,
+        "stdev_ns": 108,
+        "median_of_round_medians_ns": 4997
+      }
+    },
+    "bench/dense-256k.json": {
+      "lean-tape": {
+        "n": 27,
+        "median_ns": 8848997,
+        "p25_ns": 8703945,
+        "p75_ns": 9044934,
+        "min_ns": 8484475,
+        "max_ns": 9756562,
+        "spread_ns": 1272087,
+        "mean_ns": 8958654,
+        "stdev_ns": 341300,
+        "median_of_round_medians_ns": 8848997
+      },
+      "lean-decode": {
+        "n": 27,
+        "median_ns": 17838500,
+        "p25_ns": 17685978,
+        "p75_ns": 19188759,
+        "min_ns": 17440148,
+        "max_ns": 25925774,
+        "spread_ns": 8485626,
+        "mean_ns": 18880620,
+        "stdev_ns": 2128204,
+        "median_of_round_medians_ns": 17796149
+      },
+      "simdjson-dom": {
+        "n": 27,
+        "median_ns": 401062,
+        "p25_ns": 398218,
+        "p75_ns": 403065,
+        "min_ns": 393721,
+        "max_ns": 427642,
+        "spread_ns": 33921,
+        "mean_ns": 403134,
+        "stdev_ns": 8103,
+        "median_of_round_medians_ns": 401483
+      },
+      "simdjson-tree": {
+        "n": 27,
+        "median_ns": 639550,
+        "p25_ns": 634913,
+        "p75_ns": 643145,
+        "min_ns": 627011,
+        "max_ns": 1496265,
+        "spread_ns": 869254,
+        "mean_ns": 729676,
+        "stdev_ns": 254875,
+        "median_of_round_medians_ns": 639230
+      },
+      "simdjson-stage1": {
+        "n": 27,
+        "median_ns": 19860,
+        "p25_ns": 19500,
+        "p75_ns": 19970,
+        "min_ns": 19420,
+        "max_ns": 21172,
+        "spread_ns": 1752,
+        "mean_ns": 19834,
+        "stdev_ns": 360,
+        "median_of_round_medians_ns": 19750
+      }
+    },
+    "bench/escaped-64k.json": {
+      "lean-tape": {
+        "n": 27,
+        "median_ns": 1601037,
+        "p25_ns": 1560959,
+        "p75_ns": 1640534,
+        "min_ns": 1549652,
+        "max_ns": 1670238,
+        "spread_ns": 120586,
+        "mean_ns": 1604463,
+        "stdev_ns": 37218,
+        "median_of_round_medians_ns": 1597342
+      },
+      "lean-decode": {
+        "n": 27,
+        "median_ns": 2965709,
+        "p25_ns": 2938630,
+        "p75_ns": 2981953,
+        "min_ns": 2908466,
+        "max_ns": 3036803,
+        "spread_ns": 128337,
+        "mean_ns": 2967393,
+        "stdev_ns": 33768,
+        "median_of_round_medians_ns": 2972890
+      },
+      "simdjson-dom": {
+        "n": 27,
+        "median_ns": 55884,
+        "p25_ns": 54753,
+        "p75_ns": 61222,
+        "min_ns": 54211,
+        "max_ns": 78398,
+        "spread_ns": 24187,
+        "mean_ns": 58497,
+        "stdev_ns": 5475,
+        "median_of_round_medians_ns": 55884
+      },
+      "simdjson-tree": {
+        "n": 27,
+        "median_ns": 103024,
+        "p25_ns": 100761,
+        "p75_ns": 106229,
+        "min_ns": 98678,
+        "max_ns": 149445,
+        "spread_ns": 50767,
+        "mean_ns": 106879,
+        "stdev_ns": 10755,
+        "median_of_round_medians_ns": 103295
+      },
+      "simdjson-stage1": {
+        "n": 27,
+        "median_ns": 5228,
+        "p25_ns": 5198,
+        "p75_ns": 5238,
+        "min_ns": 5158,
+        "max_ns": 5318,
+        "spread_ns": 160,
+        "mean_ns": 5226,
+        "stdev_ns": 35,
+        "median_of_round_medians_ns": 5228
+      }
+    },
+    "bench/numeric-64k.json": {
+      "lean-tape": {
+        "n": 27,
+        "median_ns": 1583942,
+        "p25_ns": 1572194,
+        "p75_ns": 1604863,
+        "min_ns": 1533529,
+        "max_ns": 1925661,
+        "spread_ns": 392132,
+        "mean_ns": 1602749,
+        "stdev_ns": 73528,
+        "median_of_round_medians_ns": 1580257
+      },
+      "lean-decode": {
+        "n": 27,
+        "median_ns": 4230335,
+        "p25_ns": 4201564,
+        "p75_ns": 4247801,
+        "min_ns": 4173332,
+        "max_ns": 4307577,
+        "spread_ns": 134245,
+        "mean_ns": 4229253,
+        "stdev_ns": 29747,
+        "median_of_round_medians_ns": 4230335
+      },
+      "simdjson-dom": {
+        "n": 27,
+        "median_ns": 109564,
+        "p25_ns": 104737,
+        "p75_ns": 111256,
+        "min_ns": 103596,
+        "max_ns": 124057,
+        "spread_ns": 20461,
+        "mean_ns": 109676,
+        "stdev_ns": 4722,
+        "median_of_round_medians_ns": 109384
+      },
+      "simdjson-tree": {
+        "n": 27,
+        "median_ns": 146590,
+        "p25_ns": 143786,
+        "p75_ns": 149955,
+        "min_ns": 142815,
+        "max_ns": 252950,
+        "spread_ns": 110135,
+        "mean_ns": 156025,
+        "stdev_ns": 27739,
+        "median_of_round_medians_ns": 147011
+      },
+      "simdjson-stage1": {
+        "n": 27,
+        "median_ns": 4587,
+        "p25_ns": 4567,
+        "p75_ns": 4616,
+        "min_ns": 4557,
+        "max_ns": 10666,
+        "spread_ns": 6109,
+        "mean_ns": 4868,
+        "stdev_ns": 1152,
+        "median_of_round_medians_ns": 4587
+      }
+    },
+    "bench/nested-64k.json": {
+      "lean-tape": {
+        "n": 27,
+        "median_ns": 2397750,
+        "p25_ns": 2390059,
+        "p75_ns": 2411991,
+        "min_ns": 2345303,
+        "max_ns": 2458990,
+        "spread_ns": 113687,
+        "mean_ns": 2402491,
+        "stdev_ns": 25850,
+        "median_of_round_medians_ns": 2397750
+      },
+      "lean-decode": {
+        "n": 27,
+        "median_ns": 4825253,
+        "p25_ns": 4800177,
+        "p75_ns": 4857771,
+        "min_ns": 4768171,
+        "max_ns": 4961522,
+        "spread_ns": 193351,
+        "mean_ns": 4835328,
+        "stdev_ns": 43518,
+        "median_of_round_medians_ns": 4825253
+      },
+      "simdjson-dom": {
+        "n": 27,
+        "median_ns": 98347,
+        "p25_ns": 98057,
+        "p75_ns": 98809,
+        "min_ns": 97447,
+        "max_ns": 114662,
+        "spread_ns": 17215,
+        "mean_ns": 99756,
+        "stdev_ns": 3713,
+        "median_of_round_medians_ns": 98448
+      },
+      "simdjson-tree": {
+        "n": 27,
+        "median_ns": 189394,
+        "p25_ns": 187241,
+        "p75_ns": 193511,
+        "min_ns": 185058,
+        "max_ns": 393300,
+        "spread_ns": 208242,
+        "mean_ns": 211020,
+        "stdev_ns": 59527,
+        "median_of_round_medians_ns": 189494
+      },
+      "simdjson-stage1": {
+        "n": 27,
+        "median_ns": 5609,
+        "p25_ns": 5568,
+        "p75_ns": 5638,
+        "min_ns": 5548,
+        "max_ns": 27201,
+        "spread_ns": 21653,
+        "mean_ns": 6434,
+        "stdev_ns": 4074,
+        "median_of_round_medians_ns": 5608
+      }
+    },
+    "bench/unicode-64k.json": {
+      "lean-tape": {
+        "n": 27,
+        "median_ns": 1622989,
+        "p25_ns": 1606124,
+        "p75_ns": 1643449,
+        "min_ns": 1590131,
+        "max_ns": 1675986,
+        "spread_ns": 85855,
+        "mean_ns": 1625501,
+        "stdev_ns": 23328,
+        "median_of_round_medians_ns": 1622308
+      },
+      "lean-decode": {
+        "n": 27,
+        "median_ns": 3011877,
+        "p25_ns": 2970416,
+        "p75_ns": 3039768,
+        "min_ns": 2951718,
+        "max_ns": 3319004,
+        "spread_ns": 367286,
+        "mean_ns": 3030257,
+        "stdev_ns": 79108,
+        "median_of_round_medians_ns": 3007079
+      },
+      "simdjson-dom": {
+        "n": 27,
+        "median_ns": 50376,
+        "p25_ns": 49434,
+        "p75_ns": 53941,
+        "min_ns": 48713,
+        "max_ns": 66801,
+        "spread_ns": 18088,
+        "mean_ns": 53472,
+        "stdev_ns": 5794,
+        "median_of_round_medians_ns": 50175
+      },
+      "simdjson-tree": {
+        "n": 27,
+        "median_ns": 120150,
+        "p25_ns": 116485,
+        "p75_ns": 123906,
+        "min_ns": 114762,
+        "max_ns": 180621,
+        "spread_ns": 65859,
+        "mean_ns": 124046,
+        "stdev_ns": 13813,
+        "median_of_round_medians_ns": 120150
+      },
+      "simdjson-stage1": {
+        "n": 27,
+        "median_ns": 5368,
+        "p25_ns": 5238,
+        "p75_ns": 5518,
+        "min_ns": 5198,
+        "max_ns": 27171,
+        "spread_ns": 21973,
+        "mean_ns": 6524,
+        "stdev_ns": 4129,
+        "median_of_round_medians_ns": 5388
+      }
+    },
+    "bench/mixed-64k.json": {
+      "lean-tape": {
+        "n": 27,
+        "median_ns": 2071624,
+        "p25_ns": 2050984,
+        "p75_ns": 2080026,
+        "min_ns": 2040449,
+        "max_ns": 2133814,
+        "spread_ns": 93365,
+        "mean_ns": 2072437,
+        "stdev_ns": 24916,
+        "median_of_round_medians_ns": 2063282
+      },
+      "lean-decode": {
+        "n": 27,
+        "median_ns": 4129858,
+        "p25_ns": 4116078,
+        "p75_ns": 4151390,
+        "min_ns": 4091011,
+        "max_ns": 4276071,
+        "spread_ns": 185060,
+        "mean_ns": 4141198,
+        "stdev_ns": 40835,
+        "median_of_round_medians_ns": 4121656
+      },
+      "simdjson-dom": {
+        "n": 27,
+        "median_ns": 87532,
+        "p25_ns": 86630,
+        "p75_ns": 90316,
+        "min_ns": 85838,
+        "max_ns": 112248,
+        "spread_ns": 26410,
+        "mean_ns": 89907,
+        "stdev_ns": 5973,
+        "median_of_round_medians_ns": 87532
+      },
+      "simdjson-tree": {
+        "n": 27,
+        "median_ns": 178578,
+        "p25_ns": 173199,
+        "p75_ns": 188223,
+        "min_ns": 170356,
+        "max_ns": 229214,
+        "spread_ns": 58858,
+        "mean_ns": 184975,
+        "stdev_ns": 15891,
+        "median_of_round_medians_ns": 178578
+      },
+      "simdjson-stage1": {
+        "n": 27,
+        "median_ns": 4967,
+        "p25_ns": 4947,
+        "p75_ns": 4977,
+        "min_ns": 4917,
+        "max_ns": 9934,
+        "spread_ns": 5017,
+        "mean_ns": 5175,
+        "stdev_ns": 939,
+        "median_of_round_medians_ns": 4957
+      }
+    },
+    "heldout/api-64k.json": {
+      "lean-tape": {
+        "n": 27,
+        "median_ns": 1904771,
+        "p25_ns": 1896418,
+        "p75_ns": 1921495,
+        "min_ns": 1867256,
+        "max_ns": 1975353,
+        "spread_ns": 108097,
+        "mean_ns": 1911066,
+        "stdev_ns": 25954,
+        "median_of_round_medians_ns": 1904771
+      },
+      "lean-decode": {
+        "n": 27,
+        "median_ns": 3735703,
+        "p25_ns": 3684979,
+        "p75_ns": 3759728,
+        "min_ns": 3658099,
+        "max_ns": 4000289,
+        "spread_ns": 342190,
+        "mean_ns": 3746733,
+        "stdev_ns": 74528,
+        "median_of_round_medians_ns": 3735703
+      },
+      "simdjson-dom": {
+        "n": 27,
+        "median_ns": 73500,
+        "p25_ns": 73060,
+        "p75_ns": 74081,
+        "min_ns": 72168,
+        "max_ns": 84818,
+        "spread_ns": 12650,
+        "mean_ns": 74853,
+        "stdev_ns": 3451,
+        "median_of_round_medians_ns": 73501
+      },
+      "simdjson-tree": {
+        "n": 27,
+        "median_ns": 148803,
+        "p25_ns": 145839,
+        "p75_ns": 157937,
+        "min_ns": 143064,
+        "max_ns": 182735,
+        "spread_ns": 39671,
+        "mean_ns": 153354,
+        "stdev_ns": 10582,
+        "median_of_round_medians_ns": 148803
+      },
+      "simdjson-stage1": {
+        "n": 27,
+        "median_ns": 4907,
+        "p25_ns": 4887,
+        "p75_ns": 4947,
+        "min_ns": 4847,
+        "max_ns": 14762,
+        "spread_ns": 9915,
+        "mean_ns": 5497,
+        "stdev_ns": 1997,
+        "median_of_round_medians_ns": 4907
+      }
+    },
+    "heldout/config-16k.json": {
+      "lean-tape": {
+        "n": 27,
+        "median_ns": 488223,
+        "p25_ns": 480051,
+        "p75_ns": 496905,
+        "min_ns": 475775,
+        "max_ns": 615649,
+        "spread_ns": 139874,
+        "mean_ns": 496960,
+        "stdev_ns": 28827,
+        "median_of_round_medians_ns": 485549
+      },
+      "lean-decode": {
+        "n": 27,
+        "median_ns": 920534,
+        "p25_ns": 910739,
+        "p75_ns": 936978,
+        "min_ns": 903388,
+        "max_ns": 1090392,
+        "spread_ns": 187004,
+        "mean_ns": 935755,
+        "stdev_ns": 40492,
+        "median_of_round_medians_ns": 921625
+      },
+      "simdjson-dom": {
+        "n": 27,
+        "median_ns": 15874,
+        "p25_ns": 15773,
+        "p75_ns": 15974,
+        "min_ns": 15633,
+        "max_ns": 17436,
+        "spread_ns": 1803,
+        "mean_ns": 16020,
+        "stdev_ns": 456,
+        "median_of_round_medians_ns": 15884
+      },
+      "simdjson-tree": {
+        "n": 27,
+        "median_ns": 30526,
+        "p25_ns": 30365,
+        "p75_ns": 32018,
+        "min_ns": 30105,
+        "max_ns": 69073,
+        "spread_ns": 38968,
+        "mean_ns": 34199,
+        "stdev_ns": 8565,
+        "median_of_round_medians_ns": 30526
+      },
+      "simdjson-stage1": {
+        "n": 27,
+        "median_ns": 1252,
+        "p25_ns": 1232,
+        "p75_ns": 1261,
+        "min_ns": 1222,
+        "max_ns": 1522,
+        "spread_ns": 300,
+        "mean_ns": 1264,
+        "stdev_ns": 61,
+        "median_of_round_medians_ns": 1242
+      }
+    },
+    "heldout/geo-64k.json": {
+      "lean-tape": {
+        "n": 27,
+        "median_ns": 1721442,
+        "p25_ns": 1701864,
+        "p75_ns": 1735994,
+        "min_ns": 1675536,
+        "max_ns": 2065525,
+        "spread_ns": 389989,
+        "mean_ns": 1737914,
+        "stdev_ns": 73181,
+        "median_of_round_medians_ns": 1719610
+      },
+      "lean-decode": {
+        "n": 27,
+        "median_ns": 4468744,
+        "p25_ns": 4425320,
+        "p75_ns": 4497976,
+        "min_ns": 4399893,
+        "max_ns": 4588267,
+        "spread_ns": 188374,
+        "mean_ns": 4469109,
+        "stdev_ns": 45673,
+        "median_of_round_medians_ns": 4485638
+      },
+      "simdjson-dom": {
+        "n": 27,
+        "median_ns": 97857,
+        "p25_ns": 95904,
+        "p75_ns": 103145,
+        "min_ns": 95353,
+        "max_ns": 114482,
+        "spread_ns": 19129,
+        "mean_ns": 100177,
+        "stdev_ns": 5482,
+        "median_of_round_medians_ns": 97857
+      },
+      "simdjson-tree": {
+        "n": 27,
+        "median_ns": 144146,
+        "p25_ns": 142284,
+        "p75_ns": 150987,
+        "min_ns": 139800,
+        "max_ns": 194461,
+        "spread_ns": 54661,
+        "mean_ns": 150570,
+        "stdev_ns": 14707,
+        "median_of_round_medians_ns": 146851
+      },
+      "simdjson-stage1": {
+        "n": 27,
+        "median_ns": 4717,
+        "p25_ns": 4687,
+        "p75_ns": 4728,
+        "min_ns": 4557,
+        "max_ns": 4787,
+        "spread_ns": 230,
+        "mean_ns": 4710,
+        "stdev_ns": 40,
+        "median_of_round_medians_ns": 4717
+      }
+    },
+    "heldout/log-64k.json": {
+      "lean-tape": {
+        "n": 27,
+        "median_ns": 1703907,
+        "p25_ns": 1691289,
+        "p75_ns": 1724948,
+        "min_ns": 1665031,
+        "max_ns": 1757506,
+        "spread_ns": 92475,
+        "mean_ns": 1705291,
+        "stdev_ns": 22745,
+        "median_of_round_medians_ns": 1698830
+      },
+      "lean-decode": {
+        "n": 27,
+        "median_ns": 3349900,
+        "p25_ns": 3319715,
+        "p75_ns": 3369599,
+        "min_ns": 3279217,
+        "max_ns": 3513018,
+        "spread_ns": 233801,
+        "mean_ns": 3357637,
+        "stdev_ns": 47870,
+        "median_of_round_medians_ns": 3349900
+      },
+      "simdjson-dom": {
+        "n": 27,
+        "median_ns": 65408,
+        "p25_ns": 64577,
+        "p75_ns": 65939,
+        "min_ns": 64036,
+        "max_ns": 72599,
+        "spread_ns": 8563,
+        "mean_ns": 65874,
+        "stdev_ns": 2067,
+        "median_of_round_medians_ns": 65348
+      },
+      "simdjson-tree": {
+        "n": 27,
+        "median_ns": 113370,
+        "p25_ns": 111988,
+        "p75_ns": 117436,
+        "min_ns": 110776,
+        "max_ns": 135934,
+        "spread_ns": 25158,
+        "mean_ns": 116899,
+        "stdev_ns": 7582,
+        "median_of_round_medians_ns": 113410
+      },
+      "simdjson-stage1": {
+        "n": 27,
+        "median_ns": 4937,
+        "p25_ns": 4908,
+        "p75_ns": 4948,
+        "min_ns": 4887,
+        "max_ns": 10546,
+        "spread_ns": 5659,
+        "mean_ns": 5159,
+        "stdev_ns": 1061,
+        "median_of_round_medians_ns": 4917
+      }
+    },
+    "heldout/escaped-32k.json": {
+      "lean-tape": {
+        "n": 27,
+        "median_ns": 789292,
+        "p25_ns": 783524,
+        "p75_ns": 796823,
+        "min_ns": 772858,
+        "max_ns": 813857,
+        "spread_ns": 40999,
+        "mean_ns": 790968,
+        "stdev_ns": 9922,
+        "median_of_round_medians_ns": 792838
+      },
+      "lean-decode": {
+        "n": 27,
+        "median_ns": 1470166,
+        "p25_ns": 1437578,
+        "p75_ns": 1480732,
+        "min_ns": 1421255,
+        "max_ns": 1520260,
+        "spread_ns": 99005,
+        "mean_ns": 1466835,
+        "stdev_ns": 28673,
+        "median_of_round_medians_ns": 1460622
+      },
+      "simdjson-dom": {
+        "n": 27,
+        "median_ns": 25548,
+        "p25_ns": 25338,
+        "p75_ns": 26600,
+        "min_ns": 25198,
+        "max_ns": 39289,
+        "spread_ns": 14091,
+        "mean_ns": 26898,
+        "stdev_ns": 3122,
+        "median_of_round_medians_ns": 25488
+      },
+      "simdjson-tree": {
+        "n": 27,
+        "median_ns": 49635,
+        "p25_ns": 49084,
+        "p75_ns": 51858,
+        "min_ns": 48613,
+        "max_ns": 70136,
+        "spread_ns": 21523,
+        "mean_ns": 52625,
+        "stdev_ns": 6229,
+        "median_of_round_medians_ns": 49554
+      },
+      "simdjson-stage1": {
+        "n": 27,
+        "median_ns": 2704,
+        "p25_ns": 2694,
+        "p75_ns": 2705,
+        "min_ns": 2684,
+        "max_ns": 2764,
+        "spread_ns": 80,
+        "mean_ns": 2706,
+        "stdev_ns": 18,
+        "median_of_round_medians_ns": 2704
+      }
+    },
+    "heldout/unicode-32k.json": {
+      "lean-tape": {
+        "n": 27,
+        "median_ns": 807389,
+        "p25_ns": 798115,
+        "p75_ns": 823382,
+        "min_ns": 781872,
+        "max_ns": 892843,
+        "spread_ns": 110971,
+        "mean_ns": 814378,
+        "stdev_ns": 24201,
+        "median_of_round_medians_ns": 816853
+      },
+      "lean-decode": {
+        "n": 27,
+        "median_ns": 1495943,
+        "p25_ns": 1478799,
+        "p75_ns": 1507260,
+        "min_ns": 1457718,
+        "max_ns": 1550424,
+        "spread_ns": 92706,
+        "mean_ns": 1495984,
+        "stdev_ns": 22499,
+        "median_of_round_medians_ns": 1486380
+      },
+      "simdjson-dom": {
+        "n": 27,
+        "median_ns": 24857,
+        "p25_ns": 24367,
+        "p75_ns": 25448,
+        "min_ns": 24016,
+        "max_ns": 37306,
+        "spread_ns": 13290,
+        "mean_ns": 25938,
+        "stdev_ns": 3073,
+        "median_of_round_medians_ns": 24517
+      },
+      "simdjson-tree": {
+        "n": 27,
+        "median_ns": 59008,
+        "p25_ns": 58217,
+        "p75_ns": 62473,
+        "min_ns": 57717,
+        "max_ns": 157727,
+        "spread_ns": 100010,
+        "mean_ns": 66276,
+        "stdev_ns": 19390,
+        "median_of_round_medians_ns": 59760
+      },
+      "simdjson-stage1": {
+        "n": 27,
+        "median_ns": 2674,
+        "p25_ns": 2664,
+        "p75_ns": 2684,
+        "min_ns": 2614,
+        "max_ns": 3635,
+        "spread_ns": 1021,
+        "mean_ns": 2730,
+        "stdev_ns": 194,
+        "median_of_round_medians_ns": 2674
+      }
+    },
+    "small/empty-object.json": {
+      "lean-tape": {
+        "n": 27,
+        "median_ns": 461,
+        "p25_ns": 380,
+        "p75_ns": 852,
+        "min_ns": 280,
+        "max_ns": 1613,
+        "spread_ns": 1333,
+        "mean_ns": 672,
+        "stdev_ns": 386,
+        "median_of_round_medians_ns": 451
+      },
+      "lean-decode": {
+        "n": 27,
+        "median_ns": 1503,
+        "p25_ns": 712,
+        "p75_ns": 1733,
+        "min_ns": 341,
+        "max_ns": 2333,
+        "spread_ns": 1992,
+        "mean_ns": 1355,
+        "stdev_ns": 606,
+        "median_of_round_medians_ns": 1542
+      },
+      "simdjson-dom": {
+        "n": 27,
+        "median_ns": 70,
+        "p25_ns": 70,
+        "p75_ns": 80,
+        "min_ns": 70,
+        "max_ns": 111,
+        "spread_ns": 41,
+        "mean_ns": 77,
+        "stdev_ns": 12,
+        "median_of_round_medians_ns": 70
+      },
+      "simdjson-tree": {
+        "n": 27,
+        "median_ns": 70,
+        "p25_ns": 70,
+        "p75_ns": 71,
+        "min_ns": 70,
+        "max_ns": 90,
+        "spread_ns": 20,
+        "mean_ns": 73,
+        "stdev_ns": 5,
+        "median_of_round_medians_ns": 70
+      },
+      "simdjson-stage1": {
+        "n": 27,
+        "median_ns": 60,
+        "p25_ns": 60,
+        "p75_ns": 60,
+        "min_ns": 50,
+        "max_ns": 100,
+        "spread_ns": 50,
+        "mean_ns": 61,
+        "stdev_ns": 9,
+        "median_of_round_medians_ns": 60
+      }
+    },
+    "small/empty-array.json": {
+      "lean-tape": {
+        "n": 27,
+        "median_ns": 1262,
+        "p25_ns": 961,
+        "p75_ns": 1452,
+        "min_ns": 751,
+        "max_ns": 1883,
+        "spread_ns": 1132,
+        "mean_ns": 1258,
+        "stdev_ns": 340,
+        "median_of_round_medians_ns": 1262
+      },
+      "lean-decode": {
+        "n": 27,
+        "median_ns": 1903,
+        "p25_ns": 1592,
+        "p75_ns": 2043,
+        "min_ns": 1191,
+        "max_ns": 2543,
+        "spread_ns": 1352,
+        "mean_ns": 1869,
+        "stdev_ns": 310,
+        "median_of_round_medians_ns": 1903
+      },
+      "simdjson-dom": {
+        "n": 27,
+        "median_ns": 80,
+        "p25_ns": 70,
+        "p75_ns": 80,
+        "min_ns": 70,
+        "max_ns": 211,
+        "spread_ns": 141,
+        "mean_ns": 80,
+        "stdev_ns": 26,
+        "median_of_round_medians_ns": 80
+      },
+      "simdjson-tree": {
+        "n": 27,
+        "median_ns": 70,
+        "p25_ns": 70,
+        "p75_ns": 70,
+        "min_ns": 70,
+        "max_ns": 130,
+        "spread_ns": 60,
+        "mean_ns": 73,
+        "stdev_ns": 11,
+        "median_of_round_medians_ns": 70
+      },
+      "simdjson-stage1": {
+        "n": 27,
+        "median_ns": 60,
+        "p25_ns": 60,
+        "p75_ns": 60,
+        "min_ns": 50,
+        "max_ns": 61,
+        "spread_ns": 11,
+        "mean_ns": 59,
+        "stdev_ns": 4,
+        "median_of_round_medians_ns": 60
+      }
+    },
+    "small/true.json": {
+      "lean-tape": {
+        "n": 27,
+        "median_ns": 2133,
+        "p25_ns": 1843,
+        "p75_ns": 2253,
+        "min_ns": 1492,
+        "max_ns": 2784,
+        "spread_ns": 1292,
+        "mean_ns": 2058,
+        "stdev_ns": 320,
+        "median_of_round_medians_ns": 2203
+      },
+      "lean-decode": {
+        "n": 27,
+        "median_ns": 2734,
+        "p25_ns": 2393,
+        "p75_ns": 2904,
+        "min_ns": 1393,
+        "max_ns": 3405,
+        "spread_ns": 2012,
+        "mean_ns": 2598,
+        "stdev_ns": 501,
+        "median_of_round_medians_ns": 2784
+      },
+      "simdjson-dom": {
+        "n": 27,
+        "median_ns": 71,
+        "p25_ns": 70,
+        "p75_ns": 80,
+        "min_ns": 70,
+        "max_ns": 320,
+        "spread_ns": 250,
+        "mean_ns": 92,
+        "stdev_ns": 54,
+        "median_of_round_medians_ns": 80
+      },
+      "simdjson-tree": {
+        "n": 27,
+        "median_ns": 70,
+        "p25_ns": 70,
+        "p75_ns": 80,
+        "min_ns": 70,
+        "max_ns": 140,
+        "spread_ns": 70,
+        "mean_ns": 76,
+        "stdev_ns": 13,
+        "median_of_round_medians_ns": 70
+      },
+      "simdjson-stage1": {
+        "n": 27,
+        "median_ns": 60,
+        "p25_ns": 60,
+        "p75_ns": 60,
+        "min_ns": 50,
+        "max_ns": 80,
+        "spread_ns": 30,
+        "mean_ns": 59,
+        "stdev_ns": 5,
+        "median_of_round_medians_ns": 60
+      }
+    },
+    "small/null.json": {
+      "lean-tape": {
+        "n": 27,
+        "median_ns": 2043,
+        "p25_ns": 1823,
+        "p75_ns": 2253,
+        "min_ns": 1352,
+        "max_ns": 2583,
+        "spread_ns": 1231,
+        "mean_ns": 2041,
+        "stdev_ns": 298,
+        "median_of_round_medians_ns": 2184
+      },
+      "lean-decode": {
+        "n": 27,
+        "median_ns": 2554,
+        "p25_ns": 2233,
+        "p75_ns": 2844,
+        "min_ns": 1723,
+        "max_ns": 3455,
+        "spread_ns": 1732,
+        "mean_ns": 2559,
+        "stdev_ns": 435,
+        "median_of_round_medians_ns": 2554
+      },
+      "simdjson-dom": {
+        "n": 27,
+        "median_ns": 70,
+        "p25_ns": 70,
+        "p75_ns": 71,
+        "min_ns": 70,
+        "max_ns": 220,
+        "spread_ns": 150,
+        "mean_ns": 80,
+        "stdev_ns": 30,
+        "median_of_round_medians_ns": 70
+      },
+      "simdjson-tree": {
+        "n": 27,
+        "median_ns": 70,
+        "p25_ns": 70,
+        "p75_ns": 80,
+        "min_ns": 70,
+        "max_ns": 220,
+        "spread_ns": 150,
+        "mean_ns": 80,
+        "stdev_ns": 29,
+        "median_of_round_medians_ns": 70
+      },
+      "simdjson-stage1": {
+        "n": 27,
+        "median_ns": 60,
+        "p25_ns": 60,
+        "p75_ns": 60,
+        "min_ns": 50,
+        "max_ns": 71,
+        "spread_ns": 21,
+        "mean_ns": 60,
+        "stdev_ns": 5,
+        "median_of_round_medians_ns": 60
+      }
+    },
+    "small/int.json": {
+      "lean-tape": {
+        "n": 27,
+        "median_ns": 1131,
+        "p25_ns": 1032,
+        "p75_ns": 1262,
+        "min_ns": 811,
+        "max_ns": 1523,
+        "spread_ns": 712,
+        "mean_ns": 1146,
+        "stdev_ns": 161,
+        "median_of_round_medians_ns": 1111
+      },
+      "lean-decode": {
+        "n": 27,
+        "median_ns": 2173,
+        "p25_ns": 1892,
+        "p75_ns": 2343,
+        "min_ns": 1662,
+        "max_ns": 2784,
+        "spread_ns": 1122,
+        "mean_ns": 2139,
+        "stdev_ns": 282,
+        "median_of_round_medians_ns": 2203
+      },
+      "simdjson-dom": {
+        "n": 27,
+        "median_ns": 81,
+        "p25_ns": 80,
+        "p75_ns": 90,
+        "min_ns": 80,
+        "max_ns": 250,
+        "spread_ns": 170,
+        "mean_ns": 95,
+        "stdev_ns": 34,
+        "median_of_round_medians_ns": 81
+      },
+      "simdjson-tree": {
+        "n": 27,
+        "median_ns": 90,
+        "p25_ns": 80,
+        "p75_ns": 90,
+        "min_ns": 80,
+        "max_ns": 160,
+        "spread_ns": 80,
+        "mean_ns": 90,
+        "stdev_ns": 16,
+        "median_of_round_medians_ns": 90
+      },
+      "simdjson-stage1": {
+        "n": 27,
+        "median_ns": 60,
+        "p25_ns": 60,
+        "p75_ns": 60,
+        "min_ns": 50,
+        "max_ns": 71,
+        "spread_ns": 21,
+        "mean_ns": 59,
+        "stdev_ns": 4,
+        "median_of_round_medians_ns": 60
+      }
+    },
+    "small/float.json": {
+      "lean-tape": {
+        "n": 27,
+        "median_ns": 1072,
+        "p25_ns": 961,
+        "p75_ns": 1171,
+        "min_ns": 731,
+        "max_ns": 1712,
+        "spread_ns": 981,
+        "mean_ns": 1112,
+        "stdev_ns": 218,
+        "median_of_round_medians_ns": 1051
+      },
+      "lean-decode": {
+        "n": 27,
+        "median_ns": 2163,
+        "p25_ns": 1962,
+        "p75_ns": 2253,
+        "min_ns": 1662,
+        "max_ns": 2674,
+        "spread_ns": 1012,
+        "mean_ns": 2151,
+        "stdev_ns": 252,
+        "median_of_round_medians_ns": 2143
+      },
+      "simdjson-dom": {
+        "n": 27,
+        "median_ns": 90,
+        "p25_ns": 90,
+        "p75_ns": 90,
+        "min_ns": 80,
+        "max_ns": 200,
+        "spread_ns": 120,
+        "mean_ns": 99,
+        "stdev_ns": 31,
+        "median_of_round_medians_ns": 90
+      },
+      "simdjson-tree": {
+        "n": 27,
+        "median_ns": 90,
+        "p25_ns": 90,
+        "p75_ns": 90,
+        "min_ns": 80,
+        "max_ns": 421,
+        "spread_ns": 341,
+        "mean_ns": 106,
+        "stdev_ns": 63,
+        "median_of_round_medians_ns": 90
+      },
+      "simdjson-stage1": {
+        "n": 27,
+        "median_ns": 60,
+        "p25_ns": 60,
+        "p75_ns": 60,
+        "min_ns": 50,
+        "max_ns": 140,
+        "spread_ns": 90,
+        "mean_ns": 62,
+        "stdev_ns": 16,
+        "median_of_round_medians_ns": 60
+      }
+    },
+    "small/string.json": {
+      "lean-tape": {
+        "n": 27,
+        "median_ns": 1922,
+        "p25_ns": 1792,
+        "p75_ns": 2293,
+        "min_ns": 1162,
+        "max_ns": 3365,
+        "spread_ns": 2203,
+        "mean_ns": 2072,
+        "stdev_ns": 407,
+        "median_of_round_medians_ns": 1922
+      },
+      "lean-decode": {
+        "n": 27,
+        "median_ns": 2624,
+        "p25_ns": 2293,
+        "p75_ns": 3124,
+        "min_ns": 2094,
+        "max_ns": 3966,
+        "spread_ns": 1872,
+        "mean_ns": 2764,
+        "stdev_ns": 484,
+        "median_of_round_medians_ns": 2604
+      },
+      "simdjson-dom": {
+        "n": 27,
+        "median_ns": 80,
+        "p25_ns": 70,
+        "p75_ns": 80,
+        "min_ns": 70,
+        "max_ns": 100,
+        "spread_ns": 30,
+        "mean_ns": 79,
+        "stdev_ns": 8,
+        "median_of_round_medians_ns": 80
+      },
+      "simdjson-tree": {
+        "n": 27,
+        "median_ns": 100,
+        "p25_ns": 90,
+        "p75_ns": 100,
+        "min_ns": 90,
+        "max_ns": 120,
+        "spread_ns": 30,
+        "mean_ns": 100,
+        "stdev_ns": 8,
+        "median_of_round_medians_ns": 100
+      },
+      "simdjson-stage1": {
+        "n": 27,
+        "median_ns": 60,
+        "p25_ns": 60,
+        "p75_ns": 60,
+        "min_ns": 50,
+        "max_ns": 61,
+        "spread_ns": 11,
+        "mean_ns": 59,
+        "stdev_ns": 3,
+        "median_of_round_medians_ns": 60
+      }
+    },
+    "small/object.json": {
+      "lean-tape": {
+        "n": 27,
+        "median_ns": 3775,
+        "p25_ns": 2564,
+        "p75_ns": 4817,
+        "min_ns": 2183,
+        "max_ns": 7230,
+        "spread_ns": 5047,
+        "mean_ns": 3930,
+        "stdev_ns": 1442,
+        "median_of_round_medians_ns": 3775
+      },
+      "lean-decode": {
+        "n": 27,
+        "median_ns": 6269,
+        "p25_ns": 4947,
+        "p75_ns": 6900,
+        "min_ns": 3986,
+        "max_ns": 10545,
+        "spread_ns": 6559,
+        "mean_ns": 6277,
+        "stdev_ns": 1531,
+        "median_of_round_medians_ns": 6269
+      },
+      "simdjson-dom": {
+        "n": 27,
+        "median_ns": 100,
+        "p25_ns": 100,
+        "p75_ns": 110,
+        "min_ns": 90,
+        "max_ns": 200,
+        "spread_ns": 110,
+        "mean_ns": 113,
+        "stdev_ns": 30,
+        "median_of_round_medians_ns": 100
+      },
+      "simdjson-tree": {
+        "n": 27,
+        "median_ns": 110,
+        "p25_ns": 100,
+        "p75_ns": 111,
+        "min_ns": 100,
+        "max_ns": 310,
+        "spread_ns": 210,
+        "mean_ns": 131,
+        "stdev_ns": 57,
+        "median_of_round_medians_ns": 110
+      },
+      "simdjson-stage1": {
+        "n": 27,
+        "median_ns": 60,
+        "p25_ns": 60,
+        "p75_ns": 60,
+        "min_ns": 50,
+        "max_ns": 61,
+        "spread_ns": 11,
+        "mean_ns": 59,
+        "stdev_ns": 4,
+        "median_of_round_medians_ns": 60
+      }
+    },
+    "small/array.json": {
+      "lean-tape": {
+        "n": 27,
+        "median_ns": 2253,
+        "p25_ns": 1953,
+        "p75_ns": 3495,
+        "min_ns": 1563,
+        "max_ns": 4236,
+        "spread_ns": 2673,
+        "mean_ns": 2623,
+        "stdev_ns": 827,
+        "median_of_round_medians_ns": 2203
+      },
+      "lean-decode": {
+        "n": 27,
+        "median_ns": 4336,
+        "p25_ns": 3665,
+        "p75_ns": 4687,
+        "min_ns": 2935,
+        "max_ns": 5829,
+        "spread_ns": 2894,
+        "mean_ns": 4285,
+        "stdev_ns": 771,
+        "median_of_round_medians_ns": 4246
+      },
+      "simdjson-dom": {
+        "n": 27,
+        "median_ns": 100,
+        "p25_ns": 90,
+        "p75_ns": 100,
+        "min_ns": 90,
+        "max_ns": 271,
+        "spread_ns": 181,
+        "mean_ns": 110,
+        "stdev_ns": 37,
+        "median_of_round_medians_ns": 100
+      },
+      "simdjson-tree": {
+        "n": 27,
+        "median_ns": 110,
+        "p25_ns": 101,
+        "p75_ns": 111,
+        "min_ns": 100,
+        "max_ns": 440,
+        "spread_ns": 340,
+        "mean_ns": 134,
+        "stdev_ns": 76,
+        "median_of_round_medians_ns": 110
+      },
+      "simdjson-stage1": {
+        "n": 27,
+        "median_ns": 60,
+        "p25_ns": 60,
+        "p75_ns": 60,
+        "min_ns": 60,
+        "max_ns": 70,
+        "spread_ns": 10,
+        "mean_ns": 61,
+        "stdev_ns": 3,
+        "median_of_round_medians_ns": 60
+      }
+    },
+    "small/nested.json": {
+      "lean-tape": {
+        "n": 27,
+        "median_ns": 5638,
+        "p25_ns": 4066,
+        "p75_ns": 8402,
+        "min_ns": 3135,
+        "max_ns": 12949,
+        "spread_ns": 9814,
+        "mean_ns": 6480,
+        "stdev_ns": 2662,
+        "median_of_round_medians_ns": 6630
+      },
+      "lean-decode": {
+        "n": 27,
+        "median_ns": 10205,
+        "p25_ns": 7711,
+        "p75_ns": 12979,
+        "min_ns": 6750,
+        "max_ns": 21081,
+        "spread_ns": 14331,
+        "mean_ns": 11325,
+        "stdev_ns": 3827,
+        "median_of_round_medians_ns": 12438
+      },
+      "simdjson-dom": {
+        "n": 27,
+        "median_ns": 120,
+        "p25_ns": 120,
+        "p75_ns": 121,
+        "min_ns": 110,
+        "max_ns": 321,
+        "spread_ns": 211,
+        "mean_ns": 147,
+        "stdev_ns": 60,
+        "median_of_round_medians_ns": 120
+      },
+      "simdjson-tree": {
+        "n": 27,
+        "median_ns": 151,
+        "p25_ns": 150,
+        "p75_ns": 161,
+        "min_ns": 150,
+        "max_ns": 771,
+        "spread_ns": 621,
+        "mean_ns": 216,
+        "stdev_ns": 173,
+        "median_of_round_medians_ns": 151
+      },
+      "simdjson-stage1": {
+        "n": 27,
+        "median_ns": 60,
+        "p25_ns": 60,
+        "p75_ns": 60,
+        "min_ns": 50,
+        "max_ns": 70,
+        "spread_ns": 20,
+        "mean_ns": 59,
+        "stdev_ns": 5,
+        "median_of_round_medians_ns": 60
+      }
+    }
+  },
+  "per_round_median_ns": {
+    "bench/dense-4k.json": {
+      "lean-tape": {
+        "0": 134085,
+        "1": 137801,
+        "2": 133135
+      },
+      "lean-decode": {
+        "0": 259509,
+        "1": 267500,
+        "2": 263224
+      },
+      "simdjson-dom": {
+        "0": 5839,
+        "1": 5858,
+        "2": 5858
+      },
+      "simdjson-tree": {
+        "0": 9875,
+        "1": 10806,
+        "2": 11007
+      },
+      "simdjson-stage1": {
+        "0": 370,
+        "1": 361,
+        "2": 371
+      }
+    },
+    "bench/dense-64k.json": {
+      "lean-tape": {
+        "0": 2178510,
+        "1": 2152613,
+        "2": 2165671
+      },
+      "lean-decode": {
+        "0": 4292265,
+        "1": 4331734,
+        "2": 4390118
+      },
+      "simdjson-dom": {
+        "0": 97427,
+        "1": 98888,
+        "2": 97867
+      },
+      "simdjson-tree": {
+        "0": 156445,
+        "1": 160801,
+        "2": 168753
+      },
+      "simdjson-stage1": {
+        "0": 5188,
+        "1": 4958,
+        "2": 4997
+      }
+    },
+    "bench/dense-256k.json": {
+      "lean-tape": {
+        "0": 8702744,
+        "1": 8848997,
+        "2": 9373232
+      },
+      "lean-decode": {
+        "0": 17796149,
+        "1": 17665266,
+        "2": 19188759
+      },
+      "simdjson-dom": {
+        "0": 401483,
+        "1": 398307,
+        "2": 401823
+      },
+      "simdjson-tree": {
+        "0": 631758,
+        "1": 644207,
+        "2": 639230
+      },
+      "simdjson-stage1": {
+        "0": 19940,
+        "1": 19750,
+        "2": 19500
+      }
+    },
+    "bench/escaped-64k.json": {
+      "lean-tape": {
+        "0": 1560047,
+        "1": 1648837,
+        "2": 1597342
+      },
+      "lean-decode": {
+        "0": 2938630,
+        "1": 2981953,
+        "2": 2972890
+      },
+      "simdjson-dom": {
+        "0": 55884,
+        "1": 55433,
+        "2": 57997
+      },
+      "simdjson-tree": {
+        "0": 100571,
+        "1": 103926,
+        "2": 103295
+      },
+      "simdjson-stage1": {
+        "0": 5228,
+        "1": 5248,
+        "2": 5198
+      }
+    },
+    "bench/numeric-64k.json": {
+      "lean-tape": {
+        "0": 1580257,
+        "1": 1576331,
+        "2": 1586576
+      },
+      "lean-decode": {
+        "0": 4230335,
+        "1": 4213421,
+        "2": 4235352
+      },
+      "simdjson-dom": {
+        "0": 109775,
+        "1": 109384,
+        "2": 104417
+      },
+      "simdjson-tree": {
+        "0": 143476,
+        "1": 147061,
+        "2": 147011
+      },
+      "simdjson-stage1": {
+        "0": 4587,
+        "1": 4587,
+        "2": 4577
+      }
+    },
+    "bench/nested-64k.json": {
+      "lean-tape": {
+        "0": 2411470,
+        "1": 2397750,
+        "2": 2397239
+      },
+      "lean-decode": {
+        "0": 4861857,
+        "1": 4825253,
+        "2": 4800296
+      },
+      "simdjson-dom": {
+        "0": 98107,
+        "1": 98448,
+        "2": 98458
+      },
+      "simdjson-tree": {
+        "0": 188023,
+        "1": 189494,
+        "2": 193511
+      },
+      "simdjson-stage1": {
+        "0": 5608,
+        "1": 5568,
+        "2": 5628
+      }
+    },
+    "bench/unicode-64k.json": {
+      "lean-tape": {
+        "0": 1603882,
+        "1": 1646664,
+        "2": 1622308
+      },
+      "lean-decode": {
+        "0": 3007079,
+        "1": 3064693,
+        "2": 2970416
+      },
+      "simdjson-dom": {
+        "0": 50055,
+        "1": 51737,
+        "2": 50175
+      },
+      "simdjson-tree": {
+        "0": 120150,
+        "1": 117877,
+        "2": 120410
+      },
+      "simdjson-stage1": {
+        "0": 7241,
+        "1": 5388,
+        "2": 5228
+      }
+    },
+    "bench/mixed-64k.json": {
+      "lean-tape": {
+        "0": 2050984,
+        "1": 2094658,
+        "2": 2063282
+      },
+      "lean-decode": {
+        "0": 4121656,
+        "1": 4145832,
+        "2": 4118452
+      },
+      "simdjson-dom": {
+        "0": 86179,
+        "1": 87681,
+        "2": 87532
+      },
+      "simdjson-tree": {
+        "0": 178578,
+        "1": 180020,
+        "2": 178047
+      },
+      "simdjson-stage1": {
+        "0": 4957,
+        "1": 4977,
+        "2": 4947
+      }
+    },
+    "heldout/api-64k.json": {
+      "lean-tape": {
+        "0": 1904771,
+        "1": 1916788,
+        "2": 1901015
+      },
+      "lean-decode": {
+        "0": 3735703,
+        "1": 3754200,
+        "2": 3684979
+      },
+      "simdjson-dom": {
+        "0": 73501,
+        "1": 73691,
+        "2": 73040
+      },
+      "simdjson-tree": {
+        "0": 144236,
+        "1": 157877,
+        "2": 148803
+      },
+      "simdjson-stage1": {
+        "0": 4857,
+        "1": 4907,
+        "2": 4927
+      }
+    },
+    "heldout/config-16k.json": {
+      "lean-tape": {
+        "0": 481953,
+        "1": 516674,
+        "2": 485549
+      },
+      "lean-decode": {
+        "0": 921625,
+        "1": 960462,
+        "2": 909628
+      },
+      "simdjson-dom": {
+        "0": 15924,
+        "1": 15884,
+        "2": 15774
+      },
+      "simdjson-tree": {
+        "0": 30525,
+        "1": 30596,
+        "2": 30526
+      },
+      "simdjson-stage1": {
+        "0": 1242,
+        "1": 1252,
+        "2": 1242
+      }
+    },
+    "heldout/geo-64k.json": {
+      "lean-tape": {
+        "0": 1733801,
+        "1": 1719610,
+        "2": 1695575
+      },
+      "lean-decode": {
+        "0": 4485638,
+        "1": 4422156,
+        "2": 4499497
+      },
+      "simdjson-dom": {
+        "0": 97857,
+        "1": 96014,
+        "2": 99229
+      },
+      "simdjson-tree": {
+        "0": 141612,
+        "1": 146851,
+        "2": 147481
+      },
+      "simdjson-stage1": {
+        "0": 4707,
+        "1": 4717,
+        "2": 4718
+      }
+    },
+    "heldout/log-64k.json": {
+      "lean-tape": {
+        "0": 1698830,
+        "1": 1685961,
+        "2": 1724958
+      },
+      "lean-decode": {
+        "0": 3349900,
+        "1": 3362298,
+        "2": 3318463
+      },
+      "simdjson-dom": {
+        "0": 64227,
+        "1": 65939,
+        "2": 65348
+      },
+      "simdjson-tree": {
+        "0": 111688,
+        "1": 113601,
+        "2": 113410
+      },
+      "simdjson-stage1": {
+        "0": 4917,
+        "1": 4938,
+        "2": 4917
+      }
+    },
+    "heldout/escaped-32k.json": {
+      "lean-tape": {
+        "0": 793768,
+        "1": 786908,
+        "2": 792838
+      },
+      "lean-decode": {
+        "0": 1435906,
+        "1": 1460622,
+        "2": 1495823
+      },
+      "simdjson-dom": {
+        "0": 25608,
+        "1": 25419,
+        "2": 25488
+      },
+      "simdjson-tree": {
+        "0": 49013,
+        "1": 49554,
+        "2": 49685
+      },
+      "simdjson-stage1": {
+        "0": 2694,
+        "1": 2704,
+        "2": 2714
+      }
+    },
+    "heldout/unicode-32k.json": {
+      "lean-tape": {
+        "0": 793478,
+        "1": 823382,
+        "2": 816853
+      },
+      "lean-decode": {
+        "0": 1482063,
+        "1": 1486380,
+        "2": 1507260
+      },
+      "simdjson-dom": {
+        "0": 25258,
+        "1": 24216,
+        "2": 24517
+      },
+      "simdjson-tree": {
+        "0": 59760,
+        "1": 58328,
+        "2": 61672
+      },
+      "simdjson-stage1": {
+        "0": 2644,
+        "1": 2684,
+        "2": 2674
+      }
+    },
+    "small/empty-object.json": {
+      "lean-tape": {
+        "0": 1172,
+        "1": 330,
+        "2": 451
+      },
+      "lean-decode": {
+        "0": 1542,
+        "1": 1912,
+        "2": 661
+      },
+      "simdjson-dom": {
+        "0": 70,
+        "1": 70,
+        "2": 70
+      },
+      "simdjson-tree": {
+        "0": 70,
+        "1": 70,
+        "2": 70
+      },
+      "simdjson-stage1": {
+        "0": 60,
+        "1": 60,
+        "2": 60
+      }
+    },
+    "small/empty-array.json": {
+      "lean-tape": {
+        "0": 1262,
+        "1": 1603,
+        "2": 871
+      },
+      "lean-decode": {
+        "0": 1562,
+        "1": 2083,
+        "2": 1903
+      },
+      "simdjson-dom": {
+        "0": 80,
+        "1": 70,
+        "2": 80
+      },
+      "simdjson-tree": {
+        "0": 70,
+        "1": 70,
+        "2": 70
+      },
+      "simdjson-stage1": {
+        "0": 60,
+        "1": 60,
+        "2": 60
+      }
+    },
+    "small/true.json": {
+      "lean-tape": {
+        "0": 1753,
+        "1": 2203,
+        "2": 2254
+      },
+      "lean-decode": {
+        "0": 2143,
+        "1": 3005,
+        "2": 2784
+      },
+      "simdjson-dom": {
+        "0": 71,
+        "1": 80,
+        "2": 80
+      },
+      "simdjson-tree": {
+        "0": 71,
+        "1": 70,
+        "2": 70
+      },
+      "simdjson-stage1": {
+        "0": 60,
+        "1": 60,
+        "2": 60
+      }
+    },
+    "small/null.json": {
+      "lean-tape": {
+        "0": 1723,
+        "1": 2243,
+        "2": 2184
+      },
+      "lean-decode": {
+        "0": 2233,
+        "1": 2894,
+        "2": 2554
+      },
+      "simdjson-dom": {
+        "0": 70,
+        "1": 70,
+        "2": 70
+      },
+      "simdjson-tree": {
+        "0": 70,
+        "1": 70,
+        "2": 70
+      },
+      "simdjson-stage1": {
+        "0": 60,
+        "1": 60,
+        "2": 60
+      }
+    },
+    "small/int.json": {
+      "lean-tape": {
+        "0": 1111,
+        "1": 1061,
+        "2": 1262
+      },
+      "lean-decode": {
+        "0": 1882,
+        "1": 2203,
+        "2": 2303
+      },
+      "simdjson-dom": {
+        "0": 81,
+        "1": 90,
+        "2": 80
+      },
+      "simdjson-tree": {
+        "0": 81,
+        "1": 90,
+        "2": 90
+      },
+      "simdjson-stage1": {
+        "0": 60,
+        "1": 60,
+        "2": 60
+      }
+    },
+    "small/float.json": {
+      "lean-tape": {
+        "0": 1042,
+        "1": 1102,
+        "2": 1051
+      },
+      "lean-decode": {
+        "0": 1953,
+        "1": 2383,
+        "2": 2143
+      },
+      "simdjson-dom": {
+        "0": 90,
+        "1": 90,
+        "2": 90
+      },
+      "simdjson-tree": {
+        "0": 90,
+        "1": 90,
+        "2": 90
+      },
+      "simdjson-stage1": {
+        "0": 60,
+        "1": 60,
+        "2": 60
+      }
+    },
+    "small/string.json": {
+      "lean-tape": {
+        "0": 1823,
+        "1": 1922,
+        "2": 2374
+      },
+      "lean-decode": {
+        "0": 2434,
+        "1": 3305,
+        "2": 2604
+      },
+      "simdjson-dom": {
+        "0": 80,
+        "1": 80,
+        "2": 80
+      },
+      "simdjson-tree": {
+        "0": 91,
+        "1": 100,
+        "2": 100
+      },
+      "simdjson-stage1": {
+        "0": 60,
+        "1": 60,
+        "2": 60
+      }
+    },
+    "small/object.json": {
+      "lean-tape": {
+        "0": 3625,
+        "1": 3775,
+        "2": 3836
+      },
+      "lean-decode": {
+        "0": 7571,
+        "1": 6269,
+        "2": 4787
+      },
+      "simdjson-dom": {
+        "0": 100,
+        "1": 100,
+        "2": 100
+      },
+      "simdjson-tree": {
+        "0": 110,
+        "1": 110,
+        "2": 110
+      },
+      "simdjson-stage1": {
+        "0": 60,
+        "1": 60,
+        "2": 60
+      }
+    },
+    "small/array.json": {
+      "lean-tape": {
+        "0": 3615,
+        "1": 1892,
+        "2": 2203
+      },
+      "lean-decode": {
+        "0": 5118,
+        "1": 3245,
+        "2": 4246
+      },
+      "simdjson-dom": {
+        "0": 100,
+        "1": 100,
+        "2": 100
+      },
+      "simdjson-tree": {
+        "0": 110,
+        "1": 110,
+        "2": 110
+      },
+      "simdjson-stage1": {
+        "0": 60,
+        "1": 60,
+        "2": 60
+      }
+    },
+    "small/nested.json": {
+      "lean-tape": {
+        "0": 6630,
+        "1": 3976,
+        "2": 9014
+      },
+      "lean-decode": {
+        "0": 7260,
+        "1": 12979,
+        "2": 12438
+      },
+      "simdjson-dom": {
+        "0": 120,
+        "1": 120,
+        "2": 120
+      },
+      "simdjson-tree": {
+        "0": 151,
+        "1": 161,
+        "2": 150
+      },
+      "simdjson-stage1": {
+        "0": 60,
+        "1": 60,
+        "2": 60
+      }
+    }
+  },
+  "same_output": {
+    "definition": "a decoded JSON value, fully forced on both sides: Lean's parseBytes + decodeTape + a fold over every node, and simdjson's dom::parser::parse DOM + a traversal of every node. A token tape is not a decoded value and simdjson's stage 1 is not a decoded value.",
+    "representation_difference": "`simdjson-tree` builds an owned C++ tree from the DOM - std::string per string and key, exact 64-bit integers, doubles, vectors of children - and folds it; that is the like-for-like arm against Lean's decodeTape tree.  `simdjson-dom` is the flat 8-byte-node tape with strings borrowed from the input, walked by cursors, with no second value tree; the row against it is cross-representation continuity.",
+    "comparison": "report (a) only: a ratio is printed only between decoded-value arms that agree on the manifest's value_sha256 for every timed document."
+  },
+  "reports": {
+    "a_like_for_like_tree": {
+      "comparable": true,
+      "why": "both arms materialise an owned tree of the same shape - copied strings, exact integers, doubles, vectors of children - and both time parse + build + fold.  The C++ tree's nodes are cheaper than Lean's boxed ones, so this is like-for-like in object graph, not in bytes per node.",
+      "arms": [
+        "lean-decode",
+        "simdjson-tree"
+      ],
+      "sets": {
+        "heldout": {
+          "aggregates": {
+            "lean-decode": {
+              "documents": [
+                "heldout/api-64k.json",
+                "heldout/config-16k.json",
+                "heldout/geo-64k.json",
+                "heldout/log-64k.json",
+                "heldout/escaped-32k.json",
+                "heldout/unicode-32k.json"
+              ],
+              "geomean_ns": 2196553.1885935813,
+              "sum_median_ns": 15439868,
+              "min_document_median_ns": 921625,
+              "max_document_median_ns": 4485638
+            },
+            "simdjson-tree": {
+              "documents": [
+                "heldout/api-64k.json",
+                "heldout/config-16k.json",
+                "heldout/geo-64k.json",
+                "heldout/log-64k.json",
+                "heldout/escaped-32k.json",
+                "heldout/unicode-32k.json"
+              ],
+              "geomean_ns": 77932.12620418015,
+              "sum_median_ns": 548904,
+              "min_document_median_ns": 30526,
+              "max_document_median_ns": 148803
+            }
+          },
+          "ratios": {
+            "lean_decode_over_simdjson_tree": 28.18546465470054
+          }
+        },
+        "bench": {
+          "aggregates": {
+            "lean-decode": {
+              "documents": [
+                "bench/dense-4k.json",
+                "bench/dense-64k.json",
+                "bench/dense-256k.json",
+                "bench/escaped-64k.json",
+                "bench/numeric-64k.json",
+                "bench/nested-64k.json",
+                "bench/unicode-64k.json",
+                "bench/mixed-64k.json"
+              ],
+              "geomean_ns": 3333883.7016551862,
+              "sum_median_ns": 41548320,
+              "min_document_median_ns": 263224,
+              "max_document_median_ns": 17796149
+            },
+            "simdjson-tree": {
+              "documents": [
+                "bench/dense-4k.json",
+                "bench/dense-64k.json",
+                "bench/dense-256k.json",
+                "bench/escaped-64k.json",
+                "bench/numeric-64k.json",
+                "bench/nested-64k.json",
+                "bench/unicode-64k.json",
+                "bench/mixed-64k.json"
+              ],
+              "geomean_ns": 127210.6283454704,
+              "sum_median_ns": 1549365,
+              "min_document_median_ns": 10806,
+              "max_document_median_ns": 639230
+            }
+          },
+          "ratios": {
+            "lean_decode_over_simdjson_tree": 26.207587722947494
+          }
+        }
+      }
+    },
+    "a_decoded_value": {
+      "comparable": true,
+      "arms": [
+        "lean-decode",
+        "simdjson-dom"
+      ],
+      "sets": {
+        "heldout": {
+          "aggregates": {
+            "lean-decode": {
+              "documents": [
+                "heldout/api-64k.json",
+                "heldout/config-16k.json",
+                "heldout/geo-64k.json",
+                "heldout/log-64k.json",
+                "heldout/escaped-32k.json",
+                "heldout/unicode-32k.json"
+              ],
+              "geomean_ns": 2196553.1885935813,
+              "sum_median_ns": 15439868,
+              "min_document_median_ns": 921625,
+              "max_document_median_ns": 4485638
+            },
+            "simdjson-dom": {
+              "documents": [
+                "heldout/api-64k.json",
+                "heldout/config-16k.json",
+                "heldout/geo-64k.json",
+                "heldout/log-64k.json",
+                "heldout/escaped-32k.json",
+                "heldout/unicode-32k.json"
+              ],
+              "geomean_ns": 40877.09913295722,
+              "sum_median_ns": 302595,
+              "min_document_median_ns": 15884,
+              "max_document_median_ns": 97857
+            }
+          },
+          "ratios": {
+            "lean_decode_over_simdjson_dom": 53.73554472270776
+          }
+        },
+        "bench": {
+          "aggregates": {
+            "lean-decode": {
+              "documents": [
+                "bench/dense-4k.json",
+                "bench/dense-64k.json",
+                "bench/dense-256k.json",
+                "bench/escaped-64k.json",
+                "bench/numeric-64k.json",
+                "bench/nested-64k.json",
+                "bench/unicode-64k.json",
+                "bench/mixed-64k.json"
+              ],
+              "geomean_ns": 3333883.7016551862,
+              "sum_median_ns": 41548320,
+              "min_document_median_ns": 263224,
+              "max_document_median_ns": 17796149
+            },
+            "simdjson-dom": {
+              "documents": [
+                "bench/dense-4k.json",
+                "bench/dense-64k.json",
+                "bench/dense-256k.json",
+                "bench/escaped-64k.json",
+                "bench/numeric-64k.json",
+                "bench/nested-64k.json",
+                "bench/unicode-64k.json",
+                "bench/mixed-64k.json"
+              ],
+              "geomean_ns": 70472.45522895754,
+              "sum_median_ns": 906631,
+              "min_document_median_ns": 5858,
+              "max_document_median_ns": 401483
+            }
+          },
+          "ratios": {
+            "lean_decode_over_simdjson_dom": 47.30761388720957
+          }
+        }
+      }
+    },
+    "b_lean_tape_only": {
+      "comparable_to_a": false,
+      "why": "a token tape with its spine forced; no decoded value is built",
+      "arms": [
+        "lean-tape"
+      ],
+      "sets": {
+        "heldout": {
+          "aggregates": {
+            "lean-tape": {
+              "documents": [
+                "heldout/api-64k.json",
+                "heldout/config-16k.json",
+                "heldout/geo-64k.json",
+                "heldout/log-64k.json",
+                "heldout/escaped-32k.json",
+                "heldout/unicode-32k.json"
+              ],
+              "geomean_ns": 1097734.585193036,
+              "sum_median_ns": 7418451,
+              "min_document_median_ns": 485549,
+              "max_document_median_ns": 1904771
+            }
+          }
+        },
+        "bench": {
+          "aggregates": {
+            "lean-tape": {
+              "documents": [
+                "bench/dense-4k.json",
+                "bench/dense-64k.json",
+                "bench/dense-256k.json",
+                "bench/escaped-64k.json",
+                "bench/numeric-64k.json",
+                "bench/nested-64k.json",
+                "bench/unicode-64k.json",
+                "bench/mixed-64k.json"
+              ],
+              "geomean_ns": 1638932.320250197,
+              "sum_median_ns": 20409692,
+              "min_document_median_ns": 134085,
+              "max_document_median_ns": 8848997
+            }
+          }
+        }
+      }
+    },
+    "b_continuity_tape_vs_dom": {
+      "comparable_to_tree": false,
+      "why": "our tape is spans and kinds; simdjson's DOM is a flat tape of 8-byte nodes with strings borrowed from the input, walked by cursors.  Neither side materialises a tree, so this is continuity for the earlier cross-representation row, not the like-for-like one.",
+      "arms": [
+        "lean-tape",
+        "simdjson-dom"
+      ],
+      "sets": {
+        "heldout": {
+          "aggregates": {
+            "lean-tape": {
+              "documents": [
+                "heldout/api-64k.json",
+                "heldout/config-16k.json",
+                "heldout/geo-64k.json",
+                "heldout/log-64k.json",
+                "heldout/escaped-32k.json",
+                "heldout/unicode-32k.json"
+              ],
+              "geomean_ns": 1097734.585193036,
+              "sum_median_ns": 7418451,
+              "min_document_median_ns": 485549,
+              "max_document_median_ns": 1904771
+            },
+            "simdjson-dom": {
+              "documents": [
+                "heldout/api-64k.json",
+                "heldout/config-16k.json",
+                "heldout/geo-64k.json",
+                "heldout/log-64k.json",
+                "heldout/escaped-32k.json",
+                "heldout/unicode-32k.json"
+              ],
+              "geomean_ns": 40877.09913295722,
+              "sum_median_ns": 302595,
+              "min_document_median_ns": 15884,
+              "max_document_median_ns": 97857
+            }
+          },
+          "ratios": {
+            "lean_tape_over_simdjson_dom": 26.854512880733893
+          }
+        },
+        "bench": {
+          "aggregates": {
+            "lean-tape": {
+              "documents": [
+                "bench/dense-4k.json",
+                "bench/dense-64k.json",
+                "bench/dense-256k.json",
+                "bench/escaped-64k.json",
+                "bench/numeric-64k.json",
+                "bench/nested-64k.json",
+                "bench/unicode-64k.json",
+                "bench/mixed-64k.json"
+              ],
+              "geomean_ns": 1638932.320250197,
+              "sum_median_ns": 20409692,
+              "min_document_median_ns": 134085,
+              "max_document_median_ns": 8848997
+            },
+            "simdjson-dom": {
+              "documents": [
+                "bench/dense-4k.json",
+                "bench/dense-64k.json",
+                "bench/dense-256k.json",
+                "bench/escaped-64k.json",
+                "bench/numeric-64k.json",
+                "bench/nested-64k.json",
+                "bench/unicode-64k.json",
+                "bench/mixed-64k.json"
+              ],
+              "geomean_ns": 70472.45522895754,
+              "sum_median_ns": 906631,
+              "min_document_median_ns": 5858,
+              "max_document_median_ns": 401483
+            }
+          },
+          "ratios": {
+            "lean_tape_over_simdjson_dom": 23.256353350049743
+          }
+        }
+      }
+    },
+    "c_simdjson_stage1": {
+      "comparable_to_a": false,
+      "why": "classification and structural indexes only; no DOM and no decoded value",
+      "arms": [
+        "simdjson-stage1"
+      ],
+      "sets": {
+        "heldout": {
+          "aggregates": {
+            "simdjson-stage1": {
+              "documents": [
+                "heldout/api-64k.json",
+                "heldout/config-16k.json",
+                "heldout/geo-64k.json",
+                "heldout/log-64k.json",
+                "heldout/escaped-32k.json",
+                "heldout/unicode-32k.json"
+              ],
+              "geomean_ns": 3173.7932934142414,
+              "sum_median_ns": 21161,
+              "min_document_median_ns": 1242,
+              "max_document_median_ns": 4917
+            }
+          }
+        },
+        "bench": {
+          "aggregates": {
+            "simdjson-stage1": {
+              "documents": [
+                "bench/dense-4k.json",
+                "bench/dense-64k.json",
+                "bench/dense-256k.json",
+                "bench/escaped-64k.json",
+                "bench/numeric-64k.json",
+                "bench/nested-64k.json",
+                "bench/unicode-64k.json",
+                "bench/mixed-64k.json"
+              ],
+              "geomean_ns": 4362.391369012939,
+              "sum_median_ns": 50885,
+              "min_document_median_ns": 370,
+              "max_document_median_ns": 19750
+            }
+          }
+        }
+      }
+    }
+  },
+  "checks": {
+    "same_bytes": [
+      {
+        "file": "bench/dense-4k.json",
+        "bytes": 4151,
+        "lean_bytes": 4151,
+        "simdjson_bytes": 4151,
+        "fnv64": "38263232b79b05d7",
+        "simdjson_fnv64": "38263232b79b05d7",
+        "driver_fnv64": "38263232b79b05d7",
+        "same_bytes": true
+      },
+      {
+        "file": "bench/dense-64k.json",
+        "bytes": 65669,
+        "lean_bytes": 65669,
+        "simdjson_bytes": 65669,
+        "fnv64": "f7d0c60541e8bf3f",
+        "simdjson_fnv64": "f7d0c60541e8bf3f",
+        "driver_fnv64": "f7d0c60541e8bf3f",
+        "same_bytes": true
+      },
+      {
+        "file": "bench/dense-256k.json",
+        "bytes": 262585,
+        "lean_bytes": 262585,
+        "simdjson_bytes": 262585,
+        "fnv64": "c5e8e2f7daee799a",
+        "simdjson_fnv64": "c5e8e2f7daee799a",
+        "driver_fnv64": "c5e8e2f7daee799a",
+        "same_bytes": true
+      },
+      {
+        "file": "bench/escaped-64k.json",
+        "bytes": 65699,
+        "lean_bytes": 65699,
+        "simdjson_bytes": 65699,
+        "fnv64": "b3f933467a553845",
+        "simdjson_fnv64": "b3f933467a553845",
+        "driver_fnv64": "b3f933467a553845",
+        "same_bytes": true
+      },
+      {
+        "file": "bench/numeric-64k.json",
+        "bytes": 65911,
+        "lean_bytes": 65911,
+        "simdjson_bytes": 65911,
+        "fnv64": "0ffa9d559bb02839",
+        "simdjson_fnv64": "0ffa9d559bb02839",
+        "driver_fnv64": "0ffa9d559bb02839",
+        "same_bytes": true
+      },
+      {
+        "file": "bench/nested-64k.json",
+        "bytes": 66161,
+        "lean_bytes": 66161,
+        "simdjson_bytes": 66161,
+        "fnv64": "c9bd82b48349ab31",
+        "simdjson_fnv64": "c9bd82b48349ab31",
+        "driver_fnv64": "c9bd82b48349ab31",
+        "same_bytes": true
+      },
+      {
+        "file": "bench/unicode-64k.json",
+        "bytes": 66125,
+        "lean_bytes": 66125,
+        "simdjson_bytes": 66125,
+        "fnv64": "420f80a3af6377d9",
+        "simdjson_fnv64": "420f80a3af6377d9",
+        "driver_fnv64": "420f80a3af6377d9",
+        "same_bytes": true
+      },
+      {
+        "file": "bench/mixed-64k.json",
+        "bytes": 66198,
+        "lean_bytes": 66198,
+        "simdjson_bytes": 66198,
+        "fnv64": "bfd479436f08bc95",
+        "simdjson_fnv64": "bfd479436f08bc95",
+        "driver_fnv64": "bfd479436f08bc95",
+        "same_bytes": true
+      },
+      {
+        "file": "heldout/api-64k.json",
+        "bytes": 67047,
+        "lean_bytes": 67047,
+        "simdjson_bytes": 67047,
+        "fnv64": "290f8ef3d6b0f387",
+        "simdjson_fnv64": "290f8ef3d6b0f387",
+        "driver_fnv64": "290f8ef3d6b0f387",
+        "same_bytes": true
+      },
+      {
+        "file": "heldout/config-16k.json",
+        "bytes": 17302,
+        "lean_bytes": 17302,
+        "simdjson_bytes": 17302,
+        "fnv64": "817e55645ae3c380",
+        "simdjson_fnv64": "817e55645ae3c380",
+        "driver_fnv64": "817e55645ae3c380",
+        "same_bytes": true
+      },
+      {
+        "file": "heldout/geo-64k.json",
+        "bytes": 65797,
+        "lean_bytes": 65797,
+        "simdjson_bytes": 65797,
+        "fnv64": "cd254088c7f915ab",
+        "simdjson_fnv64": "cd254088c7f915ab",
+        "driver_fnv64": "cd254088c7f915ab",
+        "same_bytes": true
+      },
+      {
+        "file": "heldout/log-64k.json",
+        "bytes": 65618,
+        "lean_bytes": 65618,
+        "simdjson_bytes": 65618,
+        "fnv64": "8e161180c45439b5",
+        "simdjson_fnv64": "8e161180c45439b5",
+        "driver_fnv64": "8e161180c45439b5",
+        "same_bytes": true
+      },
+      {
+        "file": "heldout/escaped-32k.json",
+        "bytes": 32845,
+        "lean_bytes": 32845,
+        "simdjson_bytes": 32845,
+        "fnv64": "02a92896e7e78726",
+        "simdjson_fnv64": "02a92896e7e78726",
+        "driver_fnv64": "02a92896e7e78726",
+        "same_bytes": true
+      },
+      {
+        "file": "heldout/unicode-32k.json",
+        "bytes": 33454,
+        "lean_bytes": 33454,
+        "simdjson_bytes": 33454,
+        "fnv64": "523902e93cc5ec1d",
+        "simdjson_fnv64": "523902e93cc5ec1d",
+        "driver_fnv64": "523902e93cc5ec1d",
+        "same_bytes": true
+      },
+      {
+        "file": "small/empty-object.json",
+        "bytes": 2,
+        "lean_bytes": 2,
+        "simdjson_bytes": 2,
+        "fnv64": "08f44b07b5901a25",
+        "simdjson_fnv64": "08f44b07b5901a25",
+        "driver_fnv64": "08f44b07b5901a25",
+        "same_bytes": true
+      },
+      {
+        "file": "small/empty-array.json",
+        "bytes": 2,
+        "lean_bytes": 2,
+        "simdjson_bytes": 2,
+        "fnv64": "09612b07b5ecb5a5",
+        "simdjson_fnv64": "09612b07b5ecb5a5",
+        "driver_fnv64": "09612b07b5ecb5a5",
+        "same_bytes": true
+      },
+      {
+        "file": "small/true.json",
+        "bytes": 4,
+        "lean_bytes": 4,
+        "simdjson_bytes": 4,
+        "fnv64": "5b5c98ef514dbfa5",
+        "simdjson_fnv64": "5b5c98ef514dbfa5",
+        "driver_fnv64": "5b5c98ef514dbfa5",
+        "same_bytes": true
+      },
+      {
+        "file": "small/null.json",
+        "bytes": 4,
+        "lean_bytes": 4,
+        "simdjson_bytes": 4,
+        "fnv64": "5b9bc4ba528108e4",
+        "simdjson_fnv64": "5b9bc4ba528108e4",
+        "driver_fnv64": "5b9bc4ba528108e4",
+        "same_bytes": true
+      },
+      {
+        "file": "small/int.json",
+        "bytes": 3,
+        "lean_bytes": 3,
+        "simdjson_bytes": 3,
+        "fnv64": "456fc2181822c4db",
+        "simdjson_fnv64": "456fc2181822c4db",
+        "driver_fnv64": "456fc2181822c4db",
+        "same_bytes": true
+      },
+      {
+        "file": "small/float.json",
+        "bytes": 3,
+        "lean_bytes": 3,
+        "simdjson_bytes": 3,
+        "fnv64": "457d3818182e17b9",
+        "simdjson_fnv64": "457d3818182e17b9",
+        "driver_fnv64": "457d3818182e17b9",
+        "same_bytes": true
+      },
+      {
+        "file": "small/string.json",
+        "bytes": 7,
+        "lean_bytes": 7,
+        "simdjson_bytes": 7,
+        "fnv64": "dcdd4ba1ec7623eb",
+        "simdjson_fnv64": "dcdd4ba1ec7623eb",
+        "driver_fnv64": "dcdd4ba1ec7623eb",
+        "same_bytes": true
+      },
+      {
+        "file": "small/object.json",
+        "bytes": 17,
+        "lean_bytes": 17,
+        "simdjson_bytes": 17,
+        "fnv64": "9c11572ac8df27c1",
+        "simdjson_fnv64": "9c11572ac8df27c1",
+        "driver_fnv64": "9c11572ac8df27c1",
+        "same_bytes": true
+      },
+      {
+        "file": "small/array.json",
+        "bytes": 7,
+        "lean_bytes": 7,
+        "simdjson_bytes": 7,
+        "fnv64": "28bbee4398699f19",
+        "simdjson_fnv64": "28bbee4398699f19",
+        "driver_fnv64": "28bbee4398699f19",
+        "same_bytes": true
+      },
+      {
+        "file": "small/nested.json",
+        "bytes": 27,
+        "lean_bytes": 27,
+        "simdjson_bytes": 27,
+        "fnv64": "ac9e6b3a264a8038",
+        "simdjson_fnv64": "ac9e6b3a264a8038",
+        "driver_fnv64": "ac9e6b3a264a8038",
+        "same_bytes": true
+      },
+      {
+        "arm": "yjson",
+        "available": false,
+        "error": "ModuleNotFoundError: No module named 'yjson'"
+      }
+    ],
+    "value_digests": [
+      {
+        "file": "bench/dense-4k.json",
+        "arm": "lean-decode",
+        "value_sha256": "e7c4fe9cdfa0ff9c8e6837697ffce5499e0697dd863bfe6e25aeb04f57a837fe",
+        "expected": "e7c4fe9cdfa0ff9c8e6837697ffce5499e0697dd863bfe6e25aeb04f57a837fe",
+        "ok": true
+      },
+      {
+        "file": "bench/dense-4k.json",
+        "arm": "simdjson-dom",
+        "value_sha256": "e7c4fe9cdfa0ff9c8e6837697ffce5499e0697dd863bfe6e25aeb04f57a837fe",
+        "expected": "e7c4fe9cdfa0ff9c8e6837697ffce5499e0697dd863bfe6e25aeb04f57a837fe",
+        "ok": true
+      },
+      {
+        "file": "bench/dense-4k.json",
+        "arm": "simdjson-tree",
+        "value_sha256": "e7c4fe9cdfa0ff9c8e6837697ffce5499e0697dd863bfe6e25aeb04f57a837fe",
+        "expected": "e7c4fe9cdfa0ff9c8e6837697ffce5499e0697dd863bfe6e25aeb04f57a837fe",
+        "ok": true
+      },
+      {
+        "file": "bench/dense-64k.json",
+        "arm": "lean-decode",
+        "value_sha256": "120166af74531bff3d3b6af06ed0b148efb781b87219ccc1f25f747316056959",
+        "expected": "120166af74531bff3d3b6af06ed0b148efb781b87219ccc1f25f747316056959",
+        "ok": true
+      },
+      {
+        "file": "bench/dense-64k.json",
+        "arm": "simdjson-dom",
+        "value_sha256": "120166af74531bff3d3b6af06ed0b148efb781b87219ccc1f25f747316056959",
+        "expected": "120166af74531bff3d3b6af06ed0b148efb781b87219ccc1f25f747316056959",
+        "ok": true
+      },
+      {
+        "file": "bench/dense-64k.json",
+        "arm": "simdjson-tree",
+        "value_sha256": "120166af74531bff3d3b6af06ed0b148efb781b87219ccc1f25f747316056959",
+        "expected": "120166af74531bff3d3b6af06ed0b148efb781b87219ccc1f25f747316056959",
+        "ok": true
+      },
+      {
+        "file": "bench/dense-256k.json",
+        "arm": "lean-decode",
+        "value_sha256": "fa3b72b3e65c44188cc395262ca7bb1ed442b821753e0a9d3735f35921f19bd3",
+        "expected": "fa3b72b3e65c44188cc395262ca7bb1ed442b821753e0a9d3735f35921f19bd3",
+        "ok": true
+      },
+      {
+        "file": "bench/dense-256k.json",
+        "arm": "simdjson-dom",
+        "value_sha256": "fa3b72b3e65c44188cc395262ca7bb1ed442b821753e0a9d3735f35921f19bd3",
+        "expected": "fa3b72b3e65c44188cc395262ca7bb1ed442b821753e0a9d3735f35921f19bd3",
+        "ok": true
+      },
+      {
+        "file": "bench/dense-256k.json",
+        "arm": "simdjson-tree",
+        "value_sha256": "fa3b72b3e65c44188cc395262ca7bb1ed442b821753e0a9d3735f35921f19bd3",
+        "expected": "fa3b72b3e65c44188cc395262ca7bb1ed442b821753e0a9d3735f35921f19bd3",
+        "ok": true
+      },
+      {
+        "file": "bench/escaped-64k.json",
+        "arm": "lean-decode",
+        "value_sha256": "acacd38c865795577e1632b4ec8a03edc0de26125a0b928797ac27aedfa0a99d",
+        "expected": "acacd38c865795577e1632b4ec8a03edc0de26125a0b928797ac27aedfa0a99d",
+        "ok": true
+      },
+      {
+        "file": "bench/escaped-64k.json",
+        "arm": "simdjson-dom",
+        "value_sha256": "acacd38c865795577e1632b4ec8a03edc0de26125a0b928797ac27aedfa0a99d",
+        "expected": "acacd38c865795577e1632b4ec8a03edc0de26125a0b928797ac27aedfa0a99d",
+        "ok": true
+      },
+      {
+        "file": "bench/escaped-64k.json",
+        "arm": "simdjson-tree",
+        "value_sha256": "acacd38c865795577e1632b4ec8a03edc0de26125a0b928797ac27aedfa0a99d",
+        "expected": "acacd38c865795577e1632b4ec8a03edc0de26125a0b928797ac27aedfa0a99d",
+        "ok": true
+      },
+      {
+        "file": "bench/numeric-64k.json",
+        "arm": "lean-decode",
+        "value_sha256": "4aa42cb9a362c66366d007db0a418f284016f478ca9a4734877409c4f8e0e8d9",
+        "expected": "4aa42cb9a362c66366d007db0a418f284016f478ca9a4734877409c4f8e0e8d9",
+        "ok": true
+      },
+      {
+        "file": "bench/numeric-64k.json",
+        "arm": "simdjson-dom",
+        "value_sha256": "4aa42cb9a362c66366d007db0a418f284016f478ca9a4734877409c4f8e0e8d9",
+        "expected": "4aa42cb9a362c66366d007db0a418f284016f478ca9a4734877409c4f8e0e8d9",
+        "ok": true
+      },
+      {
+        "file": "bench/numeric-64k.json",
+        "arm": "simdjson-tree",
+        "value_sha256": "4aa42cb9a362c66366d007db0a418f284016f478ca9a4734877409c4f8e0e8d9",
+        "expected": "4aa42cb9a362c66366d007db0a418f284016f478ca9a4734877409c4f8e0e8d9",
+        "ok": true
+      },
+      {
+        "file": "bench/nested-64k.json",
+        "arm": "lean-decode",
+        "value_sha256": "f71702f52836b9bcfdecc07092c2e03cd689a02ac568ea77f1b9e2a71a89fafa",
+        "expected": "f71702f52836b9bcfdecc07092c2e03cd689a02ac568ea77f1b9e2a71a89fafa",
+        "ok": true
+      },
+      {
+        "file": "bench/nested-64k.json",
+        "arm": "simdjson-dom",
+        "value_sha256": "f71702f52836b9bcfdecc07092c2e03cd689a02ac568ea77f1b9e2a71a89fafa",
+        "expected": "f71702f52836b9bcfdecc07092c2e03cd689a02ac568ea77f1b9e2a71a89fafa",
+        "ok": true
+      },
+      {
+        "file": "bench/nested-64k.json",
+        "arm": "simdjson-tree",
+        "value_sha256": "f71702f52836b9bcfdecc07092c2e03cd689a02ac568ea77f1b9e2a71a89fafa",
+        "expected": "f71702f52836b9bcfdecc07092c2e03cd689a02ac568ea77f1b9e2a71a89fafa",
+        "ok": true
+      },
+      {
+        "file": "bench/unicode-64k.json",
+        "arm": "lean-decode",
+        "value_sha256": "7b9c0c029e5eaffe614ecbaa2975c7fe71e5f46dd0128a72c68b3478aaf5aaed",
+        "expected": "7b9c0c029e5eaffe614ecbaa2975c7fe71e5f46dd0128a72c68b3478aaf5aaed",
+        "ok": true
+      },
+      {
+        "file": "bench/unicode-64k.json",
+        "arm": "simdjson-dom",
+        "value_sha256": "7b9c0c029e5eaffe614ecbaa2975c7fe71e5f46dd0128a72c68b3478aaf5aaed",
+        "expected": "7b9c0c029e5eaffe614ecbaa2975c7fe71e5f46dd0128a72c68b3478aaf5aaed",
+        "ok": true
+      },
+      {
+        "file": "bench/unicode-64k.json",
+        "arm": "simdjson-tree",
+        "value_sha256": "7b9c0c029e5eaffe614ecbaa2975c7fe71e5f46dd0128a72c68b3478aaf5aaed",
+        "expected": "7b9c0c029e5eaffe614ecbaa2975c7fe71e5f46dd0128a72c68b3478aaf5aaed",
+        "ok": true
+      },
+      {
+        "file": "bench/mixed-64k.json",
+        "arm": "lean-decode",
+        "value_sha256": "a19f68823c5e78ee3439309bfb50ede3567b2aaba6360bd18aebd20c7924ab17",
+        "expected": "a19f68823c5e78ee3439309bfb50ede3567b2aaba6360bd18aebd20c7924ab17",
+        "ok": true
+      },
+      {
+        "file": "bench/mixed-64k.json",
+        "arm": "simdjson-dom",
+        "value_sha256": "a19f68823c5e78ee3439309bfb50ede3567b2aaba6360bd18aebd20c7924ab17",
+        "expected": "a19f68823c5e78ee3439309bfb50ede3567b2aaba6360bd18aebd20c7924ab17",
+        "ok": true
+      },
+      {
+        "file": "bench/mixed-64k.json",
+        "arm": "simdjson-tree",
+        "value_sha256": "a19f68823c5e78ee3439309bfb50ede3567b2aaba6360bd18aebd20c7924ab17",
+        "expected": "a19f68823c5e78ee3439309bfb50ede3567b2aaba6360bd18aebd20c7924ab17",
+        "ok": true
+      },
+      {
+        "file": "heldout/api-64k.json",
+        "arm": "lean-decode",
+        "value_sha256": "0bd9585618192c6dc1ed3d1c7e2cb20186b66a7758f3e7c0973ca0de6bb04f9d",
+        "expected": "0bd9585618192c6dc1ed3d1c7e2cb20186b66a7758f3e7c0973ca0de6bb04f9d",
+        "ok": true
+      },
+      {
+        "file": "heldout/api-64k.json",
+        "arm": "simdjson-dom",
+        "value_sha256": "0bd9585618192c6dc1ed3d1c7e2cb20186b66a7758f3e7c0973ca0de6bb04f9d",
+        "expected": "0bd9585618192c6dc1ed3d1c7e2cb20186b66a7758f3e7c0973ca0de6bb04f9d",
+        "ok": true
+      },
+      {
+        "file": "heldout/api-64k.json",
+        "arm": "simdjson-tree",
+        "value_sha256": "0bd9585618192c6dc1ed3d1c7e2cb20186b66a7758f3e7c0973ca0de6bb04f9d",
+        "expected": "0bd9585618192c6dc1ed3d1c7e2cb20186b66a7758f3e7c0973ca0de6bb04f9d",
+        "ok": true
+      },
+      {
+        "file": "heldout/config-16k.json",
+        "arm": "lean-decode",
+        "value_sha256": "44a99ec4039c596f45457b0552dfd3008705d415b73e36bddddad669f82c93ae",
+        "expected": "44a99ec4039c596f45457b0552dfd3008705d415b73e36bddddad669f82c93ae",
+        "ok": true
+      },
+      {
+        "file": "heldout/config-16k.json",
+        "arm": "simdjson-dom",
+        "value_sha256": "44a99ec4039c596f45457b0552dfd3008705d415b73e36bddddad669f82c93ae",
+        "expected": "44a99ec4039c596f45457b0552dfd3008705d415b73e36bddddad669f82c93ae",
+        "ok": true
+      },
+      {
+        "file": "heldout/config-16k.json",
+        "arm": "simdjson-tree",
+        "value_sha256": "44a99ec4039c596f45457b0552dfd3008705d415b73e36bddddad669f82c93ae",
+        "expected": "44a99ec4039c596f45457b0552dfd3008705d415b73e36bddddad669f82c93ae",
+        "ok": true
+      },
+      {
+        "file": "heldout/geo-64k.json",
+        "arm": "lean-decode",
+        "value_sha256": "96bae8fb9964b10890bc02e0f71944bb18e0e0966fc29298ec1e32293d6ef4d3",
+        "expected": "96bae8fb9964b10890bc02e0f71944bb18e0e0966fc29298ec1e32293d6ef4d3",
+        "ok": true
+      },
+      {
+        "file": "heldout/geo-64k.json",
+        "arm": "simdjson-dom",
+        "value_sha256": "96bae8fb9964b10890bc02e0f71944bb18e0e0966fc29298ec1e32293d6ef4d3",
+        "expected": "96bae8fb9964b10890bc02e0f71944bb18e0e0966fc29298ec1e32293d6ef4d3",
+        "ok": true
+      },
+      {
+        "file": "heldout/geo-64k.json",
+        "arm": "simdjson-tree",
+        "value_sha256": "96bae8fb9964b10890bc02e0f71944bb18e0e0966fc29298ec1e32293d6ef4d3",
+        "expected": "96bae8fb9964b10890bc02e0f71944bb18e0e0966fc29298ec1e32293d6ef4d3",
+        "ok": true
+      },
+      {
+        "file": "heldout/log-64k.json",
+        "arm": "lean-decode",
+        "value_sha256": "13e7c2aa58fae9dca208373274220b54f91d0831ec30a48fdc7f0600cf4d99b1",
+        "expected": "13e7c2aa58fae9dca208373274220b54f91d0831ec30a48fdc7f0600cf4d99b1",
+        "ok": true
+      },
+      {
+        "file": "heldout/log-64k.json",
+        "arm": "simdjson-dom",
+        "value_sha256": "13e7c2aa58fae9dca208373274220b54f91d0831ec30a48fdc7f0600cf4d99b1",
+        "expected": "13e7c2aa58fae9dca208373274220b54f91d0831ec30a48fdc7f0600cf4d99b1",
+        "ok": true
+      },
+      {
+        "file": "heldout/log-64k.json",
+        "arm": "simdjson-tree",
+        "value_sha256": "13e7c2aa58fae9dca208373274220b54f91d0831ec30a48fdc7f0600cf4d99b1",
+        "expected": "13e7c2aa58fae9dca208373274220b54f91d0831ec30a48fdc7f0600cf4d99b1",
+        "ok": true
+      },
+      {
+        "file": "heldout/escaped-32k.json",
+        "arm": "lean-decode",
+        "value_sha256": "bd60335616f27c4e58263a1c79cc9c04fd65c133cce6ba5a54d1a32e1a013a54",
+        "expected": "bd60335616f27c4e58263a1c79cc9c04fd65c133cce6ba5a54d1a32e1a013a54",
+        "ok": true
+      },
+      {
+        "file": "heldout/escaped-32k.json",
+        "arm": "simdjson-dom",
+        "value_sha256": "bd60335616f27c4e58263a1c79cc9c04fd65c133cce6ba5a54d1a32e1a013a54",
+        "expected": "bd60335616f27c4e58263a1c79cc9c04fd65c133cce6ba5a54d1a32e1a013a54",
+        "ok": true
+      },
+      {
+        "file": "heldout/escaped-32k.json",
+        "arm": "simdjson-tree",
+        "value_sha256": "bd60335616f27c4e58263a1c79cc9c04fd65c133cce6ba5a54d1a32e1a013a54",
+        "expected": "bd60335616f27c4e58263a1c79cc9c04fd65c133cce6ba5a54d1a32e1a013a54",
+        "ok": true
+      },
+      {
+        "file": "heldout/unicode-32k.json",
+        "arm": "lean-decode",
+        "value_sha256": "f76c72e1163bae7fcd93970dd82141ad338a649403802e4a1434e716193afc27",
+        "expected": "f76c72e1163bae7fcd93970dd82141ad338a649403802e4a1434e716193afc27",
+        "ok": true
+      },
+      {
+        "file": "heldout/unicode-32k.json",
+        "arm": "simdjson-dom",
+        "value_sha256": "f76c72e1163bae7fcd93970dd82141ad338a649403802e4a1434e716193afc27",
+        "expected": "f76c72e1163bae7fcd93970dd82141ad338a649403802e4a1434e716193afc27",
+        "ok": true
+      },
+      {
+        "file": "heldout/unicode-32k.json",
+        "arm": "simdjson-tree",
+        "value_sha256": "f76c72e1163bae7fcd93970dd82141ad338a649403802e4a1434e716193afc27",
+        "expected": "f76c72e1163bae7fcd93970dd82141ad338a649403802e4a1434e716193afc27",
+        "ok": true
+      },
+      {
+        "file": "small/empty-object.json",
+        "arm": "lean-decode",
+        "value_sha256": "dc596e3224ddc427738c415031d4d6b37dd35dd6d8539c45e6807e2997d27f0c",
+        "expected": "dc596e3224ddc427738c415031d4d6b37dd35dd6d8539c45e6807e2997d27f0c",
+        "ok": true
+      },
+      {
+        "file": "small/empty-object.json",
+        "arm": "simdjson-dom",
+        "value_sha256": "dc596e3224ddc427738c415031d4d6b37dd35dd6d8539c45e6807e2997d27f0c",
+        "expected": "dc596e3224ddc427738c415031d4d6b37dd35dd6d8539c45e6807e2997d27f0c",
+        "ok": true
+      },
+      {
+        "file": "small/empty-object.json",
+        "arm": "simdjson-tree",
+        "value_sha256": "dc596e3224ddc427738c415031d4d6b37dd35dd6d8539c45e6807e2997d27f0c",
+        "expected": "dc596e3224ddc427738c415031d4d6b37dd35dd6d8539c45e6807e2997d27f0c",
+        "ok": true
+      },
+      {
+        "file": "small/empty-array.json",
+        "arm": "lean-decode",
+        "value_sha256": "336afa451cb67727c12f57ae53f4a608584f537b2388a46ac9ba0167489178d2",
+        "expected": "336afa451cb67727c12f57ae53f4a608584f537b2388a46ac9ba0167489178d2",
+        "ok": true
+      },
+      {
+        "file": "small/empty-array.json",
+        "arm": "simdjson-dom",
+        "value_sha256": "336afa451cb67727c12f57ae53f4a608584f537b2388a46ac9ba0167489178d2",
+        "expected": "336afa451cb67727c12f57ae53f4a608584f537b2388a46ac9ba0167489178d2",
+        "ok": true
+      },
+      {
+        "file": "small/empty-array.json",
+        "arm": "simdjson-tree",
+        "value_sha256": "336afa451cb67727c12f57ae53f4a608584f537b2388a46ac9ba0167489178d2",
+        "expected": "336afa451cb67727c12f57ae53f4a608584f537b2388a46ac9ba0167489178d2",
+        "ok": true
+      },
+      {
+        "file": "small/true.json",
+        "arm": "lean-decode",
+        "value_sha256": "e632b7095b0bf32c260fa4c539e9fd7b852d0de454e9be26f24d0d6f91d069d3",
+        "expected": "e632b7095b0bf32c260fa4c539e9fd7b852d0de454e9be26f24d0d6f91d069d3",
+        "ok": true
+      },
+      {
+        "file": "small/true.json",
+        "arm": "simdjson-dom",
+        "value_sha256": "e632b7095b0bf32c260fa4c539e9fd7b852d0de454e9be26f24d0d6f91d069d3",
+        "expected": "e632b7095b0bf32c260fa4c539e9fd7b852d0de454e9be26f24d0d6f91d069d3",
+        "ok": true
+      },
+      {
+        "file": "small/true.json",
+        "arm": "simdjson-tree",
+        "value_sha256": "e632b7095b0bf32c260fa4c539e9fd7b852d0de454e9be26f24d0d6f91d069d3",
+        "expected": "e632b7095b0bf32c260fa4c539e9fd7b852d0de454e9be26f24d0d6f91d069d3",
+        "ok": true
+      },
+      {
+        "file": "small/null.json",
+        "arm": "lean-decode",
+        "value_sha256": "8ce86a6ae65d3692e7305e2c58ac62eebd97d3d943e093f577da25c36988246b",
+        "expected": "8ce86a6ae65d3692e7305e2c58ac62eebd97d3d943e093f577da25c36988246b",
+        "ok": true
+      },
+      {
+        "file": "small/null.json",
+        "arm": "simdjson-dom",
+        "value_sha256": "8ce86a6ae65d3692e7305e2c58ac62eebd97d3d943e093f577da25c36988246b",
+        "expected": "8ce86a6ae65d3692e7305e2c58ac62eebd97d3d943e093f577da25c36988246b",
+        "ok": true
+      },
+      {
+        "file": "small/null.json",
+        "arm": "simdjson-tree",
+        "value_sha256": "8ce86a6ae65d3692e7305e2c58ac62eebd97d3d943e093f577da25c36988246b",
+        "expected": "8ce86a6ae65d3692e7305e2c58ac62eebd97d3d943e093f577da25c36988246b",
+        "ok": true
+      },
+      {
+        "file": "small/int.json",
+        "arm": "lean-decode",
+        "value_sha256": "ff98f2592e1bceff46de1771f7b0d45767b7dbbd86aa45cdd43b87fb68a46d36",
+        "expected": "ff98f2592e1bceff46de1771f7b0d45767b7dbbd86aa45cdd43b87fb68a46d36",
+        "ok": true
+      },
+      {
+        "file": "small/int.json",
+        "arm": "simdjson-dom",
+        "value_sha256": "ff98f2592e1bceff46de1771f7b0d45767b7dbbd86aa45cdd43b87fb68a46d36",
+        "expected": "ff98f2592e1bceff46de1771f7b0d45767b7dbbd86aa45cdd43b87fb68a46d36",
+        "ok": true
+      },
+      {
+        "file": "small/int.json",
+        "arm": "simdjson-tree",
+        "value_sha256": "ff98f2592e1bceff46de1771f7b0d45767b7dbbd86aa45cdd43b87fb68a46d36",
+        "expected": "ff98f2592e1bceff46de1771f7b0d45767b7dbbd86aa45cdd43b87fb68a46d36",
+        "ok": true
+      },
+      {
+        "file": "small/float.json",
+        "arm": "lean-decode",
+        "value_sha256": "3e24fa6c5610855b8210a6c42f5b560c6c075164aee6f2559ca13c8600e2348d",
+        "expected": "3e24fa6c5610855b8210a6c42f5b560c6c075164aee6f2559ca13c8600e2348d",
+        "ok": true
+      },
+      {
+        "file": "small/float.json",
+        "arm": "simdjson-dom",
+        "value_sha256": "3e24fa6c5610855b8210a6c42f5b560c6c075164aee6f2559ca13c8600e2348d",
+        "expected": "3e24fa6c5610855b8210a6c42f5b560c6c075164aee6f2559ca13c8600e2348d",
+        "ok": true
+      },
+      {
+        "file": "small/float.json",
+        "arm": "simdjson-tree",
+        "value_sha256": "3e24fa6c5610855b8210a6c42f5b560c6c075164aee6f2559ca13c8600e2348d",
+        "expected": "3e24fa6c5610855b8210a6c42f5b560c6c075164aee6f2559ca13c8600e2348d",
+        "ok": true
+      },
+      {
+        "file": "small/string.json",
+        "arm": "lean-decode",
+        "value_sha256": "c19ea9662c2514cea9b8d9ad49b943e98f5de3abb975b1fd650b7a9703c6c960",
+        "expected": "c19ea9662c2514cea9b8d9ad49b943e98f5de3abb975b1fd650b7a9703c6c960",
+        "ok": true
+      },
+      {
+        "file": "small/string.json",
+        "arm": "simdjson-dom",
+        "value_sha256": "c19ea9662c2514cea9b8d9ad49b943e98f5de3abb975b1fd650b7a9703c6c960",
+        "expected": "c19ea9662c2514cea9b8d9ad49b943e98f5de3abb975b1fd650b7a9703c6c960",
+        "ok": true
+      },
+      {
+        "file": "small/string.json",
+        "arm": "simdjson-tree",
+        "value_sha256": "c19ea9662c2514cea9b8d9ad49b943e98f5de3abb975b1fd650b7a9703c6c960",
+        "expected": "c19ea9662c2514cea9b8d9ad49b943e98f5de3abb975b1fd650b7a9703c6c960",
+        "ok": true
+      },
+      {
+        "file": "small/object.json",
+        "arm": "lean-decode",
+        "value_sha256": "d5fe2a919edc6ad79349d062a771fb2d4f8c2b724ee4b6a9e9ca7263dd22bb88",
+        "expected": "d5fe2a919edc6ad79349d062a771fb2d4f8c2b724ee4b6a9e9ca7263dd22bb88",
+        "ok": true
+      },
+      {
+        "file": "small/object.json",
+        "arm": "simdjson-dom",
+        "value_sha256": "d5fe2a919edc6ad79349d062a771fb2d4f8c2b724ee4b6a9e9ca7263dd22bb88",
+        "expected": "d5fe2a919edc6ad79349d062a771fb2d4f8c2b724ee4b6a9e9ca7263dd22bb88",
+        "ok": true
+      },
+      {
+        "file": "small/object.json",
+        "arm": "simdjson-tree",
+        "value_sha256": "d5fe2a919edc6ad79349d062a771fb2d4f8c2b724ee4b6a9e9ca7263dd22bb88",
+        "expected": "d5fe2a919edc6ad79349d062a771fb2d4f8c2b724ee4b6a9e9ca7263dd22bb88",
+        "ok": true
+      },
+      {
+        "file": "small/array.json",
+        "arm": "lean-decode",
+        "value_sha256": "593ccbf9e9f0a55a4da18adea665d6488cfd06593d4f017ae31ab54e1181323c",
+        "expected": "593ccbf9e9f0a55a4da18adea665d6488cfd06593d4f017ae31ab54e1181323c",
+        "ok": true
+      },
+      {
+        "file": "small/array.json",
+        "arm": "simdjson-dom",
+        "value_sha256": "593ccbf9e9f0a55a4da18adea665d6488cfd06593d4f017ae31ab54e1181323c",
+        "expected": "593ccbf9e9f0a55a4da18adea665d6488cfd06593d4f017ae31ab54e1181323c",
+        "ok": true
+      },
+      {
+        "file": "small/array.json",
+        "arm": "simdjson-tree",
+        "value_sha256": "593ccbf9e9f0a55a4da18adea665d6488cfd06593d4f017ae31ab54e1181323c",
+        "expected": "593ccbf9e9f0a55a4da18adea665d6488cfd06593d4f017ae31ab54e1181323c",
+        "ok": true
+      },
+      {
+        "file": "small/nested.json",
+        "arm": "lean-decode",
+        "value_sha256": "856f6e9fd5b7ee6ebbd9eb624eceaba87e09b287e0cae3aedd31b0d0d015689b",
+        "expected": "856f6e9fd5b7ee6ebbd9eb624eceaba87e09b287e0cae3aedd31b0d0d015689b",
+        "ok": true
+      },
+      {
+        "file": "small/nested.json",
+        "arm": "simdjson-dom",
+        "value_sha256": "856f6e9fd5b7ee6ebbd9eb624eceaba87e09b287e0cae3aedd31b0d0d015689b",
+        "expected": "856f6e9fd5b7ee6ebbd9eb624eceaba87e09b287e0cae3aedd31b0d0d015689b",
+        "ok": true
+      },
+      {
+        "file": "small/nested.json",
+        "arm": "simdjson-tree",
+        "value_sha256": "856f6e9fd5b7ee6ebbd9eb624eceaba87e09b287e0cae3aedd31b0d0d015689b",
+        "expected": "856f6e9fd5b7ee6ebbd9eb624eceaba87e09b287e0cae3aedd31b0d0d015689b",
+        "ok": true
+      }
+    ],
+    "timed_ok": true,
+    "bytes_ok": true,
+    "dropped": []
+  }
+}

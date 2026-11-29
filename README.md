@@ -140,20 +140,18 @@ with the arms alternating, so the substitution and its cost are the only variabl
   is 10.8x slower and forcing the decoded value 19.2x, so the competitive claim at the
   parser level is not met. Those rows are in `docs/json-pipeline-performance.md` with
   their raw data.
-- **against simdjson 5.0.5's decoded DOM, one AMD host and one corpus**: forcing the
-  decoded value is 50-57x slower than simdjson's parse plus node traversal, and 17-19x
-  slower than yjson in the same run - but those two comparisons are not alike, and the
-  page says why: simdjson's DOM is a flat tape with strings borrowed from the input,
-  while our decoded value is a boxed tree with copied strings, so 50-57x is a
-  cross-representation figure, not a materialised-data one. The controlled rows are
-  tape against tape (28-29x) and tree against yjson's objects (17-19x); a materialised
-  tree built from simdjson has not been measured. The tape row and simdjson's
-  stage-1 row are separate observations and are not compared. What each element produces, what it allocates per token, whether it is
-  proved and whether it is on the shipped path are assembled in
-  `docs/json-performance-position.md`, together with the three costed routes to a win
-  (the current wheel, parity at construction, and the tape as the product). That is the like-for-like
-  measurement the earlier record lacked; it is on a different instance from the yjson
-  figures above, whose absolutes are not transplanted to it.
+- **against simdjson 5.0.5's decoded value, one AMD host and one corpus**: when both
+  sides parse, build an owned tree of the same shape (copied strings, exact integers,
+  vectors of children) and fold it, simdjson is **27-28x** faster than our `decodeTape`
+  tree - the materialised-data figure, measured in two sessions on another instance of
+  the same machine class (24/24 digests, steal 0.0% in every round). The older
+  **50-57x** is against simdjson's flat DOM, whose strings are borrowed from the input:
+  that is cross-representation continuity, not the materialised comparison, and the
+  page labels it as such. Against yjson the tree row is 17-19x, measured in the
+  earlier run on the instance above. The tape row and simdjson's stage-1 row are
+  separate observations and are not compared.
+  The page records what the C++ tree's lighter nodes do to the direction of the residual
+  (they bias it against Lean, so 27-28x is an upper bound).
 
 The two substitutions that produced the gain are Lean-level - a descent that does not
 build the value the tape API discards, and a number path that returns a span instead of

@@ -37,7 +37,7 @@ the input rather than owning part of it. What the tape does not do is stop alloc
 |---|---:|---:|---:|---|
 | flat tape | 1206.4 us | 42.5 (simdjson DOM tape) | **28x** | same class of observation, different representation — boxed list against a flat array |
 | Python values | 268 us (wheel) | 129.2 (yjson) | **2.1x** | yes |
-| decoded tree | 2407.6 us | pending: simdjson driven to an owned tree | — | not yet measured |
+| decoded tree (both materialised) | 2407.6 us | 86.6 us (simdjson tree) | **27.7-28.2x** | **yes** - both build an owned tree; an upper bound, since Lean's strings are `List Nat` and its containers are spines |
 | scan alone | ~1.4 ns/token | ~4.7 ns/token | **we are ~3x faster** | yes, at the stage boundary |
 
 The 50–57x figure that appeared earlier is **not** in this table, because it divided a
@@ -101,9 +101,28 @@ the 1 MiB rows, and the first thing to do is replace it with a measurement.
 | question | lane | what it changes |
 |---|---|---|
 | C tape on the held-out corpus, measured | pending | turns the 3.6x from estimate into a claim, or kills it |
-| simdjson driven to an owned tree | `MaterializedTree` | replaces the cross-representation 56x with a controlled materialised row |
 | how the 134 ns/token splits between scan and allocation | `EntryProfile` | confirms or refutes that allocation is the lever, independently of the C tape |
 | what a packed `Array UInt64` tape saves, and what its correspondence proof costs | `PackedTapeProbe` | decides whether the Lean entry can close its 28x gap without FFI |
+
+### Measured since this page was first written
+
+- **The materialised tree, both sides.** simdjson driven to an owned tree (copied
+  strings, exact integers, reserved vectors) against our `decodeTape` tree: **27.7x
+  and 28.2x** on the held-out documents, two sessions, `steal 0.0%` every round. That
+  replaces the 50-57x cross-representation figure as the materialised claim, and it is
+  an upper bound on an equal-node-weight comparison - our strings are `List Nat`, its
+  are `std::string`, and its containers are reserved vectors where ours are spines.
+- **A packed-tape prototype.** A descent appending one 64-bit record per token into a
+  `ByteArray` (no cons cells, no boundary reverse) measured **3.11x** on the suite
+  against a *reference-style* value-building descent (dense 3.19x, nested 4.50x,
+  numeric 1.02x). Two corrections matter before anyone carries it further: the
+  comparison arm was not the shipped entry (the reference descent assembles its spine by
+  `++` at every container close, the shipped descent conses and reverses once), and the
+  gain would therefore be measured against the wrong baseline. A packed variant of
+  `parseBytesRev` itself is the measurement that would decide it.
+- `Array UInt64` is **boxed** in Lean 4.35.0 - one heap object per element - so the
+  prototype used `ByteArray` with explicit encoding. An `Array UInt32` carrier may halve
+  the push count per token; untested.
 
 ## 6 · The blunt summary
 

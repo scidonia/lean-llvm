@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Run the decoded-value comparison: Lean's parseBytes+decodeTape+fold, simdjson
-# 5.0.5's dom::parser::parse+walk, and yjson, over one corpus, on one pinned
-# core.  The Lean tape row and simdjson's stage 1 row are timed too; the driver
-# keeps them in separate reports and prints no quotient for them.
+# 5.0.5's dom::parser::parse+walk and parse+owned-tree+fold, and yjson, over one
+# corpus, on one pinned core.  The Lean tape row and simdjson's stage 1 row are
+# timed too; the driver keeps them in separate reports and prints no quotient
+# for them.  The owned-tree pair is the like-for-like row; the DOM pair is
+# cross-representation continuity.
 #
 #   bash probes/bench/same-output.sh --build
 #   bash probes/bench/same-output.sh --label session-1

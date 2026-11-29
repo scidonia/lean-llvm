@@ -63,9 +63,12 @@ built and timed by one instrument in an interleaved two-revision run on one host
 with the instrument's correction, the native substitution's null result and its
 re-measurement trigger; it changes no row above. A sixth, §"The shipped entry's
 decoded value against simdjson 5.0.5's DOM, on one AMD host", adds the
-like-for-like decoded-value pair over the Python experiment's corpus, with the
-tape-only and stage-1 rows kept as separate observations; it changes no row
-above.
+decoded-value pair over the Python experiment's corpus, with the tape-only and
+stage-1 rows kept as separate observations. A seventh, §"The materialised tree
+against simdjson's materialised tree, on one AMD host", supplies the arm that was
+missing from the sixth — a simdjson-derived owned tree paying for the same object
+graph — and replaces the 50-57x cross-representation figure with a 27-28x
+materialised-tree one; neither changes a row above.
 
 The note answers one question: **can a byte-mask JSON parser, in the shape the
 Lean development would lower to, be competitive with a mature native parser on
@@ -3793,9 +3796,11 @@ as comparisons.
 
 ### The shipped entry's decoded value against simdjson 5.0.5's DOM, on one AMD host
 
-This is the like-for-like comparison the record above lacked: simdjson's decoded
+This is the decoded-value comparison the record above lacked: simdjson's decoded
 DOM against the shipped entry's decoded value, one host, one corpus, both sides
-forced by a visit to every node.
+forced by a visit to every node. It is *cross-representation*, not
+materialised-data - the two sides do not build the same object graph - and the
+seventh section below supplies the like-for-like arm that does.
 
 **What "same output" means here.** The observation is a decoded JSON value, fully
 forced on both sides. Ours is `parseBytes Limits.default`, then `decodeTape`, then a
@@ -3913,14 +3918,15 @@ The controlled ratios are therefore:
 | comparison | held-out, s1 / s2 | like-for-like? |
 |---|---:|---|
 | our **tape** against simdjson's **DOM tape** | **28.4x / 29.1x** | same observation class (a flat token/tape view), different representation - boxed list against a flat array, which is part of what is being compared |
+| our **tree** against simdjson's **materialised tree** | **27.7x / 28.2x** (held-out) | **like-for-like in object graph**: both parse, build an owned tree, and fold it; measured on another instance of the same machine class, in the subsection below |
 | our **tree** against **yjson's Python objects** | **18.6x / 17.9x** | the closest materialised comparison available: both build a tree of nodes, and Python objects are heavier per node than a C++ tree would be |
-| our tree against simdjson's DOM | 56.6x / 56.0x | **not like-for-like**: one side never built the tree |
+| our tree against simdjson's DOM | 56.6x / 56.0x | **not like-for-like**: one side never built the tree; the figure is cross-representation continuity |
 
-The missing measurement is the obvious one - simdjson driven to a **materialised
-tree** (owned strings, numbers in a variant, vectors of children) so that both arms
-pay for the same object graph. Until that arm exists, a "materialised data" claim
-against simdjson is not available, and the 56x should be quoted only as a
-cross-representation figure.
+That missing arm now exists and is measured in the next subsection: simdjson's DOM
+driven to an owned tree (a `std::string` per string and key, exact 64-bit integers,
+doubles, vectors of children) and folded, so both sides pay for the same object graph.
+The 56x is retained only as the cross-representation row it always was; the
+materialised-tree figure is 27-28x.
 
 It does not establish any ratio on another host, another corpus, another simdjson
 build or another release; the absolutes are this instance's and the quotients are this
@@ -3931,6 +3937,133 @@ Raw rows are `probes/bench/same-machine/same-output-raw-s1.jsonl` and
 contention gate), the summaries are `same-output-summary-s1.json` and `-s2.json`,
 and `same-output-table.txt` expands the per-document medians with each arm's
 repetition minimum and maximum.
+
+### The materialised tree against simdjson's materialised tree, on one AMD host
+
+This closes the gap the previous section named. `simdjson-dom-bench.cc` now has a
+`tree` arm: it calls the same `dom::parser::parse`, then builds an **owned tree**
+from the DOM - a `std::string` for every string and every member key (copied from
+the DOM's already-unescaped form), an exact signed or unsigned 64-bit integer where
+the DOM reports one, a `double` where it reports a float, and a `std::vector` of
+children for every array and object - and then folds every node inside the same
+timed region. Lean's side is unchanged: `parseBytes Limits.default`, `decodeTape`,
+and a fold over the resulting `Value`. Both arms therefore time
+**parse + build an owned tree + visit every node**.
+
+Before any row was timed, every document's value was checked against the
+manifest's `value_sha256` for **both** decoded arms; the tree arm's canonical
+encoding is taken from the tree itself, not from the DOM, so the check proves the
+tree preserves every type and every byte. All 24 documents agreed in every arm in
+both sessions; nothing was dropped. Each child also reported the FNV-1a of the
+bytes it read, checked against the driver's digest of the file, and every file's
+sha256 was checked against the manifest before timing.
+
+Host: `materialized-cmp-01a21253` in `asia-south1-a`, a GCP `n4d-highmem-8`
+(AMD EPYC 9B45; 8 vCPU / 64 GB), kernel 6.18.64, preemptible on the
+`agentic-workers` subnet. It is another instance of the machine class that produced
+the 56x rows above, not the same instance, so its absolutes are compared within this
+run and not transplanted to that one. Steal was **0.0% of round wall time in every
+round of both sessions**, and the 1-minute load average stayed at or below 0.200
+(s1) and 0.173 (s2) against the 0.5 gate. One core was pinned with `taskset`, arm
+order rotated and reversed per round, document order rotated, three rounds of nine
+repetitions, two sessions.
+
+Corpus and manifest are the same 24 documents / 944,638 bytes with `manifest.tsv`
+sha256 `768dd0081f6219ecf95304c0e54164d441c276de3dba21f4529c01be3b6469ae`.
+
+**The like-for-like row.** Geomean of per-document medians, microseconds; the ratio
+is Lean's tree over simdjson's tree.
+
+| arm | s1 heldout | s1 bench | s2 heldout | s2 bench |
+|---|---:|---:|---:|---:|
+| Lean, `decodeTape` + fold (owned tree) | 2206.3 | 3403.2 | 2196.6 | 3333.9 |
+| simdjson 5.0.5, owned tree + fold | 79.5 | 127.5 | 77.9 | 127.2 |
+| **Lean tree / simdjson tree** | **27.74** | **26.70** | **28.19** | **26.21** |
+
+For scale within the same run, simdjson's tree arm costs **1.92x / 1.82x**
+(s1 held-out / bench) and **1.91x / 1.81x** (s2) the DOM-walk arm: materialising
+the owned tree is real work on the C++ side too, roughly doubling that arm.
+
+Per document (medians in microseconds; the ten `small/` documents are below this
+timer's resolution and are excluded from the aggregates, as before):
+
+| document | bytes | s1 Lean | s1 tree | s1 ratio | s2 Lean | s2 tree | s2 ratio |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `bench/dense-4k.json` | 4151 | 265.6 | 10.7 | 24.9 | 263.2 | 10.8 | 24.4 |
+| `bench/dense-64k.json` | 65669 | 4450.9 | 160.2 | 27.8 | 4331.7 | 160.8 | 26.9 |
+| `bench/dense-256k.json` | 262585 | 18935.3 | 657.1 | 28.8 | 17796.1 | 639.2 | 27.8 |
+| `bench/escaped-64k.json` | 65699 | 3044.8 | 104.3 | 29.2 | 2972.9 | 103.3 | 28.8 |
+| `bench/numeric-64k.json` | 65911 | 4274.7 | 145.7 | 29.3 | 4230.3 | 147.0 | 28.8 |
+| `bench/nested-64k.json` | 66161 | 4853.4 | 193.2 | 25.1 | 4825.3 | 189.5 | 25.5 |
+| `bench/unicode-64k.json` | 66125 | 3048.5 | 118.4 | 25.7 | 3007.1 | 120.2 | 25.0 |
+| `bench/mixed-64k.json` | 66198 | 4173.3 | 178.2 | 23.4 | 4121.7 | 178.6 | 23.1 |
+| `heldout/api-64k.json` | 67047 | 3740.1 | 161.5 | 23.2 | 3735.7 | 148.8 | 25.1 |
+| `heldout/config-16k.json` | 17302 | 924.6 | 31.2 | 29.6 | 921.6 | 30.5 | 30.2 |
+| `heldout/geo-64k.json` | 65797 | 4511.1 | 145.4 | 31.0 | 4485.6 | 146.9 | 30.5 |
+| `heldout/log-64k.json` | 65618 | 3351.9 | 114.7 | 29.2 | 3349.9 | 113.4 | 29.5 |
+| `heldout/escaped-32k.json` | 32845 | 1464.1 | 50.3 | 29.1 | 1460.6 | 49.6 | 29.5 |
+| `heldout/unicode-32k.json` | 33454 | 1506.6 | 59.8 | 25.2 | 1486.4 | 59.8 | 24.9 |
+
+**Continuity rows, re-measured in the same sessions (each its own observation,
+no quotient across rows).** Our tape is spans and kinds; simdjson's DOM arm is the
+flat 8-byte-node tape with strings borrowed from the input, walked by cursors.
+
+| row | s1 heldout | s1 bench | s2 heldout | s2 bench |
+|---|---:|---:|---:|---:|
+| Lean tape only | 1095.7 | 1658.4 | 1097.7 | 1638.9 |
+| simdjson DOM + walk | 41.4 | 69.9 | 40.9 | 70.5 |
+| Lean tape / simdjson DOM (cross-representation) | 26.45 | 23.74 | 26.85 | 23.26 |
+| Lean tree / simdjson DOM (cross-representation) | 53.25 | 48.71 | 53.74 | 47.31 |
+| simdjson stage 1 only | 3.2 | 4.3 | 3.2 | 4.4 |
+
+**What the C++ tree costs that the Lean tree does not, and the direction that biases.**
+The two trees have the same *shape* but not the same *weight*, and the difference is
+large and one-sided:
+
+- **Strings dominate.** Lean's `Value.string` is a `List Nat`: one cons cell per
+  code point (three words, 24 bytes) with an immediate small `Nat` in the head, plus
+  a boxed node for the value itself. C++'s `std::string` stores one byte per ASCII
+  character plus a header. On UTF-8 text the Lean side therefore pays roughly an
+  order of magnitude more per string byte. `Value.number` likewise keeps the lexeme
+  bytes, while the C++ tree keeps 8 bytes.
+- **Containers.** Lean's array/object children are `List` spines with one
+  allocation per cell; C++ uses one contiguous `std::vector` per container, reserved
+  from the DOM's known count. Again the C++ side is lighter per child.
+- **Allocation.** This is the one cost that runs the other way: the C++ tree makes a
+  `malloc` for every string and every container vector, while Lean allocates from its
+  region in bulk. That makes the C++ arm *slower* than an equally light arena tree
+  would be, narrowing the measured ratio. Reclamation is outside both clocks - the
+  C++ tree's destructor runs after the second clock read, and Lean's region is not
+  freed per iteration - so neither timed region prices freeing.
+- **Integers.** Lean's `Nat` is arbitrary precision in general; small code points
+  and small integers are immediate, so no bignum allocation occurs on this corpus.
+  C++'s fixed 64-bit fields are still smaller and need no tag. The DOM's exact
+  `INT64`/`UINT64` distinctions are preserved in the C++ tree, so this is not a
+  precision loss.
+
+The net direction is clear: **the representation biases the comparison against
+Lean**, because the largest single cost - one list cell per string byte - has no
+counterpart in the C++ tree, while the C++ allocator overhead that runs the other way
+is much smaller. The measured 27-28x is therefore an **upper bound** on what a
+simdjson-derived tree of Lean's weight would show; a C++ tree with boxed per-character
+strings would cost more, and the like-for-like ratio would be lower, most on the
+string-heavy documents. This run does not measure that hypothetical arm and does not
+quantify the gap.
+
+**What this establishes.** On this host and corpus, with both sides parsing, building
+an owned tree and folding it, the shipped `decodeTape` path is **about 27-28x**
+simdjson driven to the same object graph. That is the materialised-data ratio the
+earlier 50-57x was not: the 50-57x remains correct as a cross-representation figure
+and is retained only as continuity. The tree arm also shows what the DOM walk costs
+without a tree: materialising one roughly doubles simdjson's own row. It does not
+establish the ratio on another host, corpus, simdjson build or release, nor for a
+C++ tree of Lean's node weight; the absolutes are this instance's and the quotients
+are this run's.
+
+Raw rows are `probes/bench/same-machine/materialized-tree-raw-s1.jsonl` and
+`-s2.jsonl`, the summaries are `materialized-tree-summary-s1.json` and `-s2.json`,
+and `materialized-tree-table.txt` expands every per-document median with each arm's
+repetition minimum and maximum and every row's aggregate.
 
 ### Comparability: which rows may be divided by which
 
@@ -3943,7 +4076,8 @@ and none may be borrowed for another:
 | the two-revision pair (927.75 to 469.39 ms) | same | same | same tape | **a measurement** of the entry against the entry it replaced |
 | the Lean entry against the native tape producer | same | same, digest-locked | same tape | **a measurement of the observation**; the native arm refuses nothing, so it is not a measurement of a validating parser |
 | the stage-1 units against simdjson stage 1 | same session | same corpus | the stage boundary | **a stage ratio**, three calls against one fused pass, as stated where it is recorded |
-| the shipped entry's decoded value against simdjson's DOM | same | same, hash-checked | **same** (decoded value, every node forced) | **a measurement**, valid between those two arms in that report |
+| the shipped entry's decoded value against simdjson's DOM | same | same, hash-checked | **different** (owned tree against a flat tape with borrowed strings) | **cross-representation continuity**, not a materialised-data ratio |
+| the shipped entry's decoded value against simdjson's materialised tree | same | same, hash-checked | **same** (owned tree, every node forced) | **a measurement**: the materialised-data ratio |
 | the shipped entry against the Python decoders | same | same, hash-checked | **different** (a tape against Python values); the decoded-value row is the same value | **shape evidence** for the tape row, **a measurement** for the decoded value |
 | a budget of scan plus object construction | — | — | — | **arithmetic, not measurement** |
 
