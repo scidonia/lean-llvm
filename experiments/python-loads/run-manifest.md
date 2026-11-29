@@ -63,10 +63,17 @@ host on a different patch is a new manifest revision, not a silent run. Both
 arms of a paired comparison execute in the same process, so the interpreter is
 shared; the pin fixes what that process is.
 
+The recorded baseline host is an Intel Core Ultra 7 268V (8 logical CPUs),
+pinned to CPU 2, on the interpreter above. `baseline/incumbent-baseline.json`
+carries the full environment: interpreter and installed-extension digests, CPU
+model and flags, affinity, corpus manifest hash and harness source digests. A
+candidate timing host is recorded per session and is not pinned here.
+
 ## 4. Incumbent decoders
 
-Installed from the hash-pinned wheels in
-[`requirements-bench.txt`](requirements-bench.txt).
+Installed from [`requirements.txt`](requirements.txt), the uv-compiled pin that
+carries hashes for every platform wheel. The cp312 x86-64 artifacts the recorded
+baseline used are:
 
 * stdlib `json` — the interpreter itself; `json.loads(data)`.
 * `orjson` 3.13.0 — `orjson.loads(data)`.
@@ -88,6 +95,11 @@ recorded fallback is the sdist `yjson-0.3.3.tar.gz`, sha256
 the pinned compiler below. "Not available" is also an admissible outcome for
 this arm, recorded as such; the other two incumbents remain.
 
+The corpus manifest is `manifest.tsv`, sha256
+`768dd0081f6219ecf95304c0e54164d441c276de3dba21f4529c01be3b6469ae`.
+`python -m bench.corpus verify` regenerates all 24 documents and checks every
+manifest column.
+
 ## 5. Build
 
 | item | pin |
@@ -105,24 +117,34 @@ revision.
 The CPU must report the x86-64-v3 feature set and PCLMUL before the SIMD units
 are run; the reporting host's flags are recorded, not pinned.
 
-## 6. Open fields
+## 6. Integration state
 
-These are deliberately unfilled in the contract commit:
+| item | value |
+|---|---|
+| contract commit | `5fa466ab094011e5878ee495b47438f5ef993683` |
+| harness commit | `905b80622150d3e32fce104d585efc44dc6a0472` (`exp/python-bench`, parent `fb9124e`) |
+| producer commit | `<open: lands on this branch before the first candidate timing>` |
+| corpus manifest | `768dd0081f6219ecf95304c0e54164d441c276de3dba21f4529c01be3b6469ae` |
+| predeclared threshold | `0.90` candidate/best-incumbent geomean, two sessions, in `decision-record.md` |
+| recorded baseline host | Intel Core Ultra 7 268V, CPU 2, CPython 3.12.3; `baseline/` |
+| candidate wheel sha256 | `<open: recorded at the first candidate timing>` |
+| first candidate timing | `<open>` |
 
-| field | filled by | filled when |
-|---|---|---|
-| held-out corpus manifest and its sha256 | the measurement harness | before the first candidate timing |
-| predeclared threshold ratio | the measurement harness | before the first candidate timing, in `decision-record.md` |
-| host, CPU, affinity, kernel, glibc, compiler version | the measurement harness | at the timing session |
-| wheel sha256, dependency hashes, raw timing-row sha256 | the measurement harness | at the timing session |
+The contract and the harness are merged into `exp/python-loads`; the producer
+tip is the remaining integration input. The exact integration SHA is published
+with the merge that contains both tips; a worker checks out that SHA detached
+and asserts `git rev-parse HEAD` against it.
 
 ## 7. Provenance commands
 
 ```
 git rev-parse fb9124e
 git rev-parse fb9124e:kernel/json/stage2_noevent.c
+git rev-parse 905b806
+git rev-parse 905b806:experiments/python-loads/manifest.tsv
 git hash-object experiments/python-loads/walk/stage2_noevent.c   # once the copy exists
 ```
 
-The first two reproduce the upstream and derivative pins; the third must equal
-the derivative blob before its first edit.
+The first two reproduce the upstream and derivative pins; the next two
+reproduce the harness tip and its corpus manifest; the last must equal the
+derivative blob before its first edit.

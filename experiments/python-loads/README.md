@@ -197,24 +197,31 @@ no numeric `+` sign.
 ```
 experiments/python-loads/
   README.md                 this contract
-  include/loads.h           C entry, limits, results, reason tags
+  include/loads.h           C entry, limits, results and reason tags
   include/loads_sink.h      sink interface and span lifetimes
   loads.pyi                 the frozen Python module stub
-  run-manifest.md           upstream blobs, interpreter, wheel and build pins
-  requirements-bench.txt    hash-pinned incumbent wheels
-  decision-record.md        decision skeleton; threshold field open
+  run-manifest.md           upstream blobs, interpreter and dependency pins
+  decision-record.md        predeclared threshold, corpus, gates and evidence
+  BENCH.md                  the measurement harness guide
+  requirements.txt          uv-compiled, hash-pinned incumbent wheels
+  bench/                    harness, correctness suite and replay sink
+  corpus/, manifest.tsv     committed corpus and its pinned manifest
+  baseline/                 recorded incumbent sessions and raw rows
 ```
 
 `walk/` and `src/` belong to the implementation. Their starting blobs are
 recorded in the manifest; the derivative is a copy under this directory and no
-file under `kernel/` is edited.
+file under `kernel/` is edited. The harness and baseline measure the incumbents
+and the diagnostics; they say nothing about a candidate until one exists.
 
 ## 5. What is not claimed
 
-No theorem, differential or benchmark result is claimed here. The wheel has its
-own future certification obligation. `experiments/python-loads/` is an isolated
-derivative: its walk is not the production parser, and its language differs
-from the production language at the noncharacter delta in §3.1.
+No correctness claim and no candidate result is claimed here. The measured
+numbers under `baseline/` are the incumbents' and the replay diagnostic's; the
+candidate has not been timed. The wheel has its own future certification
+obligation. `experiments/python-loads/` is an isolated derivative: its walk is
+not the production parser, and its language differs from the production
+language at the noncharacter delta in §3.1.
 
 ## 6. Reference alignment
 

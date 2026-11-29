@@ -1,139 +1,215 @@
-# Decision record: experimental Python `loads()`
+# Python `loads` experiment: checks and measurement decision record
 
-| field | value |
+Status: **threshold predeclared, incumbent baseline measured, no candidate exists
+at the time this record was written.**
+
+- Base revision: `fb9124eb915362a75183d57b22c6e8fdc4149ed2`.
+- Branch: `exp/python-bench` — harness, corpus, correctness suite and
+  incumbent baseline. This directory contains no prototype parser and no
+  prototype source.
+- Record written: 2026-11-29T08:54:58Z.
+- Corpus manifest: `manifest.tsv`, sha256
+  `768dd0081f6219ecf95304c0e54164d441c276de3dba21f4529c01be3b6469ae`.
+
+This record fixes the funding threshold, the document set the threshold is
+computed over, the comparison policy, and the gates a candidate must pass. It
+was written before any candidate wheel or candidate timing existed. A later
+change to any of these terms is a new decision, not a clarification.
+
+## Declared callable and comparison policy
+
+The candidate is an importable module with a module-level
+`loads(data: bytes) -> object`. The sink and record contract is in
+`bench/sink.py` and `bench/records.py`; the harness only calls `loads`, and the
+replay arm exercises the same sink in Python.
+
+The comparison policy for this experiment:
+
+| Question | Declared answer |
 |---|---|
-| id | `py-loads-1` |
-| status | open |
-| opened | 2026-11-29 |
-| upstream | `fb9124eb915362a75183d57b22c6e8fdc4149ed2` |
-| pins | [`run-manifest.md`](run-manifest.md), revision 1 |
-| contract | [`README.md`](README.md) |
+| Integral lexeme without fraction/exponent | exact Python `int`, arbitrary precision, bounded only by the input-size limit; the harness probes 1000 digits and makes no refusal claim for longer integral lexemes |
+| Fraction or exponent | finite binary64 Python `float`; a non-finite result is a refusal |
+| `1e400` | refusal, not infinity |
+| `-0` / `-0.0` | `0` (int) / `-0.0` (float; sign bit preserved) |
+| Duplicate names | last occurrence wins, including names equal after escape decoding |
+| Strings | UTF-8 only; raw control bytes, invalid UTF-8 and unpaired surrogate escapes are refusals |
+| Depth | at most 128 nested containers; 129 is a refusal |
+| Trailing data | refusal |
+| Error mode | a JSON decode error; no partial value is returned |
 
-This record is a skeleton. Nothing in it is a result; the contract it measures
-is frozen, the threshold is not yet set, and no timing has been taken.
+The policy is encoded in `bench/cases.py` (`Policy`, `EXACT`) and in the
+type-strict digest in `bench/canonical.py`. A candidate that returns a value of
+the wrong Python type is a correctness failure even when the JSON text maps to
+the same mathematical number.
 
-## 1. Question
+Incumbents are not treated as the reference. They run the universal cases and
+the held-out corpus. Cases that depend on this declared integer or depth policy
+run against the candidate only; the incumbents' differing edge answers are
+recorded by the correctness report rather than silently adopted.
 
-Can an installed CPython extension that traverses the native walk and builds
-ordinary Python objects decode the predeclared held-out corpus with a
-geometric-mean elapsed ratio `R` at least the predeclared threshold against the
-best single incumbent, with the result reproduced in a second independent
-session?
+## Predeclared held-out workloads
 
-## 2. Predeclared threshold
+The threshold aggregate is the geometric mean of elapsed time over exactly
+these six files. They were generated from the fixed held-out seeds in
+`manifest.tsv` before the threshold was written; their bytes and expected
+type-strict digests are pinned in that manifest.
 
-Filled before the first candidate timing, by the measurement harness. After that
-moment the field is frozen; a later change opens a new record.
+| File | Shape | Bytes | Depth |
+|---|---|---|---|
+| `heldout/api-64k.json` | record array, strings, nested metadata | 67047 | 4 |
+| `heldout/config-16k.json` | nested configuration object | 17302 | 3 |
+| `heldout/geo-64k.json` | numeric arrays of coordinates | 65797 | 2 |
+| `heldout/log-64k.json` | log-record array, escaped text, nested context | 65618 | 3 |
+| `heldout/escaped-32k.json` | escape-heavy strings (`\u` form) | 32845 | 2 |
+| `heldout/unicode-32k.json` | raw multi-byte UTF-8 strings | 33454 | 2 |
 
-* `threshold_ratio`: `<open: fill before the first candidate timing>`.
-* Statistic: `R = score(best single incumbent) / score(candidate)`, where a
-  score is the geometric mean over the predeclared workloads of the
-  per-workload median elapsed seconds.
-* Best single incumbent: the incumbent arm with the lowest score, chosen by the
-  same statistic without reference to the candidate.
-* Workloads: `<open: names and corpus manifest sha256>`.
-* Rounds and order: `<open: rounds per arm, rotated arm order, pinned core>`.
-* Reproduction: the whole paired comparison repeated in a second independent
-  session; both sessions must meet the threshold.
-* Small messages: tiny-message latency is reported separately and is not folded
-  into the geometric mean.
-* Peak memory: reported separately; not part of the threshold.
+They use a different seed and different builders from the `bench/` synthetic
+shapes. The `bench/` shapes exist for profiling and per-shape reporting; they
+are not part of the aggregate. The `small/` messages are published separately
+as latency rows and are not part of the aggregate.
 
-Proposal on the table, **not** this record's threshold: the programme guidance
-proposes a 10% lower geometric mean than the best single incumbent
-(`R ≥ 1.10`). The measurement harness may adopt it, tighten it, or replace it,
-once, before the first candidate timing.
+## Funding threshold
 
-## 3. Arms
+**Win** when a candidate's geometric-mean elapsed time over the six held-out
+documents is at most **0.90×** the geometric mean of the best single incumbent
+on the same six documents, and the result is reproduced in a second independent
+session.
 
-Product arms, all installed and invoked from outside the source tree, all on
-identical bytes, each returning ordinary Python values:
+Operationally, for each session the harness computes:
 
-1. stdlib `json.loads`
-2. `orjson.loads` 3.13.0
-3. `msgspec.json.decode` 0.23.0, untyped
-4. `yjson.loads` 0.3.3
-5. `leanllvm_json_loads.loads` at the manifest's wheel sha256
+1. per arm and held-out document: the median of the per-round median elapsed
+   times over all timed repetitions;
+2. per arm: the geometric mean of those six document medians;
+3. the best single incumbent: the incumbent (`orjson`, untyped `msgspec`,
+   `yjson`) with the smallest geometric mean in that same session;
+4. `candidate_ratio = candidate_geomean / best_incumbent_geomean`.
 
-Diagnostic arms, not competitors:
+The threshold passes in a session only when `candidate_ratio <= 0.90`. The
+funding decision is positive only when it passes in **both** predeclared
+sessions, with the same candidate artifact (module source and installed-file
+digests recorded), the same corpus manifest, and the same comparison policy.
+The second session must be a separate process invocation, not a repetition
+inside the first.
 
-* native traversal alone: `loads_run` with a no-op sink, so the walk is timed
-  without Python object construction;
-* Python construction from replayed records: the same builder driven by a sink
-  that replays a recorded event sequence, isolating allocation from parsing.
+The threshold is a proposed investment gate for this experiment. It is not an
+existing project benchmark and it does not replace the Lean release criteria.
 
-## 4. Correctness gates, before any timing
+## Publication obligation
 
-A failure here stops the comparison; a timing of an arm that fails these gates
-is not evidence.
+Every run publishes, even when the aggregate wins:
 
-* Install the candidate wheel in a fresh environment, invoke it from outside the
-  source tree, and assert `git rev-parse HEAD` equals the manifest commit.
-* Values: for every predeclared corpus document, compare type and value against
-  each incumbent that accepts it. `bool` and `int` are distinguished by type;
-  `-0.0` compares equal to `0.0` under `==`, so compare sign bits as well.
-* Acceptance: the reference parser (`parseBytes` at `Limits.default`, upstream
-  `fb9124e`) decides accept/refuse for inputs within all three limits and free
-  of noncharacters, where the languages agree.
-* Named policy deltas are recorded, not failed: noncharacters (§3.1),
-  `float_overflow` (§3.4), exact large integers (§3.3), duplicate keys (§3.2),
-  and the token-limit accounting (§3.5). Any other acceptance, type or value
-  mismatch is a correctness failure.
-* Negative cases: integers beyond 2⁵³; duplicate keys; escapes including
-  surrogate pairs; the depth boundary at 128 and 129; malformed input after a
-  partially built container; a lone surrogate escape; a noncharacter; a float
-  that overflows; a leading BOM; trailing data; empty input.
-* Diagnostics in a diagnostic build: reference-count and allocation checks
-  across success, refusal and `MemoryError` paths; no leak of a partial
-  container.
-* Output is checked outside the timed region, and rechecked for every round.
-  Raw rows are preserved, including losses and failed arms.
+- the six held-out per-document medians for every arm, in milliseconds;
+- every `bench/` shape's per-document median (dense 4 KiB, 64 KiB and 256 KiB,
+  escaped, numeric, nested, unicode, mixed);
+- every small-message row (per-message median nanoseconds, separately from the
+  aggregate);
+- the replay-sink row, labelled diagnostic and excluded from the incumbent
+  comparison;
+- raw per-repetition timings, including rows where the candidate loses.
 
-## 5. Outcomes, predeclared
+## Correctness gates; a mismatch is a failure
 
-* **Win**: `R` meets the threshold in both sessions, with the correctness gates
-  passed. Authorise an independent certification plan for this backend; its
-  parent theorem quantifies over arbitrary bytes, and the Python object builder
-  and its runtime assumptions stay explicit.
-* **Traversal wins, complete parsing loses**: use the replay arm to attribute
-  the gap to string/key creation, numeric conversion or containers; fund another
-  iteration only if a measured component offers enough headroom.
-* **Inconclusive or uncompetitive**: archive the wheel, the measurements and the
-  branch. The Lean release proceeds on its own criteria.
+Before any timing, every compared arm must agree with the manifest's expected
+type-strict digest on every document. During the benchmark the digest is
+recomputed outside the timed region at every round; a mismatch aborts the
+session. The correctness command additionally requires:
 
-Publish individual shape results and tiny-message results even on a win.
+- type-sensitive checks: `int` versus `float` where the API distinguishes
+  them, exact integers beyond 2^53, and the declared exact-integer policy
+  beyond 64 bits;
+- duplicate keys, including escaped-equivalent names;
+- every short escape, `\u` escape, surrogate pair, raw UTF-8, and the refusal
+  of invalid UTF-8, raw controls and unpaired surrogates;
+- depth 128 accepted and 129 refused;
+- malformed input after partially built containers (array elements, object
+  keys, object values, nested arrays/objects), unclosed containers, trailing
+  commas, missing punctuation and trailing data;
+- number grammar and overflow refusals;
+- the held-out corpus, every document checked against its pinned digest.
 
-## 6. Evidence to attach
+A rejection where a value is required, a value where a rejection is required,
+a wrong type, a crash, an abort or a timeout is a correctness failure. It is
+not downgraded to a warning. Incumbents must pass the universal cases; a
+failure there is a harness or corpus defect and fails the run.
+
+## Measurement protocol
+
+- One core: `sched_setaffinity` pins the process to one CPU before timing; the
+  chosen CPU and the before/after affinity are recorded.
+- Warm pass: every arm decodes every document once outside the clock, and the
+  digest is checked before the first timed round.
+- Rotation: arm order rotates every round and reverses on odd rounds; document
+  order rotates every round.
+- Repetitions: each arm/document/round is `reps` timed calls reduced to the
+  median; the set is repeated `rounds` times. Small messages use their own
+  `small_reps` and `small_rounds`.
+- Output checks: the digest is computed after the timed block, never inside it.
+- Versions: `requirements.txt` pins `orjson==3.13.0`, `msgspec==0.23.0` and
+  `yjson==0.3.3` with wheel sha256 hashes; the session record additionally
+  stores interpreter sha256, installed extension/`__init__` sha256, CPU model
+  and flags, affinity, corpus manifest sha256 and harness source sha256.
+- Replay: records are prepared outside the timed region; the replay arm times
+  only record iteration and Python object construction through the sink.
+
+The incumbent baseline is `baseline/incumbent-baseline.json` with its raw rows
+under `baseline/raw/`. The baseline contains no candidate. Candidate runs use
+the commands in `README.md`; the threshold is evaluated from the candidate's
+own session summaries and the same manifest.
+
+## Decision
+
+No candidate exists yet. The threshold above is fixed and may not be moved
+after a candidate timing is seen. Once a candidate exists, the decision is
+`win` only if correctness passes, the threshold passes in two sessions, and the
+per-shape and small-message rows are published alongside the aggregate.
+Otherwise the experiment is `inconclusive` or `uncompetitive` and the wheel,
+measurements and branch are archived without a new Python correctness claim.
+
+## Frozen interface this record measures
+
+The callable was frozen at `5fa466a`, before this record was merged into the
+integration branch, and is described in `README.md`: module
+`leanllvm_json_loads`, `loads(data: bytes, /)`, the sink in
+`include/loads_sink.h`, and the policies in `README.md` §3. The policy table
+above agrees with that contract; where the contract is silent, it governs.
+
+Alignment notes, none of which changes a predeclared term:
+
+- Noncharacters are accepted by the contract. No corpus document contains one
+  and no case asserts a refusal, so this run neither exercises nor contradicts
+  the contract's one acceptance delta from the Lean reference.
+- The integer policy is the contract's: exact, arbitrary precision, bounded by
+  `max_input_bytes`. The 1000-digit probe is a probe, not a refusal boundary.
+- The harness's replay sink (`bench/sink.py`) mirrors the C sink's event
+  grammar in Python: every body is valid only for its callback call, and a
+  number span is the source lexeme.
+- The recorded venv `prefix` in `baseline/*.json` is the measurement host's own
+  path, kept as recorded evidence; it is environment metadata, not a dependency.
+
+## Evidence at integration
 
 | item | value |
 |---|---|
-| manifest revision | |
-| wheel sha256 | |
-| dependency wheel hashes | |
-| compiler version and compile/link lines | |
-| CPU model and feature flags | |
-| kernel, glibc, interpreter version | |
-| affinity and arm order per round | |
-| corpus manifest sha256 | |
-| correctness results per arm and per document class | |
-| raw timing rows sha256 | |
-| peak memory per arm | |
+| harness commit | `905b80622150d3e32fce104d585efc44dc6a0472` |
+| corpus verify | `python -m bench.corpus verify` → 24 documents verified |
+| raw rows, session 1 | sha256 `a13714994ec43e3e5b0afe555e0bb3a9a217d803901ac9d3012e369e9271b5b7`, matches `incumbent-baseline.json` |
+| raw rows, session 2 | sha256 `88323f90ad7ce7bddcad2e3c4e17cc8cfd9e4c287ed9053fee09cdd9c8341460`, matches |
+| incumbent correctness | `baseline/correctness-incumbents.json`, zero failures |
+| native traversal | unavailable at `fb9124e`; recorded, not invented |
+| negative control | orjson as candidate: 5 correctness failures (four exact-integer probes and depth 129) and `candidate_ratio = 1.0909` > 0.90, threshold FAIL |
+| tree hygiene | no virtualenv, no `__pycache__` and no `.pyc` in the tree; `.venv/` added to `.gitignore` |
 
-## 7. Policy deltas measured at freeze
+The negative control was run twice, with the pinned venv and CPU 2: against the
+harness commit in an exported tree (`candidate_ratio = 1.0909`) and on this
+branch after the merge (`candidate_ratio = 1.1146`). Both runs fail the
+threshold and the same five correctness cases.
 
-Appendix A of [`README.md`](README.md) records the eight probes that fixed the
-policy: overflow, underflow, lone surrogate escape, raw noncharacter, a 30-digit
-integer, 2⁶³, duplicate keys, and signed zero. They are inputs to the contract,
-not measurements of the candidate. The measurement harness re-runs the same
-probes on the pinned interpreter and records any change.
-
-## 8. Sign-off
+## Sign-off
 
 | step | value |
 |---|---|
-| threshold and corpus frozen (measurement harness, date) | |
-| first candidate timing (date) | |
-| second independent session (date) | |
-| correctness gates (pass/fail, evidence path) | |
-| decision (win / traversal wins / inconclusive) | |
-| decision date | |
+| threshold and corpus frozen | 2026-11-29T08:54:58Z |
+| incumbent baseline measured | 2026-11-29, two sessions |
+| first candidate timing | `<open>` |
+| second independent session | `<open>` |
+| decision | `<open>` |
