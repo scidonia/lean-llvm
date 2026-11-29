@@ -165,6 +165,13 @@
               export PATH=${env.lake}/bin:$PATH
               export LAKE_NO_CACHE=1
               export RESERVOIR_API_URL=""
+              # Lake compiles emitted C and links Lean executables with `$CC`.
+              # The image exports `CC=gcc`; a gcc link of a closure that pulls
+              # libLeanExport.a scans it after the only -lLean group and leaves
+              # the Lean runtime symbols it refers to undefined.  `leanc` is the
+              # toolchain's own driver.  The symptom and the reason are in
+              # AGENTS.md, "Toolchain".
+              export CC=leanc
               printf 'lean-llvm: %s\n' "$(lean --version)"
             '';
           };

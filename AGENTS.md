@@ -17,6 +17,16 @@ nix develop -c lake exe leanllvm tests/constfold.ll
 
 `llvm-as`, `llvm-dis`, `opt`, `llc` and `clang` are provided by the shell.
 
+`CC` is `leanc`, exported by the shell's `shellHook`.  Lake compiles emitted C
+and links Lean executables with `$CC`; the image exports `CC=gcc`, and the
+recorded failure is a gcc link of an executable whose closure pulls a
+`libLeanExport.a` member: the link scans that archive after its only `-lLean`
+group, so the member's references to `lean_initialize`,
+`runtime_initialize_Lean` and the `l_Lean_*` symbols stay undefined.  `leanc`
+is the toolchain's own driver.  A route that overrides `CC` names `leanc`
+itself, and `probes/abi/build.sh` refuses any other compiler with this reason
+and records the compiler it built with.
+
 Run Lean and Lake under a **memory ceiling**, so a runaway elaboration dies
 inside its own cgroup instead of taking the session or the machine with it:
 
