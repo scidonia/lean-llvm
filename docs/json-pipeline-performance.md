@@ -55,7 +55,12 @@ section's wrapper paragraph. A third section, §"Fair comparison and reappraisal
 marks the raw-parse claims as not like-for-like. A fourth, §"J5 and J6: the
 complete parser against the scalar parser, and the 4–64 KiB law (measured
 2026-11-25)", records the complete parser against the Lean scalar parser over
-the fair corpus and re-measures the scaling law on its host.
+the fair corpus and re-measures the scaling law on its host. A fifth, §"The
+shipped public entry, measured against the reference (measured 2026-11-29)",
+records the entry the executable now runs — `parseBytes` compiled through the
+value-free, reverse-order descent — beside the entry it replaced, on one worker,
+with the instrument's correction, the native substitution's null result and its
+re-measurement trigger; it changes no row above.
 
 The note answers one question: **can a byte-mask JSON parser, in the shape the
 Lean development would lower to, be competitive with a mature native parser on
@@ -3454,3 +3459,174 @@ for f in tests/json-fair/corpus/*.json; do
   taskset -c 0 .lake/build/bin/leanllvm-json-bench "$f" 21
 done                                          # three rounds
 ```
+
+## The shipped public entry, measured against the reference (measured 2026-11-29)
+
+Status: **a measured row for the entry the executable runs, and the entry it
+replaced.** The shipped call is `parseBytes Limits.default bs`, compiled through
+`parseBytesRev` (`LeanLLVM/JSON/Parse.lean`): one value-free descent whose token
+accumulator is threaded in reverse and reversed once at the tape boundary.
+`parseBytesRev_eq` (`LeanLLVM/JSON/ParseRevCorrect.lean`) proves it returns the
+reference parser's tape and refusal on every input, and
+`parseBytesRev_sound`/`parseBytesRev_complete`
+(`LeanLLVM/JSON/ParseRevPublic.lean`) restate the public obligations at it.
+Nothing in this section follows from the proof: the rows are observed times,
+and the gates that make them usable are the `out_fnv` agreements below. No row
+was re-run for this section; every figure is read from the transcript or the
+commit message named beside it.
+
+**Rows.** Shipped is the 21-repetition `ref` row in
+`probes/bench/public-profile-shipped.txt` (artifact
+`a8159ce0b5ad62ed7989c95e0fd6821e139f303bc5f99139e54731a4a4ae177b`, 3,590,624
+bytes). Reference is the pre-change entry's medians as `cc60f01`'s message
+records them. The reference run's transcript is not in this checkout; the
+pre-change binary's surviving profile rows are the three 9-repetition `ref`
+runs in `probes/bench/public-native-paired-transcript.txt` (artifact
+`8020d210…`), which put dense at 176.2 / 120.0 / 122.7 ms, escaped at 23.4 /
+22.8 / 25.2, numeric at 36.3 / 35.5 / 35.4 and nested at 388.1 / 388.7 / 368.2.
+The table's reference is the commit's row; the dense change is larger against
+the slowest of those runs, not smaller, and the other three are within 3% of
+the nearest of them.
+
+|document|reference ms|shipped ms|change|shipped p25–p75|shipped min–max|
+|---|---:|---:|---:|---:|---:|
+|dense-1m|114.2|48.0|−66.2 (−58.0%)|44.4–49.9|43.6–54.2|
+|escaped-1m|22.2|18.6|−3.6 (−16.4%)|18.4–18.7|18.3–19.5|
+|numeric-1m|35.1|36.2|+1.1 (+3.2%)|36.1–36.3|35.9–36.5|
+|nested-1m|372.5|136.0|−236.5 (−63.5%)|133.2–136.5|130.5–139.4|
+|**sum of medians**|**544.0**|**238.9**|**−305.1 (−56.1%)**|—|—|
+
+A row is one whole-document `parseBytes` call over the named document, in
+nanoseconds; the table reports milliseconds, and the sum adds the four medians
+rather than timing a fifth pass. The numeric reference is the commit's "+1.1
+ms" against the measured 36.2. The 21 repetitions are one process, after a
+warmup, with the spread being max−min: 10.6 ms on dense (22.0% of its median),
+1.2 on escaped (6.3%), 0.6 on numeric (1.7%) and 8.8 on nested (6.5%). A second
+run of the same artifact at 9 repetitions
+(`probes/bench/public-profile-shipped-full.txt`) reads 51.5, 17.9, 35.5 and
+136.9 ms, a sum of 241.8; dense moves 7.2% between the two runs and the other
+three under 4%. Absolute levels are one worker's, not the entry's.
+
+**Why each document moved.** The shares are `docs/json-public-profile.md`'s,
+measured on the reference entry: dense was 60% the discarded `Value` tree,
+escaped 21% that tree and 28% string decoding, nested 58% `List.append`
+copying, numeric 65% the number-lexeme path and 92% scan/control. The value's
+removal is therefore the change aimed at dense and the smaller escaped move;
+the accumulator's reversal is the change aimed at nested; numeric's dominant
+cost is in neither change, so its +1.1 ms is read as unchanged — inside §7.2's
+cross-binary spread, not a regression. The shipped entry carries both changes
+in one descent, so the table's deltas are the pair's measured effect, not a
+per-change attribution; the per-change shares are what the profile can
+attribute.
+
+**Instrument, corpus, flags, host.** `probes/bench/public-profile.sh` wraps
+`probes/bench/PublicProfile.lean`; it hashes the executable once and passes the
+digest and size into every row, so the artifact sha names the binary. The
+corrected instrument is the profile harness, not the baseline
+`probes/bench/PublicBench.lean`: the baseline binds a second parse after its
+loop and takes a digest of it, which the compiler floats ahead of the timed
+region, so a 489,329-token tape stays live through every repetition; the
+profile times one `IO` action per repetition with the force value bound before
+the second clock read, and its `ref-live` row reproduces the baseline condition
+exactly. Every row used here is `ref`. The corpus is the nine documents
+`PublicProfile.lean` generates byte-for-byte as `PublicBench.lean` does; the
+headline is the four 1 MiB shapes:
+
+|document|bytes|doc_fnv|tokens|
+|---|---:|---|---:|
+|dense-1m|1048576|bcd5ab5502d0dfe1|489329|
+|escaped-1m|1048576|053cccdd65b066a1|110377|
+|numeric-1m|1048576|2d32298fcae7fa5a|74899|
+|nested-1m|1048576|dfeecf68eaa5ec45|1048451|
+
+The other five are `small-number` (1 B, 210 ns), `small-array` (7 B, 671 ns),
+`small-object` (10 B, 521 ns), `small-string` (8 B, 300 ns) and
+`small-1k-dense` (1 KiB, 32.1 µs), from the 9-repetition run. The invocation is
+the one the profile page records, at 21 repetitions:
+
+```bash
+nix develop -c env CC=leanc lake build leanllvm-json-public-profile
+nix develop -c bash probes/bench/public-profile.sh \
+  .lake/build/bin/leanllvm-json-public-profile --reps 21
+```
+
+`CC=leanc` is required (the image's `CC=gcc` links `-lLean` before
+`-lLeanExport` and the link misses the runtime); the limits are
+`Limits.default`, `maxInput` 1,048,576, `maxDepth` 128 and `maxTokens`
+1,048,576, as the transcript's `entry=` line prints. Host class: the eight-vCPU
+AMD EPYC 9B45, 62 GiB, x86_64, NixOS, glibc 2.44, Lean 4.35.0 / Lake 5.0.0 that
+the paired transcript's header records. The profile transcript prints no host
+line of its own, and the recorded command carries no `taskset` and no
+governor; these are unpinned medians of one worker, not §7.3's per-core-class
+rows. Both columns are that worker's, taken in different sessions from
+different binaries: §7.2's ~6% cross-binary artefact bounds the comparison, so
+only the large changes are read as changes.
+
+The gate is the `out_fnv` agreement. The `ref` row prints `ok=1`; its digest is
+dense `beb444efce00e5c7`, escaped `b96e2ca8343f025b`, numeric
+`f07ada5db228d12d`, nested `4b73c1d7626fd228`, the reference entry's own; the
+`tape`, `tape-acc`, `ref-live` and `replay-tokens` rows all carry
+`same_out=true` against it. `probes/bench/json-check-shipped.log` records the
+corpus check: `ok: the corpus agrees with the manifest; a tampered expectation
+is a mismatch`.
+
+### The native substitution: a null result, and the bench that cannot time it
+
+The native skip substitution was measured rather than assumed. On this
+instrument, in a paired design with the order rotated, the native path is
+**equal to the scalar entry within the share the kernel could possibly affect**:
+the four-document suite is +0.32% slower, range −1.06%..+2.35%, against a
+measured whitespace share of 2.1–2.4%, and every document's difference lies
+inside that document's own share. The operation interface's second descent
+costs +1.16% and the kernel saves −0.27%; about 97.6% of the entry is outside
+the kernel's reach. On dense, escaped and numeric the kernel classifies no
+blocks while the adapter is entered once per token. Where the scan is the
+document the kernel does earn its keep — `spaces-4k` −43%, `spaces-1m` −61% —
+but those rows are outside the release corpus and are not evidence for it.
+
+The bound matters for the shipped row: the shipped entry carries no native
+skip, and no speed claim above rests on one. The older native bench is
+certification-only, for a recorded reason. `leanllvm-json-public-native-bench`
+(`probes/bench/PublicNativeBench.lean`, artifact `94a147cd…`, 3,580,200 bytes)
+binds its parse before the timed loop and consumes the result after it, so its
+medians are not entry times; it is used for the `out_match` and counter
+certification only. Every timing row in this subsection comes from the paired
+instrument, `leanllvm-json-public-native-paired` (`68382516…`, 3,607,824 bytes)
+under `probes/bench/public-native-paired.sh`, and the section that records it is
+`docs/json-public-profile.md`'s "The native entry, measured against the scalar
+one".
+
+### Cadence
+
+These rows are re-measured — not adjusted, and not re-derived from a row taken
+in another session — when one of these happens:
+
+|headline row|re-measure when|
+|---|---|
+|the shipped 48.0 / 18.6 / 36.2 / 136.0 ms and sum 238.9|the entry's implementation changes (any phase of the descent in `LeanLLVM/JSON/Parse.lean` — token assembly, the number and string scans, the reverse accumulator — or its `implemented_by` wiring, `TokenAssembly.lean`, `ParseRevCorrect.lean`, `ParseRevPublic.lean`), `Limits.default` changes, the corpus generator (`probes/bench/PublicProfile.lean`) or its doc digests change, the instrument (`PublicProfile.lean`, `public-profile.sh`) changes, or the host class changes; a new session replaces the 21-repetition discipline|
+|the reference 114.2 / 22.2 / 35.1 / 372.5|the same entry trigger, since the reference is a row of the entry it replaced; it is not re-derived from the shipped binary, and the paired transcript's three `ref` runs are the surviving record of that binary|
+|the native null (+0.32%, 2.1–2.4% bound)|the native entry or adapter, the skip kernel, the release corpus or the whitespace-share measurement changes, or the host class changes; it is not a trigger for the shipped row|
+|the certification-only status of the older native bench|only if the bench is rewritten to bind its parse inside the timed region, at which point it becomes an entry instrument and is re-measured as one; its current rows are not re-measured as timings|
+
+The shipped rows are tied to the artifact by the sha256 the transcript prints,
+so a reader can tell whether the build they have is the one these numbers
+belong to. The reference row is tied to `cc60f01`'s message, and the paired
+transcript ties that binary to `8020d210…`; neither is a substitute for the
+other.
+
+### What this establishes, and what it does not
+
+It establishes the shipped entry's medians on one worker over the four 1 MiB
+documents, against the entry it replaced, with the output digests held equal;
+the value's removal and the accumulator's reversal are priced together in that
+row, and the profile's shares are what separates them. It does not establish
+generality to another host, governor or core class (none is recorded for these
+rows), to another corpus (the documents are generated shapes, not a sample of
+production JSON), or to a consumer (the timed region stops at the returned
+`Tape`; nothing here prices `decodeTape` or a walk). It is not a measurement of
+the reference's old absolute levels — the paired transcript's three `ref` runs
+show the run-to-run spread that makes a single cross-session difference below
+§7.2's bound unreadable. And the proof is separate from the row: the row times
+`parseBytesRev`, while `parseBytesRev_eq`, `parseBytesRev_sound` and
+`parseBytesRev_complete` are what make that the reference parser's result; a
+timing row neither strengthens nor weakens them.
