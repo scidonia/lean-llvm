@@ -1,0 +1,19 @@
+doc	bytes	records	tape_parse	tape_loads	tape_build	yjson	orjson	json	ratio_yjson	construct%
+heldout/api-64k.json	67047	17669	0.1124	0.4845	0.3672	0.1949	0.2294	0.4447	2.4822	76.8
+heldout/config-16k.json	17302	4205	0.0298	0.1012	0.0713	0.0345	0.0409	0.0969	2.8925	70.6
+heldout/geo-64k.json	65797	15617	0.0964	0.4729	0.3761	0.2287	0.1976	0.4706	2.0715	79.6
+heldout/log-64k.json	65618	14145	0.1339	0.4073	0.2692	0.1515	0.1685	0.3818	2.6726	67.1
+heldout/escaped-32k.json	32845	5473	0.0805	0.1970	0.1155	0.0643	0.0662	0.1575	3.0711	59.1
+heldout/unicode-32k.json	33454	7489	0.0555	0.2367	0.1779	0.0913	0.0962	0.1822	2.6035	76.6
+shape/dense-1m	1048576	489329	1.8333	6.8622	5.4013	3.0212	3.6786	7.2164	2.2656	73.3
+shape/escaped-1m	1048576	110377	2.4679	5.3711	2.8953	1.7680	1.5694	4.8250	3.0414	54.1
+shape/numeric-1m	1048576	74899	0.7482	7.8703	7.1336	7.2758	1.0365	7.5814	1.0825	90.5
+shape/nested-1m	1048576	1048451	3.5180	53.5037	51.0982	60.9885	44.3369	69.9483	0.9022	93.4
+
+heldout geomean tape_loads/yjson = 2.6123
+shapes  geomean tape_loads/yjson = 1.6107
+all     geomean tape_loads/yjson = 2.1529
+heldout geomean tape_loads/orjson = 2.4621
+host wall=33.7s steal=0.00s
+
+wrote /home/sa_109093299163291667573/pynat/results-b.json

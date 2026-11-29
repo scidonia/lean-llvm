@@ -1,12 +1,14 @@
 # Measurement harness for the Python `loads` experiment
 
 This tree holds the checks and measurement for the independent CPython
-experiment. It contains **no prototype parser**. It contains the harness, the
-deterministic corpus, the type-sensitive correctness suite, the replay sink,
-the paired benchmark, and the recorded incumbent baseline. The frozen callable,
-sink interface and policies are in `README.md`; the decision threshold and the
-declared comparison policy are in `decision-record.md`, written before any
-candidate existed.
+experiment. The harness itself contains **no prototype parser**: the
+record-driven native arm added later lives beside it in `tape_src/` and
+`bench/tapebench.py`, and is described at the end of this file. It contains the
+harness, the deterministic corpus, the type-sensitive correctness suite, the
+replay sink, the paired benchmark, and the recorded incumbent baseline. The
+frozen callable, sink interface and policies are in `README.md`; the decision
+threshold and the declared comparison policy are in `decision-record.md`,
+written before any candidate existed.
 
 Base revision for the harness: `fb9124eb915362a75183d57b22c6e8fdc4149ed2`,
 integrated with the frozen contract at `5fa466a`.
@@ -220,3 +222,25 @@ candidate, so its threshold fields are empty and its purpose is the incumbent
 geomeans, per-shape rows, session spread and provenance. Candidate runs are
 compared only against incumbents measured in the same session; the baseline is
 the independently measured reference for drift, never a denominator.
+
+## The record-driven native arm
+
+`tape_src/module_tape.c` is a CPython extension over the repository's packed
+tape. `parse` calls `leanllvm_json_tape` (`kernel/json/tape_native.c`), the same
+entry `leanllvm_json_tape_native` wraps, and returns the adapter's byte layout:
+a 16-byte outcome header followed by one `kind | start << 4 | stop << 34`
+record per token. `build` constructs the Python value from prepared records,
+and `loads` does both in one call. No file under `kernel/json/` is edited; the
+build compiles the gate's own object set with the gate's kernel flags
+(`tape_src/build.sh`).
+
+`bench/tapebench.py` measures this arm against `yjson`, `orjson` and `json`
+over the six `heldout/` documents plus the four 1 MiB shapes in
+`corpus/shapes/`, with `tape_parse` (parse to records), `tape_loads` (parse and
+construct) and `tape_build` (construct from a tape prepared outside the clock)
+as separate rows. Rounds alternate the arm order and rotate the document order;
+values are checked outside the clock by `bench.canonical` and against the
+manifest, and the four shapes' structural record counts are checked against the
+gate's recorded token counts. Its two recorded sessions are under `results/`,
+with the extension and source hashes in `results/build/build-info.txt`.
+

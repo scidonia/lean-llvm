@@ -1,0 +1,2947 @@
+{
+  "meta": {
+    "host": {
+      "cpu_model": "AMD EPYC 9B45",
+      "nproc": 8,
+      "affinity": [
+        0
+      ],
+      "kernel": "6.18.64",
+      "machine": "x86_64"
+    },
+    "interpreter": {
+      "version": "3.12.16 (main, Oct 25 2026, 18:24:37) [GCC 16.2.0]",
+      "executable": "/nix/store/p1wbfmn34mww6vad5wghzjbay5msflv1-python3-3.12.16/bin/python3.12",
+      "prefix": "/nix/store/p1wbfmn34mww6vad5wghzjbay5msflv1-python3-3.12.16",
+      "sha256": "13e3d88f66935e84b2075841386b1ba153acf9187c11391868a8eea4f5962b61"
+    },
+    "extension": {
+      "module": "tape_native",
+      "file": "/home/sa_109093299163291667573/pynat/experiments/python-loads/build/tape_native.cpython-312-x86_64-linux-gnu.so",
+      "sha256": "32497b5107a22d7aab13a051ae3aeb6a214e6b9a4278f49f167b418a9e9b74c6"
+    },
+    "incumbents": {
+      "yjson": {
+        "module": "yjson",
+        "version": "0.3.3",
+        "file": "/home/sa_109093299163291667573/pynat/site/yjson.cpython-312-x86_64-linux-gnu.so",
+        "files": [
+          {
+            "file": "/home/sa_109093299163291667573/pynat/site/yjson.cpython-312-x86_64-linux-gnu.so",
+            "sha256": "65ff582fbb5f8b3d59fab5639e373da3294de67c7eaf428158fa499dea214fd1"
+          }
+        ]
+      },
+      "orjson": {
+        "module": "orjson",
+        "version": "3.13.0",
+        "file": "/home/sa_109093299163291667573/pynat/site/orjson/__init__.py",
+        "files": [
+          {
+            "file": "/home/sa_109093299163291667573/pynat/site/orjson/__init__.py",
+            "sha256": "7a3a05b1281b65aa5054c35387fbe5bc99305bf94b9ec7774a6cd4a6f5b148f5"
+          },
+          {
+            "file": "/home/sa_109093299163291667573/pynat/site/orjson/__init__.pyi",
+            "sha256": "0294c082983be62d5f2a3ca2e50c00901d9e3f4c3bdc824535aa8a4b1ef40121"
+          },
+          {
+            "file": "/home/sa_109093299163291667573/pynat/site/orjson/__pycache__/__init__.cpython-312.pyc",
+            "sha256": "92c950bb2b3242dedfe18c5ea3cf4d4c76beba5598cb8ce60f5ce0a0bbf26007"
+          },
+          {
+            "file": "/home/sa_109093299163291667573/pynat/site/orjson/orjson.cpython-312-x86_64-linux-gnu.so",
+            "sha256": "6a09a45a5fec25fd32518e91f98dcfadf029731adce224762b1d1c4e6822ba86"
+          },
+          {
+            "file": "/home/sa_109093299163291667573/pynat/site/orjson/py.typed",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      }
+    },
+    "harness": {
+      "file": "/home/sa_109093299163291667573/pynat/experiments/python-loads/bench/tapebench.py",
+      "sha256": "49fbbc59ab3a4f59c1c86a6ca9ac64a3056672fa639e3e90e4a956d172535009"
+    },
+    "manifest": {
+      "file": "manifest.tsv",
+      "sha256": "768dd0081f6219ecf95304c0e54164d441c276de3dba21f4529c01be3b6469ae"
+    },
+    "build_info": "cc=clang version 21.1.8\nkernel_flags=-O3 -march=x86-64-v3 -mpclmul -std=gnu11 -falign-loops=64 -falign-functions=64\npython=3.12.16\ninclude=/nix/store/p1wbfmn34mww6vad5wghzjbay5msflv1-python3-3.12.16/include/python3.12\nso=/home/sa_109093299163291667573/pynat/experiments/python-loads/build/tape_native.cpython-312-x86_64-linux-gnu.so\nso_sha256=32497b5107a22d7aab13a051ae3aeb6a214e6b9a4278f49f167b418a9e9b74c6\nsrc=kernel/json/s1_block.c sha256=892775bd5ddd5695ad34396968487da1347ba30c03519323a3908c9c42c3ef88\nsrc=kernel/json/entry.c sha256=b28bc639385273fe14f61af6d5e0c1a19205a9f48e390893b23a53396213b49b\nsrc=kernel/json/escape.c sha256=3dda2c9f5b926681a93ca135c11b3f7f584c52a9ad69dd37b41b7793a4820834\nsrc=kernel/json/utf8.c sha256=382a933422f19c36e54f24f260af6ce9a347cea8763639d95e99d75b15221793\nsrc=kernel/json/tape_walk.c sha256=2db6f4cd8d153d12f8f4e8d97148b38b63e918627509b1985349b895bb24907e\nsrc=kernel/json/tape_native.c sha256=973c9a350c1c41497355cca0867fd3bc91905831afd6ebb96f87e7a78e5ed66d\nsrc=module_tape.c sha256=7b0c80ddb449f6cb009dc4b3db1737dc3fc34396cfb05717193649a4e790d8a4\n",
+    "build_info_sha256": "d6d38d9e4b5985985a9942338290c51afc2baba499dda5bf5ba6b962663ac64b",
+    "corpus": [
+      {
+        "doc": "heldout/api-64k.json",
+        "bytes": 67047,
+        "sha256": "cf47662bc535567d02e1750636c7dc54aa49b27bb5c1d35fdda641a8521a7ac3",
+        "expected_value_sha256": "0bd9585618192c6dc1ed3d1c7e2cb20186b66a7758f3e7c0973ca0de6bb04f9d",
+        "gate_records": 8835
+      },
+      {
+        "doc": "heldout/config-16k.json",
+        "bytes": 17302,
+        "sha256": "1c3d2a6ce2eb98b8d9e0409b9b17c7431212623d17ec13bd89cc2648c23e78e4",
+        "expected_value_sha256": "44a99ec4039c596f45457b0552dfd3008705d415b73e36bddddad669f82c93ae",
+        "gate_records": 2103
+      },
+      {
+        "doc": "heldout/geo-64k.json",
+        "bytes": 65797,
+        "sha256": "4f835f53e446c7cceb62cc14b1ed643f56b37f5be272418677b9c87ef3070fc6",
+        "expected_value_sha256": "96bae8fb9964b10890bc02e0f71944bb18e0e0966fc29298ec1e32293d6ef4d3",
+        "gate_records": 7809
+      },
+      {
+        "doc": "heldout/log-64k.json",
+        "bytes": 65618,
+        "sha256": "daa49fe52410e10c180618ca7bfe5ee8026aedf3cc58d9df7b7d1532e676719e",
+        "expected_value_sha256": "13e7c2aa58fae9dca208373274220b54f91d0831ec30a48fdc7f0600cf4d99b1",
+        "gate_records": 7073
+      },
+      {
+        "doc": "heldout/escaped-32k.json",
+        "bytes": 32845,
+        "sha256": "8599216cd8ba6d1255a793a57007785dc744c4b0c7d6920101ce34d104efc4ff",
+        "expected_value_sha256": "bd60335616f27c4e58263a1c79cc9c04fd65c133cce6ba5a54d1a32e1a013a54",
+        "gate_records": 2737
+      },
+      {
+        "doc": "heldout/unicode-32k.json",
+        "bytes": 33454,
+        "sha256": "08e2bef0c706c2944a88373e517f6a8cd3e4d04acdbb44d6a4f2d93cbe810512",
+        "expected_value_sha256": "f76c72e1163bae7fcd93970dd82141ad338a649403802e4a1434e716193afc27",
+        "gate_records": 3745
+      },
+      {
+        "doc": "shape/dense-1m",
+        "bytes": 1048576,
+        "sha256": "d6ca45155c824b2074a8c44dde6a1d632d48c997e689e1f584e3b629c298f3c4",
+        "expected_value_sha256": null,
+        "gate_records": 279618
+      },
+      {
+        "doc": "shape/escaped-1m",
+        "bytes": 1048576,
+        "sha256": "c67d6424848f031f12d020e68a9cfbe0fac98a4b003790fe8bee7276349220fd",
+        "expected_value_sha256": null,
+        "gate_records": 55190
+      },
+      {
+        "doc": "shape/numeric-1m",
+        "bytes": 1048576,
+        "sha256": "6820216a7aa62dbaa4a70a32167b37294241640a4110af1d1fb92b4a049849ed",
+        "expected_value_sha256": null,
+        "gate_records": 37451
+      },
+      {
+        "doc": "shape/nested-1m",
+        "bytes": 1048576,
+        "sha256": "c0100892efc7a717f47c17c7d39d84ba793f3f88084b08385d59b13b4838ca4b",
+        "expected_value_sha256": null,
+        "gate_records": 1040387
+      }
+    ],
+    "documents": [
+      {
+        "doc": "heldout/api-64k.json",
+        "set": "heldout",
+        "shape": "api",
+        "bytes": 67047,
+        "sha256": "cf47662bc535567d02e1750636c7dc54aa49b27bb5c1d35fdda641a8521a7ac3",
+        "expected_value_sha256": "0bd9585618192c6dc1ed3d1c7e2cb20186b66a7758f3e7c0973ca0de6bb04f9d"
+      },
+      {
+        "doc": "heldout/config-16k.json",
+        "set": "heldout",
+        "shape": "config",
+        "bytes": 17302,
+        "sha256": "1c3d2a6ce2eb98b8d9e0409b9b17c7431212623d17ec13bd89cc2648c23e78e4",
+        "expected_value_sha256": "44a99ec4039c596f45457b0552dfd3008705d415b73e36bddddad669f82c93ae"
+      },
+      {
+        "doc": "heldout/geo-64k.json",
+        "set": "heldout",
+        "shape": "geo",
+        "bytes": 65797,
+        "sha256": "4f835f53e446c7cceb62cc14b1ed643f56b37f5be272418677b9c87ef3070fc6",
+        "expected_value_sha256": "96bae8fb9964b10890bc02e0f71944bb18e0e0966fc29298ec1e32293d6ef4d3"
+      },
+      {
+        "doc": "heldout/log-64k.json",
+        "set": "heldout",
+        "shape": "log",
+        "bytes": 65618,
+        "sha256": "daa49fe52410e10c180618ca7bfe5ee8026aedf3cc58d9df7b7d1532e676719e",
+        "expected_value_sha256": "13e7c2aa58fae9dca208373274220b54f91d0831ec30a48fdc7f0600cf4d99b1"
+      },
+      {
+        "doc": "heldout/escaped-32k.json",
+        "set": "heldout",
+        "shape": "escaped",
+        "bytes": 32845,
+        "sha256": "8599216cd8ba6d1255a793a57007785dc744c4b0c7d6920101ce34d104efc4ff",
+        "expected_value_sha256": "bd60335616f27c4e58263a1c79cc9c04fd65c133cce6ba5a54d1a32e1a013a54"
+      },
+      {
+        "doc": "heldout/unicode-32k.json",
+        "set": "heldout",
+        "shape": "unicode",
+        "bytes": 33454,
+        "sha256": "08e2bef0c706c2944a88373e517f6a8cd3e4d04acdbb44d6a4f2d93cbe810512",
+        "expected_value_sha256": "f76c72e1163bae7fcd93970dd82141ad338a649403802e4a1434e716193afc27"
+      },
+      {
+        "doc": "shape/dense-1m",
+        "set": "shape",
+        "shape": "dense",
+        "bytes": 1048576,
+        "sha256": "d6ca45155c824b2074a8c44dde6a1d632d48c997e689e1f584e3b629c298f3c4",
+        "expected_value_sha256": null
+      },
+      {
+        "doc": "shape/escaped-1m",
+        "set": "shape",
+        "shape": "escaped",
+        "bytes": 1048576,
+        "sha256": "c67d6424848f031f12d020e68a9cfbe0fac98a4b003790fe8bee7276349220fd",
+        "expected_value_sha256": null
+      },
+      {
+        "doc": "shape/numeric-1m",
+        "set": "shape",
+        "shape": "numeric",
+        "bytes": 1048576,
+        "sha256": "6820216a7aa62dbaa4a70a32167b37294241640a4110af1d1fb92b4a049849ed",
+        "expected_value_sha256": null
+      },
+      {
+        "doc": "shape/nested-1m",
+        "set": "shape",
+        "shape": "nested",
+        "bytes": 1048576,
+        "sha256": "c0100892efc7a717f47c17c7d39d84ba793f3f88084b08385d59b13b4838ca4b",
+        "expected_value_sha256": null
+      }
+    ],
+    "protocol": {
+      "rounds": 6,
+      "reps": 15,
+      "warm": 3,
+      "arms": [
+        {
+          "name": "yjson",
+          "kind": "incumbent"
+        },
+        {
+          "name": "orjson",
+          "kind": "incumbent"
+        },
+        {
+          "name": "json",
+          "kind": "incumbent"
+        },
+        {
+          "name": "tape_parse",
+          "kind": "candidate-parse"
+        },
+        {
+          "name": "tape_loads",
+          "kind": "candidate"
+        },
+        {
+          "name": "tape_build",
+          "kind": "diagnostic"
+        }
+      ]
+    }
+  },
+  "checks": [
+    {
+      "doc": "heldout/api-64k.json",
+      "records": 17669,
+      "structural": 10052,
+      "value_sha256": "0bd9585618192c6dc1ed3d1c7e2cb20186b66a7758f3e7c0973ca0de6bb04f9d",
+      "agreement": [
+        "json",
+        "orjson",
+        "tape_build",
+        "tape_loads",
+        "yjson"
+      ]
+    },
+    {
+      "doc": "heldout/config-16k.json",
+      "records": 4205,
+      "structural": 2419,
+      "value_sha256": "44a99ec4039c596f45457b0552dfd3008705d415b73e36bddddad669f82c93ae",
+      "agreement": [
+        "json",
+        "orjson",
+        "tape_build",
+        "tape_loads",
+        "yjson"
+      ]
+    },
+    {
+      "doc": "heldout/geo-64k.json",
+      "records": 15617,
+      "structural": 9762,
+      "value_sha256": "96bae8fb9964b10890bc02e0f71944bb18e0e0966fc29298ec1e32293d6ef4d3",
+      "agreement": [
+        "json",
+        "orjson",
+        "tape_build",
+        "tape_loads",
+        "yjson"
+      ]
+    },
+    {
+      "doc": "heldout/log-64k.json",
+      "records": 14145,
+      "structural": 7906,
+      "value_sha256": "13e7c2aa58fae9dca208373274220b54f91d0831ec30a48fdc7f0600cf4d99b1",
+      "agreement": [
+        "json",
+        "orjson",
+        "tape_build",
+        "tape_loads",
+        "yjson"
+      ]
+    },
+    {
+      "doc": "heldout/escaped-32k.json",
+      "records": 5473,
+      "structural": 3042,
+      "value_sha256": "bd60335616f27c4e58263a1c79cc9c04fd65c133cce6ba5a54d1a32e1a013a54",
+      "agreement": [
+        "json",
+        "orjson",
+        "tape_build",
+        "tape_loads",
+        "yjson"
+      ]
+    },
+    {
+      "doc": "heldout/unicode-32k.json",
+      "records": 7489,
+      "structural": 4162,
+      "value_sha256": "f76c72e1163bae7fcd93970dd82141ad338a649403802e4a1434e716193afc27",
+      "agreement": [
+        "json",
+        "orjson",
+        "tape_build",
+        "tape_loads",
+        "yjson"
+      ]
+    },
+    {
+      "doc": "shape/dense-1m",
+      "records": 489329,
+      "structural": 279618,
+      "value_sha256": "c785ddf6989b77a71769c64e103b69b5775221ad4a6f1f8b9ee1e127ec49b23a",
+      "agreement": [
+        "json",
+        "orjson",
+        "tape_build",
+        "tape_loads",
+        "yjson"
+      ]
+    },
+    {
+      "doc": "shape/escaped-1m",
+      "records": 110377,
+      "structural": 55190,
+      "value_sha256": "da2929d6cc33a20ef6a8d5e10642b0507c36b5e2306a960530a3ba701a273843",
+      "agreement": [
+        "json",
+        "orjson",
+        "tape_build",
+        "tape_loads",
+        "yjson"
+      ]
+    },
+    {
+      "doc": "shape/numeric-1m",
+      "records": 74899,
+      "structural": 37451,
+      "value_sha256": "1aae298fd2c62b0ae7db0c637566a84a248a82ac5fa7a2b7bad60affceeefdcb",
+      "agreement": [
+        "json",
+        "orjson",
+        "tape_build",
+        "tape_loads",
+        "yjson"
+      ]
+    },
+    {
+      "doc": "shape/nested-1m",
+      "records": 1048451,
+      "structural": 1040387,
+      "value_sha256": "05f02c30fb76004a44a979b66e39b7fbdecf81e8f8ee3dd1825a34b30889c847",
+      "agreement": [
+        "json",
+        "orjson",
+        "tape_build",
+        "tape_loads",
+        "yjson"
+      ]
+    }
+  ],
+  "session": {
+    "per_arm": {
+      "yjson": {
+        "heldout/api-64k.json": {
+          "median_ns": 194879.0,
+          "min_ns": 192916,
+          "max_ns": 197662,
+          "spread_pct": 2.460138091189945,
+          "rounds_ns": [
+            197662,
+            194808,
+            194768,
+            192916,
+            197603,
+            194950
+          ]
+        },
+        "heldout/config-16k.json": {
+          "median_ns": 34546.0,
+          "min_ns": 34090,
+          "max_ns": 36394,
+          "spread_pct": 6.75858022880611,
+          "rounds_ns": [
+            35612,
+            34090,
+            34611,
+            34471,
+            34481,
+            36394
+          ]
+        },
+        "heldout/geo-64k.json": {
+          "median_ns": 228679.0,
+          "min_ns": 227157,
+          "max_ns": 235898,
+          "spread_pct": 3.8479994012951435,
+          "rounds_ns": [
+            227235,
+            231041,
+            235898,
+            227457,
+            227157,
+            229901
+          ]
+        },
+        "heldout/log-64k.json": {
+          "median_ns": 151539.0,
+          "min_ns": 150001,
+          "max_ns": 155500,
+          "spread_pct": 3.6659755601629263,
+          "rounds_ns": [
+            151483,
+            150542,
+            155500,
+            150001,
+            151595,
+            153017
+          ]
+        },
+        "heldout/escaped-32k.json": {
+          "median_ns": 64340.0,
+          "min_ns": 63424,
+          "max_ns": 64866,
+          "spread_pct": 2.2735872855701222,
+          "rounds_ns": [
+            64095,
+            63424,
+            64866,
+            64455,
+            64225,
+            64836
+          ]
+        },
+        "heldout/unicode-32k.json": {
+          "median_ns": 91250.5,
+          "min_ns": 89973,
+          "max_ns": 93137,
+          "spread_pct": 3.5166105387171687,
+          "rounds_ns": [
+            93137,
+            92156,
+            89973,
+            91386,
+            91115,
+            90113
+          ]
+        },
+        "shape/dense-1m": {
+          "median_ns": 3021186.0,
+          "min_ns": 2996486,
+          "max_ns": 3040857,
+          "spread_pct": 1.4807678060234641,
+          "rounds_ns": [
+            3040857,
+            2996486,
+            3011572,
+            3033668,
+            3025861,
+            3016511
+          ]
+        },
+        "shape/escaped-1m": {
+          "median_ns": 1767997.5,
+          "min_ns": 1721105,
+          "max_ns": 1793756,
+          "spread_pct": 4.221183483866464,
+          "rounds_ns": [
+            1759617,
+            1749003,
+            1721105,
+            1776378,
+            1793756,
+            1791256
+          ]
+        },
+        "shape/numeric-1m": {
+          "median_ns": 7275842.5,
+          "min_ns": 7256950,
+          "max_ns": 7326921,
+          "spread_pct": 0.9641929460723953,
+          "rounds_ns": [
+            7259062,
+            7256950,
+            7282938,
+            7319982,
+            7268747,
+            7326921
+          ]
+        },
+        "shape/nested-1m": {
+          "median_ns": 60988472.0,
+          "min_ns": 58559227,
+          "max_ns": 63383856,
+          "spread_pct": 8.238887784498928,
+          "rounds_ns": [
+            58559227,
+            59053651,
+            60580439,
+            61396505,
+            62587385,
+            63383856
+          ]
+        }
+      },
+      "orjson": {
+        "heldout/api-64k.json": {
+          "median_ns": 229384.0,
+          "min_ns": 225064,
+          "max_ns": 235258,
+          "spread_pct": 4.529378310169552,
+          "rounds_ns": [
+            230229,
+            235258,
+            227086,
+            225064,
+            231313,
+            228539
+          ]
+        },
+        "heldout/config-16k.json": {
+          "median_ns": 40905.5,
+          "min_ns": 40690,
+          "max_ns": 41121,
+          "spread_pct": 1.0592283116244827,
+          "rounds_ns": [
+            41040,
+            40690,
+            40880,
+            40921,
+            40890,
+            41121
+          ]
+        },
+        "heldout/geo-64k.json": {
+          "median_ns": 197583.0,
+          "min_ns": 195319,
+          "max_ns": 203531,
+          "spread_pct": 4.2044040774323,
+          "rounds_ns": [
+            196100,
+            203531,
+            202920,
+            195319,
+            197643,
+            197523
+          ]
+        },
+        "heldout/log-64k.json": {
+          "median_ns": 168529.5,
+          "min_ns": 166166,
+          "max_ns": 173436,
+          "spread_pct": 4.375142929359788,
+          "rounds_ns": [
+            167537,
+            166166,
+            173436,
+            169491,
+            167568,
+            170733
+          ]
+        },
+        "heldout/escaped-32k.json": {
+          "median_ns": 66152.5,
+          "min_ns": 65667,
+          "max_ns": 66649,
+          "spread_pct": 1.4954238810970466,
+          "rounds_ns": [
+            65847,
+            65667,
+            66318,
+            66538,
+            65987,
+            66649
+          ]
+        },
+        "heldout/unicode-32k.json": {
+          "median_ns": 96207.5,
+          "min_ns": 95481,
+          "max_ns": 97063,
+          "spread_pct": 1.6568741424995537,
+          "rounds_ns": [
+            97063,
+            95481,
+            96112,
+            96493,
+            95602,
+            96303
+          ]
+        },
+        "shape/dense-1m": {
+          "median_ns": 3678585.5,
+          "min_ns": 3655358,
+          "max_ns": 3704487,
+          "spread_pct": 1.3440270419477374,
+          "rounds_ns": [
+            3656825,
+            3655358,
+            3685028,
+            3701967,
+            3704487,
+            3672143
+          ]
+        },
+        "shape/escaped-1m": {
+          "median_ns": 1569404.5,
+          "min_ns": 1521329,
+          "max_ns": 1599206,
+          "spread_pct": 5.119011075184932,
+          "rounds_ns": [
+            1555615,
+            1543109,
+            1521329,
+            1599206,
+            1583194,
+            1592571
+          ]
+        },
+        "shape/numeric-1m": {
+          "median_ns": 1036506.5,
+          "min_ns": 1021634,
+          "max_ns": 1049235,
+          "spread_pct": 2.7016524508777007,
+          "rounds_ns": [
+            1034887,
+            1038384,
+            1026357,
+            1038126,
+            1021634,
+            1049235
+          ]
+        },
+        "shape/nested-1m": {
+          "median_ns": 44336932.5,
+          "min_ns": 43093272,
+          "max_ns": 45326783,
+          "spread_pct": 5.182969165117002,
+          "rounds_ns": [
+            43093272,
+            44680193,
+            43993672,
+            43606630,
+            44869833,
+            45326783
+          ]
+        }
+      },
+      "json": {
+        "heldout/api-64k.json": {
+          "median_ns": 444722.0,
+          "min_ns": 441935,
+          "max_ns": 452719,
+          "spread_pct": 2.4401778542093355,
+          "rounds_ns": [
+            445006,
+            452719,
+            443346,
+            441935,
+            444438,
+            446332
+          ]
+        },
+        "heldout/config-16k.json": {
+          "median_ns": 96923.0,
+          "min_ns": 96242,
+          "max_ns": 97294,
+          "spread_pct": 1.0930778662122664,
+          "rounds_ns": [
+            96473,
+            96893,
+            96242,
+            96953,
+            97294,
+            97264
+          ]
+        },
+        "heldout/geo-64k.json": {
+          "median_ns": 470592.0,
+          "min_ns": 463995,
+          "max_ns": 472999,
+          "spread_pct": 1.9405381523507792,
+          "rounds_ns": [
+            463995,
+            472909,
+            472999,
+            472369,
+            468815,
+            466772
+          ]
+        },
+        "heldout/log-64k.json": {
+          "median_ns": 381820.5,
+          "min_ns": 377408,
+          "max_ns": 386774,
+          "spread_pct": 2.4816644056299797,
+          "rounds_ns": [
+            380151,
+            377408,
+            382996,
+            380793,
+            386774,
+            382848
+          ]
+        },
+        "heldout/escaped-32k.json": {
+          "median_ns": 157452.5,
+          "min_ns": 154728,
+          "max_ns": 158565,
+          "spread_pct": 2.4798355824414475,
+          "rounds_ns": [
+            154728,
+            157362,
+            157543,
+            158565,
+            157683,
+            157173
+          ]
+        },
+        "heldout/unicode-32k.json": {
+          "median_ns": 182224.5,
+          "min_ns": 179185,
+          "max_ns": 186886,
+          "spread_pct": 4.297792783994203,
+          "rounds_ns": [
+            186886,
+            182569,
+            181158,
+            181880,
+            179185,
+            183031
+          ]
+        },
+        "shape/dense-1m": {
+          "median_ns": 7216396.5,
+          "min_ns": 7168697,
+          "max_ns": 7243848,
+          "spread_pct": 1.0483216127003203,
+          "rounds_ns": [
+            7212091,
+            7189808,
+            7234044,
+            7243848,
+            7168697,
+            7220702
+          ]
+        },
+        "shape/escaped-1m": {
+          "median_ns": 4824966.0,
+          "min_ns": 4756178,
+          "max_ns": 4868283,
+          "spread_pct": 2.357039622991408,
+          "rounds_ns": [
+            4756178,
+            4797285,
+            4783822,
+            4868283,
+            4852647,
+            4863399
+          ]
+        },
+        "shape/numeric-1m": {
+          "median_ns": 7581414.0,
+          "min_ns": 7495671,
+          "max_ns": 7597833,
+          "spread_pct": 1.3629466928311018,
+          "rounds_ns": [
+            7590060,
+            7575911,
+            7495671,
+            7586917,
+            7565687,
+            7597833
+          ]
+        },
+        "shape/nested-1m": {
+          "median_ns": 69948330.0,
+          "min_ns": 68909942,
+          "max_ns": 71813319,
+          "spread_pct": 4.213291893352622,
+          "rounds_ns": [
+            70348554,
+            71813319,
+            69725978,
+            70100222,
+            69796438,
+            68909942
+          ]
+        }
+      },
+      "tape_parse": {
+        "heldout/api-64k.json": {
+          "median_ns": 112401.0,
+          "min_ns": 112026,
+          "max_ns": 112557,
+          "spread_pct": 0.4739971078142613,
+          "rounds_ns": [
+            112236,
+            112466,
+            112557,
+            112026,
+            112466,
+            112336
+          ]
+        },
+        "heldout/config-16k.json": {
+          "median_ns": 29784.0,
+          "min_ns": 29714,
+          "max_ns": 29834,
+          "spread_pct": 0.403850037019593,
+          "rounds_ns": [
+            29784,
+            29784,
+            29834,
+            29714,
+            29764,
+            29784
+          ]
+        },
+        "heldout/geo-64k.json": {
+          "median_ns": 96428.0,
+          "min_ns": 96313,
+          "max_ns": 97043,
+          "spread_pct": 0.7579454486933201,
+          "rounds_ns": [
+            96393,
+            96392,
+            97043,
+            96794,
+            96313,
+            96463
+          ]
+        },
+        "heldout/log-64k.json": {
+          "median_ns": 133923.5,
+          "min_ns": 133307,
+          "max_ns": 134659,
+          "spread_pct": 1.0142003045601422,
+          "rounds_ns": [
+            133307,
+            134659,
+            134639,
+            133568,
+            134159,
+            133688
+          ]
+        },
+        "heldout/escaped-32k.json": {
+          "median_ns": 80514.5,
+          "min_ns": 80168,
+          "max_ns": 80850,
+          "spread_pct": 0.8507135016465384,
+          "rounds_ns": [
+            80679,
+            80168,
+            80499,
+            80309,
+            80850,
+            80530
+          ]
+        },
+        "heldout/unicode-32k.json": {
+          "median_ns": 55512.0,
+          "min_ns": 55091,
+          "max_ns": 55873,
+          "spread_pct": 1.4194696048356326,
+          "rounds_ns": [
+            55462,
+            55091,
+            55232,
+            55613,
+            55873,
+            55562
+          ]
+        },
+        "shape/dense-1m": {
+          "median_ns": 1833259.5,
+          "min_ns": 1826149,
+          "max_ns": 1842599,
+          "spread_pct": 0.9008027274882924,
+          "rounds_ns": [
+            1842599,
+            1838666,
+            1826149,
+            1831570,
+            1826224,
+            1834949
+          ]
+        },
+        "shape/escaped-1m": {
+          "median_ns": 2467878.0,
+          "min_ns": 2466877,
+          "max_ns": 2475503,
+          "spread_pct": 0.3496728860012066,
+          "rounds_ns": [
+            2475503,
+            2469467,
+            2466877,
+            2467150,
+            2468606,
+            2466887
+          ]
+        },
+        "shape/numeric-1m": {
+          "median_ns": 748198.0,
+          "min_ns": 741324,
+          "max_ns": 758484,
+          "spread_pct": 2.3147773443190856,
+          "rounds_ns": [
+            741324,
+            755526,
+            744591,
+            748999,
+            747397,
+            758484
+          ]
+        },
+        "shape/nested-1m": {
+          "median_ns": 3517992.5,
+          "min_ns": 3484795,
+          "max_ns": 3610974,
+          "spread_pct": 3.6208442677402752,
+          "rounds_ns": [
+            3484795,
+            3515405,
+            3543360,
+            3515416,
+            3520569,
+            3610974
+          ]
+        }
+      },
+      "tape_loads": {
+        "heldout/api-64k.json": {
+          "median_ns": 484502.0,
+          "min_ns": 474199,
+          "max_ns": 494370,
+          "spread_pct": 4.253699396245025,
+          "rounds_ns": [
+            474199,
+            494370,
+            484997,
+            477337,
+            484007,
+            490057
+          ]
+        },
+        "heldout/config-16k.json": {
+          "median_ns": 101159.5,
+          "min_ns": 98095,
+          "max_ns": 101730,
+          "spread_pct": 3.7055915184260213,
+          "rounds_ns": [
+            98325,
+            101570,
+            101730,
+            98095,
+            101681,
+            100749
+          ]
+        },
+        "heldout/geo-64k.json": {
+          "median_ns": 472870.0,
+          "min_ns": 470747,
+          "max_ns": 493189,
+          "spread_pct": 4.76731662655312,
+          "rounds_ns": [
+            471105,
+            475261,
+            493189,
+            471008,
+            470747,
+            474635
+          ]
+        },
+        "heldout/log-64k.json": {
+          "median_ns": 407323.0,
+          "min_ns": 401473,
+          "max_ns": 410077,
+          "spread_pct": 2.1431080047724205,
+          "rounds_ns": [
+            405719,
+            401473,
+            408393,
+            410077,
+            410008,
+            406253
+          ]
+        },
+        "heldout/escaped-32k.json": {
+          "median_ns": 197041.5,
+          "min_ns": 189661,
+          "max_ns": 201338,
+          "spread_pct": 6.156774455475822,
+          "rounds_ns": [
+            197361,
+            189661,
+            191753,
+            201338,
+            196722,
+            201019
+          ]
+        },
+        "heldout/unicode-32k.json": {
+          "median_ns": 236726.0,
+          "min_ns": 233997,
+          "max_ns": 245734,
+          "spread_pct": 5.015876271918018,
+          "rounds_ns": [
+            240715,
+            234506,
+            237141,
+            233997,
+            245734,
+            236311
+          ]
+        },
+        "shape/dense-1m": {
+          "median_ns": 6862163.0,
+          "min_ns": 6752883,
+          "max_ns": 7610971,
+          "spread_pct": 12.706987519256586,
+          "rounds_ns": [
+            6947582,
+            7502531,
+            6752883,
+            7610971,
+            6763086,
+            6776744
+          ]
+        },
+        "shape/escaped-1m": {
+          "median_ns": 5371083.5,
+          "min_ns": 5315799,
+          "max_ns": 5415799,
+          "spread_pct": 1.8811847475798116,
+          "rounds_ns": [
+            5391385,
+            5350782,
+            5315799,
+            5332701,
+            5408380,
+            5415799
+          ]
+        },
+        "shape/numeric-1m": {
+          "median_ns": 7870345.5,
+          "min_ns": 7854893,
+          "max_ns": 7940461,
+          "spread_pct": 1.0893592057842127,
+          "rounds_ns": [
+            7867199,
+            7854893,
+            7870856,
+            7908623,
+            7869835,
+            7940461
+          ]
+        },
+        "shape/nested-1m": {
+          "median_ns": 53503733.0,
+          "min_ns": 53023166,
+          "max_ns": 56544521,
+          "spread_pct": 6.641163222882618,
+          "rounds_ns": [
+            53023166,
+            53434166,
+            56544521,
+            55228891,
+            53537441,
+            53470025
+          ]
+        }
+      },
+      "tape_build": {
+        "heldout/api-64k.json": {
+          "median_ns": 367243.5,
+          "min_ns": 357678,
+          "max_ns": 375265,
+          "spread_pct": 4.916992378619867,
+          "rounds_ns": [
+            357678,
+            375265,
+            364719,
+            361175,
+            369768,
+            372823
+          ]
+        },
+        "heldout/config-16k.json": {
+          "median_ns": 71285.5,
+          "min_ns": 67941,
+          "max_ns": 72969,
+          "spread_pct": 7.400538702697923,
+          "rounds_ns": [
+            67941,
+            72046,
+            71626,
+            68902,
+            72969,
+            70945
+          ]
+        },
+        "heldout/geo-64k.json": {
+          "median_ns": 376055.0,
+          "min_ns": 372121,
+          "max_ns": 392520,
+          "spread_pct": 5.481819085727491,
+          "rounds_ns": [
+            376175,
+            375935,
+            392520,
+            372601,
+            372121,
+            376238
+          ]
+        },
+        "heldout/log-64k.json": {
+          "median_ns": 269188.0,
+          "min_ns": 266964,
+          "max_ns": 274227,
+          "spread_pct": 2.7205915404324266,
+          "rounds_ns": [
+            267074,
+            269448,
+            266964,
+            272924,
+            268928,
+            274227
+          ]
+        },
+        "heldout/escaped-32k.json": {
+          "median_ns": 115540.5,
+          "min_ns": 108981,
+          "max_ns": 118075,
+          "spread_pct": 8.344573824795143,
+          "rounds_ns": [
+            115751,
+            108981,
+            110734,
+            118075,
+            115330,
+            117474
+          ]
+        },
+        "heldout/unicode-32k.json": {
+          "median_ns": 177908.5,
+          "min_ns": 175550,
+          "max_ns": 184964,
+          "spread_pct": 5.3625747650242195,
+          "rounds_ns": [
+            181608,
+            177563,
+            178254,
+            177332,
+            184964,
+            175550
+          ]
+        },
+        "shape/dense-1m": {
+          "median_ns": 5401349.0,
+          "min_ns": 4896599,
+          "max_ns": 5815671,
+          "spread_pct": 18.769599062532993,
+          "rounds_ns": [
+            5097703,
+            5704995,
+            4896599,
+            5705201,
+            4927277,
+            5815671
+          ]
+        },
+        "shape/escaped-1m": {
+          "median_ns": 2895325.5,
+          "min_ns": 2820569,
+          "max_ns": 2967044,
+          "spread_pct": 5.193101108322473,
+          "rounds_ns": [
+            2882484,
+            2896207,
+            2820569,
+            2894444,
+            2967044,
+            2927931
+          ]
+        },
+        "shape/numeric-1m": {
+          "median_ns": 7133586.0,
+          "min_ns": 7090092,
+          "max_ns": 7177890,
+          "spread_pct": 1.238319615598793,
+          "rounds_ns": [
+            7134127,
+            7101580,
+            7133045,
+            7173074,
+            7090092,
+            7177890
+          ]
+        },
+        "shape/nested-1m": {
+          "median_ns": 51098189.0,
+          "min_ns": 49476930,
+          "max_ns": 52118972,
+          "spread_pct": 5.339947324945182,
+          "rounds_ns": [
+            49476930,
+            51920610,
+            51377092,
+            50819286,
+            52118972,
+            50468669
+          ]
+        }
+      }
+    },
+    "ratios": {
+      "tape_loads/json": {
+        "heldout/api-64k.json": {
+          "median": 1.0905167114597218,
+          "min": 1.0656013626782561,
+          "max": 1.0979651918302968,
+          "rounds": [
+            1.0656013626782561,
+            1.0920018819621,
+            1.0939469398618686,
+            1.0801068030366456,
+            1.089031540957344,
+            1.0979651918302968
+          ]
+        },
+        "heldout/config-16k.json": {
+          "median": 1.0404602283261282,
+          "min": 1.0117789031798914,
+          "max": 1.0570229213856737,
+          "rounds": [
+            1.0191970810485835,
+            1.048269740848152,
+            1.0570229213856737,
+            1.0117789031798914,
+            1.0450901391658274,
+            1.0358303174864287
+          ]
+        },
+        "heldout/geo-64k.json": {
+          "median": 1.0101484568415313,
+          "min": 0.9971187779045619,
+          "max": 1.042685079672473,
+          "rounds": [
+            1.0153234409853555,
+            1.004973472697707,
+            1.042685079672473,
+            0.9971187779045619,
+            1.0041210285507076,
+            1.0168454834480218
+          ]
+        },
+        "heldout/log-64k.json": {
+          "median": 1.065037640843232,
+          "min": 1.0600712560823633,
+          "max": 1.0769026741563001,
+          "rounds": [
+            1.0672574845258858,
+            1.0637638841783958,
+            1.066311397508068,
+            1.0769026741563001,
+            1.0600712560823633,
+            1.0611339226011367
+          ]
+        },
+        "heldout/escaped-32k.json": {
+          "median": 1.2586647894586993,
+          "min": 1.2052528564710667,
+          "max": 1.2789664891552621,
+          "rounds": [
+            1.2755351326198232,
+            1.2052528564710667,
+            1.2171470646109317,
+            1.2697505754737806,
+            1.2475790034436178,
+            1.2789664891552621
+          ]
+        },
+        "heldout/unicode-32k.json": {
+          "median": 1.2895647177257898,
+          "min": 1.28447874502243,
+          "max": 1.3713982755252951,
+          "rounds": [
+            1.2880312061898698,
+            1.28447874502243,
+            1.309028582784089,
+            1.2865460743347261,
+            1.3713982755252951,
+            1.2910982292617097
+          ]
+        },
+        "shape/dense-1m": {
+          "median": 0.9533716872410094,
+          "min": 0.9334865809497427,
+          "max": 1.0506806603341208,
+          "rounds": [
+            0.9633242287153615,
+            1.043495320041926,
+            0.9334865809497427,
+            1.0506806603341208,
+            0.9434191457666574,
+            0.9385159503882032
+          ]
+        },
+        "shape/escaped-1m": {
+          "median": 1.114052367127158,
+          "min": 1.095396672707811,
+          "max": 1.1335540848134784,
+          "rounds": [
+            1.1335540848134784,
+            1.115377135192093,
+            1.111203343268207,
+            1.095396672707811,
+            1.1145216208803155,
+            1.1135831133740004
+          ]
+        },
+        "shape/numeric-1m": {
+          "median": 1.041301853355997,
+          "min": 1.0365134135962035,
+          "max": 1.050053557580102,
+          "rounds": [
+            1.0365134135962035,
+            1.0368248782225662,
+            1.050053557580102,
+            1.042402730911647,
+            1.040200975800347,
+            1.0450954897271367
+          ]
+        },
+        "shape/nested-1m": {
+          "median": 0.7714959198924841,
+          "min": 0.7440704140133114,
+          "max": 0.8109534297245712,
+          "rounds": [
+            0.7537207658880949,
+            0.7440704140133114,
+            0.8109534297245712,
+            0.787856149728028,
+            0.7670511924978177,
+            0.7759406472871505
+          ]
+        }
+      },
+      "tape_parse/yjson": {
+        "heldout/api-64k.json": {
+          "median": 0.5767734779065621,
+          "min": 0.5678177899646872,
+          "max": 0.5806983350266437,
+          "rounds": [
+            0.5678177899646872,
+            0.5773171532996592,
+            0.5779029409348558,
+            0.5806983350266437,
+            0.5691512780676407,
+            0.576229802513465
+          ]
+        },
+        "heldout/config-16k.json": {
+          "median": 0.861990118631031,
+          "min": 0.8183766554926636,
+          "max": 0.8736872983279554,
+          "rounds": [
+            0.8363472986633719,
+            0.8736872983279554,
+            0.8619802952818468,
+            0.8619999419802152,
+            0.8632000232011833,
+            0.8183766554926636
+          ]
+        },
+        "heldout/geo-64k.json": {
+          "median": 0.4217890245343657,
+          "min": 0.41137695105511707,
+          "max": 0.4255485652233169,
+          "rounds": [
+            0.42419961713644466,
+            0.4172073354945659,
+            0.41137695105511707,
+            0.4255485652233169,
+            0.42399309728513757,
+            0.4195849517835938
+          ]
+        },
+        "heldout/log-64k.json": {
+          "median": 0.8824979763486247,
+          "min": 0.8658456591639871,
+          "max": 0.8944945596577699,
+          "rounds": [
+            0.8800129387456018,
+            0.8944945596577699,
+            0.8658456591639871,
+            0.8904473970173532,
+            0.8849830139516475,
+            0.8736807021442062
+          ]
+        },
+        "heldout/escaped-32k.json": {
+          "median": 1.252355494029282,
+          "min": 1.2410045324206826,
+          "max": 1.2640010090817355,
+          "rounds": [
+            1.2587409314299087,
+            1.2640010090817355,
+            1.2410045324206826,
+            1.2459700566286556,
+            1.2588555858310626,
+            1.2420568819791473
+          ]
+        },
+        "heldout/unicode-32k.json": {
+          "median": 0.6108823069890659,
+          "min": 0.5954883665997401,
+          "max": 0.6165814033491284,
+          "rounds": [
+            0.5954883665997401,
+            0.5978015538868875,
+            0.6138730508041301,
+            0.6085505438469787,
+            0.6132140701311529,
+            0.6165814033491284
+          ]
+        },
+        "shape/dense-1m": {
+          "median": 0.606162302308402,
+          "min": 0.603538629170342,
+          "max": 0.6136074054742788,
+          "rounds": [
+            0.6059472707858344,
+            0.6136074054742788,
+            0.6063773338309694,
+            0.6037476744324033,
+            0.603538629170342,
+            0.60830177645631
+          ]
+        },
+        "shape/escaped-1m": {
+          "median": 1.3978536881829466,
+          "min": 1.3762217380736288,
+          "max": 1.4333099956132833,
+          "rounds": [
+            1.4068419434456476,
+            1.4119283957774802,
+            1.4333099956132833,
+            1.3888654329202457,
+            1.3762217380736288,
+            1.3771828259053982
+          ]
+        },
+        "shape/numeric-1m": {
+          "median": 0.10257294040636986,
+          "min": 0.10212393832701801,
+          "max": 0.10411068010665638,
+          "rounds": [
+            0.10212393832701801,
+            0.10411068010665638,
+            0.10223772329244049,
+            0.1023225193723154,
+            0.10282336144042432,
+            0.10352015532854797
+          ]
+        },
+        "shape/nested-1m": {
+          "median": 0.05787387927621665,
+          "min": 0.05625045686123489,
+          "max": 0.05952900354967045,
+          "rounds": [
+            0.059508896864366057,
+            0.05952900354967045,
+            0.058490167098326905,
+            0.05725759145410639,
+            0.05625045686123489,
+            0.056969932532978114
+          ]
+        }
+      },
+      "tape_loads/yjson": {
+        "heldout/api-64k.json": {
+          "median": 2.4822261640405094,
+          "min": 2.3990397749693924,
+          "max": 2.5377294566958235,
+          "rounds": [
+            2.3990397749693924,
+            2.5377294566958235,
+            2.4901267148607573,
+            2.4743256132202616,
+            2.4493909505422486,
+            2.5137573736855603
+          ]
+        },
+        "heldout/config-16k.json": {
+          "median": 2.892482181314181,
+          "min": 2.7610075255531843,
+          "max": 2.979466119096509,
+          "rounds": [
+            2.7610075255531843,
+            2.979466119096509,
+            2.9392389702695674,
+            2.845725392358794,
+            2.9488993938690875,
+            2.7682859812056932
+          ]
+        },
+        "heldout/geo-64k.json": {
+          "median": 2.0715491337065237,
+          "min": 2.057041823745569,
+          "max": 2.09068750052989,
+          "rounds": [
+            2.073206152221269,
+            2.057041823745569,
+            2.09068750052989,
+            2.0707562308480285,
+            2.072342036565019,
+            2.064519075602107
+          ]
+        },
+        "heldout/log-64k.json": {
+          "median": 2.672582092613281,
+          "min": 2.62632154340836,
+          "max": 2.733828441143726,
+          "rounds": [
+            2.6783137381752407,
+            2.666850447051321,
+            2.62632154340836,
+            2.733828441143726,
+            2.7046274613278802,
+            2.6549533711940505
+          ]
+        },
+        "heldout/escaped-32k.json": {
+          "median": 3.071103895234336,
+          "min": 2.956140350877193,
+          "max": 3.123698704522535,
+          "rounds": [
+            3.0791949450035103,
+            2.990366422805247,
+            2.956140350877193,
+            3.123698704522535,
+            3.0630128454651615,
+            3.1004226047257695
+          ]
+        },
+        "heldout/unicode-32k.json": {
+          "median": 2.60345562412236,
+          "min": 2.5446633968488217,
+          "max": 2.6969653734291827,
+          "rounds": [
+            2.584526020808057,
+            2.5446633968488217,
+            2.635690707212164,
+            2.560534436346924,
+            2.6969653734291827,
+            2.622385227436663
+          ]
+        },
+        "shape/dense-1m": {
+          "median": 2.2656475651583774,
+          "min": 2.235094738324067,
+          "max": 2.5088345197958377,
+          "rounds": [
+            2.284744728213132,
+            2.5037764234506685,
+            2.2423116565036465,
+            2.5088345197958377,
+            2.235094738324067,
+            2.2465504021036224
+          ]
+        },
+        "shape/escaped-1m": {
+          "median": 3.0413986004442735,
+          "min": 3.0020080185636164,
+          "max": 3.0885965702266858,
+          "rounds": [
+            3.0639536899222954,
+            3.0593326598067585,
+            3.0885965702266858,
+            3.0020080185636164,
+            3.0151146532750275,
+            3.0234645410817884
+          ]
+        },
+        "shape/numeric-1m": {
+          "median": 1.0825453839947774,
+          "min": 1.0804156349018346,
+          "max": 1.0837762509811875,
+          "rounds": [
+            1.0837762509811875,
+            1.082395910127533,
+            1.0807253885725787,
+            1.0804156349018346,
+            1.0826948578620221,
+            1.083737766518842
+          ]
+        },
+        "shape/nested-1m": {
+          "median": 0.9021927828854834,
+          "min": 0.843590598211633,
+          "max": 0.9333791886189534,
+          "rounds": [
+            0.9054621912956604,
+            0.904841023292531,
+            0.9333791886189534,
+            0.8995445424784358,
+            0.8554030656497311,
+            0.843590598211633
+          ]
+        }
+      },
+      "tape_loads/orjson": {
+        "heldout/api-64k.json": {
+          "median": 2.1111447826310137,
+          "min": 2.059684053703052,
+          "max": 2.1443035980729768,
+          "rounds": [
+            2.059684053703052,
+            2.101395064142346,
+            2.135741525237135,
+            2.1208945011196816,
+            2.0924331965777974,
+            2.1443035980729768
+          ]
+        },
+        "heldout/config-16k.json": {
+          "median": 2.46837901290294,
+          "min": 2.3958333333333335,
+          "max": 2.4961907102482184,
+          "rounds": [
+            2.3958333333333335,
+            2.4961907102482184,
+            2.4885029354207435,
+            2.3971799320642213,
+            2.48669601369528,
+            2.4500620121106005
+          ]
+        },
+        "heldout/geo-64k.json": {
+          "median": 2.4026532967637437,
+          "min": 2.3350791771278083,
+          "max": 2.4304602799132664,
+          "rounds": [
+            2.402371239163692,
+            2.3350791771278083,
+            2.4304602799132664,
+            2.411480705922107,
+            2.3818045668199734,
+            2.4029353543637955
+          ]
+        },
+        "heldout/log-64k.json": {
+          "median": 2.417778876286056,
+          "min": 2.3547187435134576,
+          "max": 2.4468156211209777,
+          "rounds": [
+            2.421668049445794,
+            2.4160959522405308,
+            2.3547187435134576,
+            2.419461800331581,
+            2.4468156211209777,
+            2.379463841202345
+          ]
+        },
+        "heldout/escaped-32k.json": {
+          "median": 2.989244982304375,
+          "min": 2.888223917645088,
+          "max": 3.0259100063121824,
+          "rounds": [
+            2.9972663902683494,
+            2.888223917645088,
+            2.891417111493109,
+            3.0259100063121824,
+            2.9812235743404005,
+            3.0160842623295174
+          ]
+        },
+        "heldout/unicode-32k.json": {
+          "median": 2.4616945169319058,
+          "min": 2.425015286082928,
+          "max": 2.570385556787515,
+          "rounds": [
+            2.4799872247921453,
+            2.4560488474146687,
+            2.467340186449143,
+            2.425015286082928,
+            2.570385556787515,
+            2.4538280219723165
+          ]
+        },
+        "shape/dense-1m": {
+          "median": 1.8726706156577886,
+          "min": 1.825647113891883,
+          "max": 2.0559262143611763,
+          "rounds": [
+            1.8998945806813288,
+            2.0524750243341416,
+            1.832518775976736,
+            2.0559262143611763,
+            1.825647113891883,
+            1.8454466506342482
+          ]
+        },
+        "shape/escaped-1m": {
+          "median": 3.440938740784935,
+          "min": 3.3345929167349295,
+          "max": 3.494181074573613,
+          "rounds": [
+            3.4657579156796507,
+            3.467533401723404,
+            3.494181074573613,
+            3.3345929167349295,
+            3.4161195658902193,
+            3.4006640834223405
+          ]
+        },
+        "shape/numeric-1m": {
+          "median": 7.610080491444994,
+          "min": 7.564535855714264,
+          "max": 7.7031843106239615,
+          "rounds": [
+            7.6019884296546385,
+            7.564535855714264,
+            7.668731250432354,
+            7.6181725532353495,
+            7.7031843106239615,
+            7.567857534298799
+          ]
+        },
+        "shape/nested-1m": {
+          "median": 1.2131765404510007,
+          "min": 1.1796562972492444,
+          "max": 1.2852875977254183,
+          "rounds": [
+            1.2304279424407596,
+            1.1959251384612417,
+            1.2852875977254183,
+            1.2665250903360337,
+            1.1931722812518601,
+            1.1796562972492444
+          ]
+        }
+      },
+      "yjson/orjson": {
+        "heldout/api-64k.json": {
+          "median": 0.8557136796808398,
+          "min": 0.8280611073799828,
+          "max": 0.8585451876175461,
+          "rounds": [
+            0.8585451876175461,
+            0.8280611073799828,
+            0.8576838730701144,
+            0.8571606298652827,
+            0.8542667294963967,
+            0.8530272732443915
+          ]
+        },
+        "heldout/config-16k.json": {
+          "median": 0.8449555696659311,
+          "min": 0.837797984762841,
+          "max": 0.8850465698791372,
+          "rounds": [
+            0.8677387914230019,
+            0.837797984762841,
+            0.8466487279843444,
+            0.8423792184941717,
+            0.8432624113475178,
+            0.8850465698791372
+          ]
+        },
+        "heldout/geo-64k.json": {
+          "median": 1.1606441416813755,
+          "min": 1.1351636851388731,
+          "max": 1.1645410840727222,
+          "rounds": [
+            1.1587710351861296,
+            1.1351636851388731,
+            1.1625172481766213,
+            1.1645410840727222,
+            1.149329852309467,
+            1.1639201510710144
+          ]
+        },
+        "heldout/log-64k.json": {
+          "median": 0.9003803608531133,
+          "min": 0.885008643526795,
+          "max": 0.9059735445277614,
+          "rounds": [
+            0.9041763908867891,
+            0.9059735445277614,
+            0.8965843308194377,
+            0.885008643526795,
+            0.904677504058054,
+            0.8962356427872761
+          ]
+        },
+        "heldout/escaped-32k.json": {
+          "median": 0.973047781093878,
+          "min": 0.9658428129806448,
+          "max": 0.9781054917217045,
+          "rounds": [
+            0.9733928652786004,
+            0.9658428129806448,
+            0.9781054917217045,
+            0.9686945805404431,
+            0.973297770773031,
+            0.9727977914147249
+          ]
+        },
+        "heldout/unicode-32k.json": {
+          "median": 0.9500698582248428,
+          "min": 0.9357237053882018,
+          "max": 0.9651763178014474,
+          "rounds": [
+            0.9595520435181274,
+            0.9651763178014474,
+            0.9361266022973198,
+            0.9470738810069124,
+            0.9530658354427731,
+            0.9357237053882018
+          ]
+        },
+        "shape/dense-1m": {
+          "median": 0.8196131688665913,
+          "min": 0.8168097229117014,
+          "max": 0.8315566099006652,
+          "rounds": [
+            0.8315566099006652,
+            0.8197517178891917,
+            0.817245350645911,
+            0.8194746198439911,
+            0.8168097229117014,
+            0.8214579334192595
+          ]
+        },
+        "shape/escaped-1m": {
+          "median": 1.1312279473205522,
+          "min": 1.1107874782860996,
+          "max": 1.1334280339237215,
+          "rounds": [
+            1.1311391314689045,
+            1.1334280339237215,
+            1.1313167631722,
+            1.1107874782860996,
+            1.1329982301600436,
+            1.1247573891525087
+          ]
+        },
+        "shape/numeric-1m": {
+          "median": 7.032751076012209,
+          "min": 6.9831076927475735,
+          "max": 7.114824878576868,
+          "rounds": [
+            7.014352291602851,
+            6.988695896701028,
+            7.095911071878499,
+            7.051149860421567,
+            7.114824878576868,
+            6.9831076927475735
+          ]
+        },
+        "shape/nested-1m": {
+          "median": 1.3859458832045601,
+          "min": 1.3216964170230867,
+          "max": 1.4079626194457127,
+          "rounds": [
+            1.3588948873503965,
+            1.3216964170230867,
+            1.3770262004953804,
+            1.4079626194457127,
+            1.39486556591374,
+            1.3983753490734165
+          ]
+        }
+      }
+    },
+    "host": {
+      "wall_ms": 33681.511954,
+      "steal_ms": 0.0,
+      "rounds": [
+        {
+          "round": 1,
+          "arm_order": [
+            "yjson",
+            "orjson",
+            "json",
+            "tape_parse",
+            "tape_loads",
+            "tape_build"
+          ],
+          "doc_order": [
+            "heldout/api-64k.json",
+            "heldout/config-16k.json",
+            "heldout/geo-64k.json",
+            "heldout/log-64k.json",
+            "heldout/escaped-32k.json",
+            "heldout/unicode-32k.json",
+            "shape/dense-1m",
+            "shape/escaped-1m",
+            "shape/numeric-1m",
+            "shape/nested-1m"
+          ],
+          "wall_ms": 5512.84036,
+          "steal_ms": 0.0,
+          "loadavg": [
+            0.61865234375,
+            0.3369140625,
+            0.15576171875
+          ],
+          "medians_ms": {
+            "heldout/api-64k.json": {
+              "yjson": 0.197662,
+              "orjson": 0.230229,
+              "json": 0.445006,
+              "tape_parse": 0.112236,
+              "tape_loads": 0.474199,
+              "tape_build": 0.357678
+            },
+            "heldout/config-16k.json": {
+              "yjson": 0.035612,
+              "orjson": 0.04104,
+              "json": 0.096473,
+              "tape_parse": 0.029784,
+              "tape_loads": 0.098325,
+              "tape_build": 0.067941
+            },
+            "heldout/geo-64k.json": {
+              "yjson": 0.227235,
+              "orjson": 0.1961,
+              "json": 0.463995,
+              "tape_parse": 0.096393,
+              "tape_loads": 0.471105,
+              "tape_build": 0.376175
+            },
+            "heldout/log-64k.json": {
+              "yjson": 0.151483,
+              "orjson": 0.167537,
+              "json": 0.380151,
+              "tape_parse": 0.133307,
+              "tape_loads": 0.405719,
+              "tape_build": 0.267074
+            },
+            "heldout/escaped-32k.json": {
+              "yjson": 0.064095,
+              "orjson": 0.065847,
+              "json": 0.154728,
+              "tape_parse": 0.080679,
+              "tape_loads": 0.197361,
+              "tape_build": 0.115751
+            },
+            "heldout/unicode-32k.json": {
+              "yjson": 0.093137,
+              "orjson": 0.097063,
+              "json": 0.186886,
+              "tape_parse": 0.055462,
+              "tape_loads": 0.240715,
+              "tape_build": 0.181608
+            },
+            "shape/dense-1m": {
+              "yjson": 3.040857,
+              "orjson": 3.656825,
+              "json": 7.212091,
+              "tape_parse": 1.842599,
+              "tape_loads": 6.947582,
+              "tape_build": 5.097703
+            },
+            "shape/escaped-1m": {
+              "yjson": 1.759617,
+              "orjson": 1.555615,
+              "json": 4.756178,
+              "tape_parse": 2.475503,
+              "tape_loads": 5.391385,
+              "tape_build": 2.882484
+            },
+            "shape/numeric-1m": {
+              "yjson": 7.259062,
+              "orjson": 1.034887,
+              "json": 7.59006,
+              "tape_parse": 0.741324,
+              "tape_loads": 7.867199,
+              "tape_build": 7.134127
+            },
+            "shape/nested-1m": {
+              "yjson": 58.559227,
+              "orjson": 43.093272,
+              "json": 70.348554,
+              "tape_parse": 3.484795,
+              "tape_loads": 53.023166,
+              "tape_build": 49.47693
+            }
+          }
+        },
+        {
+          "round": 2,
+          "arm_order": [
+            "yjson",
+            "tape_build",
+            "tape_loads",
+            "tape_parse",
+            "json",
+            "orjson"
+          ],
+          "doc_order": [
+            "heldout/config-16k.json",
+            "heldout/geo-64k.json",
+            "heldout/log-64k.json",
+            "heldout/escaped-32k.json",
+            "heldout/unicode-32k.json",
+            "shape/dense-1m",
+            "shape/escaped-1m",
+            "shape/numeric-1m",
+            "shape/nested-1m",
+            "heldout/api-64k.json"
+          ],
+          "wall_ms": 5638.965537,
+          "steal_ms": 0.0,
+          "loadavg": [
+            0.6494140625,
+            0.34814453125,
+            0.16064453125
+          ],
+          "medians_ms": {
+            "heldout/config-16k.json": {
+              "yjson": 0.03409,
+              "tape_build": 0.072046,
+              "tape_loads": 0.10157,
+              "tape_parse": 0.029784,
+              "json": 0.096893,
+              "orjson": 0.04069
+            },
+            "heldout/geo-64k.json": {
+              "yjson": 0.231041,
+              "tape_build": 0.375935,
+              "tape_loads": 0.475261,
+              "tape_parse": 0.096392,
+              "json": 0.472909,
+              "orjson": 0.203531
+            },
+            "heldout/log-64k.json": {
+              "yjson": 0.150542,
+              "tape_build": 0.269448,
+              "tape_loads": 0.401473,
+              "tape_parse": 0.134659,
+              "json": 0.377408,
+              "orjson": 0.166166
+            },
+            "heldout/escaped-32k.json": {
+              "yjson": 0.063424,
+              "tape_build": 0.108981,
+              "tape_loads": 0.189661,
+              "tape_parse": 0.080168,
+              "json": 0.157362,
+              "orjson": 0.065667
+            },
+            "heldout/unicode-32k.json": {
+              "yjson": 0.092156,
+              "tape_build": 0.177563,
+              "tape_loads": 0.234506,
+              "tape_parse": 0.055091,
+              "json": 0.182569,
+              "orjson": 0.095481
+            },
+            "shape/dense-1m": {
+              "yjson": 2.996486,
+              "tape_build": 5.704995,
+              "tape_loads": 7.502531,
+              "tape_parse": 1.838666,
+              "json": 7.189808,
+              "orjson": 3.655358
+            },
+            "shape/escaped-1m": {
+              "yjson": 1.749003,
+              "tape_build": 2.896207,
+              "tape_loads": 5.350782,
+              "tape_parse": 2.469467,
+              "json": 4.797285,
+              "orjson": 1.543109
+            },
+            "shape/numeric-1m": {
+              "yjson": 7.25695,
+              "tape_build": 7.10158,
+              "tape_loads": 7.854893,
+              "tape_parse": 0.755526,
+              "json": 7.575911,
+              "orjson": 1.038384
+            },
+            "shape/nested-1m": {
+              "yjson": 59.053651,
+              "tape_build": 51.92061,
+              "tape_loads": 53.434166,
+              "tape_parse": 3.515405,
+              "json": 71.813319,
+              "orjson": 44.680193
+            },
+            "heldout/api-64k.json": {
+              "yjson": 0.194808,
+              "tape_build": 0.375265,
+              "tape_loads": 0.49437,
+              "tape_parse": 0.112466,
+              "json": 0.452719,
+              "orjson": 0.235258
+            }
+          }
+        },
+        {
+          "round": 3,
+          "arm_order": [
+            "json",
+            "tape_parse",
+            "tape_loads",
+            "tape_build",
+            "yjson",
+            "orjson"
+          ],
+          "doc_order": [
+            "heldout/geo-64k.json",
+            "heldout/log-64k.json",
+            "heldout/escaped-32k.json",
+            "heldout/unicode-32k.json",
+            "shape/dense-1m",
+            "shape/escaped-1m",
+            "shape/numeric-1m",
+            "shape/nested-1m",
+            "heldout/api-64k.json",
+            "heldout/config-16k.json"
+          ],
+          "wall_ms": 5612.783911,
+          "steal_ms": 0.0,
+          "loadavg": [
+            0.677734375,
+            0.359375,
+            0.16552734375
+          ],
+          "medians_ms": {
+            "heldout/geo-64k.json": {
+              "json": 0.472999,
+              "tape_parse": 0.097043,
+              "tape_loads": 0.493189,
+              "tape_build": 0.39252,
+              "yjson": 0.235898,
+              "orjson": 0.20292
+            },
+            "heldout/log-64k.json": {
+              "json": 0.382996,
+              "tape_parse": 0.134639,
+              "tape_loads": 0.408393,
+              "tape_build": 0.266964,
+              "yjson": 0.1555,
+              "orjson": 0.173436
+            },
+            "heldout/escaped-32k.json": {
+              "json": 0.157543,
+              "tape_parse": 0.080499,
+              "tape_loads": 0.191753,
+              "tape_build": 0.110734,
+              "yjson": 0.064866,
+              "orjson": 0.066318
+            },
+            "heldout/unicode-32k.json": {
+              "json": 0.181158,
+              "tape_parse": 0.055232,
+              "tape_loads": 0.237141,
+              "tape_build": 0.178254,
+              "yjson": 0.089973,
+              "orjson": 0.096112
+            },
+            "shape/dense-1m": {
+              "json": 7.234044,
+              "tape_parse": 1.826149,
+              "tape_loads": 6.752883,
+              "tape_build": 4.896599,
+              "yjson": 3.011572,
+              "orjson": 3.685028
+            },
+            "shape/escaped-1m": {
+              "json": 4.783822,
+              "tape_parse": 2.466877,
+              "tape_loads": 5.315799,
+              "tape_build": 2.820569,
+              "yjson": 1.721105,
+              "orjson": 1.521329
+            },
+            "shape/numeric-1m": {
+              "json": 7.495671,
+              "tape_parse": 0.744591,
+              "tape_loads": 7.870856,
+              "tape_build": 7.133045,
+              "yjson": 7.282938,
+              "orjson": 1.026357
+            },
+            "shape/nested-1m": {
+              "json": 69.725978,
+              "tape_parse": 3.54336,
+              "tape_loads": 56.544521,
+              "tape_build": 51.377092,
+              "yjson": 60.580439,
+              "orjson": 43.993672
+            },
+            "heldout/api-64k.json": {
+              "json": 0.443346,
+              "tape_parse": 0.112557,
+              "tape_loads": 0.484997,
+              "tape_build": 0.364719,
+              "yjson": 0.194768,
+              "orjson": 0.227086
+            },
+            "heldout/config-16k.json": {
+              "json": 0.096242,
+              "tape_parse": 0.029834,
+              "tape_loads": 0.10173,
+              "tape_build": 0.071626,
+              "yjson": 0.034611,
+              "orjson": 0.04088
+            }
+          }
+        },
+        {
+          "round": 4,
+          "arm_order": [
+            "json",
+            "orjson",
+            "yjson",
+            "tape_build",
+            "tape_loads",
+            "tape_parse"
+          ],
+          "doc_order": [
+            "heldout/log-64k.json",
+            "heldout/escaped-32k.json",
+            "heldout/unicode-32k.json",
+            "shape/dense-1m",
+            "shape/escaped-1m",
+            "shape/numeric-1m",
+            "shape/nested-1m",
+            "heldout/api-64k.json",
+            "heldout/config-16k.json",
+            "heldout/geo-64k.json"
+          ],
+          "wall_ms": 5658.187507,
+          "steal_ms": 0.0,
+          "loadavg": [
+            0.70361328125,
+            0.3701171875,
+            0.17041015625
+          ],
+          "medians_ms": {
+            "heldout/log-64k.json": {
+              "json": 0.380793,
+              "orjson": 0.169491,
+              "yjson": 0.150001,
+              "tape_build": 0.272924,
+              "tape_loads": 0.410077,
+              "tape_parse": 0.133568
+            },
+            "heldout/escaped-32k.json": {
+              "json": 0.158565,
+              "orjson": 0.066538,
+              "yjson": 0.064455,
+              "tape_build": 0.118075,
+              "tape_loads": 0.201338,
+              "tape_parse": 0.080309
+            },
+            "heldout/unicode-32k.json": {
+              "json": 0.18188,
+              "orjson": 0.096493,
+              "yjson": 0.091386,
+              "tape_build": 0.177332,
+              "tape_loads": 0.233997,
+              "tape_parse": 0.055613
+            },
+            "shape/dense-1m": {
+              "json": 7.243848,
+              "orjson": 3.701967,
+              "yjson": 3.033668,
+              "tape_build": 5.705201,
+              "tape_loads": 7.610971,
+              "tape_parse": 1.83157
+            },
+            "shape/escaped-1m": {
+              "json": 4.868283,
+              "orjson": 1.599206,
+              "yjson": 1.776378,
+              "tape_build": 2.894444,
+              "tape_loads": 5.332701,
+              "tape_parse": 2.46715
+            },
+            "shape/numeric-1m": {
+              "json": 7.586917,
+              "orjson": 1.038126,
+              "yjson": 7.319982,
+              "tape_build": 7.173074,
+              "tape_loads": 7.908623,
+              "tape_parse": 0.748999
+            },
+            "shape/nested-1m": {
+              "json": 70.100222,
+              "orjson": 43.60663,
+              "yjson": 61.396505,
+              "tape_build": 50.819286,
+              "tape_loads": 55.228891,
+              "tape_parse": 3.515416
+            },
+            "heldout/api-64k.json": {
+              "json": 0.441935,
+              "orjson": 0.225064,
+              "yjson": 0.192916,
+              "tape_build": 0.361175,
+              "tape_loads": 0.477337,
+              "tape_parse": 0.112026
+            },
+            "heldout/config-16k.json": {
+              "json": 0.096953,
+              "orjson": 0.040921,
+              "yjson": 0.034471,
+              "tape_build": 0.068902,
+              "tape_loads": 0.098095,
+              "tape_parse": 0.029714
+            },
+            "heldout/geo-64k.json": {
+              "json": 0.472369,
+              "orjson": 0.195319,
+              "yjson": 0.227457,
+              "tape_build": 0.372601,
+              "tape_loads": 0.471008,
+              "tape_parse": 0.096794
+            }
+          }
+        },
+        {
+          "round": 5,
+          "arm_order": [
+            "tape_loads",
+            "tape_build",
+            "yjson",
+            "orjson",
+            "json",
+            "tape_parse"
+          ],
+          "doc_order": [
+            "heldout/escaped-32k.json",
+            "heldout/unicode-32k.json",
+            "shape/dense-1m",
+            "shape/escaped-1m",
+            "shape/numeric-1m",
+            "shape/nested-1m",
+            "heldout/api-64k.json",
+            "heldout/config-16k.json",
+            "heldout/geo-64k.json",
+            "heldout/log-64k.json"
+          ],
+          "wall_ms": 5612.13045,
+          "steal_ms": 0.0,
+          "loadavg": [
+            0.7275390625,
+            0.380859375,
+            0.17529296875
+          ],
+          "medians_ms": {
+            "heldout/escaped-32k.json": {
+              "tape_loads": 0.196722,
+              "tape_build": 0.11533,
+              "yjson": 0.064225,
+              "orjson": 0.065987,
+              "json": 0.157683,
+              "tape_parse": 0.08085
+            },
+            "heldout/unicode-32k.json": {
+              "tape_loads": 0.245734,
+              "tape_build": 0.184964,
+              "yjson": 0.091115,
+              "orjson": 0.095602,
+              "json": 0.179185,
+              "tape_parse": 0.055873
+            },
+            "shape/dense-1m": {
+              "tape_loads": 6.763086,
+              "tape_build": 4.927277,
+              "yjson": 3.025861,
+              "orjson": 3.704487,
+              "json": 7.168697,
+              "tape_parse": 1.826224
+            },
+            "shape/escaped-1m": {
+              "tape_loads": 5.40838,
+              "tape_build": 2.967044,
+              "yjson": 1.793756,
+              "orjson": 1.583194,
+              "json": 4.852647,
+              "tape_parse": 2.468606
+            },
+            "shape/numeric-1m": {
+              "tape_loads": 7.869835,
+              "tape_build": 7.090092,
+              "yjson": 7.268747,
+              "orjson": 1.021634,
+              "json": 7.565687,
+              "tape_parse": 0.747397
+            },
+            "shape/nested-1m": {
+              "tape_loads": 53.537441,
+              "tape_build": 52.118972,
+              "yjson": 62.587385,
+              "orjson": 44.869833,
+              "json": 69.796438,
+              "tape_parse": 3.520569
+            },
+            "heldout/api-64k.json": {
+              "tape_loads": 0.484007,
+              "tape_build": 0.369768,
+              "yjson": 0.197603,
+              "orjson": 0.231313,
+              "json": 0.444438,
+              "tape_parse": 0.112466
+            },
+            "heldout/config-16k.json": {
+              "tape_loads": 0.101681,
+              "tape_build": 0.072969,
+              "yjson": 0.034481,
+              "orjson": 0.04089,
+              "json": 0.097294,
+              "tape_parse": 0.029764
+            },
+            "heldout/geo-64k.json": {
+              "tape_loads": 0.470747,
+              "tape_build": 0.372121,
+              "yjson": 0.227157,
+              "orjson": 0.197643,
+              "json": 0.468815,
+              "tape_parse": 0.096313
+            },
+            "heldout/log-64k.json": {
+              "tape_loads": 0.410008,
+              "tape_build": 0.268928,
+              "yjson": 0.151595,
+              "orjson": 0.167568,
+              "json": 0.386774,
+              "tape_parse": 0.134159
+            }
+          }
+        },
+        {
+          "round": 6,
+          "arm_order": [
+            "tape_loads",
+            "tape_parse",
+            "json",
+            "orjson",
+            "yjson",
+            "tape_build"
+          ],
+          "doc_order": [
+            "heldout/unicode-32k.json",
+            "shape/dense-1m",
+            "shape/escaped-1m",
+            "shape/numeric-1m",
+            "shape/nested-1m",
+            "heldout/api-64k.json",
+            "heldout/config-16k.json",
+            "heldout/geo-64k.json",
+            "heldout/log-64k.json",
+            "heldout/escaped-32k.json"
+          ],
+          "wall_ms": 5645.973305,
+          "steal_ms": 0.0,
+          "loadavg": [
+            0.74951171875,
+            0.3916015625,
+            0.18017578125
+          ],
+          "medians_ms": {
+            "heldout/unicode-32k.json": {
+              "tape_loads": 0.236311,
+              "tape_parse": 0.055562,
+              "json": 0.183031,
+              "orjson": 0.096303,
+              "yjson": 0.090113,
+              "tape_build": 0.17555
+            },
+            "shape/dense-1m": {
+              "tape_loads": 6.776744,
+              "tape_parse": 1.834949,
+              "json": 7.220702,
+              "orjson": 3.672143,
+              "yjson": 3.016511,
+              "tape_build": 5.815671
+            },
+            "shape/escaped-1m": {
+              "tape_loads": 5.415799,
+              "tape_parse": 2.466887,
+              "json": 4.863399,
+              "orjson": 1.592571,
+              "yjson": 1.791256,
+              "tape_build": 2.927931
+            },
+            "shape/numeric-1m": {
+              "tape_loads": 7.940461,
+              "tape_parse": 0.758484,
+              "json": 7.597833,
+              "orjson": 1.049235,
+              "yjson": 7.326921,
+              "tape_build": 7.17789
+            },
+            "shape/nested-1m": {
+              "tape_loads": 53.470025,
+              "tape_parse": 3.610974,
+              "json": 68.909942,
+              "orjson": 45.326783,
+              "yjson": 63.383856,
+              "tape_build": 50.468669
+            },
+            "heldout/api-64k.json": {
+              "tape_loads": 0.490057,
+              "tape_parse": 0.112336,
+              "json": 0.446332,
+              "orjson": 0.228539,
+              "yjson": 0.19495,
+              "tape_build": 0.372823
+            },
+            "heldout/config-16k.json": {
+              "tape_loads": 0.100749,
+              "tape_parse": 0.029784,
+              "json": 0.097264,
+              "orjson": 0.041121,
+              "yjson": 0.036394,
+              "tape_build": 0.070945
+            },
+            "heldout/geo-64k.json": {
+              "tape_loads": 0.474635,
+              "tape_parse": 0.096463,
+              "json": 0.466772,
+              "orjson": 0.197523,
+              "yjson": 0.229901,
+              "tape_build": 0.376238
+            },
+            "heldout/log-64k.json": {
+              "tape_loads": 0.406253,
+              "tape_parse": 0.133688,
+              "json": 0.382848,
+              "orjson": 0.170733,
+              "yjson": 0.153017,
+              "tape_build": 0.274227
+            },
+            "heldout/escaped-32k.json": {
+              "tape_loads": 0.201019,
+              "tape_parse": 0.08053,
+              "json": 0.157173,
+              "orjson": 0.066649,
+              "yjson": 0.064836,
+              "tape_build": 0.117474
+            }
+          }
+        }
+      ]
+    }
+  },
+  "summary": {
+    "table": [
+      {
+        "doc": "heldout/api-64k.json",
+        "set": "heldout",
+        "bytes": 67047,
+        "sha256": "cf47662bc535567d02e1750636c7dc54aa49b27bb5c1d35fdda641a8521a7ac3",
+        "median_ms": {
+          "yjson": 0.194879,
+          "orjson": 0.229384,
+          "json": 0.444722,
+          "tape_parse": 0.112401,
+          "tape_loads": 0.484502,
+          "tape_build": 0.3672435
+        },
+        "records": 17669,
+        "structural": 10052,
+        "ratio_yjson": 2.4822261640405094,
+        "ratio_yjson_min": 2.3990397749693924,
+        "ratio_yjson_max": 2.5377294566958235,
+        "ratio_orjson": 2.1111447826310137,
+        "ratio_orjson_min": 2.059684053703052,
+        "ratio_orjson_max": 2.1443035980729768,
+        "ratio_json": 1.0905167114597218,
+        "ratio_json_min": 1.0656013626782561,
+        "ratio_json_max": 1.0979651918302968,
+        "construction_ms": 0.372101,
+        "construction_share_of_loads": 0.7680071496092896,
+        "round_spread_pct": {
+          "yjson": 2.460138091189945,
+          "orjson": 4.529378310169552,
+          "json": 2.4401778542093355,
+          "tape_parse": 0.4739971078142613,
+          "tape_loads": 4.253699396245025,
+          "tape_build": 4.916992378619867
+        }
+      },
+      {
+        "doc": "heldout/config-16k.json",
+        "set": "heldout",
+        "bytes": 17302,
+        "sha256": "1c3d2a6ce2eb98b8d9e0409b9b17c7431212623d17ec13bd89cc2648c23e78e4",
+        "median_ms": {
+          "yjson": 0.034546,
+          "orjson": 0.0409055,
+          "json": 0.096923,
+          "tape_parse": 0.029784,
+          "tape_loads": 0.1011595,
+          "tape_build": 0.0712855
+        },
+        "records": 4205,
+        "structural": 2419,
+        "ratio_yjson": 2.892482181314181,
+        "ratio_yjson_min": 2.7610075255531843,
+        "ratio_yjson_max": 2.979466119096509,
+        "ratio_orjson": 2.46837901290294,
+        "ratio_orjson_min": 2.3958333333333335,
+        "ratio_orjson_max": 2.4961907102482184,
+        "ratio_json": 1.0404602283261282,
+        "ratio_json_min": 1.0117789031798914,
+        "ratio_json_max": 1.0570229213856737,
+        "construction_ms": 0.0713755,
+        "construction_share_of_loads": 0.7055738709661474,
+        "round_spread_pct": {
+          "yjson": 6.75858022880611,
+          "orjson": 1.0592283116244827,
+          "json": 1.0930778662122664,
+          "tape_parse": 0.403850037019593,
+          "tape_loads": 3.7055915184260213,
+          "tape_build": 7.400538702697923
+        }
+      },
+      {
+        "doc": "heldout/geo-64k.json",
+        "set": "heldout",
+        "bytes": 65797,
+        "sha256": "4f835f53e446c7cceb62cc14b1ed643f56b37f5be272418677b9c87ef3070fc6",
+        "median_ms": {
+          "yjson": 0.228679,
+          "orjson": 0.197583,
+          "json": 0.470592,
+          "tape_parse": 0.096428,
+          "tape_loads": 0.47287,
+          "tape_build": 0.376055
+        },
+        "records": 15617,
+        "structural": 9762,
+        "ratio_yjson": 2.0715491337065237,
+        "ratio_yjson_min": 2.057041823745569,
+        "ratio_yjson_max": 2.09068750052989,
+        "ratio_orjson": 2.4026532967637437,
+        "ratio_orjson_min": 2.3350791771278083,
+        "ratio_orjson_max": 2.4304602799132664,
+        "ratio_json": 1.0101484568415313,
+        "ratio_json_min": 0.9971187779045619,
+        "ratio_json_max": 1.042685079672473,
+        "construction_ms": 0.376442,
+        "construction_share_of_loads": 0.7960792606847548,
+        "round_spread_pct": {
+          "yjson": 3.8479994012951435,
+          "orjson": 4.2044040774323,
+          "json": 1.9405381523507792,
+          "tape_parse": 0.7579454486933201,
+          "tape_loads": 4.76731662655312,
+          "tape_build": 5.481819085727491
+        }
+      },
+      {
+        "doc": "heldout/log-64k.json",
+        "set": "heldout",
+        "bytes": 65618,
+        "sha256": "daa49fe52410e10c180618ca7bfe5ee8026aedf3cc58d9df7b7d1532e676719e",
+        "median_ms": {
+          "yjson": 0.151539,
+          "orjson": 0.1685295,
+          "json": 0.3818205,
+          "tape_parse": 0.1339235,
+          "tape_loads": 0.407323,
+          "tape_build": 0.269188
+        },
+        "records": 14145,
+        "structural": 7906,
+        "ratio_yjson": 2.672582092613281,
+        "ratio_yjson_min": 2.62632154340836,
+        "ratio_yjson_max": 2.733828441143726,
+        "ratio_orjson": 2.417778876286056,
+        "ratio_orjson_min": 2.3547187435134576,
+        "ratio_orjson_max": 2.4468156211209777,
+        "ratio_json": 1.065037640843232,
+        "ratio_json_min": 1.0600712560823633,
+        "ratio_json_max": 1.0769026741563001,
+        "construction_ms": 0.2733995,
+        "construction_share_of_loads": 0.6712105626247475,
+        "round_spread_pct": {
+          "yjson": 3.6659755601629263,
+          "orjson": 4.375142929359788,
+          "json": 2.4816644056299797,
+          "tape_parse": 1.0142003045601422,
+          "tape_loads": 2.1431080047724205,
+          "tape_build": 2.7205915404324266
+        }
+      },
+      {
+        "doc": "heldout/escaped-32k.json",
+        "set": "heldout",
+        "bytes": 32845,
+        "sha256": "8599216cd8ba6d1255a793a57007785dc744c4b0c7d6920101ce34d104efc4ff",
+        "median_ms": {
+          "yjson": 0.06434,
+          "orjson": 0.0661525,
+          "json": 0.1574525,
+          "tape_parse": 0.0805145,
+          "tape_loads": 0.1970415,
+          "tape_build": 0.1155405
+        },
+        "records": 5473,
+        "structural": 3042,
+        "ratio_yjson": 3.071103895234336,
+        "ratio_yjson_min": 2.956140350877193,
+        "ratio_yjson_max": 3.123698704522535,
+        "ratio_orjson": 2.989244982304375,
+        "ratio_orjson_min": 2.888223917645088,
+        "ratio_orjson_max": 3.0259100063121824,
+        "ratio_json": 1.2586647894586993,
+        "ratio_json_min": 1.2052528564710667,
+        "ratio_json_max": 1.2789664891552621,
+        "construction_ms": 0.116527,
+        "construction_share_of_loads": 0.5913830335233948,
+        "round_spread_pct": {
+          "yjson": 2.2735872855701222,
+          "orjson": 1.4954238810970466,
+          "json": 2.4798355824414475,
+          "tape_parse": 0.8507135016465384,
+          "tape_loads": 6.156774455475822,
+          "tape_build": 8.344573824795143
+        }
+      },
+      {
+        "doc": "heldout/unicode-32k.json",
+        "set": "heldout",
+        "bytes": 33454,
+        "sha256": "08e2bef0c706c2944a88373e517f6a8cd3e4d04acdbb44d6a4f2d93cbe810512",
+        "median_ms": {
+          "yjson": 0.0912505,
+          "orjson": 0.0962075,
+          "json": 0.1822245,
+          "tape_parse": 0.055512,
+          "tape_loads": 0.236726,
+          "tape_build": 0.1779085
+        },
+        "records": 7489,
+        "structural": 4162,
+        "ratio_yjson": 2.60345562412236,
+        "ratio_yjson_min": 2.5446633968488217,
+        "ratio_yjson_max": 2.6969653734291827,
+        "ratio_orjson": 2.4616945169319058,
+        "ratio_orjson_min": 2.425015286082928,
+        "ratio_orjson_max": 2.570385556787515,
+        "ratio_json": 1.2895647177257898,
+        "ratio_json_min": 1.28447874502243,
+        "ratio_json_max": 1.3713982755252951,
+        "construction_ms": 0.181214,
+        "construction_share_of_loads": 0.7655010434003869,
+        "round_spread_pct": {
+          "yjson": 3.5166105387171687,
+          "orjson": 1.6568741424995537,
+          "json": 4.297792783994203,
+          "tape_parse": 1.4194696048356326,
+          "tape_loads": 5.015876271918018,
+          "tape_build": 5.3625747650242195
+        }
+      },
+      {
+        "doc": "shape/dense-1m",
+        "set": "shape",
+        "bytes": 1048576,
+        "sha256": "d6ca45155c824b2074a8c44dde6a1d632d48c997e689e1f584e3b629c298f3c4",
+        "median_ms": {
+          "yjson": 3.021186,
+          "orjson": 3.6785855,
+          "json": 7.2163965,
+          "tape_parse": 1.8332595,
+          "tape_loads": 6.862163,
+          "tape_build": 5.401349
+        },
+        "records": 489329,
+        "structural": 279618,
+        "ratio_yjson": 2.2656475651583774,
+        "ratio_yjson_min": 2.235094738324067,
+        "ratio_yjson_max": 2.5088345197958377,
+        "ratio_orjson": 1.8726706156577886,
+        "ratio_orjson_min": 1.825647113891883,
+        "ratio_orjson_max": 2.0559262143611763,
+        "ratio_json": 0.9533716872410094,
+        "ratio_json_min": 0.9334865809497427,
+        "ratio_json_max": 1.0506806603341208,
+        "construction_ms": 5.0289035,
+        "construction_share_of_loads": 0.7328452413619438,
+        "round_spread_pct": {
+          "yjson": 1.4807678060234641,
+          "orjson": 1.3440270419477374,
+          "json": 1.0483216127003203,
+          "tape_parse": 0.9008027274882924,
+          "tape_loads": 12.706987519256586,
+          "tape_build": 18.769599062532993
+        }
+      },
+      {
+        "doc": "shape/escaped-1m",
+        "set": "shape",
+        "bytes": 1048576,
+        "sha256": "c67d6424848f031f12d020e68a9cfbe0fac98a4b003790fe8bee7276349220fd",
+        "median_ms": {
+          "yjson": 1.7679975,
+          "orjson": 1.5694045,
+          "json": 4.824966,
+          "tape_parse": 2.467878,
+          "tape_loads": 5.3710835,
+          "tape_build": 2.8953255
+        },
+        "records": 110377,
+        "structural": 55190,
+        "ratio_yjson": 3.0413986004442735,
+        "ratio_yjson_min": 3.0020080185636164,
+        "ratio_yjson_max": 3.0885965702266858,
+        "ratio_orjson": 3.440938740784935,
+        "ratio_orjson_min": 3.3345929167349295,
+        "ratio_orjson_max": 3.494181074573613,
+        "ratio_json": 1.114052367127158,
+        "ratio_json_min": 1.095396672707811,
+        "ratio_json_max": 1.1335540848134784,
+        "construction_ms": 2.9032055000000003,
+        "construction_share_of_loads": 0.5405251100639192,
+        "round_spread_pct": {
+          "yjson": 4.221183483866464,
+          "orjson": 5.119011075184932,
+          "json": 2.357039622991408,
+          "tape_parse": 0.3496728860012066,
+          "tape_loads": 1.8811847475798116,
+          "tape_build": 5.193101108322473
+        }
+      },
+      {
+        "doc": "shape/numeric-1m",
+        "set": "shape",
+        "bytes": 1048576,
+        "sha256": "6820216a7aa62dbaa4a70a32167b37294241640a4110af1d1fb92b4a049849ed",
+        "median_ms": {
+          "yjson": 7.2758425,
+          "orjson": 1.0365065,
+          "json": 7.581414,
+          "tape_parse": 0.748198,
+          "tape_loads": 7.8703455,
+          "tape_build": 7.133586
+        },
+        "records": 74899,
+        "structural": 37451,
+        "ratio_yjson": 1.0825453839947774,
+        "ratio_yjson_min": 1.0804156349018346,
+        "ratio_yjson_max": 1.0837762509811875,
+        "ratio_orjson": 7.610080491444994,
+        "ratio_orjson_min": 7.564535855714264,
+        "ratio_orjson_max": 7.7031843106239615,
+        "ratio_json": 1.041301853355997,
+        "ratio_json_min": 1.0365134135962035,
+        "ratio_json_max": 1.050053557580102,
+        "construction_ms": 7.1221475,
+        "construction_share_of_loads": 0.9049345419460937,
+        "round_spread_pct": {
+          "yjson": 0.9641929460723953,
+          "orjson": 2.7016524508777007,
+          "json": 1.3629466928311018,
+          "tape_parse": 2.3147773443190856,
+          "tape_loads": 1.0893592057842127,
+          "tape_build": 1.238319615598793
+        }
+      },
+      {
+        "doc": "shape/nested-1m",
+        "set": "shape",
+        "bytes": 1048576,
+        "sha256": "c0100892efc7a717f47c17c7d39d84ba793f3f88084b08385d59b13b4838ca4b",
+        "median_ms": {
+          "yjson": 60.988472,
+          "orjson": 44.3369325,
+          "json": 69.94833,
+          "tape_parse": 3.5179925,
+          "tape_loads": 53.503733,
+          "tape_build": 51.098189
+        },
+        "records": 1048451,
+        "structural": 1040387,
+        "ratio_yjson": 0.9021927828854834,
+        "ratio_yjson_min": 0.843590598211633,
+        "ratio_yjson_max": 0.9333791886189534,
+        "ratio_orjson": 1.2131765404510007,
+        "ratio_orjson_min": 1.1796562972492444,
+        "ratio_orjson_max": 1.2852875977254183,
+        "ratio_json": 0.7714959198924841,
+        "ratio_json_min": 0.7440704140133114,
+        "ratio_json_max": 0.8109534297245712,
+        "construction_ms": 49.9857405,
+        "construction_share_of_loads": 0.9342477187526336,
+        "round_spread_pct": {
+          "yjson": 8.238887784498928,
+          "orjson": 5.182969165117002,
+          "json": 4.213291893352622,
+          "tape_parse": 3.6208442677402752,
+          "tape_loads": 6.641163222882618,
+          "tape_build": 5.339947324945182
+        }
+      }
+    ],
+    "aggregate": {
+      "heldout_geomean_ratio_yjson": 2.6123448322155842,
+      "shapes_geomean_ratio_yjson": 1.6106559791983233,
+      "all_geomean_ratio_yjson": 2.1528779906176716,
+      "heldout_geomean_ratio_orjson": 2.4620991377068893
+    }
+  }
+}

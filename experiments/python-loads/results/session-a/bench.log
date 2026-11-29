@@ -1,0 +1,17 @@
+10 documents, 4476367 bytes
+check heldout/api-64k.json: records=17669 structural=10052 digest=0bd958561819
+check heldout/config-16k.json: records=4205 structural=2419 digest=44a99ec4039c
+check heldout/geo-64k.json: records=15617 structural=9762 digest=96bae8fb9964
+check heldout/log-64k.json: records=14145 structural=7906 digest=13e7c2aa58fa
+check heldout/escaped-32k.json: records=5473 structural=3042 digest=bd60335616f2
+check heldout/unicode-32k.json: records=7489 structural=4162 digest=f76c72e1163b
+check shape/dense-1m: records=489329 structural=279618 digest=c785ddf6989b
+check shape/escaped-1m: records=110377 structural=55190 digest=da2929d6cc33
+check shape/numeric-1m: records=74899 structural=37451 digest=1aae298fd2c6
+check shape/nested-1m: records=1048451 structural=1040387 digest=05f02c30fb76
+round 1/6: wall=5401ms steal=0ms load=0.31
+round 2/6: wall=5608ms steal=0ms load=0.37
+round 3/6: wall=5562ms steal=0ms load=0.42
+round 4/6: wall=5619ms steal=0ms load=0.47
+round 5/6: wall=5560ms steal=0ms load=0.51
+round 6/6: wall=5601ms steal=0ms load=0.55
