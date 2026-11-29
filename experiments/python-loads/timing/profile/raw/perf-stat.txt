@@ -1,0 +1,17 @@
+# started on Sun Nov 29 09:44:26 2026
+
+
+ Performance counter stats for 'taskset -c 2 .venv/bin/python /home/sa_109093299163291667573/pyprof/perf_run.py corpus/heldout 1200 2':
+
+          2,723.48 msec task-clock:u                                                          
+             1,320      page-faults:u                                                         
+             1,320      minor-faults:u                                                        
+                 0      context-switches:u                                                    
+                 0      cpu-migrations:u                                                      
+
+       2.724853627 seconds time elapsed
+
+       2.713804000 seconds user
+       0.003968000 seconds sys
+
+

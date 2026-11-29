@@ -1,0 +1,982 @@
+{
+ "cpu": 2,
+ "arm": "rdtscp",
+ "ticks_per_ns": 2.3000110919412866,
+ "overhead_ticks": 36.0,
+ "overhead_ns": 15.652098429497046,
+ "indirect_call_ns": 1.006474276628877,
+ "string_bench": [
+  {
+   "len": 3,
+   "reps": 40000,
+   "decode_ns": 112.80979403199025,
+   "memcpy_ns": 78.44360329897654,
+   "validation_ns": 34.36619073301371
+  },
+  {
+   "len": 8,
+   "reps": 40000,
+   "decode_ns": 101.73443562041078,
+   "memcpy_ns": 79.7416145587136,
+   "validation_ns": 21.992821061697185
+  },
+  {
+   "len": 16,
+   "reps": 40000,
+   "decode_ns": 106.06271149378048,
+   "memcpy_ns": 81.18245650726023,
+   "validation_ns": 24.880254986520256
+  },
+  {
+   "len": 24,
+   "reps": 40000,
+   "decode_ns": 104.47466883534963,
+   "memcpy_ns": 75.92095113333534,
+   "validation_ns": 28.553717702014296
+  },
+  {
+   "len": 32,
+   "reps": 40000,
+   "decode_ns": 106.47820849753968,
+   "memcpy_ns": 74.06024215995484,
+   "validation_ns": 32.41796633758484
+  },
+  {
+   "len": 48,
+   "reps": 40000,
+   "decode_ns": 110.98335522387968,
+   "memcpy_ns": 77.49956374628924,
+   "validation_ns": 33.483791477590444
+  },
+  {
+   "len": 64,
+   "reps": 40000,
+   "decode_ns": 124.5208755093823,
+   "memcpy_ns": 84.60073299210336,
+   "validation_ns": 39.92014251727893
+  },
+  {
+   "len": 96,
+   "reps": 40000,
+   "decode_ns": 111.2061112981342,
+   "memcpy_ns": 72.8898815158205,
+   "validation_ns": 38.3162297823137
+  },
+  {
+   "len": 128,
+   "reps": 40000,
+   "decode_ns": 111.10249579844223,
+   "memcpy_ns": 71.94779697256136,
+   "validation_ns": 39.15469882588087
+  }
+ ],
+ "docs": {
+  "api-64k.json": {
+   "bytes": 67047,
+   "total_median_ns": 943698.0,
+   "total_mean_ns": 955262.8,
+   "dealloc_median_ns": 74170.5,
+   "dealloc_mean_ns": 74600.36666666667,
+   "probe_reps": 80,
+   "events_per_call": 10052.0,
+   "callback_ns_per_call": 349924.24724382383,
+   "dispatch_ns_per_call": 10117.07942867347,
+   "per_type": {
+    "open_object": {
+     "count_per_call": 912.0,
+     "ns_per_call": 17048.03734963942,
+     "ns_per_event": 18.693023409692348,
+     "ticks_per_event_raw": 78.99416118421053
+    },
+    "close_object": {
+     "count_per_call": 912.0,
+     "ns_per_call": 22148.621447300575,
+     "ns_per_event": 24.285769130812035,
+     "ticks_per_event_raw": 91.85753837719298
+    },
+    "open_array": {
+     "count_per_call": 305.0,
+     "ns_per_call": 6975.901140745273,
+     "ns_per_event": 22.87180701883696,
+     "ticks_per_event_raw": 88.60540983606558
+    },
+    "close_array": {
+     "count_per_call": 305.0,
+     "ns_per_call": 9597.55154109644,
+     "ns_per_event": 31.46738210195554,
+     "ticks_per_event_raw": 108.37532786885247
+    },
+    "key_input": {
+     "count_per_call": 3952.0,
+     "ns_per_call": 82440.461119672,
+     "ns_per_event": 20.860440566718626,
+     "ticks_per_event_raw": 83.97924468623482
+    },
+    "key_scratch": {
+     "count_per_call": 0.0,
+     "ns_per_call": 0.0,
+     "ns_per_event": 0.0,
+     "ticks_per_event_raw": 0.0
+    },
+    "string_input": {
+     "count_per_call": 2146.0,
+     "ns_per_call": 112391.50146089769,
+     "ns_per_event": 52.37255426882465,
+     "ticks_per_event_raw": 156.45745573159365
+    },
+    "string_scratch": {
+     "count_per_call": 0.0,
+     "ns_per_call": 0.0,
+     "ns_per_event": 0.0,
+     "ticks_per_event_raw": 0.0
+    },
+    "int": {
+     "count_per_call": 912.0,
+     "ns_per_call": 70910.89715673572,
+     "ns_per_event": 77.75317670694706,
+     "ticks_per_event_raw": 214.83316885964913
+    },
+    "float": {
+     "count_per_call": 304.0,
+     "ns_per_call": 20042.033780407844,
+     "ns_per_event": 65.92774269871002,
+     "ticks_per_event_raw": 187.6345394736842
+    },
+    "boolean": {
+     "count_per_call": 304.0,
+     "ns_per_call": 8369.24224732886,
+     "ns_per_event": 27.530402129371254,
+     "ticks_per_event_raw": 99.3202302631579
+    },
+    "null": {
+     "count_per_call": 0.0,
+     "ns_per_call": 0.0,
+     "ns_per_event": 0.0,
+     "ticks_per_event_raw": 0.0
+    }
+   },
+   "value": {
+    "dicts": 912,
+    "lists": 305,
+    "strings": 2146,
+    "keys": 3952,
+    "str_text_bytes": 16221,
+    "key_text_bytes": 18544,
+    "str_nonascii": 304,
+    "dict_sizes": {
+     "2": 304,
+     "3": 304,
+     "8": 304
+    },
+    "list_sizes": {
+     "1": 93,
+     "2": 100,
+     "3": 111,
+     "304": 1
+    },
+    "str_lens": {
+     "1": 61,
+     "2": 22,
+     "3": 313,
+     "4": 573,
+     "5": 147,
+     "6": 118,
+     "9": 304,
+     "10": 304,
+     "17": 10,
+     "18": 90,
+     "19": 204
+    }
+   },
+   "presize": {
+    "dict_rows": [
+     {
+      "size": 2,
+      "count": 304,
+      "reps": 2000,
+      "unsized_ticks": 115.716,
+      "presized_ticks": 115.072
+     },
+     {
+      "size": 3,
+      "count": 304,
+      "reps": 2000,
+      "unsized_ticks": 146.577,
+      "presized_ticks": 147.799
+     },
+     {
+      "size": 8,
+      "count": 304,
+      "reps": 2000,
+      "unsized_ticks": 359.935,
+      "presized_ticks": 336.903
+     }
+    ],
+    "list_rows": [
+     {
+      "size": 1,
+      "count": 93,
+      "reps": 2000,
+      "unsized_ticks": 74.523,
+      "presized_ticks": 60.542
+     },
+     {
+      "size": 2,
+      "count": 100,
+      "reps": 2000,
+      "unsized_ticks": 78.345,
+      "presized_ticks": 64.736
+     },
+     {
+      "size": 3,
+      "count": 111,
+      "reps": 2000,
+      "unsized_ticks": 81.449,
+      "presized_ticks": 69.367
+     },
+     {
+      "size": 304,
+      "count": 1,
+      "reps": 2000,
+      "unsized_ticks": 2548.996,
+      "presized_ticks": 808.906
+     }
+    ],
+    "dict_unsized_ns_per_call": 82241.91294675229,
+    "dict_presized_ns_per_call": 79274.0942158267,
+    "dict_saving_ns_per_call": 2967.818730925592,
+    "list_unsized_ns_per_call": 11458.62908763432,
+    "list_presized_ns_per_call": 8961.978084463164,
+    "list_saving_ns_per_call": 2496.651003171155
+   }
+  },
+  "config-16k.json": {
+   "bytes": 17302,
+   "total_median_ns": 200255.0,
+   "total_mean_ns": 207112.845,
+   "dealloc_median_ns": 15955.0,
+   "dealloc_mean_ns": 15977.8,
+   "probe_reps": 80,
+   "events_per_call": 2419.0,
+   "callback_ns_per_call": 78674.51188997102,
+   "dispatch_ns_per_call": 2434.6612751652533,
+   "per_type": {
+    "open_object": {
+     "count_per_call": 211.0,
+     "ns_per_call": 3962.567846708739,
+     "ns_per_event": 18.77994240146322,
+     "ticks_per_event_raw": 79.19407582938389
+    },
+    "close_object": {
+     "count_per_call": 211.0,
+     "ns_per_call": 8103.906570410491,
+     "ns_per_event": 38.40714014412555,
+     "ticks_per_event_raw": 124.33684834123223
+    },
+    "open_array": {
+     "count_per_call": 105.0,
+     "ns_per_call": 2358.6842772228188,
+     "ns_per_event": 22.463659783074466,
+     "ticks_per_event_raw": 87.66666666666667
+    },
+    "close_array": {
+     "count_per_call": 105.0,
+     "ns_per_call": 3297.6362707878698,
+     "ns_per_event": 31.406059721789237,
+     "ticks_per_event_raw": 108.23428571428572
+    },
+    "key_input": {
+     "count_per_call": 948.0,
+     "ns_per_call": 20207.57646032537,
+     "ns_per_event": 21.31600892439385,
+     "ticks_per_event_raw": 85.02705696202531
+    },
+    "key_scratch": {
+     "count_per_call": 0.0,
+     "ns_per_call": 0.0,
+     "ns_per_event": 0.0,
+     "ticks_per_event_raw": 0.0
+    },
+    "string_input": {
+     "count_per_call": 416.0,
+     "ns_per_call": 17167.080253805983,
+     "ns_per_event": 41.26701984087977,
+     "ticks_per_event_raw": 130.9146033653846
+    },
+    "string_scratch": {
+     "count_per_call": 0.0,
+     "ns_per_call": 0.0,
+     "ns_per_event": 0.0,
+     "ticks_per_event_raw": 0.0
+    },
+    "int": {
+     "count_per_call": 317.0,
+     "ns_per_call": 17390.959608911784,
+     "ns_per_event": 54.861071321488275,
+     "ticks_per_event_raw": 162.18107255520505
+    },
+    "float": {
+     "count_per_call": 104.0,
+     "ns_per_call": 6119.644400549398,
+     "ns_per_event": 58.84273462066729,
+     "ticks_per_event_raw": 171.33894230769232
+    },
+    "boolean": {
+     "count_per_call": 2.0,
+     "ns_per_call": 66.45620124857288,
+     "ns_per_event": 33.22810062428644,
+     "ticks_per_event_raw": 112.425
+    },
+    "null": {
+     "count_per_call": 0.0,
+     "ns_per_call": 0.0,
+     "ns_per_event": 0.0,
+     "ticks_per_event_raw": 0.0
+    }
+   },
+   "value": {
+    "dicts": 211,
+    "lists": 105,
+    "strings": 416,
+    "keys": 948,
+    "str_text_bytes": 4519,
+    "key_text_bytes": 6515,
+    "str_nonascii": 0,
+    "dict_sizes": {
+     "3": 106,
+     "5": 104,
+     "110": 1
+    },
+    "list_sizes": {
+     "1": 36,
+     "2": 37,
+     "3": 32
+    },
+    "str_lens": {
+     "3": 47,
+     "4": 114,
+     "5": 15,
+     "6": 27,
+     "7": 1,
+     "8": 104,
+     "9": 2,
+     "12": 1,
+     "14": 1,
+     "26": 10,
+     "27": 90,
+     "28": 4
+    }
+   },
+   "presize": {
+    "dict_rows": [
+     {
+      "size": 3,
+      "count": 106,
+      "reps": 2000,
+      "unsized_ticks": 149.813,
+      "presized_ticks": 154.836
+     },
+     {
+      "size": 5,
+      "count": 104,
+      "reps": 2000,
+      "unsized_ticks": 203.935,
+      "presized_ticks": 197.913
+     },
+     {
+      "size": 110,
+      "count": 1,
+      "reps": 2000,
+      "unsized_ticks": 4873.437,
+      "presized_ticks": 3534.747
+     }
+    ],
+    "list_rows": [
+     {
+      "size": 1,
+      "count": 36,
+      "reps": 2000,
+      "unsized_ticks": 74.742,
+      "presized_ticks": 61.146
+     },
+     {
+      "size": 2,
+      "count": 37,
+      "reps": 2000,
+      "unsized_ticks": 74.852,
+      "presized_ticks": 63.039
+     },
+     {
+      "size": 3,
+      "count": 32,
+      "reps": 2000,
+      "unsized_ticks": 81.446,
+      "presized_ticks": 64.286
+     }
+    ],
+    "dict_unsized_ns_per_call": 18244.63157896423,
+    "dict_presized_ns_per_call": 17621.79110440335,
+    "dict_saving_ns_per_call": 622.8404745608777,
+    "list_unsized_ns_per_call": 3507.1604777312605,
+    "list_presized_ns_per_call": 2865.5735718374735,
+    "list_saving_ns_per_call": 641.5869058937868
+   }
+  },
+  "escaped-32k.json": {
+   "bytes": 32845,
+   "total_median_ns": 300715.0,
+   "total_mean_ns": 302003.4083333333,
+   "dealloc_median_ns": 20902.5,
+   "dealloc_mean_ns": 20929.7,
+   "probe_reps": 80,
+   "events_per_call": 3042.0,
+   "callback_ns_per_call": 115678.30082742569,
+   "dispatch_ns_per_call": 3061.694749505044,
+   "per_type": {
+    "open_object": {
+     "count_per_call": 304.0,
+     "ns_per_call": 5551.429749507462,
+     "ns_per_event": 18.26128207074823,
+     "ticks_per_event_raw": 78.00115131578947
+    },
+    "close_object": {
+     "count_per_call": 304.0,
+     "ns_per_call": 3935.665802533041,
+     "ns_per_event": 12.94626908727974,
+     "ticks_per_event_raw": 65.7765625
+    },
+    "open_array": {
+     "count_per_call": 1.0,
+     "ns_per_call": 62.151874180461185,
+     "ns_per_event": 62.151874180461185,
+     "ticks_per_event_raw": 178.95
+    },
+    "close_array": {
+     "count_per_call": 1.0,
+     "ns_per_call": 2.95650748112722,
+     "ns_per_event": 2.95650748112722,
+     "ticks_per_event_raw": 42.8
+    },
+    "key_input": {
+     "count_per_call": 1216.0,
+     "ns_per_call": 26029.515774843174,
+     "ns_per_event": 21.405851788522348,
+     "ticks_per_event_raw": 85.23369654605263
+    },
+    "key_scratch": {
+     "count_per_call": 0.0,
+     "ns_per_call": 0.0,
+     "ns_per_event": 0.0,
+     "ticks_per_event_raw": 0.0
+    },
+    "string_input": {
+     "count_per_call": 304.0,
+     "ns_per_call": 14457.147670507333,
+     "ns_per_event": 47.55640681087939,
+     "ticks_per_event_raw": 145.38026315789475
+    },
+    "string_scratch": {
+     "count_per_call": 608.0,
+     "ns_per_call": 43691.26755609806,
+     "ns_per_event": 71.86063742779285,
+     "ticks_per_event_raw": 201.28026315789472
+    },
+    "int": {
+     "count_per_call": 304.0,
+     "ns_per_call": 21948.165892275032,
+     "ns_per_event": 72.19791411932576,
+     "ticks_per_event_raw": 202.0560032894737
+    },
+    "float": {
+     "count_per_call": 0.0,
+     "ns_per_call": 0.0,
+     "ns_per_event": 0.0,
+     "ticks_per_event_raw": 0.0
+    },
+    "boolean": {
+     "count_per_call": 0.0,
+     "ns_per_call": 0.0,
+     "ns_per_event": 0.0,
+     "ticks_per_event_raw": 0.0
+    },
+    "null": {
+     "count_per_call": 0.0,
+     "ns_per_call": 0.0,
+     "ns_per_event": 0.0,
+     "ticks_per_event_raw": 0.0
+    }
+   },
+   "value": {
+    "dicts": 304,
+    "lists": 1,
+    "strings": 912,
+    "keys": 1216,
+    "str_text_bytes": 13530,
+    "key_text_bytes": 5168,
+    "str_nonascii": 372,
+    "dict_sizes": {
+     "4": 304
+    },
+    "list_sizes": {
+     "304": 1
+    },
+    "str_lens": {
+     "1": 72,
+     "2": 20,
+     "3": 49,
+     "4": 34,
+     "5": 61,
+     "6": 68,
+     "12": 42,
+     "15": 27,
+     "18": 44,
+     "19": 124,
+     "20": 251,
+     "22": 45,
+     "29": 39,
+     "34": 36
+    }
+   },
+   "presize": {
+    "dict_rows": [
+     {
+      "size": 4,
+      "count": 304,
+      "reps": 2000,
+      "unsized_ticks": 185.424,
+      "presized_ticks": 181.794
+     }
+    ],
+    "list_rows": [
+     {
+      "size": 304,
+      "count": 1,
+      "reps": 2000,
+      "unsized_ticks": 2349.819,
+      "presized_ticks": 814.581
+     }
+    ],
+    "dict_unsized_ns_per_call": 24508.097459835622,
+    "dict_presized_ns_per_call": 24028.30846931011,
+    "dict_saving_ns_per_call": 479.78899052551475,
+    "list_unsized_ns_per_call": 1021.6555077639533,
+    "list_presized_ns_per_call": 354.16394418883704,
+    "list_saving_ns_per_call": 667.4915635751163
+   }
+  },
+  "geo-64k.json": {
+   "bytes": 65797,
+   "total_median_ns": 936618.0,
+   "total_mean_ns": 950373.425,
+   "dealloc_median_ns": 80950.0,
+   "dealloc_mean_ns": 81159.31666666667,
+   "probe_reps": 80,
+   "events_per_call": 9762.0,
+   "callback_ns_per_call": 342417.3377943451,
+   "dispatch_ns_per_call": 9825.201888451098,
+   "per_type": {
+    "open_object": {
+     "count_per_call": 0.0,
+     "ns_per_call": 0.0,
+     "ns_per_event": 0.0,
+     "ticks_per_event_raw": 0.0
+    },
+    "close_object": {
+     "count_per_call": 0.0,
+     "ns_per_call": 0.0,
+     "ns_per_event": 0.0,
+     "ticks_per_event_raw": 0.0
+    },
+    "open_array": {
+     "count_per_call": 1953.0,
+     "ns_per_call": 41005.1065972892,
+     "ns_per_event": 20.995958319144496,
+     "ticks_per_event_raw": 84.29093701996928
+    },
+    "close_array": {
+     "count_per_call": 1953.0,
+     "ns_per_call": 19588.231621080413,
+     "ns_per_event": 10.02981649824906,
+     "ticks_per_event_raw": 59.06868919610855
+    },
+    "key_input": {
+     "count_per_call": 0.0,
+     "ns_per_call": 0.0,
+     "ns_per_event": 0.0,
+     "ticks_per_event_raw": 0.0
+    },
+    "key_scratch": {
+     "count_per_call": 0.0,
+     "ns_per_call": 0.0,
+     "ns_per_event": 0.0,
+     "ticks_per_event_raw": 0.0
+    },
+    "string_input": {
+     "count_per_call": 0.0,
+     "ns_per_call": 0.0,
+     "ns_per_event": 0.0,
+     "ticks_per_event_raw": 0.0
+    },
+    "string_scratch": {
+     "count_per_call": 0.0,
+     "ns_per_call": 0.0,
+     "ns_per_event": 0.0,
+     "ticks_per_event_raw": 0.0
+    },
+    "int": {
+     "count_per_call": 0.0,
+     "ns_per_call": 0.0,
+     "ns_per_event": 0.0,
+     "ticks_per_event_raw": 0.0
+    },
+    "float": {
+     "count_per_call": 5856.0,
+     "ns_per_call": 281823.99957597547,
+     "ns_per_event": 48.12568298770073,
+     "ticks_per_event_raw": 146.68960467896176
+    },
+    "boolean": {
+     "count_per_call": 0.0,
+     "ns_per_call": 0.0,
+     "ns_per_event": 0.0,
+     "ticks_per_event_raw": 0.0
+    },
+    "null": {
+     "count_per_call": 0.0,
+     "ns_per_call": 0.0,
+     "ns_per_event": 0.0,
+     "ticks_per_event_raw": 0.0
+    }
+   },
+   "value": {
+    "dicts": 0,
+    "lists": 1953,
+    "strings": 0,
+    "keys": 0,
+    "str_text_bytes": 0,
+    "key_text_bytes": 0,
+    "str_nonascii": 0,
+    "dict_sizes": {},
+    "list_sizes": {
+     "3": 1952,
+     "1952": 1
+    },
+    "str_lens": {}
+   },
+   "presize": {
+    "dict_rows": [],
+    "list_rows": [
+     {
+      "size": 3,
+      "count": 1952,
+      "reps": 2000,
+      "unsized_ticks": 91.154,
+      "presized_ticks": 76.238
+     },
+     {
+      "size": 1952,
+      "count": 1,
+      "reps": 999,
+      "unsized_ticks": 10771.097097097098,
+      "presized_ticks": 4277.831831831832
+     }
+    ],
+    "dict_unsized_ns_per_call": 0.0,
+    "dict_presized_ns_per_call": 0.0,
+    "dict_saving_ns_per_call": 0.0,
+    "list_unsized_ns_per_call": 82044.69350529299,
+    "list_presized_ns_per_call": 66562.46501081654,
+    "list_saving_ns_per_call": 15482.22849447645
+   }
+  },
+  "log-64k.json": {
+   "bytes": 65618,
+   "total_median_ns": 729166.0,
+   "total_mean_ns": 741951.7583333333,
+   "dealloc_median_ns": 58410.5,
+   "dealloc_mean_ns": 58827.183333333334,
+   "probe_reps": 80,
+   "events_per_call": 7906.0,
+   "callback_ns_per_call": 270298.2616815441,
+   "dispatch_ns_per_call": 7957.185631027902,
+   "per_type": {
+    "open_object": {
+     "count_per_call": 832.0,
+     "ns_per_call": 15845.706191459689,
+     "ns_per_event": 19.04531994165828,
+     "ticks_per_event_raw": 79.80444711538462
+    },
+    "close_object": {
+     "count_per_call": 832.0,
+     "ns_per_call": 20432.5101581726,
+     "ns_per_event": 24.558305478572837,
+     "ticks_per_event_raw": 92.484375
+    },
+    "open_array": {
+     "count_per_call": 1.0,
+     "ns_per_call": 64.29316820171877,
+     "ns_per_event": 64.29316820171877,
+     "ticks_per_event_raw": 183.875
+    },
+    "close_array": {
+     "count_per_call": 1.0,
+     "ns_per_call": 2.8260733275480776,
+     "ns_per_event": 2.8260733275480776,
+     "ticks_per_event_raw": 42.5
+    },
+    "key_input": {
+     "count_per_call": 3328.0,
+     "ns_per_call": 69473.09974280724,
+     "ns_per_event": 20.875330451564675,
+     "ticks_per_event_raw": 84.01349158653846
+    },
+    "key_scratch": {
+     "count_per_call": 0.0,
+     "ns_per_call": 0.0,
+     "ns_per_event": 0.0,
+     "ticks_per_event_raw": 0.0
+    },
+    "string_input": {
+     "count_per_call": 1248.0,
+     "ns_per_call": 61302.81305773776,
+     "ns_per_event": 49.12084379626423,
+     "ticks_per_event_raw": 148.97848557692308
+    },
+    "string_scratch": {
+     "count_per_call": 416.0,
+     "ns_per_call": 16837.614451377867,
+     "ns_per_event": 40.47503473888911,
+     "ticks_per_event_raw": 129.09302884615386
+    },
+    "int": {
+     "count_per_call": 832.0,
+     "ns_per_call": 58717.21683133843,
+     "ns_per_event": 70.57357792228177,
+     "ticks_per_event_raw": 198.32001201923077
+    },
+    "float": {
+     "count_per_call": 416.0,
+     "ns_per_call": 27622.18200712129,
+     "ns_per_event": 66.39947597865695,
+     "ticks_per_event_raw": 188.71953125
+    },
+    "boolean": {
+     "count_per_call": 0.0,
+     "ns_per_call": 0.0,
+     "ns_per_event": 0.0,
+     "ticks_per_event_raw": 0.0
+    },
+    "null": {
+     "count_per_call": 0.0,
+     "ns_per_call": 0.0,
+     "ns_per_event": 0.0,
+     "ticks_per_event_raw": 0.0
+    }
+   },
+   "value": {
+    "dicts": 832,
+    "lists": 1,
+    "strings": 1664,
+    "keys": 3328,
+    "str_text_bytes": 23018,
+    "key_text_bytes": 13728,
+    "str_nonascii": 0,
+    "dict_sizes": {
+     "3": 416,
+     "5": 416
+    },
+    "list_sizes": {
+     "416": 1
+    },
+    "str_lens": {
+     "3": 120,
+     "4": 206,
+     "5": 210,
+     "6": 92,
+     "7": 107,
+     "9": 97,
+     "16": 416,
+     "27": 10,
+     "28": 90,
+     "29": 316
+    }
+   },
+   "presize": {
+    "dict_rows": [
+     {
+      "size": 3,
+      "count": 416,
+      "reps": 2000,
+      "unsized_ticks": 158.807,
+      "presized_ticks": 154.775
+     },
+     {
+      "size": 5,
+      "count": 416,
+      "reps": 2000,
+      "unsized_ticks": 230.896,
+      "presized_ticks": 223.713
+     }
+    ],
+    "list_rows": [
+     {
+      "size": 416,
+      "count": 1,
+      "reps": 2000,
+      "unsized_ticks": 3146.336,
+      "presized_ticks": 1061.469
+     }
+    ],
+    "dict_unsized_ns_per_call": 70485.07225378999,
+    "dict_presized_ns_per_call": 68456.62986220908,
+    "dict_saving_ns_per_call": 2028.4423915808968,
+    "list_unsized_ns_per_call": 1367.9655767852782,
+    "list_presized_ns_per_call": 461.50603521832784,
+    "list_saving_ns_per_call": 906.4595415669504
+   }
+  },
+  "unicode-32k.json": {
+   "bytes": 33454,
+   "total_median_ns": 443781.5,
+   "total_mean_ns": 443379.425,
+   "dealloc_median_ns": 29255.5,
+   "dealloc_mean_ns": 29385.833333333332,
+   "probe_reps": 80,
+   "events_per_call": 4162.0,
+   "callback_ns_per_call": 211257.2529334583,
+   "dispatch_ns_per_call": 4188.945939329386,
+   "per_type": {
+    "open_object": {
+     "count_per_call": 416.0,
+     "ns_per_call": 7589.398182104766,
+     "ns_per_event": 18.243745630059536,
+     "ticks_per_event_raw": 77.96081730769231
+    },
+    "close_object": {
+     "count_per_call": 416.0,
+     "ns_per_call": 5420.223860519643,
+     "ns_per_event": 13.029384280095295,
+     "ticks_per_event_raw": 65.96772836538462
+    },
+    "open_array": {
+     "count_per_call": 1.0,
+     "ns_per_call": 61.59752902774984,
+     "ns_per_event": 61.59752902774984,
+     "ticks_per_event_raw": 177.675
+    },
+    "close_array": {
+     "count_per_call": 1.0,
+     "ns_per_call": 3.630417274619454,
+     "ns_per_event": 3.630417274619454,
+     "ticks_per_event_raw": 44.35
+    },
+    "key_input": {
+     "count_per_call": 1664.0,
+     "ns_per_call": 35393.79670177612,
+     "ns_per_event": 21.270310517894302,
+     "ticks_per_event_raw": 84.9219501201923
+    },
+    "key_scratch": {
+     "count_per_call": 0.0,
+     "ns_per_call": 0.0,
+     "ns_per_event": 0.0,
+     "ticks_per_event_raw": 0.0
+    },
+    "string_input": {
+     "count_per_call": 1248.0,
+     "ns_per_call": 135441.30334478937,
+     "ns_per_event": 108.52668537242738,
+     "ticks_per_event_raw": 285.61258012820514
+    },
+    "string_scratch": {
+     "count_per_call": 0.0,
+     "ns_per_call": 0.0,
+     "ns_per_event": 0.0,
+     "ticks_per_event_raw": 0.0
+    },
+    "int": {
+     "count_per_call": 416.0,
+     "ns_per_call": 27347.30289796605,
+     "ns_per_event": 65.73870888934147,
+     "ticks_per_event_raw": 187.1997596153846
+    },
+    "float": {
+     "count_per_call": 0.0,
+     "ns_per_call": 0.0,
+     "ns_per_event": 0.0,
+     "ticks_per_event_raw": 0.0
+    },
+    "boolean": {
+     "count_per_call": 0.0,
+     "ns_per_call": 0.0,
+     "ns_per_event": 0.0,
+     "ticks_per_event_raw": 0.0
+    },
+    "null": {
+     "count_per_call": 0.0,
+     "ns_per_call": 0.0,
+     "ns_per_event": 0.0,
+     "ticks_per_event_raw": 0.0
+    }
+   },
+   "value": {
+    "dicts": 416,
+    "lists": 1,
+    "strings": 1248,
+    "keys": 1664,
+    "str_text_bytes": 8726,
+    "key_text_bytes": 6240,
+    "str_nonascii": 1248,
+    "dict_sizes": {
+     "4": 416
+    },
+    "list_sizes": {
+     "416": 1
+    },
+    "str_lens": {
+     "1": 83,
+     "2": 101,
+     "3": 84,
+     "4": 86,
+     "5": 110,
+     "6": 200,
+     "7": 36,
+     "8": 79,
+     "9": 65,
+     "10": 151,
+     "11": 59,
+     "12": 115,
+     "13": 29,
+     "14": 40,
+     "15": 10
+    }
+   },
+   "presize": {
+    "dict_rows": [
+     {
+      "size": 4,
+      "count": 416,
+      "reps": 2000,
+      "unsized_ticks": 189.678,
+      "presized_ticks": 190.967
+     }
+    ],
+    "list_rows": [
+     {
+      "size": 416,
+      "count": 1,
+      "reps": 2000,
+      "unsized_ticks": 3049.707,
+      "presized_ticks": 975.652
+     }
+    ],
+    "dict_unsized_ns_per_call": 34306.81194385052,
+    "dict_presized_ns_per_call": 34539.95168907993,
+    "dict_saving_ns_per_call": -233.13974522941342,
+    "list_unsized_ns_per_call": 1325.9531706979485,
+    "list_presized_ns_per_call": 424.19447602599035,
+    "list_saving_ns_per_call": 901.7586946719582
+   }
+  }
+ }
+}

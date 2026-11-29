@@ -1,0 +1,25 @@
+host: pywheel-profile-01a21253 (GCE), europe-west9-a, c4-highmem-4 spot, 4 vCPU / 16 GB
+Linux nixos 6.18.64 #1-NixOS SMP PREEMPT_DYNAMIC Tue Nov 17 10:11:40 UTC 2026 x86_64 GNU/Linux
+
+model name	: INTEL(R) XEON(R) PLATINUM 8581C CPU @ 2.30GHz
+nproc: 4
+CPU PMU: none exposed. /sys/bus/event_source/devices contains:
+breakpoint
+kprobe
+msr
+power
+software
+tracepoint
+uprobe
+
+perf: perf version 7.3.5 (nixpkgs linuxPackages.perf)
+hardware event probe: perf stat -e cycles true -> "No supported events found. The cycles:u event is not supported."
+kernel.perf_event_paranoid was 2 at session start (refused call graphs even for :u); lowered to 1 with sudo sysctl on this disposable worker for the records.
+
+software event sources used: cpu-clock:u (sampling, -F 5000), task-clock, page-faults, minor-faults, context-switches, cpu-migrations
+
+Python 3.12.16 (main, Oct 25 2026, 18:24:37) [GCC 15.3.0]
+wheel: f3ea08a9175a0ef0ebfce85d0aa7f6b9986254876c22f4c466a1cf67647f7e9e  /home/sa_109093299163291667573/pyprof/python-loads/artifacts/leanllvm_json_loads-0.0.1-cp312-cp312-linux_x86_64.whl
+interpreter: nixpkgs python3-3.12.16 (cp312), glibc 2.42
+diagnostics built with gcc 15.3.0, -O2 -march=x86-64-v3 -mpclmul -std=gnu11 -falign-loops=64 -falign-functions=64
+affinity: CPU 2 throughout

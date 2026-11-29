@@ -162,3 +162,23 @@ sha256 `f3ea08a9175a0ef0ebfce85d0aa7f6b9986254876c22f4c466a1cf67647f7e9e`, 89,54
 The wheel is **not byte-reproducible** (zip timestamps): this digest identifies the
 retained artifact, and `3405bd2` identifies the source that produced it. It is kept
 because an archived experiment that cannot be re-run should at least be inspectable.
+
+## What the profile of the archived wheel supports
+
+The decomposition in [`profile/`](profile/) — measured on a PMU-less shape with
+software `cpu-clock:u` sampling, caveats in `profile/host.txt` and
+`profile/README.md` — refuses the idea that one harness change makes the
+candidate faster: construction at 54.3% of the call plus deallocation of the
+previous value at 14.4% is 184 µs against yjson's entire 123 µs, so even
+removing all of the wheel's own overhead — staging 6.0%, walk 20.3%, GC 4.7%,
+31% together — would still leave it about 1.5× behind; it supports one bounded
+iteration rather than a campaign: floats are the largest controllable item at
+18.8% overall and 53% of `geo-64k`, and that conversion is ours by contract
+(correctly rounded binary64, overflow refused), so a fast path for the short
+decimals the corpus actually contains, with the existing correctly-rounded
+conversion as fallback, is the candidate — the conversion is about 28 of the
+59 ns a `geo` float costs (`_Py_dg_strtod` 21 ns plus the wrapper 6.5 ns), so
+such a path could plausibly recover 20–25 µs on the aggregate and more on
+`geo-64k`, taking the ratio from about 2.17× to about 2.0×, which is an
+improvement and not parity. This profile explains the verdict in
+`decision-record.md`; it does not change it.

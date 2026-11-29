@@ -1,0 +1,111 @@
+# To display the perf.data header info, please use --header/--header-only options.
+#
+#
+# Total Lost Samples: 0
+#
+# Samples: 7K of event 'cpu-clock:u'
+# Event count (approx.): 1863250000
+#
+# Children      Self  Shared Object                           Symbol                                      IPC   [IPC Coverage]
+# ........  ........  ......................................  ..........................................  ....................
+#
+    94.14%     0.00%  libc.so.6                               [.] __libc_start_call_main                  -      -            
+    94.14%     0.00%  libc.so.6                               [.] __libc_start_main@@GLIBC_2.34           -      -            
+    94.12%     0.00%  python3.12                              [.] _start                                  -      -            
+    94.03%     0.12%  libpython3.12.so.1.0                    [.] _PyEval_EvalFrameDefault                -      -            
+    93.99%     0.00%  libpython3.12.so.1.0                    [.] PyEval_EvalCode                         -      -            
+    93.91%     0.00%  libpython3.12.so.1.0                    [.] Py_RunMain                              -      -            
+    93.81%     0.00%  libpython3.12.so.1.0                    [.] _PyRun_AnyFileObject                    -      -            
+    93.81%     0.00%  libpython3.12.so.1.0                    [.] _PyRun_SimpleFileObject                 -      -            
+    93.81%     0.00%  libpython3.12.so.1.0                    [.] run_mod                                 -      -            
+    93.80%     0.00%  libpython3.12.so.1.0                    [.] run_eval_code_obj                       -      -            
+    77.39%     0.58%  _loads.cpython-312-x86_64-linux-gnu.so  [.] loads_run                               -      -            
+    77.38%     0.03%  _loads.cpython-312-x86_64-linux-gnu.so  [.] py_loads                                -      -            
+    71.11%     7.88%  _loads.cpython-312-x86_64-linux-gnu.so  [.] leanllvm_json_walk                      -      -            
+    30.86%     2.25%  _loads.cpython-312-x86_64-linux-gnu.so  [.] walk_body                               -      -            
+    25.36%     1.95%  _loads.cpython-312-x86_64-linux-gnu.so  [.] on_number                               -      -            
+    20.93%     4.62%  libpython3.12.so.1.0                    [.] unicode_decode_utf8                     -      -            
+    15.18%     2.07%  _loads.cpython-312-x86_64-linux-gnu.so  [.] builder_attach                          -      -            
+    14.33%    12.34%  libpython3.12.so.1.0                    [.] _PyObject_Malloc                        -      -            
+    12.75%     0.38%  _loads.cpython-312-x86_64-linux-gnu.so  [.] on_string                               -      -            
+    11.74%     0.42%  libpython3.12.so.1.0                    [.] list_dealloc                            -      -            
+     9.42%     1.18%  _loads.cpython-312-x86_64-linux-gnu.so  [.] on_key                                  -      -            
+     9.31%     1.96%  libpython3.12.so.1.0                    [.] PyUnicode_New.part.0                    -      -            
+     9.24%     8.13%  libpython3.12.so.1.0                    [.] _PyObject_Free                          -      -            
+     8.63%     0.46%  libpython3.12.so.1.0                    [.] dict_dealloc                            -      -            
+     8.57%     2.09%  libpython3.12.so.1.0                    [.] PyOS_string_to_double                   -      -            
+     7.78%     0.87%  libpython3.12.so.1.0                    [.] free_keys_object                        -      -            
+     6.06%     5.80%  libpython3.12.so.1.0                    [.] _Py_dg_strtod                           -      -            
+     4.37%     3.42%  libpython3.12.so.1.0                    [.] ascii_decode                            -      -            
+     4.16%     2.25%  libpython3.12.so.1.0                    [.] PyLong_FromString                       -      -            
+     4.16%     0.97%  libpython3.12.so.1.0                    [.] gc_collect_main                         -      -            
+     4.05%     0.00%  libpython3.12.so.1.0                    [.] gc_collect_with_callback                -      -            
+     4.04%     1.68%  libpython3.12.so.1.0                    [.] insertdict                              -      -            
+     3.84%     1.70%  libpython3.12.so.1.0                    [.] PyDict_SetItem                          -      -            
+     3.60%     0.46%  libpython3.12.so.1.0                    [.] unicode_hash                            -      -            
+     3.52%     3.52%  ld-linux-x86-64.so.2                    [.] __tls_get_addr                          -      -            
+     3.31%     0.43%  libpython3.12.so.1.0                    [.] _PyUnicodeWriter_PrepareInternal        -      -            
+     3.15%     1.06%  libpython3.12.so.1.0                    [.] PyFloat_FromDouble                      -      -            
+     2.91%     2.91%  libpython3.12.so.1.0                    [.] siphash13                               -      -            
+     2.75%     2.75%  _loads.cpython-312-x86_64-linux-gnu.so  [.] s1f_k_b8                                -      -            
+     2.63%     0.79%  libpython3.12.so.1.0                    [.] _PyObject_GC_New                        -      -            
+     2.58%     1.26%  libpython3.12.so.1.0                    [.] PyList_Append                           -      -            
+     2.54%     0.16%  _loads.cpython-312-x86_64-linux-gnu.so  [.] on_open_object                          -      -            
+     2.46%     0.75%  libpython3.12.so.1.0                    [.] insert_to_emptydict                     -      -            
+     2.39%     0.56%  libpython3.12.so.1.0                    [.] PyDict_New                              -      -            
+     2.00%     0.52%  libpython3.12.so.1.0                    [.] new_keys_object                         -      -            
+     1.76%     0.86%  libpython3.12.so.1.0                    [.] list_traverse                           -      -            
+     1.69%     1.69%  libpython3.12.so.1.0                    [.] __tls_get_addr@plt                      -      -            
+     1.61%     0.43%  libpython3.12.so.1.0                    [.] _PyLong_New                             -      -            
+     1.57%     0.07%  _loads.cpython-312-x86_64-linux-gnu.so  [.] on_open_array                           -      -            
+     1.53%     0.56%  libpython3.12.so.1.0                    [.] _Py_dict_lookup                         -      -            
+     1.49%     1.49%  libc.so.6                               [.] __memmove_avx512_unaligned_erms         -      -            
+     1.46%     0.36%  libpython3.12.so.1.0                    [.] PyList_New                              -      -            
+     1.40%     0.23%  libpython3.12.so.1.0                    [.] list_resize                             -      -            
+     1.37%     0.11%  libpython3.12.so.1.0                    [.] _PyUnicodeWriter_Finish                 -      -            
+     1.30%     0.55%  libpython3.12.so.1.0                    [.] resize_compact                          -      -            
+     1.29%     0.47%  libpython3.12.so.1.0                    [.] dict_traverse                           -      -            
+     1.27%     1.27%  _loads.cpython-312-x86_64-linux-gnu.so  [.] leanllvm_json_s1_masks                  -      -            
+     1.01%     1.01%  libpython3.12.so.1.0                    [.] unicode_dealloc                         -      -            
+     0.97%     0.97%  libpython3.12.so.1.0                    [.] unicodekeys_lookup_unicode              -      -            
+     0.97%     0.56%  libpython3.12.so.1.0                    [.] _PyObject_Realloc                       -      -            
+     0.93%     0.93%  libpython3.12.so.1.0                    [.] visit_reachable                         -      -            
+     0.85%     0.83%  libpython3.12.so.1.0                    [.] visit_decref                            -      -            
+     0.82%     0.82%  _loads.cpython-312-x86_64-linux-gnu.so  [.] us_dec_x                                -      -            
+     0.74%     0.55%  libpython3.12.so.1.0                    [.] float_dealloc                           -      -            
+     0.72%     0.28%  libpython3.12.so.1.0                    [.] PyErr_Occurred                          -      -            
+     0.67%     0.00%  _loads.cpython-312-x86_64-linux-gnu.so  [.] Py_DECREF (inlined)                     -      -            
+     0.66%     0.66%  _loads.cpython-312-x86_64-linux-gnu.so  [.] leanllvm_json_escape_list               -      -            
+     0.58%     0.00%  libpython3.12.so.1.0                    [.] dictresize                              -      -            
+     0.50%     0.27%  libpython3.12.so.1.0                    [.] PyObject_GC_Del                         -      -            
+     0.47%     0.00%  _loads.cpython-312-x86_64-linux-gnu.so  [.] s1f_masks (inlined)                     -      -            
+     0.43%     0.43%  libpython3.12.so.1.0                    [.] find_empty_slot                         -      -            
+     0.43%     0.43%  libpython3.12.so.1.0                    [.] memcpy@plt                              -      -            
+     0.40%     0.40%  _loads.cpython-312-x86_64-linux-gnu.so  [.] leanllvm_json_utf8                      -      -            
+     0.34%     0.34%  _loads.cpython-312-x86_64-linux-gnu.so  [.] on_close_object                         -      -            
+     0.34%     0.34%  libc.so.6                               [.] __memset_avx512_unaligned_erms          -      -            
+     0.34%     0.34%  libpython3.12.so.1.0                    [.] PyObject_Free                           -      -            
+     0.34%     0.00%  _loads.cpython-312-x86_64-linux-gnu.so  [.] _Py_IsImmortal (inlined)                -      -            
+     0.27%     0.27%  libc.so.6                               [.] __errno_location                        -      -            
+     0.27%     0.27%  libpython3.12.so.1.0                    [.] Bfree                                   -      -            
+     0.25%     0.00%  libpython3.12.so.1.0                    [.] pymain_init                             -      -            
+     0.24%     0.24%  libpython3.12.so.1.0                    [.] _copy_characters.constprop.0.isra.0     -      -            
+     0.24%     0.24%  libpython3.12.so.1.0                    [.] build_indices_unicode                   -      -            
+     0.24%     0.00%  _loads.cpython-312-x86_64-linux-gnu.so  [.] s1f_sm_ws (inlined)                     -      -            
+     0.24%     0.00%  _loads.cpython-312-x86_64-linux-gnu.so  [.] s1f_sw32 (inlined)                      -      -            
+     0.24%     0.00%  _loads.cpython-312-x86_64-linux-gnu.so  [.] us_esc (inlined)                        -      -            
+     0.24%     0.00%  _loads.cpython-312-x86_64-linux-gnu.so  [.] us_esc_u (inlined)                      -      -            
+     0.23%     0.23%  _loads.cpython-312-x86_64-linux-gnu.so  [.] PyUnicode_DecodeUTF8@plt                -      -            
+     0.23%     0.23%  libpython3.12.so.1.0                    [.] PyObject_Hash                           -      -            
+     0.23%     0.23%  libpython3.12.so.1.0                    [.] pysiphash                               -      -            
+     0.23%     0.00%  _loads.cpython-312-x86_64-linux-gnu.so  [.] s1f_prefix_xor (inlined)                -      -            
+     0.23%     0.00%  libpython3.12.so.1.0                    [.] Py_BytesMain                            -      -            
+     0.23%     0.00%  libpython3.12.so.1.0                    [.] Py_InitializeFromConfig                 -      -            
+     0.20%     0.00%  libpython3.12.so.1.0                    [.] PyImport_ImportModuleLevelObject        -      -            
+     0.20%     0.00%  libpython3.12.so.1.0                    [.] PyObject_CallMethodObjArgs              -      -            
+     0.20%     0.00%  libpython3.12.so.1.0                    [.] object_vacall                           -      -            
+
+
+#
+# (Tip: To set sampling period of individual events use perf record -e cpu/cpu-cycles,period=100001/,cpu/branches,period=10001/ ...)
+#

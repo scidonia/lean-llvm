@@ -1,0 +1,137 @@
+{
+ "cpu": 2,
+ "rounds": 7,
+ "docs": {
+  "api-64k.json": {
+   "bytes": 67047,
+   "arms": {
+    "wheel": {
+     "reps": 150,
+     "median_ns": 562539.0,
+     "min_round_ns": 520892.5,
+     "max_round_ns": 628468.0,
+     "median_ms": 0.562539
+    },
+    "yjson": {
+     "reps": 150,
+     "median_ns": 272027.0,
+     "min_round_ns": 264788.0,
+     "max_round_ns": 312268.5,
+     "median_ms": 0.272027
+    }
+   },
+   "wheel_over_yjson": 2.0679528135074827
+  },
+  "config-16k.json": {
+   "bytes": 17302,
+   "arms": {
+    "wheel": {
+     "reps": 400,
+     "median_ns": 113645.5,
+     "min_round_ns": 107015.5,
+     "max_round_ns": 130181.5,
+     "median_ms": 0.1136455
+    },
+    "yjson": {
+     "reps": 400,
+     "median_ns": 45496.5,
+     "min_round_ns": 45185.5,
+     "max_round_ns": 47624.5,
+     "median_ms": 0.0454965
+    }
+   },
+   "wheel_over_yjson": 2.4978954425065663
+  },
+  "escaped-32k.json": {
+   "bytes": 32845,
+   "arms": {
+    "wheel": {
+     "reps": 150,
+     "median_ns": 180741.5,
+     "min_round_ns": 180216.5,
+     "max_round_ns": 184463.0,
+     "median_ms": 0.1807415
+    },
+    "yjson": {
+     "reps": 150,
+     "median_ns": 96680.0,
+     "min_round_ns": 95660.0,
+     "max_round_ns": 97127.0,
+     "median_ms": 0.09668
+    }
+   },
+   "wheel_over_yjson": 1.869481795614398
+  },
+  "geo-64k.json": {
+   "bytes": 65797,
+   "arms": {
+    "wheel": {
+     "reps": 150,
+     "median_ns": 642628.0,
+     "min_round_ns": 560638.0,
+     "max_round_ns": 650373.0,
+     "median_ms": 0.642628
+    },
+    "yjson": {
+     "reps": 150,
+     "median_ns": 289552.5,
+     "min_round_ns": 285014.5,
+     "max_round_ns": 300671.0,
+     "median_ms": 0.2895525
+    }
+   },
+   "wheel_over_yjson": 2.2193833588036713
+  },
+  "log-64k.json": {
+   "bytes": 65618,
+   "arms": {
+    "wheel": {
+     "reps": 150,
+     "median_ns": 412595.5,
+     "min_round_ns": 393492.0,
+     "max_round_ns": 413927.5,
+     "median_ms": 0.4125955
+    },
+    "yjson": {
+     "reps": 150,
+     "median_ns": 192823.5,
+     "min_round_ns": 192479.5,
+     "max_round_ns": 230194.0,
+     "median_ms": 0.1928235
+    }
+   },
+   "wheel_over_yjson": 2.1397573428549945
+  },
+  "unicode-32k.json": {
+   "bytes": 33454,
+   "arms": {
+    "wheel": {
+     "reps": 150,
+     "median_ns": 271105.0,
+     "min_round_ns": 269248.5,
+     "max_round_ns": 286029.5,
+     "median_ms": 0.271105
+    },
+    "yjson": {
+     "reps": 150,
+     "median_ns": 117681.5,
+     "min_round_ns": 117321.5,
+     "max_round_ns": 118910.0,
+     "median_ms": 0.1176815
+    }
+   },
+   "wheel_over_yjson": 2.3037180865301683
+  }
+ },
+ "arms": {
+  "wheel": {
+   "geomean_ns": 306594.29559978266
+  },
+  "yjson": {
+   "geomean_ns": 141011.22528392827
+  },
+  "ratio": {
+   "wheel_over_yjson": 2.17425453173994
+  }
+ }
+}

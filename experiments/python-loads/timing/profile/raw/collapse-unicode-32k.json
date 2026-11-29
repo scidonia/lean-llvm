@@ -1,0 +1,63 @@
+{
+ "samples": 8456,
+ "loads_samples": 7076,
+ "outside": {
+  "startup": 411,
+  "loop": 32,
+  "dealloc": 937
+ },
+ "categories": {
+  "startup": 411,
+  "loop": 32,
+  "dealloc": 937,
+  "walk:core": 541,
+  "cb:string": 3261,
+  "cb:int": 432,
+  "walk:body": 793,
+  "cb:key": 967,
+  "staging": 451,
+  "cb:dict": 201,
+  "cb:number": 420,
+  "cb:list": 5,
+  "gc": 5
+ },
+ "shares_of_loads": {
+  "cb:dict": 0.028405879027699265,
+  "cb:int": 0.06105144149236857,
+  "cb:key": 0.1366591294516676,
+  "cb:list": 0.0007066139061616733,
+  "cb:number": 0.059355568117580554,
+  "cb:string": 0.4608535895986433,
+  "gc": 0.0007066139061616733,
+  "staging": 0.06373657433578293,
+  "walk:body": 0.11206896551724138,
+  "walk:core": 0.07645562464669305
+ },
+ "top_leaves": {
+  "_PyObject_Malloc": 1350,
+  "unicode_decode_utf8": 964,
+  "_PyObject_Free": 780,
+  "leanllvm_json_walk": 395,
+  "PyUnicode_New.part.0": 386,
+  "__tls_get_addr": 378,
+  "ascii_decode": 288,
+  "_PyObject_Realloc": 262,
+  "siphash13": 254,
+  "resize_compact": 206,
+  "PyLong_FromString": 184,
+  "s1f_k_b8": 179,
+  "insertdict": 168,
+  "__memmove_avx512_unaligned_erms": 162,
+  "on_key": 161,
+  "__tls_get_addr@plt": 160,
+  "_PyUnicodeWriter_PrepareInternal": 150,
+  "walk_body": 140,
+  "PyDict_SetItem": 132,
+  "unicode_dealloc": 104,
+  "insert_to_emptydict": 88,
+  "PyList_Append": 85,
+  "_PyUnicodeWriter_Finish": 84,
+  "free_keys_object": 82,
+  "builder_attach": 82
+ }
+}

@@ -1,0 +1,15 @@
+# started on Sun Nov 29 09:49:38 2026
+
+
+ Performance counter stats for 'taskset -c 2 /home/sa_109093299163291667573/pyprof/python-loads/.venv/bin/python /home/sa_109093299163291667573/pyprof/one_doc.py corpus/heldout/escaped-32k.json 8000 2':
+
+          1,570.73 msec task-clock                                                            
+             1,159      page-faults                                                           
+             1,159      minor-faults                                                          
+
+       1.571440628 seconds time elapsed
+
+       1.565832000 seconds user
+       0.001977000 seconds sys
+
+

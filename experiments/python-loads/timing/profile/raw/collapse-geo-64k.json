@@ -1,0 +1,55 @@
+{
+ "samples": 7376,
+ "loads_samples": 6120,
+ "outside": {
+  "startup": 95,
+  "loop": 21,
+  "dealloc": 1140
+ },
+ "categories": {
+  "startup": 95,
+  "gc": 522,
+  "loop": 21,
+  "dealloc": 1140,
+  "walk:core": 959,
+  "cb:number": 1127,
+  "cb:float": 2758,
+  "staging": 364,
+  "cb:list": 390
+ },
+ "shares_of_loads": {
+  "cb:float": 0.45065359477124184,
+  "cb:list": 0.06372549019607843,
+  "cb:number": 0.18415032679738563,
+  "gc": 0.08529411764705883,
+  "staging": 0.05947712418300653,
+  "walk:core": 0.15669934640522876
+ },
+ "top_leaves": {
+  "_Py_dg_strtod": 1457,
+  "leanllvm_json_walk": 755,
+  "_PyObject_Malloc": 684,
+  "_PyObject_Free": 611,
+  "PyOS_string_to_double": 451,
+  "on_number": 357,
+  "__tls_get_addr": 302,
+  "PyList_Append": 212,
+  "__tls_get_addr@plt": 183,
+  "PyFloat_FromDouble": 181,
+  "list_traverse": 162,
+  "float_dealloc": 124,
+  "gc_collect_main": 123,
+  "s1f_k_b8": 121,
+  "visit_reachable": 119,
+  "list_dealloc": 116,
+  "PyList_New": 116,
+  "visit_decref": 110,
+  "builder_attach": 108,
+  "__memmove_avx512_unaligned_erms": 105,
+  "Bfree": 75,
+  "leanllvm_json_s1_masks": 62,
+  "_PyObject_GC_New": 58,
+  "PyList_Append@plt": 57,
+  "__errno_location@plt": 49
+ }
+}

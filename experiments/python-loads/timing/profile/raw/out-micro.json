@@ -1,0 +1,233 @@
+{
+ "n": 20000,
+ "shapes": {
+  "empty": {
+   "bytes": 2,
+   "reps": 2000,
+   "arms": {
+    "wheel": {
+     "call_ns": 173.0,
+     "dealloc_ns": 65.0
+    },
+    "yjson": {
+     "call_ns": 82.0,
+     "dealloc_ns": 62.0
+    }
+   }
+  },
+  "str8": {
+   "bytes": 220001,
+   "reps": 25,
+   "arms": {
+    "wheel": {
+     "call_ns": 592271,
+     "dealloc_ns": 93812.0,
+     "construct_ns_per_element": 24.91755,
+     "dealloc_ns_per_element": 4.68735,
+     "total_ns_per_element": 29.6049
+    },
+    "yjson": {
+     "call_ns": 292192,
+     "dealloc_ns": 96960.0,
+     "construct_ns_per_element": 9.7606,
+     "dealloc_ns_per_element": 4.8449,
+     "total_ns_per_element": 14.6055
+    }
+   }
+  },
+  "str32": {
+   "bytes": 700001,
+   "reps": 25,
+   "arms": {
+    "wheel": {
+     "call_ns": 758968,
+     "dealloc_ns": 96068.0,
+     "construct_ns_per_element": 33.1396,
+     "dealloc_ns_per_element": 4.80015,
+     "total_ns_per_element": 37.93975
+    },
+    "yjson": {
+     "call_ns": 309504,
+     "dealloc_ns": 97825.0,
+     "construct_ns_per_element": 10.58295,
+     "dealloc_ns_per_element": 4.88815,
+     "total_ns_per_element": 15.4711
+    }
+   }
+  },
+  "int7": {
+   "bytes": 160001,
+   "reps": 25,
+   "arms": {
+    "wheel": {
+     "call_ns": 931214,
+     "dealloc_ns": 96121.5,
+     "construct_ns_per_element": 41.749225,
+     "dealloc_ns_per_element": 4.802825,
+     "total_ns_per_element": 46.55205
+    },
+    "yjson": {
+     "call_ns": 318785,
+     "dealloc_ns": 98314.0,
+     "construct_ns_per_element": 11.02255,
+     "dealloc_ns_per_element": 4.9126,
+     "total_ns_per_element": 15.93515
+    }
+   }
+  },
+  "int19": {
+   "bytes": 400001,
+   "reps": 25,
+   "arms": {
+    "wheel": {
+     "call_ns": 1394534,
+     "dealloc_ns": 90315.0,
+     "construct_ns_per_element": 65.20555,
+     "dealloc_ns_per_element": 4.5125,
+     "total_ns_per_element": 69.71805
+    },
+    "yjson": {
+     "call_ns": 465284,
+     "dealloc_ns": 92326.5,
+     "construct_ns_per_element": 18.646875,
+     "dealloc_ns_per_element": 4.613225,
+     "total_ns_per_element": 23.2601
+    }
+   }
+  },
+  "float": {
+   "bytes": 200001,
+   "reps": 25,
+   "arms": {
+    "wheel": {
+     "call_ns": 1164358,
+     "dealloc_ns": 121205.0,
+     "construct_ns_per_element": 52.15225,
+     "dealloc_ns_per_element": 6.057,
+     "total_ns_per_element": 58.20925
+    },
+    "yjson": {
+     "call_ns": 415707,
+     "dealloc_ns": 121763.5,
+     "construct_ns_per_element": 14.696175,
+     "dealloc_ns_per_element": 6.085075,
+     "total_ns_per_element": 20.78125
+    }
+   }
+  },
+  "float_e": {
+   "bytes": 200001,
+   "reps": 25,
+   "arms": {
+    "wheel": {
+     "call_ns": 1120197,
+     "dealloc_ns": 119718.0,
+     "construct_ns_per_element": 50.01855,
+     "dealloc_ns_per_element": 5.98265,
+     "total_ns_per_element": 56.0012
+    },
+    "yjson": {
+     "call_ns": 407153,
+     "dealloc_ns": 120479.5,
+     "construct_ns_per_element": 14.332675,
+     "dealloc_ns_per_element": 6.020875,
+     "total_ns_per_element": 20.35355
+    }
+   }
+  },
+  "bool": {
+   "bytes": 100001,
+   "reps": 25,
+   "arms": {
+    "wheel": {
+     "call_ns": 211393,
+     "dealloc_ns": 7681.0,
+     "construct_ns_per_element": 10.1802,
+     "dealloc_ns_per_element": 0.3808,
+     "total_ns_per_element": 10.561
+    },
+    "yjson": {
+     "call_ns": 79751,
+     "dealloc_ns": 7718.0,
+     "construct_ns_per_element": 3.60065,
+     "dealloc_ns_per_element": 0.3828,
+     "total_ns_per_element": 3.98345
+    }
+   }
+  },
+  "null": {
+   "bytes": 100001,
+   "reps": 25,
+   "arms": {
+    "wheel": {
+     "call_ns": 205022,
+     "dealloc_ns": 7687.0,
+     "construct_ns_per_element": 9.86135,
+     "dealloc_ns_per_element": 0.3811,
+     "total_ns_per_element": 10.24245
+    },
+    "yjson": {
+     "call_ns": 80879,
+     "dealloc_ns": 7725.0,
+     "construct_ns_per_element": 3.6567,
+     "dealloc_ns_per_element": 0.38315,
+     "total_ns_per_element": 4.03985
+    }
+   }
+  },
+  "obj2": {
+   "bytes": 320001,
+   "reps": 25,
+   "arms": {
+    "wheel": {
+     "call_ns": 4702191,
+     "dealloc_ns": 693815.5,
+     "construct_ns_per_element": 200.413375,
+     "dealloc_ns_per_element": 34.687525,
+     "total_ns_per_element": 235.1009
+    },
+    "yjson": {
+     "call_ns": 1953488,
+     "dealloc_ns": 495255.0,
+     "construct_ns_per_element": 72.91065,
+     "dealloc_ns_per_element": 24.75965,
+     "total_ns_per_element": 97.6703
+    }
+   }
+  },
+  "arr3": {
+   "bytes": 160001,
+   "reps": 25,
+   "arms": {
+    "wheel": {
+     "call_ns": 3507325,
+     "dealloc_ns": 405018.0,
+     "construct_ns_per_element": 155.10995,
+     "dealloc_ns_per_element": 20.24765,
+     "total_ns_per_element": 175.3576
+    },
+    "yjson": {
+     "call_ns": 1696473,
+     "dealloc_ns": 447106.0,
+     "construct_ns_per_element": 62.46735,
+     "dealloc_ns_per_element": 22.3522,
+     "total_ns_per_element": 84.81955
+    }
+   }
+  }
+ },
+ "arms": {},
+ "bytes_total": {
+  "empty": 2,
+  "str8": 220001,
+  "str32": 700001,
+  "int7": 160001,
+  "int19": 400001,
+  "float": 200001,
+  "float_e": 200001,
+  "bool": 100001,
+  "null": 100001,
+  "obj2": 320001,
+  "arr3": 160001
+ }
+}
