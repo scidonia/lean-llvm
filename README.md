@@ -139,8 +139,13 @@ with the arms alternating, so the substitution and its cost are the only variabl
 - **against a fast Python decoder (yjson), same host and corpus**: the entry's tape row
   is 10.8x slower and forcing the decoded value 19.2x, so the competitive claim at the
   parser level is not met. Those rows are in `docs/json-pipeline-performance.md` with
-  their raw data; no like-for-like measurement of the entry against simdjson itself
-  exists, and the numbers above are not a substitute for one.
+  their raw data.
+- **against simdjson 5.0.5's decoded DOM, one AMD host and one corpus**: forcing the
+  decoded value is 50-57x slower than simdjson's parse plus full node traversal, and
+  17-19x slower than yjson measured in the same run. The tape row and simdjson's
+  stage-1 row are separate observations and are not compared. That is the like-for-like
+  measurement the earlier record lacked; it is on a different instance from the yjson
+  figures above, whose absolutes are not transplanted to it.
 
 The two substitutions that produced the gain are Lean-level - a descent that does not
 build the value the tape API discards, and a number path that returns a span instead of

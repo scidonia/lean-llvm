@@ -61,7 +61,11 @@ records the entry the executable now runs — `parseBytes` compiled through the
 value-free, reverse-order descent — beside the value-building entry it replaced,
 built and timed by one instrument in an interleaved two-revision run on one host,
 with the instrument's correction, the native substitution's null result and its
-re-measurement trigger; it changes no row above.
+re-measurement trigger; it changes no row above. A sixth, §"The shipped entry's
+decoded value against simdjson 5.0.5's DOM, on one AMD host", adds the
+like-for-like decoded-value pair over the Python experiment's corpus, with the
+tape-only and stage-1 rows kept as separate observations; it changes no row
+above.
 
 The note answers one question: **can a byte-mask JSON parser, in the shape the
 Lean development would lower to, be competitive with a mature native parser on
@@ -3757,7 +3761,8 @@ one host and the Python decoders on another. This is the measurement.
 (`parseBytes Limits.default`, then forcing `tokens.length`) and, separately, `decodeTape`
 plus a fold over the value; `probes/bench/same-machine-compare.py` runs the Python
 decoders and the Lean child on one host, alternating arms inside every round, one core
-pinned, three rounds of nine repetitions, outputs checked outside the clock. The corpus
+pinned, three rounds of nine repetitions, outputs checked outside the clock. (The same
+driver interleaves simdjson's DOM arm in the comparison below.) The corpus
 is the Python experiment's, hash-checked against its manifest (`768dd008…69ae`).
 
 Two sessions, held-out documents (geomean of per-document medians):
@@ -3786,6 +3791,130 @@ These ratios are a property of that 2.1 GHz Xeon. They should not be transplante
 another machine any more than the earlier cross-host figures should have been quoted
 as comparisons.
 
+### The shipped entry's decoded value against simdjson 5.0.5's DOM, on one AMD host
+
+This is the like-for-like comparison the record above lacked: simdjson's decoded
+DOM against the shipped entry's decoded value, one host, one corpus, both sides
+forced by a visit to every node.
+
+**What "same output" means here.** The observation is a decoded JSON value, fully
+forced on both sides. Ours is `parseBytes Limits.default`, then `decodeTape`, then a
+fold that visits every string's code points, every number's lexeme and every
+member's key. simdjson's is `dom::parser::parse`, then a traversal that visits every
+string's bytes, every member's key and every number, element by element. The
+representations differ - ours is a Lean `Value` tree built from the token tape,
+simdjson's is its own materialised tape walked by cursors - but what is observed is
+the same thing: a decoded value with every node read. Before any row was timed,
+every document's decoded value was checked outside the clock against the manifest's
+`value_sha256`: ours through `renderValue`, simdjson's through the same type-strict
+canonical encoding that `bench/canonical.py` defines, reproduced by the C++ arm and
+checked against the manifest. All 24 documents agreed in every arm; none was dropped.
+
+Two rows beside it are **not** this observation and are reported only so their
+exclusion is visible: the Lean tape alone (spans and kinds, no value) and simdjson's
+stage 1 (classification and structural indexes, no DOM). Neither is divided by
+anything.
+
+Host: `simdjson-cmp-01a21253` in `asia-south1-a`, a GCP `n4d-highmem-8` (AMD
+EPYC 9B45, "Turin"; 8 vCPU / 64 GB) on the `agentic-workers` subnet, kernel
+6.18.64. The n4d family's vCPUs are dedicated to the VM rather than shared-core,
+and the guest observed 0.0% steal in every round;
+the 1-minute load average stayed at or below 0.298 against the 1% steal / 0.5 load
+gate. The instance is preemptible (spot), which is a preemption risk rather than a
+contention one. One core was pinned with `taskset`, arm order rotated and reversed
+per round, document order rotated, three rounds of nine repetitions, two sessions.
+It is a different instance from the 2.1 GHz Xeon that produced the yjson rows
+above, so this run re-measures yjson on this host rather than quoting that figure.
+It is the machine type the entry's declared-bound rows were taken on; being a
+different instance, its absolutes are comparable to those rows in class, not
+identical to them.
+
+Corpus: `experiments/python-loads/corpus/`, 24 documents / 944,638 bytes,
+`manifest.tsv` sha256 `768dd0081f6219ecf95304c0e54164d441c276de3dba21f4529c01be3b6469ae`.
+Every file's size and sha256 was verified before timing, and each child process
+reported the FNV-1a of the bytes it read, checked against the driver's own.
+
+**Report (a): decoded value against decoded value.** Geomean of per-document
+medians, microseconds; parentheses give the range of the per-document medians.
+
+| arm | s1 heldout | s1 bench | s2 heldout | s2 bench |
+|---|---:|---:|---:|---:|
+| Lean, `decodeTape` + fold | 2407.6 (985.0-4543.5) | 3720.7 (291.3-20778.3) | 2266.4 (960.1-4362.0) | 3485.8 (278.7-18805.5) |
+| simdjson 5.0.5, DOM + walk | 42.51 (16.0-109.9) | 72.07 (5.8-404.1) | 40.45 (15.7-99.5) | 69.71 (5.9-398.7) |
+| yjson 0.3.3 | 129.2 (42.8-293.3) | 214.6 (14.8-1051.3) | 126.6 (42.1-288.0) | 210.6 (14.5-1053.9) |
+
+| ratio, report (a) only | s1 heldout | s1 bench | s2 heldout | s2 bench |
+|---|---:|---:|---:|---:|
+| Lean decoded value / simdjson DOM | **56.64** | **51.63** | **56.03** | **50.01** |
+| simdjson DOM / yjson | 0.329 | 0.336 | 0.320 | 0.331 |
+| Lean decoded value / yjson | **18.63** | **17.34** | **17.91** | **16.55** |
+
+Per document, medians in microseconds and the decoded-value ratio in each session:
+
+| document | bytes | s1 Lean | s1 simdjson | s1 ratio | s2 Lean | s2 simdjson | s2 ratio |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `bench/dense-4k.json` | 4151 | 291.3 | 5.8 | 49.97 | 278.7 | 5.9 | 47.56 |
+| `bench/dense-64k.json` | 65669 | 4769.8 | 99.9 | 47.74 | 4568.3 | 96.2 | 47.51 |
+| `bench/dense-256k.json` | 262585 | 20778.3 | 404.1 | 51.42 | 18805.5 | 398.7 | 47.17 |
+| `bench/escaped-64k.json` | 65699 | 3210.8 | 55.5 | 57.82 | 3135.5 | 55.1 | 56.91 |
+| `bench/numeric-64k.json` | 65911 | 4698.5 | 115.7 | 40.63 | 4213.5 | 107.5 | 39.21 |
+| `bench/nested-64k.json` | 66161 | 5296.0 | 98.8 | 53.61 | 5067.8 | 97.5 | 51.99 |
+| `bench/unicode-64k.json` | 66125 | 3416.4 | 55.3 | 61.75 | 3182.8 | 49.9 | 63.76 |
+| `bench/mixed-64k.json` | 66198 | 4661.3 | 88.1 | 52.93 | 4273.2 | 86.1 | 49.60 |
+| `heldout/api-64k.json` | 67047 | 4134.6 | 75.9 | 54.45 | 3915.5 | 71.5 | 54.75 |
+| `heldout/config-16k.json` | 17302 | 985.0 | 16.0 | 61.74 | 960.0 | 15.7 | 61.33 |
+| `heldout/geo-64k.json` | 65797 | 4543.5 | 109.9 | 41.34 | 4362.0 | 99.5 | 43.82 |
+| `heldout/log-64k.json` | 65618 | 3744.3 | 65.6 | 57.06 | 3507.4 | 64.1 | 54.69 |
+| `heldout/escaped-32k.json` | 32845 | 1602.9 | 27.0 | 59.46 | 1510.0 | 25.2 | 59.95 |
+| `heldout/unicode-32k.json` | 33454 | 1753.7 | 25.0 | 70.05 | 1560.6 | 24.3 | 64.10 |
+| `small/empty-object.json` | 2 | 1.1 | 0.1 | 15.60 | 0.5 | 0.1 | 6.87 |
+| `small/empty-array.json` | 2 | 1.4 | 0.1 | 19.61 | 0.5 | 0.1 | 7.44 |
+| `small/true.json` | 4 | 1.8 | 0.1 | 25.47 | 1.0 | 0.1 | 14.31 |
+| `small/null.json` | 4 | 1.8 | 0.1 | 26.04 | 1.2 | 0.1 | 16.87 |
+| `small/int.json` | 3 | 1.9 | 0.1 | 24.16 | 1.5 | 0.1 | 18.15 |
+| `small/float.json` | 3 | 2.0 | 0.1 | 22.70 | 1.6 | 0.1 | 17.48 |
+| `small/string.json` | 7 | 3.0 | 0.1 | 37.31 | 2.0 | 0.1 | 27.89 |
+| `small/object.json` | 17 | 6.1 | 0.1 | 68.21 | 3.3 | 0.1 | 36.50 |
+| `small/array.json` | 7 | 4.3 | 0.1 | 42.66 | 2.5 | 0.1 | 28.27 |
+| `small/nested.json` | 27 | 8.3 | 0.1 | 75.16 | 5.3 | 0.1 | 47.98 |
+
+The ten `small/` documents are sub-microsecond at this timer's resolution and their
+ratios swing between sessions; the aggregates above use the `heldout` and `bench`
+sets only, as the manifest defines them. Every arm's per-document repetition spread
+is in `probes/bench/same-machine/same-output-table.txt`.
+
+**Report (b): the Lean tape alone.** This is `parseBytes Limits.default` with the
+token spine forced by `tokens.length`, no decoded value. It is not comparable with
+report (a) and no quotient to it is printed.
+
+| row | s1 heldout | s1 bench | s2 heldout | s2 bench |
+|---|---:|---:|---:|---:|
+| Lean, tape only | 1206.4 (533.9-2197.5) | 1913.0 (168.3-10711.5) | 1177.0 (530.6-2111.7) | 1782.7 (149.1-9676.5) |
+
+**Report (c): simdjson's stage 1 alone.** One `stage1` call: classification, the
+string/escape state machine, UTF-8 validation and the structural-index array. No
+DOM is materialised and no value is decoded. It is a different observation from
+both rows above and no quotient to either is printed.
+
+| row | s1 heldout | s1 bench | s2 heldout | s2 bench |
+|---|---:|---:|---:|---:|
+| simdjson 5.0.5, stage 1 | 3.25 (1.27-5.10) | 4.50 (0.37-20.47) | 3.19 (1.26-4.98) | 4.34 (0.36-20.26) |
+
+**What this establishes.** On this host and corpus, fully forcing the decoded value
+costs about 50-57 times simdjson's DOM parse and traversal, and about 17-19 times
+yjson's decode. simdjson's decoded DOM is itself about three times faster than
+yjson here. The tape row is roughly half the decoded-value row, so most of the
+decoded-value cost is still parsing, not building and visiting the value - the same
+shape the Xeon measurement found. It does not establish the ratio on another host,
+another corpus, another simdjson build or another release; the absolutes are this
+instance's and the quotients are this run's.
+
+Raw rows are `probes/bench/same-machine/same-output-raw-s1.jsonl` and
+`-s2.jsonl` (one row per arm, document, round and repetition, plus the per-round
+contention gate), the summaries are `same-output-summary-s1.json` and `-s2.json`,
+and `same-output-table.txt` expands the per-document medians with each arm's
+repetition minimum and maximum.
+
 ### Comparability: which rows may be divided by which
 
 A ratio is a comparison only when the two rows share the host, the documents, the
@@ -3797,7 +3926,8 @@ and none may be borrowed for another:
 | the two-revision pair (927.75 to 469.39 ms) | same | same | same tape | **a measurement** of the entry against the entry it replaced |
 | the Lean entry against the native tape producer | same | same, digest-locked | same tape | **a measurement of the observation**; the native arm refuses nothing, so it is not a measurement of a validating parser |
 | the stage-1 units against simdjson stage 1 | same session | same corpus | the stage boundary | **a stage ratio**, three calls against one fused pass, as stated where it is recorded |
-| the shipped entry against the Python decoders | **different** | **different** | **different** (tape vs Python values) | **not a ratio.** It is shape evidence: the direction is not in doubt, the magnitude would be a comparison of unlike things |
+| the shipped entry's decoded value against simdjson's DOM | same | same, hash-checked | **same** (decoded value, every node forced) | **a measurement**, valid between those two arms in that report |
+| the shipped entry against the Python decoders | same | same, hash-checked | **different** (a tape against Python values); the decoded-value row is the same value | **shape evidence** for the tape row, **a measurement** for the decoded value |
 | a budget of scan plus object construction | — | — | — | **arithmetic, not measurement** |
 
 Rates quoted per token or per record are shape evidence for the same reason: our

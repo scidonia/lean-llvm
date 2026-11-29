@@ -1,0 +1,104 @@
+decoded-value comparison, same host and corpus; medians in microseconds
+host: AMD EPYC 9B45; 8 logical cpus; kernel 6.18.64
+corpus manifest sha256: 768dd0081f6219ecf95304c0e54164d441c276de3dba21f4529c01be3b6469ae
+machine: n4d-highmem-8 (AMD Turin), preemptible=TRUE; vCPUs dedicated to the VM; steal 0.0% in every round
+round gates s1: [(0, 0.0, 0.29833984375), (1, 0.0, 0.29833984375), (2, 0.0, 0.29833984375)]
+round gates s2: [(0, 0.0, 0.19580078125), (1, 0.0, 0.19580078125), (2, 0.0, 0.26025390625)]
+
+(a) decoded value vs decoded value
+document                       bytes          s1 lean         s1 dom s1 ratio          s2 lean         s2 dom s2 ratio
+bench/dense-4k.json             4151    291.3 (273.7-452.4)    5.8 (5.8-6.9)    49.97    278.7 (271.0-317.3)    5.9 (5.8-6.7)    47.56
+bench/dense-64k.json           65669   4769.8 (4552.8-6430.5)   99.9 (98.6-186.5)    47.74   4568.3 (4513.1-4748.9)   96.2 (95.6-109.1)    47.51
+bench/dense-256k.json         262585  20778.3 (18935.4-24896.3)  404.1 (391.4-653.2)    51.42  18805.5 (18561.9-19280.8)  398.7 (389.5-416.4)    47.17
+bench/escaped-64k.json         65699   3210.8 (3091.8-4854.7)   55.5 (54.5-71.7)    57.82   3135.5 (3055.1-3889.0)   55.1 (53.0-74.5)    56.91
+bench/numeric-64k.json         65911   4698.5 (4237.9-6295.3)  115.7 (106.0-268.0)    40.63   4213.5 (4176.0-4378.9)  107.5 (105.8-123.7)    39.21
+bench/nested-64k.json          66161   5296.0 (5026.8-14304.3)   98.8 (96.8-183.4)    53.61   5067.8 (4990.3-5186.0)   97.5 (96.5-107.5)    51.99
+bench/unicode-64k.json         66125   3416.4 (3197.3-6438.9)   55.3 (50.3-223.7)    61.75   3182.8 (3115.2-3256.6)   49.9 (48.2-71.3)    63.76
+bench/mixed-64k.json           66198   4661.3 (4258.0-6407.8)   88.1 (87.2-101.7)    52.93   4273.2 (4175.2-4422.0)   86.1 (85.6-96.4)    49.60
+heldout/api-64k.json           67047   4134.6 (3902.5-6468.8)   75.9 (71.9-343.2)    54.45   3915.5 (3857.7-4064.4)   71.5 (70.7-88.4)    54.75
+heldout/config-16k.json        17302    985.0 (959.3-2849.8)   16.0 (15.6-20.1)    61.74    960.0 (947.2-974.2)   15.7 (15.4-17.9)    61.33
+heldout/geo-64k.json           65797   4543.5 (4382.0-8679.8)  109.9 (99.7-219.1)    41.34   4362.0 (4283.2-4518.4)   99.5 (97.0-117.9)    43.82
+heldout/log-64k.json           65618   3744.3 (3520.0-4816.6)   65.6 (64.8-129.3)    57.06   3507.4 (3448.0-3611.3)   64.1 (63.7-82.5)    54.69
+heldout/escaped-32k.json       32845   1602.9 (1499.6-2626.7)   27.0 (25.0-492.1)    59.46   1510.0 (1487.5-1568.5)   25.2 (24.8-33.9)    59.95
+heldout/unicode-32k.json       33454   1753.7 (1569.7-3416.8)   25.0 (24.7-96.1)    70.05   1560.6 (1546.9-1678.3)   24.3 (24.0-32.3)    64.10
+small/empty-object.json            2      1.1 (0.5-2.4)    0.1 (0.1-0.1)    15.60      0.5 (0.3-0.9)    0.1 (0.1-0.1)     6.87
+small/empty-array.json             2      1.4 (0.8-2.1)    0.1 (0.1-0.1)    19.61      0.5 (0.4-0.9)    0.1 (0.1-0.1)     7.44
+small/true.json                    4      1.8 (1.0-3.4)    0.1 (0.1-0.2)    25.47      1.0 (0.5-1.4)    0.1 (0.1-0.1)    14.31
+small/null.json                    4      1.8 (1.3-3.7)    0.1 (0.1-0.2)    26.04      1.2 (0.6-1.6)    0.1 (0.1-0.1)    16.87
+small/int.json                     3      1.9 (1.4-2.7)    0.1 (0.1-0.2)    24.16      1.5 (0.8-2.1)    0.1 (0.1-0.1)    18.15
+small/float.json                   3      2.0 (1.0-2.7)    0.1 (0.1-0.2)    22.70      1.6 (0.9-2.0)    0.1 (0.1-0.3)    17.48
+small/string.json                  7      3.0 (2.1-3.4)    0.1 (0.1-0.1)    37.31      2.0 (1.0-2.6)    0.1 (0.1-0.1)    27.89
+small/object.json                 17      6.1 (4.6-31.2)    0.1 (0.1-0.3)    68.21      3.3 (2.4-6.8)    0.1 (0.1-0.3)    36.50
+small/array.json                   7      4.3 (3.4-5.7)    0.1 (0.1-0.3)    42.66      2.5 (1.6-3.7)    0.1 (0.1-0.2)    28.27
+small/nested.json                 27      8.3 (6.7-11.7)    0.1 (0.1-0.4)    75.16      5.3 (4.1-8.7)    0.1 (0.1-0.3)    47.98
+
+s1 heldout geomean us: lean-decode=2407.6 simdjson-dom=42.51 yjson=129.2 | lean/dom=56.643 dom/yjson=0.329 lean/yjson=18.633
+   per-document medians: lean 985.0-4543.5, dom 15.95-109.91, yjson 42.8-293.2
+s1 bench geomean us: lean-decode=3720.7 simdjson-dom=72.07 yjson=214.6 | lean/dom=51.628 dom/yjson=0.336 lean/yjson=17.341
+   per-document medians: lean 291.3-20778.3, dom 5.83-404.13, yjson 14.8-1051.2
+s2 heldout geomean us: lean-decode=2266.4 simdjson-dom=40.45 yjson=126.6 | lean/dom=56.025 dom/yjson=0.320 lean/yjson=17.908
+   per-document medians: lean 960.0-4362.0, dom 15.65-99.54, yjson 42.1-288.0
+s2 bench geomean us: lean-decode=3485.8 simdjson-dom=69.71 yjson=210.6 | lean/dom=50.007 dom/yjson=0.331 lean/yjson=16.554
+   per-document medians: lean 278.7-18805.5, dom 5.86-398.70, yjson 14.5-1053.9
+
+(b) Lean tape only, NOT comparable with (a)
+document                                s1 tape            s2 tape
+bench/dense-4k.json             168.3 (146.2-351.1)    149.1 (146.5-187.0)
+bench/dense-64k.json           2594.8 (2420.3-3468.1)   2445.9 (2409.5-2544.2)
+bench/dense-256k.json         10711.5 (9689.9-12233.7)   9676.5 (9454.0-10482.0)
+bench/escaped-64k.json         1875.6 (1709.8-2370.0)   1747.2 (1710.9-1884.9)
+bench/numeric-64k.json         1662.2 (1581.5-2695.2)   1600.1 (1576.6-1637.0)
+bench/nested-64k.json          2860.7 (2620.0-4844.1)   2612.9 (2573.7-2701.2)
+bench/unicode-64k.json         1825.0 (1734.1-2537.6)   1770.4 (1714.1-1871.8)
+bench/mixed-64k.json           2356.1 (2239.7-3108.1)   2235.7 (2191.8-2312.6)
+heldout/api-64k.json           2197.5 (2083.2-3924.8)   2111.7 (2057.4-2159.5)
+heldout/config-16k.json         533.9 (514.5-992.8)    530.6 (507.5-635.0)
+heldout/geo-64k.json           1768.8 (1681.7-4341.8)   1688.7 (1662.7-1734.8)
+heldout/log-64k.json           1945.1 (1861.8-2769.2)   1873.7 (1812.8-1928.6)
+heldout/escaped-32k.json        868.0 (839.8-1325.9)    847.7 (826.3-885.8)
+heldout/unicode-32k.json        880.0 (861.5-1664.7)    884.8 (865.0-920.2)
+small/empty-object.json           0.7 (0.3-1.9)      0.3 (0.2-0.6)
+small/empty-array.json            0.9 (0.4-2.1)      0.3 (0.3-0.7)
+small/true.json                   1.6 (0.7-2.9)      0.8 (0.4-5.5)
+small/null.json                   1.6 (0.8-2.4)      0.6 (0.4-1.3)
+small/int.json                    1.0 (0.7-2.2)      0.7 (0.3-1.1)
+small/float.json                  1.0 (0.7-1.4)      0.7 (0.4-1.1)
+small/string.json                 1.9 (1.0-3.2)      1.6 (0.7-1.9)
+small/object.json                 3.8 (2.1-8.8)      2.2 (1.6-5.6)
+small/array.json                  2.3 (1.8-4.2)      1.5 (0.9-11.3)
+small/nested.json                 5.0 (3.2-11.4)      3.2 (2.4-5.4)
+s1 heldout geomean us: lean-tape=1206.4 (per-document medians 533.9-2197.5)
+s1 bench geomean us: lean-tape=1913.0 (per-document medians 168.3-10711.5)
+s2 heldout geomean us: lean-tape=1177.0 (per-document medians 530.6-2111.7)
+s2 bench geomean us: lean-tape=1782.7 (per-document medians 149.1-9676.5)
+
+(c) simdjson stage 1 only, NOT comparable with (a) or (b)
+document                              s1 stage1          s2 stage1
+bench/dense-4k.json              0.37 (0.36-0.42)     0.36 (0.35-0.42)
+bench/dense-64k.json             5.84 (5.03-6.10)     5.03 (4.97-8.54)
+bench/dense-256k.json           20.47 (19.85-21.57)    20.26 (19.81-26.81)
+bench/escaped-64k.json           5.34 (5.29-5.53)     5.24 (5.22-6.18)
+bench/numeric-64k.json           4.75 (4.65-8.64)     4.81 (4.75-10.90)
+bench/nested-64k.json            5.26 (5.18-6.35)     5.15 (5.08-23.72)
+bench/unicode-64k.json           5.47 (5.42-16.06)     5.34 (5.31-15.21)
+bench/mixed-64k.json             5.19 (5.14-28.91)     4.99 (4.95-5.59)
+heldout/api-64k.json             5.10 (5.02-87.52)     4.98 (4.93-5.93)
+heldout/config-16k.json          1.27 (1.23-1.47)     1.26 (1.24-1.46)
+heldout/geo-64k.json             4.69 (4.62-6.36)     4.68 (4.64-4.71)
+heldout/log-64k.json             5.07 (5.02-8.02)     4.96 (4.90-5.31)
+heldout/escaped-32k.json         2.78 (2.74-41.13)     2.72 (2.70-2.77)
+heldout/unicode-32k.json         2.73 (2.70-5.20)     2.67 (2.65-3.19)
+small/empty-object.json          0.06 (0.05-0.10)     0.06 (0.05-0.08)
+small/empty-array.json           0.06 (0.06-0.10)     0.06 (0.06-0.07)
+small/true.json                  0.06 (0.06-0.09)     0.06 (0.05-0.07)
+small/null.json                  0.06 (0.06-0.10)     0.06 (0.05-0.07)
+small/int.json                   0.06 (0.05-0.09)     0.06 (0.05-0.07)
+small/float.json                 0.06 (0.05-0.11)     0.06 (0.05-0.07)
+small/string.json                0.06 (0.06-0.10)     0.06 (0.05-0.07)
+small/object.json                0.06 (0.06-0.10)     0.06 (0.05-0.06)
+small/array.json                 0.06 (0.06-0.09)     0.06 (0.06-0.07)
+small/nested.json                0.06 (0.05-0.11)     0.06 (0.05-0.07)
+s1 heldout geomean us: simdjson-stage1=3.25 (per-document medians 1.27-5.10)
+s1 bench geomean us: simdjson-stage1=4.50 (per-document medians 0.37-20.47)
+s2 heldout geomean us: simdjson-stage1=3.19 (per-document medians 1.26-4.98)
+s2 bench geomean us: simdjson-stage1=4.34 (per-document medians 0.36-20.26)
