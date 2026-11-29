@@ -8,7 +8,8 @@ in [`README.md`](README.md).
 
 | item | value |
 |---|---|
-| source commit | `3405bd21abc499bb181fb7c7b73a9ea5ec93c1c1` |
+| source commit built | `3405bd21abc499bb181fb7c7b73a9ea5ec93c1c1` |
+| later commits | tests and this record only; the extension sources are unchanged |
 | wheel | `leanllvm_json_loads-0.0.1-cp312-cp312-linux_x86_64.whl` |
 | wheel sha256 | `f3ea08a9175a0ef0ebfce85d0aa7f6b9986254876c22f4c466a1cf67647f7e9e` |
 | wheel size | 89 547 bytes |
@@ -97,7 +98,7 @@ clang -shared -L<zlib>/lib -Wl,-rpath,<zlib>/lib build/temp.linux-x86_64-cpython
 | Python policy suite, `PYTHONMALLOC=debug -X dev` | 50 tests, OK (1 skipped) |
 | C limits/transport suite | all checks pass |
 | ASan + UBSan C suite | all checks pass |
-| pydebug CPython 3.12.3 suite | 50 tests, OK (skipped=1); refcount delta 1 per 3000 calls |
+| pydebug CPython 3.12.3 suite | 50 tests, OK (skipped=1); total refcount delta 1 over 3000 refusals and 1 over 3000 acceptances |
 
 The Python suite's skipped test is the non-C-locale check: the host's glibc has
 no `de_DE.UTF-8`, so the test skips rather than passing vacuously. Locale
@@ -153,7 +154,7 @@ pinned text is not edited; the exclusion is stated here rather than hidden.
 | §3.6 partial containers released on every failure path | `Errors.test_partial_containers_then_malformed`, `ReferenceComparison.test_no_partial_release_loop` |
 | §4 `walk/` and `src/` present | this tree |
 | §6 value/acceptance alignment and named deltas | `ReferenceComparison`, `NumberGrammar`, `DuplicateKeys` |
-| §7 GIL held for the whole call, declared | `src/module.c` header and corpus docstrings; no GIL release and no no-GIL module slot |
+| §7 GIL held for the whole call, declared | structural: `src/module.c` and the package docstring declare it; no GIL-release call exists on the path and the single-phase module declares no no-GIL slot. This is the declared obligation, not a timing claim. |
 
 The token limit cannot be reached through `loads()` with the frozen limits: a
 document of at most 2^20 bytes produces at most 2^20 events, which is the
@@ -179,6 +180,13 @@ the absence of a close callback.
 * The UTF-8 stage's zero-padding rule cannot see a truncated final sequence
   when the document ends on a 64-byte boundary; `loads_run` applies the
   document-level finalisation rule, and the boundary case is tested.
+
+* The transcript's two pip notices are environmental and not build failures:
+  the interpreter has no `ssl` module, and pip's periodic version check cannot
+  reach the index. The build reads only local paths and completed.
+  The `initializer-overrides` warnings in the transcript are the pinned escape
+  unit's designated-initializer table; they are pre-existing pinned text, not
+  the derivative.
 
 * Every policy in `README.md` §3 is implemented. No policy was found
   unimplementable.
