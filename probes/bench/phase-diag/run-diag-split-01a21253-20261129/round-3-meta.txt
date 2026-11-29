@@ -1,0 +1,4 @@
+ROUND k=3 order=ab load0=0.34 mhz="2695.950 2695.950 2695.950 2695.950 2695.950 2695.950 2695.950 2695.950 "
+native rc=0
+simdjson rc=0
+round=3 load1=0.39 cpu0_steal_ticks=0 all_steal_ticks=0 mhz_after="2695.950 2695.950 2695.950 2695.950 2695.950 2695.950 2695.950 2695.950 "

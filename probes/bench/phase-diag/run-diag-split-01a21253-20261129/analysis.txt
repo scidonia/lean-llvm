@@ -1,0 +1,141 @@
+== per-document phases, arm A probe (ns, median of 6 rounds) ==
+doc	bytes	total	P_spread%	bare	bare_vs_P%	copy	s1	esclist	utf8	nonchar	record	expand	walk_core	stage_alloc	stage_free	out_alloc	header	out_free	resid	count	escapes	strings	body_B	expanded	exp_B
+api-64k.json	67047	118480.7	4.5	120243.3	1.5	786.2	20640.7	2714.0	1557.3	33604.9	16509.5	11907.7	33174.2	30.0	50.1	40.1	25.0	40.1	85.1	10052	0	6098	35898	0	0
+config-16k.json	17302	31136.2	4.6	31351.5	0.7	220.3	5237.8	630.9	240.4	10826.1	3745.5	3044.5	7656.4	30.0	45.1	30.0	20.0	40.1	-30.0	2419	0	1364	11034	0	0
+escaped-32k.json	32845	83138.3	7.7	83278.5	0.2	395.6	9754.5	2438.6	420.6	17781.4	24030.6	19338.7	11186.6	30.0	50.1	30.0	20.0	40.1	30.1	3042	1575	2128	19925	608	8787
+geo-64k.json	65797	96297.8	6.3	101670.8	5.6	741.1	19398.8	2794.1	821.2	-1101.7	12708.9	3945.9	59548.3	30.0	40.1	30.0	20.0	40.1	45.1	9762	0	0	0	0	0
+log-64k.json	65618	138154.9	4.6	138605.5	0.3	746.1	19979.7	3650.4	816.2	38747.5	34150.6	14000.8	29518.8	30.0	50.1	30.0	25.0	45.1	-14.9	7906	1664	4992	36746	416	11954
+unicode-32k.json	33454	58236.4	5.8	59092.6	1.5	410.6	9864.6	1251.9	1221.8	23184.4	6449.5	4666.9	12198.1	30.0	50.1	30.0	20.0	40.1	40.2	4162	0	2912	22331	0	0
+dense-1m.json	1048576	1934789.4	3.3	1964538.6	1.5	20380.2	384890.8	40870.5	13004.3	68061.0	376137.8	198444.3	872143.4	40.1	100.1	55.1	30.0	55.1	1417.1	279618	0	104856	174760	0	0
+escaped-1m.json	1048576	2579290.4	3.6	2612449.0	1.3	19859.4	394945.8	178389.6	13229.6	129852.6	778900.3	964710.8	281527.4	30.0	95.1	60.1	30.0	60.1	-4051.0	55190	275940	55188	441504	55188	441504
+nested-1m.json	1048576	3853970.7	5.2	4014028.1	4.2	23009.1	503882.3	42688.2	13199.5	9394.0	524113.0	272924.8	2487052.8	35.0	100.1	75.1	30.0	55.1	20059.7	1040387	0	0	0	0	0
+numeric-1m.json	1048576	754599.1	2.8	758209.4	0.5	19338.7	222334.8	60609.9	13004.2	-1847.7	66623.8	20169.9	415686.4	40.1	90.1	50.1	30.0	55.1	-1006.4	37451	0	0	0	0	0
+
+== shares of P total (%) ==
+doc	total_us	copy	s1	esclist	utf8	nonchar	record	expand	core	alloc+free	out_alloc+header
+api-64k.json      	    118.5	  0.7	 17.4	  2.3	  1.3	  28.4	  13.9	  10.1	  28.0	   0.1	   0.0
+config-16k.json   	     31.1	  0.7	 16.8	  2.0	  0.8	  34.8	  12.0	   9.8	  24.6	   0.5	   0.1
+escaped-32k.json  	     83.1	  0.5	 11.7	  2.9	  0.5	  21.4	  28.9	  23.3	  13.5	   0.2	   0.0
+geo-64k.json      	     96.3	  0.8	 20.1	  2.9	  0.9	  -1.1	  13.2	   4.1	  61.8	   0.1	   0.0
+log-64k.json      	    138.2	  0.5	 14.5	  2.6	  0.6	  28.0	  24.7	  10.1	  21.4	   0.1	   0.0
+unicode-32k.json  	     58.2	  0.7	 16.9	  2.1	  2.1	  39.8	  11.1	   8.0	  20.9	   0.3	   0.0
+dense-1m.json     	   1934.8	  1.1	 19.9	  2.1	  0.7	   3.5	  19.4	  10.3	  45.1	   0.0	   0.0
+escaped-1m.json   	   2579.3	  0.8	 15.3	  6.9	  0.5	   5.0	  30.2	  37.4	  10.9	   0.0	   0.0
+nested-1m.json    	   3854.0	  0.6	 13.1	  1.1	  0.3	   0.2	  13.6	   7.1	  64.5	   0.0	   0.0
+numeric-1m.json   	    754.6	  2.6	 29.5	  8.0	  1.7	  -0.2	   8.8	   2.7	  55.1	   0.0	   0.0
+
+== reuse delta against P (ns and % of P; negative = retained faster) ==
+doc	P_ns	RS	RO	RB	RS%	RO%	RB%	RB%_round_min	RB%_round_max	minflt_P	minflt_RS
+api-64k.json      	 118480.7	   -380.6	   +130.2	   +691.0	-0.32	+0.11	+0.58	 -0.10	 +1.16	  0.00	  0.00
+config-16k.json   	  31136.2	    -65.1	    -80.1	    -65.1	-0.21	-0.26	-0.21	 -0.47	 -0.07	  0.00	  0.00
+escaped-32k.json  	  83138.3	    -25.1	   -115.2	    -35.1	-0.03	-0.14	-0.04	 -3.24	 +0.02	  0.00	  0.00
+geo-64k.json      	  96297.8	   +370.6	   +105.2	   -580.8	+0.38	+0.11	-0.60	 -1.10	 -0.26	  0.00	  0.00
+log-64k.json      	 138154.9	   -195.3	   -310.5	   +455.6	-0.14	-0.22	+0.33	 +0.06	 +1.43	  0.00	  0.00
+unicode-32k.json  	  58236.4	    -60.1	   +400.6	   +475.7	-0.10	+0.69	+0.82	 -0.51	 +2.17	  0.00	  0.00
+dense-1m.json     	1934789.4	  +2974.5	  +6584.8	  +6910.4	+0.15	+0.34	+0.36	 -0.76	 +0.89	  0.00	  0.00
+escaped-1m.json   	2579290.4	 -23144.3	 +40574.6	   +500.8	-0.90	+1.57	+0.02	 -0.64	 +0.65	  0.00	  0.00
+nested-1m.json    	3853970.7	 +35501.8	   +434.8	 +44160.5	+0.92	+0.01	+1.15	 -0.09	 +1.57	  0.00	  0.00
+numeric-1m.json   	 754599.1	  +8317.4	 +14942.0	 +15407.9	+1.10	+1.98	+2.04	 -0.24	 +3.75	  0.00	  0.00
+
+== arm B, copy/parse/walk against A's comparable phases (ns) ==
+doc	treat	total	copy	parse	walk
+api-64k.json      	S	  58406.6	  776.2	 32177.7	 25172.3
+api-64k.json      	SF	  58506.8	  781.2	 32197.8	 25307.5
+api-64k.json      	PO	  33039.0	  776.2	 32247.8	    30.0
+api-64k.json      	POF	  32928.9	  771.2	 32132.7	    30.0
+config-16k.json   	S	  12348.3	  230.3	  7155.6	  4912.2
+config-16k.json   	SF	  12353.3	  235.4	  7140.6	  4912.2
+config-16k.json   	PO	   7380.9	  230.3	  7130.6	    20.0
+config-16k.json   	POF	   7411.0	  240.4	  7140.6	    20.0
+escaped-32k.json  	S	  19779.3	  405.6	 13645.2	  5578.2
+escaped-32k.json  	SF	  19318.7	  415.6	 13314.8	  5383.0
+escaped-32k.json  	PO	  14060.8	  405.6	 13620.2	    30.0
+escaped-32k.json  	POF	  13760.4	  415.6	 13304.8	    30.0
+geo-64k.json      	S	  86543.3	  766.1	 63629.4	 22072.8
+geo-64k.json      	SF	  86523.3	  756.1	 63589.3	 22137.8
+geo-64k.json      	PO	  64400.5	  766.1	 63579.3	    30.0
+geo-64k.json      	POF	  64600.8	  761.1	 63809.6	    20.0
+log-64k.json      	S	  49223.0	  771.1	 34571.2	 13595.1
+log-64k.json      	SF	  49533.4	  786.2	 34611.4	 13580.1
+log-64k.json      	PO	  35462.6	  771.1	 34656.4	    25.0
+log-64k.json      	POF	  35437.6	  786.2	 34621.4	    25.0
+unicode-32k.json  	S	  19879.5	  390.6	 12228.2	  7260.8
+unicode-32k.json  	SF	  19804.3	  425.6	 12113.0	  7140.6
+unicode-32k.json  	PO	  12583.7	  395.6	 12163.0	    30.0
+unicode-32k.json  	POF	  12633.8	  420.6	 12173.0	    20.0
+dense-1m.json     	S	1109825.6	20515.4	584291.4	506210.7
+dense-1m.json     	SF	1111723.4	20911.0	580185.2	508273.7
+dense-1m.json     	PO	 609704.1	21086.3	588437.6	    30.0
+dense-1m.json     	POF	 597711.3	20800.8	577371.1	    30.0
+escaped-1m.json   	S	1187530.9	20650.6	1007388.8	159481.5
+escaped-1m.json   	SF	1193289.4	20765.8	1005636.2	159696.8
+escaped-1m.json   	PO	1022941.9	20590.5	1002476.6	    40.1
+escaped-1m.json   	POF	1030838.6	20560.5	1010408.3	    30.0
+nested-1m.json    	S	4235240.2	21572.0	1277794.7	2941907.5
+nested-1m.json    	SF	4240608.2	22538.4	1275706.7	2940315.1
+nested-1m.json    	PO	1294885.1	22273.1	1272551.9	    40.1
+nested-1m.json    	POF	1299271.5	21882.5	1278320.4	    30.0
+numeric-1m.json   	S	2620836.0	20610.5	2509030.2	 94059.5
+numeric-1m.json   	SF	2601547.8	20590.5	2492175.6	 94374.9
+numeric-1m.json   	PO	2520707.7	20690.7	2499165.8	    35.0
+numeric-1m.json   	POF	2535745.0	20820.8	2514889.0	    30.0
+
+== staging vs staging, validate vs validate, walk vs walk ==
+doc	A_copy	B_copy	A_validate	B_parse	A_walk	B_walk	copy_x	validate_x	walk_x
+api-64k.json      	  786.2	  776.2	   22198.0	 32177.7	  95196.2	 25172.3	  1.01	     0.69	  3.78
+config-16k.json   	  220.3	  230.3	    5478.1	  7155.6	  25272.5	  4912.2	  0.96	     0.77	  5.14
+escaped-32k.json  	  395.6	  405.6	   10175.1	 13645.2	  72337.3	  5578.2	  0.98	     0.75	 12.97
+geo-64k.json      	  741.1	  766.1	   20220.0	 63629.4	  75101.4	 22072.8	  0.97	     0.32	  3.40
+log-64k.json      	  746.1	  771.1	   20795.9	 34571.2	 116417.6	 13595.1	  0.97	     0.60	  8.56
+unicode-32k.json  	  410.6	  390.6	   11086.4	 12228.2	  46499.0	  7260.8	  1.05	     0.91	  6.40
+dense-1m.json     	20380.2	20515.4	  397895.1	584291.4	1514786.6	506210.7	  0.99	     0.68	  2.99
+escaped-1m.json   	19859.4	20650.6	  408175.3	1007388.8	2154991.1	159481.5	  0.96	     0.41	 13.51
+nested-1m.json    	23009.1	21572.0	  517081.8	1277794.7	3293484.6	2941907.5	  1.07	     0.40	  1.12
+numeric-1m.json   	19338.7	20610.5	  235339.0	2509030.2	 500632.4	 94059.5	  0.94	     0.09	  5.32
+
+== held-out aggregates (six documents, equal weight) ==
+sum of P totals: 525.4 us
+  copy     sum=    3.30 us  share=  0.6%  geomean_share=  0.6%
+  s1       sum=   84.88 us  share= 16.2%  geomean_share= 16.0%
+  esclist  sum=   13.48 us  share=  2.6%  geomean_share=  2.5%
+  utf8     sum=    5.08 us  share=  1.0%  geomean_share=  0.9%
+  nonchar  sum=  123.04 us  share= 23.4%  geomean_share=  0.2%
+  record   sum=   97.59 us  share= 18.6%  geomean_share= 16.1%
+  expand   sum=   56.90 us  share= 10.8%  geomean_share=  9.6%
+  core     sum=  153.28 us  share= 29.2%  geomean_share= 25.2%
+  alloc    sum=    0.18 us  share=  0.0%  geomean_share=  0.0%
+  free     sum=    0.29 us  share=  0.1%  geomean_share=  0.1%
+  out_a    sum=    0.19 us  share=  0.0%  geomean_share=  0.0%
+  hdr      sum=    0.13 us  share=  0.0%  geomean_share=  0.0%
+  out_f    sum=    0.25 us  share=  0.0%  geomean_share=  0.1%
+  resid    sum=    0.16 us  share=  0.0%  geomean_share=  0.0%
+  nonchar+record+expand+core sum=430.82 us
+
+== escaped-32k ==
+  copy        0.396 us    0.5%
+  s1          9.754 us   11.7%
+  esclist     2.439 us    2.9%
+  utf8        0.421 us    0.5%
+  nonchar    17.781 us   21.4%
+  record     24.031 us   28.9%
+  expand     19.339 us   23.3%
+  core       11.187 us   13.5%
+  alloc       0.030 us    0.0%
+  free        0.050 us    0.1%
+  out_a       0.030 us    0.0%
+  hdr         0.020 us    0.0%
+  out_f       0.040 us    0.0%
+  resid       0.030 us    0.0%
+
+== A parse-only / B parse-only (probe P vs adapter PO) ==
+doc	A_us	B_us	ratio
+api-64k.json      	  118.481	   33.039	 3.586
+config-16k.json   	   31.136	    7.381	 4.218
+escaped-32k.json  	   83.138	   14.061	 5.913
+geo-64k.json      	   96.298	   64.400	 1.495
+log-64k.json      	  138.155	   35.463	 3.896
+unicode-32k.json  	   58.236	   12.584	 4.628
+dense-1m.json     	 1934.789	  609.704	 3.173
+escaped-1m.json   	 2579.290	 1022.942	 2.521
+nested-1m.json    	 3853.971	 1294.885	 2.976
+numeric-1m.json   	  754.599	 2520.708	 0.299

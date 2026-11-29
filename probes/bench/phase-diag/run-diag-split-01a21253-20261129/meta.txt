@@ -1,0 +1,9 @@
+host=nixos
+kernel=Linux 6.18.64 x86_64
+cpu_model=AMD EPYC 9B45
+nproc=8
+affinity_cpu=0
+reps=21 rounds=6
+corpus=/home/sa_109093299163291667573/diag/corpus/corpus
+manifest_sha256=768dd0081f6219ecf95304c0e54164d441c276de3dba21f4529c01be3b6469ae
+expect=/home/sa_109093299163291667573/lean-llvm/probes/bench/structural/run-gate-competitive-01a21253-20261129/preflight/expect.tsv

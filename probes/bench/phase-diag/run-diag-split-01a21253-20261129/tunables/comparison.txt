@@ -1,0 +1,14 @@
+# arm A parse-only on the measured pair executable, default glibc
+# malloc tunables vs mmap_threshold/trim_threshold = 1 GiB.
+# Two rounds each, reps 21; median of the two round medians.
+doc                default_ns  tunables_ns delta_pct
+api-64k.json           120749       123087     +1.94
+config-16k.json         32493        32378     -0.35
+geo-64k.json           101856       104114     +2.22
+log-64k.json           144504       143984     -0.36
+escaped-32k.json        86378        86543     +0.19
+unicode-32k.json        60630        60875     +0.40
+dense-1m              1984365      1979262     -0.26
+escaped-1m            2598195      2567044     -1.20
+numeric-1m             783260       795193     +1.52
+nested-1m             3816099      3842844     +0.70

@@ -1,0 +1,8 @@
+SHAPE name=shape/dense-1m bytes=1048576 path=/home/sa_109093299163291667573/diag/work/final2/shapes/dense-1m.json
+SHAPE name=shape/escaped-1m bytes=1048576 path=/home/sa_109093299163291667573/diag/work/final2/shapes/escaped-1m.json
+SHAPE name=shape/numeric-1m bytes=1048576 path=/home/sa_109093299163291667573/diag/work/final2/shapes/numeric-1m.json
+SHAPE name=shape/nested-1m bytes=1048576 path=/home/sa_109093299163291667573/diag/work/final2/shapes/nested-1m.json
+d6ca45155c824b2074a8c44dde6a1d632d48c997e689e1f584e3b629c298f3c4  /home/sa_109093299163291667573/diag/work/final2/shapes/dense-1m.json
+c67d6424848f031f12d020e68a9cfbe0fac98a4b003790fe8bee7276349220fd  /home/sa_109093299163291667573/diag/work/final2/shapes/escaped-1m.json
+c0100892efc7a717f47c17c7d39d84ba793f3f88084b08385d59b13b4838ca4b  /home/sa_109093299163291667573/diag/work/final2/shapes/nested-1m.json
+6820216a7aa62dbaa4a70a32167b37294241640a4110af1d1fb92b4a049849ed  /home/sa_109093299163291667573/diag/work/final2/shapes/numeric-1m.json
