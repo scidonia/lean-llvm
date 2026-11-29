@@ -16,15 +16,16 @@ in [`README.md`](README.md).
 | distribution | `leanllvm-json-loads` 0.0.1 |
 | runtime dependencies | none |
 | build transcript | [`tests/check-transcript.log`](tests/check-transcript.log) |
+| pydebug transcript | [`tests/check-pydebug.log`](tests/check-pydebug.log) |
 
 `run-manifest.md` §5 spells the filename `leanllvm-json-loads-…`; PEP 427
 normalizes the distribution component in a wheel's filename, so the artifact
 is `leanllvm_json_loads-…`. The distribution name, version and tag are the
 pinned ones.
 
-The wheel is not byte-reproducible: three builds of the same source produced
-three digests (`60750e…`, `729ad3…`, `f3ea08…`), because the wheel's zip
-members carry build-time timestamps. The digest above identifies the retained
+The wheel is not byte-reproducible: three builds of the same walk and module
+sources produced three digests (`60750e…`, `729ad3…`, `f3ea08…`), because the
+wheel's zip members carry build-time timestamps. The digest above identifies the retained
 artifact; the source commit identifies the source.
 
 ## 2. Interpreter and host
@@ -106,7 +107,8 @@ conversion, and no locale-dependent function is called.
 
 The pydebug evidence was produced by a second CPython 3.12.3 build
 (`--with-pydebug`, `sys.gettotalrefcount` present), its own
-`cp312d` diagnostic wheel, and a fresh venv:
+`cp312d` diagnostic wheel, and a fresh venv; the full output is
+[`tests/check-pydebug.log`](tests/check-pydebug.log):
 
 ```
 Ran 50 tests in 0.152s
