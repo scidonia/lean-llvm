@@ -1,0 +1,76 @@
+== host ==
+Linux nixos 6.18.64 #1-NixOS SMP PREEMPT_DYNAMIC Tue Nov 17 10:11:40 UTC 2026 x86_64 GNU/Linux
+Sun Nov 29 09:28:36 AM UTC 2026
+== cpu ==
+Architecture:                            x86_64
+CPU op-mode(s):                          32-bit, 64-bit
+Address sizes:                           52 bits physical, 57 bits virtual
+Byte Order:                              Little Endian
+CPU(s):                                  4
+On-line CPU(s) list:                     0-3
+Vendor ID:                               GenuineIntel
+Model name:                              INTEL(R) XEON(R) PLATINUM 8581C CPU @ 2.30GHz
+CPU family:                              6
+Model:                                   207
+Thread(s) per core:                      2
+Core(s) per socket:                      2
+Socket(s):                               1
+Stepping:                                2
+Microcode version:                       0xffffffff
+BogoMIPS:                                4600.00
+Flags:                                   fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ss ht syscall nx pdpe1gb rdtscp lm constant_tsc rep_good nopl xtopology nonstop_tsc cpuid tsc_known_freq pni pclmulqdq monitor ssse3 fma cx16 pcid sse4_1 sse4_2 x2apic movbe popcnt aes xsave avx f16c rdrand hypervisor lahf_lm abm 3dnowprefetch ssbd ibrs ibpb stibp ibrs_enhanced fsgsbase tsc_adjust bmi1 hle avx2 smep bmi2 erms invpcid rtm avx512f avx512dq rdseed adx smap avx512ifma clflushopt clwb avx512cd sha_ni avx512bw avx512vl xsaveopt xsavec xgetbv1 xsaves avx_vnni avx512_bf16 wbnoinvd arat avx512vbmi umip avx512_vbmi2 gfni vaes vpclmulqdq avx512_vnni avx512_bitalg avx512_vpopcntdq la57 rdpid cldemote movdiri movdir64b fsrm md_clear serialize tsxldtrk amx_bf16 avx512_fp16 amx_tile amx_int8 arch_capabilities
+Hypervisor vendor:                       KVM
+Virtualization type:                     full
+L1d cache:                               96 KiB (2 instances)
+L1i cache:                               64 KiB (2 instances)
+L2 cache:                                4 MiB (2 instances)
+L3 cache:                                260 MiB (1 instance)
+NUMA node(s):                            1
+NUMA node0 CPU(s):                       0-3
+Vulnerability Gather data sampling:      Not affected
+Vulnerability Ghostwrite:                Not affected
+Vulnerability Indirect target selection: Not affected
+Vulnerability Itlb multihit:             Not affected
+Vulnerability L1tf:                      Not affected
+Vulnerability Mds:                       Not affected
+Vulnerability Meltdown:                  Not affected
+Vulnerability Mmio stale data:           Not affected
+Vulnerability Old microcode:             Not affected
+Vulnerability Reg file data sampling:    Not affected
+Vulnerability Retbleed:                  Not affected
+Vulnerability Spec rstack overflow:      Not affected
+Vulnerability Spec store bypass:         Mitigation; Speculative Store Bypass disabled via prctl
+Vulnerability Spectre v1:                Mitigation; usercopy/swapgs barriers and __user pointer sanitization
+Vulnerability Spectre v2:                Mitigation; Enhanced / Automatic IBRS; IBPB conditional; PBRSB-eIBRS SW sequence; BHI BHI_DIS_S
+Vulnerability Srbds:                     Not affected
+Vulnerability Tsa:                       Not affected
+Vulnerability Tsx async abort:           Not affected
+Vulnerability Vmscape:                   Not affected
+== memory ==
+               total        used        free      shared  buff/cache   available
+Mem:           31089         944       28354           9        2219       30145
+Swap:              0           0           0
+== git ==
+0e34a74147c9483b11fd067942210fc9a6d01481
+== python ==
+Python 3.12.3 (main, Nov 29 2026, 09:11:39) [Clang 21.1.8 ]
+/home/sa_109093299163291667573/pybench-venv/bin/python
+-fno-strict-overflow -Wsign-compare -Wunreachable-code -DNDEBUG -g -O3 -Wall
+-DNDEBUG -g -O3 -Wall
+sys.flags(debug=0, inspect=0, interactive=0, optimize=0, dont_write_bytecode=0, no_user_site=0, no_site=0, ignore_environment=0, verbose=0, bytes_warning=0, quiet=0, hash_randomization=1, isolated=0, dev_mode=False, utf8_mode=0, warn_default_encoding=0, safe_path=False, int_max_str_digits=4300)
+== packages ==
+leanllvm-json-loads @ file:///tmp/pybench-wheelhouse/pybench-wheelhouse/leanllvm_json_loads-0.0.1-cp312-cp312-linux_x86_64.whl#sha256=f3ea08a9175a0ef0ebfce85d0aa7f6b9986254876c22f4c466a1cf67647f7e9e
+msgspec @ file:///tmp/pybench-wheelhouse/pybench-wheelhouse/msgspec-0.23.0-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl#sha256=c08f294663135183bd633efd843645687285a445054a876c37506d4e9de7d80b
+orjson @ file:///tmp/pybench-wheelhouse/pybench-wheelhouse/orjson-3.13.0-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl#sha256=bceadfd314bd238f584fc229a4bbaf0e573597e7a026dec5429fbf29fd66c641
+yjson @ file:///tmp/pybench-wheelhouse/pybench-wheelhouse/yjson-0.3.3-cp312-cp312-manylinux_2_35_x86_64.whl#sha256=a1b71b2eaddf7201a6cda256bab62a2e43ec17c0600f06434a6b887d946bf9df
+== wheel digests ==
+f3ea08a9175a0ef0ebfce85d0aa7f6b9986254876c22f4c466a1cf67647f7e9e  /tmp/pybench-wheelhouse/pybench-wheelhouse/leanllvm_json_loads-0.0.1-cp312-cp312-linux_x86_64.whl
+c08f294663135183bd633efd843645687285a445054a876c37506d4e9de7d80b  /tmp/pybench-wheelhouse/pybench-wheelhouse/msgspec-0.23.0-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl
+bceadfd314bd238f584fc229a4bbaf0e573597e7a026dec5429fbf29fd66c641  /tmp/pybench-wheelhouse/pybench-wheelhouse/orjson-3.13.0-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl
+a1b71b2eaddf7201a6cda256bab62a2e43ec17c0600f06434a6b887d946bf9df  /tmp/pybench-wheelhouse/pybench-wheelhouse/yjson-0.3.3-cp312-cp312-manylinux_2_35_x86_64.whl
+e7736b0ba366216287848e86f45a964a69022777008439a41e2e27152b546b7f  /tmp/pybench-build.json
+== installed digests ==
+68fff889375d342396f01e87ee6160b6acbf805948613654d99b93888f8fcfd5  /home/sa_109093299163291667573/pybench-venv/lib/python3.12/site-packages/leanllvm_json_loads/_loads.cpython-312-x86_64-linux-gnu.so
+6a09a45a5fec25fd32518e91f98dcfadf029731adce224762b1d1c4e6822ba86  /home/sa_109093299163291667573/pybench-venv/lib/python3.12/site-packages/orjson/orjson.cpython-312-x86_64-linux-gnu.so
+53967e0cda1b30c20f87e52a1c11341b1398e8820f937c957ad7b4d847e44202  /home/sa_109093299163291667573/pybench-venv/lib/python3.12/site-packages/msgspec/_core.cpython-312-x86_64-linux-gnu.so
+65ff582fbb5f8b3d59fab5639e373da3294de67c7eaf428158fa499dea214fd1  /home/sa_109093299163291667573/pybench-venv/lib/python3.12/site-packages/yjson.cpython-312-x86_64-linux-gnu.so

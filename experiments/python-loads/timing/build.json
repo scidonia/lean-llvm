@@ -1,0 +1,11 @@
+{
+  "mode": "release",
+  "counters": "disabled",
+  "compiler": "clang version 21.1.8",
+  "flags": "-O2 -march=x86-64-v3 -mpclmul -std=gnu11 -falign-loops=64 -falign-functions=64 -fPIC",
+  "artifact_sha256": "f3ea08a9175a0ef0ebfce85d0aa7f6b9986254876c22f4c466a1cf67647f7e9e",
+  "wheel": "leanllvm_json_loads-0.0.1-cp312-cp312-linux_x86_64.whl",
+  "built_commit": "3405bd2",
+  "branch_tip": "6799259",
+  "interpreter": "CPython 3.12.3 (main, Nov 29 2026, 09:11:39) [Clang 21.1.8]"
+}

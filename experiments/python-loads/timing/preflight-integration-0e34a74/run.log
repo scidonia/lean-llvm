@@ -1,0 +1,78 @@
+session preflight-int-s1  raw /tmp/preflight-int-raw-preflight-int-s1.jsonl
+metric set heldout: 6 documents
+arm	geomean_ms
+incumbent:orjson	0.1251
+incumbent:yjson	0.1263
+incumbent:msgspec	0.1582
+diagnostic:replay-sink	3.0561
+per-document median ms
+diagnostic:replay-sink	api-64k=5.6872 config-16k=1.3725 escaped-32k=1.7838 geo-64k=5.1567 log-64k=4.6819 unicode-32k=2.4234
+incumbent:msgspec	api-64k=0.2790 config-16k=0.0506 escaped-32k=0.1078 geo-64k=0.2789 log-64k=0.2004 unicode-32k=0.1840
+incumbent:orjson	api-64k=0.2481 config-16k=0.0461 escaped-32k=0.0698 geo-64k=0.2285 log-64k=0.1868 unicode-32k=0.1122
+incumbent:yjson	api-64k=0.2373 config-16k=0.0422 escaped-32k=0.0794 geo-64k=0.2527 log-64k=0.1867 unicode-32k=0.1080
+small messages median ns
+diagnostic:replay-sink	array=3066 empty-array=959 empty-object=925 float=1281 int=1243 nested=4389 null=841 object=3250 string=1186 true=803
+incumbent:msgspec	array=174 empty-array=133 empty-object=137 float=127 int=115 nested=299 null=120 object=200 string=144 true=118
+incumbent:orjson	array=183 empty-array=86 empty-object=87 float=148 int=140 nested=303 null=140 object=218 string=189 true=140
+incumbent:yjson	array=136 empty-array=95 empty-object=100 float=97 int=92 nested=250 null=86 object=186 string=124 true=82
+native traversal: unavailable (no --native-driver supplied; see bench/native.py)
+summary /tmp/preflight-int-summary-preflight-int-s1.json
+session preflight-int-s2  raw /tmp/preflight-int-raw-preflight-int-s2.jsonl
+metric set heldout: 6 documents
+arm	geomean_ms
+incumbent:yjson	0.1248
+incumbent:orjson	0.1250
+incumbent:msgspec	0.1610
+diagnostic:replay-sink	3.0338
+per-document median ms
+diagnostic:replay-sink	api-64k=5.6815 config-16k=1.3553 escaped-32k=1.8048 geo-64k=5.0722 log-64k=4.5456 unicode-32k=2.4337
+incumbent:msgspec	api-64k=0.2809 config-16k=0.0501 escaped-32k=0.1064 geo-64k=0.2808 log-64k=0.2347 unicode-32k=0.1765
+incumbent:orjson	api-64k=0.2535 config-16k=0.0443 escaped-32k=0.0693 geo-64k=0.2307 log-64k=0.1890 unicode-32k=0.1125
+incumbent:yjson	api-64k=0.2399 config-16k=0.0419 escaped-32k=0.0751 geo-64k=0.2554 log-64k=0.1831 unicode-32k=0.1072
+small messages median ns
+diagnostic:replay-sink	array=3027 empty-array=1049 empty-object=992 float=1256 int=1242 nested=4365 null=791 object=3085 string=1233 true=790
+incumbent:msgspec	array=174 empty-array=135 empty-object=130 float=129 int=114 nested=297 null=110 object=197 string=145 true=111
+incumbent:orjson	array=184 empty-array=86 empty-object=87 float=148 int=148 nested=302 null=138 object=222 string=174 true=140
+incumbent:yjson	array=128 empty-array=94 empty-object=96 float=94 int=90 nested=240 null=81 object=155 string=115 true=80
+native traversal: unavailable (no --native-driver supplied; see bench/native.py)
+summary /tmp/preflight-int-summary-preflight-int-s2.json
+combined /tmp/preflight-int-combined.json
+{
+  "reproducibility": {
+    "max_over_min_geomean": {
+      "diagnostic:replay-sink": 1.0073236979577882,
+      "incumbent:msgspec": 1.0179940340120932,
+      "incumbent:orjson": 1.0005779139302449,
+      "incumbent:yjson": 1.0117639044756472
+    },
+    "session_arm_geomean_ns": {
+      "diagnostic:replay-sink": [
+        3056055.3647729415,
+        3033836.4628655897
+      ],
+      "incumbent:msgspec": [
+        158161.0316454378,
+        161006.98662825354
+      ],
+      "incumbent:orjson": [
+        125062.39546119516,
+        124990.16190548641
+      ],
+      "incumbent:yjson": [
+        126280.3184267013,
+        124812.04149316519
+      ]
+    }
+  },
+  "threshold": {
+    "adjudication": "no-candidate",
+    "build_attested": false,
+    "candidate_present": false,
+    "candidate_ratio_spread": null,
+    "candidate_ratios": [],
+    "definition": "candidate geometric-mean elapsed time over the predeclared held-out documents is at most 0.90 times the best single incumbent's, in every session",
+    "passes_all_sessions": null,
+    "passes_each_session": [],
+    "value": 0.9
+  }
+}

@@ -1,0 +1,5233 @@
+{
+  "arms": [
+    {
+      "decoder": "candidate:leanllvm_json_loads",
+      "failures": [],
+      "rows": [
+        {
+          "actual": "value:3c5defc4cc6437aaff06786fb6eb9d4d3d9d5d7d817381eafc7dfc6285e862b6",
+          "case": "scalar-int",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "int",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "type",
+            "int"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:17e45e033c0badd32f6a972b7a6b77afe5afdcfb0c02aecbeb6af1c80cc3e1a8",
+          "case": "scalar-int-zero",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "int",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "type",
+            "int"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:17e45e033c0badd32f6a972b7a6b77afe5afdcfb0c02aecbeb6af1c80cc3e1a8",
+          "case": "scalar-neg-zero-int",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "int",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "type",
+            "int"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:51af69ddbd70d5e059b525219907e53939d4a4a92747901f5eeba7561d31f19a",
+          "case": "scalar-float",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "float",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "type",
+            "float"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:ebada8d247f5a35e065cd7fa5ade9e7d3e2c45a10880d71f4553a513c80bec77",
+          "case": "scalar-float-exp",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "float",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "type",
+            "float"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:ba29e39a182bc161438d374ff1e94bcf8595b55438afecea90481a217887e69f",
+          "case": "scalar-neg-zero-float",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "float",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "type",
+            "float"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:a45bff2be728c2a3bc8f717d63cf960b042edc6fed969d538c8fe87434b5b636",
+          "case": "scalar-underflow",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "float",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "type",
+            "float"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:be4e7c50d50fd729967812bd0c18b8fd4458ac628389b2ebc925c2816f197b5e",
+          "case": "scalar-frac-exp",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "float",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "type",
+            "float"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:0361920fd76b29c5f9332596d275101d9bfbd0d1dda714f525708f84abce7a2f",
+          "case": "scalar-int53",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "int",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "type",
+            "int",
+            "precision"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:709dbb4e9827256f4c9b93328dc6d6ba98aa4b7329ee7260e503b66c7dfb7d96",
+          "case": "scalar-int53-plus-one",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "int",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "type",
+            "int",
+            "precision"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:be695e275b7b07662f76162fda80db4229b6fa86c99b312857e748f3d0684640",
+          "case": "scalar-int64-max",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "int",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "type",
+            "int",
+            "precision"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:6e482b99d21a4205e5427b31efd3ea428ca393ba9a3f39537a2925a261c58f91",
+          "case": "scalar-int64-min",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "int",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "type",
+            "int",
+            "precision"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:e632b7095b0bf32c260fa4c539e9fd7b852d0de454e9be26f24d0d6f91d069d3",
+          "case": "scalar-true",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "bool",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "type",
+            "literal"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:f67ab10ad4e4c53121b6a5fe4da9c10ddee905b978d3788d2723d7bfacbe28a9",
+          "case": "scalar-false",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "bool",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "type",
+            "literal"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:8ce86a6ae65d3692e7305e2c58ac62eebd97d3d943e093f577da25c36988246b",
+          "case": "scalar-null",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "NoneType",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "type",
+            "literal"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:295e35a124d5fb408cde53bf649004456ee503e47b3f7771afc0667c88e238a6",
+          "case": "string-escapes",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "str",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "string",
+            "escape"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:3dd5828613ac528508edd3d4817a1f6c26019fde915e2554e41f8f92c6a3788f",
+          "case": "string-unicode-escape",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "str",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "string",
+            "escape",
+            "unicode"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:946c2615ef255d33613b728a2ab810f6d228522a7e6f09a9675b352460c8892f",
+          "case": "string-surrogate-pair",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "str",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "string",
+            "escape",
+            "unicode"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:2bc0143881ccfb4aeb43a96987ad4c5a8a606b4b0ae257ea800346be91bf3304",
+          "case": "string-raw-utf8",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "str",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "string",
+            "unicode"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:aa31bfc607bff0382134eb358f83273cb3ced9ee6965f3640b7b522d32dff779",
+          "case": "string-nul-escape",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "str",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "string",
+            "escape"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:4e14be57bfa62caae977154a9154842726cc261aa226e50063720a30928b00a8",
+          "case": "string-empty",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "str",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "string"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:c29d3482fd869a7b4a19af00a152a66b36353a113ab67e0cc4c18af35c3fd836",
+          "case": "string-whitespace",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "str",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "string"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:95f0de628142fff41414ece60079102316949216fc79c637c0e41169ada8746d",
+          "case": "array-mixed",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "list",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "container"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:336afa451cb67727c12f57ae53f4a608584f537b2388a46ac9ba0167489178d2",
+          "case": "array-empty",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "list",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "container"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:d22de24e4666f144170bfd1f5c02a54ea3bf9cf3713bd5170cd9de0523f38303",
+          "case": "array-nested",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "list",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "container"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:01eba55685b7cfb3bf98b638be3fcbf07393d19209ed629cf426a79719575405",
+          "case": "object-simple",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "dict",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "container"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:dc596e3224ddc427738c415031d4d6b37dd35dd6d8539c45e6807e2997d27f0c",
+          "case": "object-empty",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "dict",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "container"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:f53559b2aa6602e193e20dc5753813700416813c8ce5895dc4bd3b23ff7d89a0",
+          "case": "whitespace-around",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "list",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "container",
+            "whitespace"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:545de28b6b5eb2d32dd8353ab2ea46451a86e5d2d21a6c6b80706cc566b783e1",
+          "case": "duplicate-last",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "dict",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "duplicate"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:545de28b6b5eb2d32dd8353ab2ea46451a86e5d2d21a6c6b80706cc566b783e1",
+          "case": "duplicate-escaped-key",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "dict",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "duplicate",
+            "escape"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:a5c50387f3d7809a4c5a7a43cae05b245eb376a5345f7e3d59ab5cb19b6e0db0",
+          "case": "duplicate-nested",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "dict",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "duplicate"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:3250f86f5210073e25c629d9b27b6d3d91d3cb0e9bb0fb516cd0ae8e6c8c74f0",
+          "case": "duplicate-three",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "dict",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "duplicate"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:098b18f2b59864a84182c970fccc075193aba77d45f9eef3099bbd1edc2631c3",
+          "case": "int-u64-max",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "int",
+          "note": "exact-integer policy; orjson/yjson make this a float",
+          "ok": true,
+          "tags": [
+            "type",
+            "int",
+            "precision"
+          ],
+          "universal": false
+        },
+        {
+          "actual": "value:3a5cba34a2e5a556a2bfe577eae618b8c0a1538fd513eff5444def5dc8386967",
+          "case": "int-u64-plus-one",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "int",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "type",
+            "int",
+            "precision"
+          ],
+          "universal": false
+        },
+        {
+          "actual": "value:9cf6c374dd9a9da91413b60dcb28b46ceda5023254cbc7cdababdf1b5dccf6e7",
+          "case": "int-below-signed-min",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "int",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "type",
+            "int",
+            "precision"
+          ],
+          "universal": false
+        },
+        {
+          "actual": "value:7e6c242caf003969896a8b23414960792760dd0ca38ae0b9c061367cf7921bb2",
+          "case": "int-thirty-digit",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "int",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "type",
+            "int",
+            "precision"
+          ],
+          "universal": false
+        },
+        {
+          "actual": "value:14b18483eb7f1990b02b19e0b501a422c0b16e8f158dda61425b7e231a3d4f96",
+          "case": "int-thousand-digit",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "int",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "type",
+            "int",
+            "precision"
+          ],
+          "universal": false
+        },
+        {
+          "actual": "value:f4718a93b648b18932da3958cc0991f3ecfc9104184ff18419aa77581b9ae3fc",
+          "case": "depth-128",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "list",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "depth",
+            "boundary"
+          ],
+          "universal": false
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "depth-129-over",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "depth",
+            "boundary"
+          ],
+          "universal": false
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "partial-array-element",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "partial"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "partial-array-element-value",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "partial"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "partial-object-value",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "partial"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "partial-object-key",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "partial"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "partial-nested-array",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "partial"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "partial-nested-object",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "partial"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "partial-after-string",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "partial"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "partial-string-element",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "partial"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "unclosed-array",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "unclosed"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "unclosed-object",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "unclosed"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "unclosed-string",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "unclosed"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "only-open-array",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "unclosed"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "only-open-object",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "unclosed"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "trailing-comma-array",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "comma"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "trailing-comma-object",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "comma"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "missing-colon",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "punctuation"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "missing-comma-array",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "punctuation"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "missing-comma-object",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "punctuation"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "double-colon",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "punctuation"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "two-values",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "trailing"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "trailing-data-object",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "trailing"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "trailing-garbage",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "trailing"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "empty-input",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "whitespace-only",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "float-overflow-1e400",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "number",
+            "overflow"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "float-overflow-1e309",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "number",
+            "overflow"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "number-nan",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "number",
+            "nonfinite"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "number-inf",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "number",
+            "nonfinite"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "number-neg-inf",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "number",
+            "nonfinite"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "leading-zero",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "number",
+            "grammar"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "plus-sign",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "number",
+            "grammar"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "bare-dot",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "number",
+            "grammar"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "trailing-dot",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "number",
+            "grammar"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "incomplete-exp",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "number",
+            "grammar"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "incomplete-exp-sign",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "number",
+            "grammar"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "double-minus",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "number",
+            "grammar"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "bare-minus",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "number",
+            "grammar"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "bad-escape",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "string",
+            "escape"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "short-unicode",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "string",
+            "escape"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "truncated-unicode",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "string",
+            "escape"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "lone-high-surrogate",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "string",
+            "unicode",
+            "surrogate"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "lone-low-surrogate",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "string",
+            "unicode",
+            "surrogate"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "invalid-utf8",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "string",
+            "utf8"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "invalid-utf8-cont",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "string",
+            "utf8"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "raw-control",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "string",
+            "control"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "raw-nul",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "string",
+            "control"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "bom",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "input",
+            "bom"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:b4647c37c88c1ba323ee8573ad95f6e9dd97e2087d1c26f17f0ca2dd5b183d9e",
+          "case": "literal-true-substring",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "list",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "literal"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:3e58abb92e433604e12843276e62f5e6148ac8a210a2683fc0a7226f6b316dad",
+          "case": "keys-and-values",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "dict",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "literal"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:0bd9585618192c6dc1ed3d1c7e2cb20186b66a7758f3e7c0973ca0de6bb04f9d",
+          "case": "corpus:heldout/api-64k.json",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "0bd9585618192c6dc1ed3d1c7e2cb20186b66a7758f3e7c0973ca0de6bb04f9d",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "corpus",
+            "heldout",
+            "api"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:44a99ec4039c596f45457b0552dfd3008705d415b73e36bddddad669f82c93ae",
+          "case": "corpus:heldout/config-16k.json",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "44a99ec4039c596f45457b0552dfd3008705d415b73e36bddddad669f82c93ae",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "corpus",
+            "heldout",
+            "config"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:96bae8fb9964b10890bc02e0f71944bb18e0e0966fc29298ec1e32293d6ef4d3",
+          "case": "corpus:heldout/geo-64k.json",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "96bae8fb9964b10890bc02e0f71944bb18e0e0966fc29298ec1e32293d6ef4d3",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "corpus",
+            "heldout",
+            "geo"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:13e7c2aa58fae9dca208373274220b54f91d0831ec30a48fdc7f0600cf4d99b1",
+          "case": "corpus:heldout/log-64k.json",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "13e7c2aa58fae9dca208373274220b54f91d0831ec30a48fdc7f0600cf4d99b1",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "corpus",
+            "heldout",
+            "log"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:bd60335616f27c4e58263a1c79cc9c04fd65c133cce6ba5a54d1a32e1a013a54",
+          "case": "corpus:heldout/escaped-32k.json",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "bd60335616f27c4e58263a1c79cc9c04fd65c133cce6ba5a54d1a32e1a013a54",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "corpus",
+            "heldout",
+            "escaped"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:f76c72e1163bae7fcd93970dd82141ad338a649403802e4a1434e716193afc27",
+          "case": "corpus:heldout/unicode-32k.json",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "f76c72e1163bae7fcd93970dd82141ad338a649403802e4a1434e716193afc27",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "corpus",
+            "heldout",
+            "unicode"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:dc596e3224ddc427738c415031d4d6b37dd35dd6d8539c45e6807e2997d27f0c",
+          "case": "corpus:small/empty-object.json",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "dc596e3224ddc427738c415031d4d6b37dd35dd6d8539c45e6807e2997d27f0c",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "corpus",
+            "small",
+            "tiny"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:336afa451cb67727c12f57ae53f4a608584f537b2388a46ac9ba0167489178d2",
+          "case": "corpus:small/empty-array.json",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "336afa451cb67727c12f57ae53f4a608584f537b2388a46ac9ba0167489178d2",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "corpus",
+            "small",
+            "tiny"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:e632b7095b0bf32c260fa4c539e9fd7b852d0de454e9be26f24d0d6f91d069d3",
+          "case": "corpus:small/true.json",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "e632b7095b0bf32c260fa4c539e9fd7b852d0de454e9be26f24d0d6f91d069d3",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "corpus",
+            "small",
+            "tiny"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:8ce86a6ae65d3692e7305e2c58ac62eebd97d3d943e093f577da25c36988246b",
+          "case": "corpus:small/null.json",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "8ce86a6ae65d3692e7305e2c58ac62eebd97d3d943e093f577da25c36988246b",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "corpus",
+            "small",
+            "tiny"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:ff98f2592e1bceff46de1771f7b0d45767b7dbbd86aa45cdd43b87fb68a46d36",
+          "case": "corpus:small/int.json",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "ff98f2592e1bceff46de1771f7b0d45767b7dbbd86aa45cdd43b87fb68a46d36",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "corpus",
+            "small",
+            "tiny"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:3e24fa6c5610855b8210a6c42f5b560c6c075164aee6f2559ca13c8600e2348d",
+          "case": "corpus:small/float.json",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "3e24fa6c5610855b8210a6c42f5b560c6c075164aee6f2559ca13c8600e2348d",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "corpus",
+            "small",
+            "tiny"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:c19ea9662c2514cea9b8d9ad49b943e98f5de3abb975b1fd650b7a9703c6c960",
+          "case": "corpus:small/string.json",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "c19ea9662c2514cea9b8d9ad49b943e98f5de3abb975b1fd650b7a9703c6c960",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "corpus",
+            "small",
+            "tiny"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:d5fe2a919edc6ad79349d062a771fb2d4f8c2b724ee4b6a9e9ca7263dd22bb88",
+          "case": "corpus:small/object.json",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "d5fe2a919edc6ad79349d062a771fb2d4f8c2b724ee4b6a9e9ca7263dd22bb88",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "corpus",
+            "small",
+            "tiny"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:593ccbf9e9f0a55a4da18adea665d6488cfd06593d4f017ae31ab54e1181323c",
+          "case": "corpus:small/array.json",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "593ccbf9e9f0a55a4da18adea665d6488cfd06593d4f017ae31ab54e1181323c",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "corpus",
+            "small",
+            "tiny"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:856f6e9fd5b7ee6ebbd9eb624eceaba87e09b287e0cae3aedd31b0d0d015689b",
+          "case": "corpus:small/nested.json",
+          "decoder": "candidate:leanllvm_json_loads",
+          "expected": "856f6e9fd5b7ee6ebbd9eb624eceaba87e09b287e0cae3aedd31b0d0d015689b",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "corpus",
+            "small",
+            "tiny"
+          ],
+          "universal": true
+        }
+      ],
+      "spec": {
+        "kind": "candidate",
+        "module": "leanllvm_json_loads",
+        "path": null
+      }
+    },
+    {
+      "decoder": "incumbent:orjson",
+      "failures": [],
+      "rows": [
+        {
+          "actual": "value:3c5defc4cc6437aaff06786fb6eb9d4d3d9d5d7d817381eafc7dfc6285e862b6",
+          "case": "scalar-int",
+          "decoder": "incumbent:orjson",
+          "expected": "int",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "type",
+            "int"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:17e45e033c0badd32f6a972b7a6b77afe5afdcfb0c02aecbeb6af1c80cc3e1a8",
+          "case": "scalar-int-zero",
+          "decoder": "incumbent:orjson",
+          "expected": "int",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "type",
+            "int"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:17e45e033c0badd32f6a972b7a6b77afe5afdcfb0c02aecbeb6af1c80cc3e1a8",
+          "case": "scalar-neg-zero-int",
+          "decoder": "incumbent:orjson",
+          "expected": "int",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "type",
+            "int"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:51af69ddbd70d5e059b525219907e53939d4a4a92747901f5eeba7561d31f19a",
+          "case": "scalar-float",
+          "decoder": "incumbent:orjson",
+          "expected": "float",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "type",
+            "float"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:ebada8d247f5a35e065cd7fa5ade9e7d3e2c45a10880d71f4553a513c80bec77",
+          "case": "scalar-float-exp",
+          "decoder": "incumbent:orjson",
+          "expected": "float",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "type",
+            "float"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:ba29e39a182bc161438d374ff1e94bcf8595b55438afecea90481a217887e69f",
+          "case": "scalar-neg-zero-float",
+          "decoder": "incumbent:orjson",
+          "expected": "float",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "type",
+            "float"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:a45bff2be728c2a3bc8f717d63cf960b042edc6fed969d538c8fe87434b5b636",
+          "case": "scalar-underflow",
+          "decoder": "incumbent:orjson",
+          "expected": "float",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "type",
+            "float"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:be4e7c50d50fd729967812bd0c18b8fd4458ac628389b2ebc925c2816f197b5e",
+          "case": "scalar-frac-exp",
+          "decoder": "incumbent:orjson",
+          "expected": "float",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "type",
+            "float"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:0361920fd76b29c5f9332596d275101d9bfbd0d1dda714f525708f84abce7a2f",
+          "case": "scalar-int53",
+          "decoder": "incumbent:orjson",
+          "expected": "int",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "type",
+            "int",
+            "precision"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:709dbb4e9827256f4c9b93328dc6d6ba98aa4b7329ee7260e503b66c7dfb7d96",
+          "case": "scalar-int53-plus-one",
+          "decoder": "incumbent:orjson",
+          "expected": "int",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "type",
+            "int",
+            "precision"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:be695e275b7b07662f76162fda80db4229b6fa86c99b312857e748f3d0684640",
+          "case": "scalar-int64-max",
+          "decoder": "incumbent:orjson",
+          "expected": "int",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "type",
+            "int",
+            "precision"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:6e482b99d21a4205e5427b31efd3ea428ca393ba9a3f39537a2925a261c58f91",
+          "case": "scalar-int64-min",
+          "decoder": "incumbent:orjson",
+          "expected": "int",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "type",
+            "int",
+            "precision"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:e632b7095b0bf32c260fa4c539e9fd7b852d0de454e9be26f24d0d6f91d069d3",
+          "case": "scalar-true",
+          "decoder": "incumbent:orjson",
+          "expected": "bool",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "type",
+            "literal"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:f67ab10ad4e4c53121b6a5fe4da9c10ddee905b978d3788d2723d7bfacbe28a9",
+          "case": "scalar-false",
+          "decoder": "incumbent:orjson",
+          "expected": "bool",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "type",
+            "literal"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:8ce86a6ae65d3692e7305e2c58ac62eebd97d3d943e093f577da25c36988246b",
+          "case": "scalar-null",
+          "decoder": "incumbent:orjson",
+          "expected": "NoneType",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "type",
+            "literal"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:295e35a124d5fb408cde53bf649004456ee503e47b3f7771afc0667c88e238a6",
+          "case": "string-escapes",
+          "decoder": "incumbent:orjson",
+          "expected": "str",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "string",
+            "escape"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:3dd5828613ac528508edd3d4817a1f6c26019fde915e2554e41f8f92c6a3788f",
+          "case": "string-unicode-escape",
+          "decoder": "incumbent:orjson",
+          "expected": "str",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "string",
+            "escape",
+            "unicode"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:946c2615ef255d33613b728a2ab810f6d228522a7e6f09a9675b352460c8892f",
+          "case": "string-surrogate-pair",
+          "decoder": "incumbent:orjson",
+          "expected": "str",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "string",
+            "escape",
+            "unicode"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:2bc0143881ccfb4aeb43a96987ad4c5a8a606b4b0ae257ea800346be91bf3304",
+          "case": "string-raw-utf8",
+          "decoder": "incumbent:orjson",
+          "expected": "str",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "string",
+            "unicode"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:aa31bfc607bff0382134eb358f83273cb3ced9ee6965f3640b7b522d32dff779",
+          "case": "string-nul-escape",
+          "decoder": "incumbent:orjson",
+          "expected": "str",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "string",
+            "escape"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:4e14be57bfa62caae977154a9154842726cc261aa226e50063720a30928b00a8",
+          "case": "string-empty",
+          "decoder": "incumbent:orjson",
+          "expected": "str",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "string"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:c29d3482fd869a7b4a19af00a152a66b36353a113ab67e0cc4c18af35c3fd836",
+          "case": "string-whitespace",
+          "decoder": "incumbent:orjson",
+          "expected": "str",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "string"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:95f0de628142fff41414ece60079102316949216fc79c637c0e41169ada8746d",
+          "case": "array-mixed",
+          "decoder": "incumbent:orjson",
+          "expected": "list",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "container"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:336afa451cb67727c12f57ae53f4a608584f537b2388a46ac9ba0167489178d2",
+          "case": "array-empty",
+          "decoder": "incumbent:orjson",
+          "expected": "list",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "container"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:d22de24e4666f144170bfd1f5c02a54ea3bf9cf3713bd5170cd9de0523f38303",
+          "case": "array-nested",
+          "decoder": "incumbent:orjson",
+          "expected": "list",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "container"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:01eba55685b7cfb3bf98b638be3fcbf07393d19209ed629cf426a79719575405",
+          "case": "object-simple",
+          "decoder": "incumbent:orjson",
+          "expected": "dict",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "container"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:dc596e3224ddc427738c415031d4d6b37dd35dd6d8539c45e6807e2997d27f0c",
+          "case": "object-empty",
+          "decoder": "incumbent:orjson",
+          "expected": "dict",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "container"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:f53559b2aa6602e193e20dc5753813700416813c8ce5895dc4bd3b23ff7d89a0",
+          "case": "whitespace-around",
+          "decoder": "incumbent:orjson",
+          "expected": "list",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "container",
+            "whitespace"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:545de28b6b5eb2d32dd8353ab2ea46451a86e5d2d21a6c6b80706cc566b783e1",
+          "case": "duplicate-last",
+          "decoder": "incumbent:orjson",
+          "expected": "dict",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "duplicate"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:545de28b6b5eb2d32dd8353ab2ea46451a86e5d2d21a6c6b80706cc566b783e1",
+          "case": "duplicate-escaped-key",
+          "decoder": "incumbent:orjson",
+          "expected": "dict",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "duplicate",
+            "escape"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:a5c50387f3d7809a4c5a7a43cae05b245eb376a5345f7e3d59ab5cb19b6e0db0",
+          "case": "duplicate-nested",
+          "decoder": "incumbent:orjson",
+          "expected": "dict",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "duplicate"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:3250f86f5210073e25c629d9b27b6d3d91d3cb0e9bb0fb516cd0ae8e6c8c74f0",
+          "case": "duplicate-three",
+          "decoder": "incumbent:orjson",
+          "expected": "dict",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "duplicate"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "partial-array-element",
+          "decoder": "incumbent:orjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "partial"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "partial-array-element-value",
+          "decoder": "incumbent:orjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "partial"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "partial-object-value",
+          "decoder": "incumbent:orjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "partial"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "partial-object-key",
+          "decoder": "incumbent:orjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "partial"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "partial-nested-array",
+          "decoder": "incumbent:orjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "partial"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "partial-nested-object",
+          "decoder": "incumbent:orjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "partial"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "partial-after-string",
+          "decoder": "incumbent:orjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "partial"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "partial-string-element",
+          "decoder": "incumbent:orjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "partial"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "unclosed-array",
+          "decoder": "incumbent:orjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "unclosed"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "unclosed-object",
+          "decoder": "incumbent:orjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "unclosed"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "unclosed-string",
+          "decoder": "incumbent:orjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "unclosed"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "only-open-array",
+          "decoder": "incumbent:orjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "unclosed"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "only-open-object",
+          "decoder": "incumbent:orjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "unclosed"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "trailing-comma-array",
+          "decoder": "incumbent:orjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "comma"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "trailing-comma-object",
+          "decoder": "incumbent:orjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "comma"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "missing-colon",
+          "decoder": "incumbent:orjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "punctuation"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "missing-comma-array",
+          "decoder": "incumbent:orjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "punctuation"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "missing-comma-object",
+          "decoder": "incumbent:orjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "punctuation"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "double-colon",
+          "decoder": "incumbent:orjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "punctuation"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "two-values",
+          "decoder": "incumbent:orjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "trailing"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "trailing-data-object",
+          "decoder": "incumbent:orjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "trailing"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "trailing-garbage",
+          "decoder": "incumbent:orjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "trailing"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "empty-input",
+          "decoder": "incumbent:orjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "whitespace-only",
+          "decoder": "incumbent:orjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "float-overflow-1e400",
+          "decoder": "incumbent:orjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "number",
+            "overflow"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "float-overflow-1e309",
+          "decoder": "incumbent:orjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "number",
+            "overflow"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "number-nan",
+          "decoder": "incumbent:orjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "number",
+            "nonfinite"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "number-inf",
+          "decoder": "incumbent:orjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "number",
+            "nonfinite"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "number-neg-inf",
+          "decoder": "incumbent:orjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "number",
+            "nonfinite"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "leading-zero",
+          "decoder": "incumbent:orjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "number",
+            "grammar"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "plus-sign",
+          "decoder": "incumbent:orjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "number",
+            "grammar"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "bare-dot",
+          "decoder": "incumbent:orjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "number",
+            "grammar"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "trailing-dot",
+          "decoder": "incumbent:orjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "number",
+            "grammar"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "incomplete-exp",
+          "decoder": "incumbent:orjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "number",
+            "grammar"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "incomplete-exp-sign",
+          "decoder": "incumbent:orjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "number",
+            "grammar"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "double-minus",
+          "decoder": "incumbent:orjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "number",
+            "grammar"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "bare-minus",
+          "decoder": "incumbent:orjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "number",
+            "grammar"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "bad-escape",
+          "decoder": "incumbent:orjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "string",
+            "escape"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "short-unicode",
+          "decoder": "incumbent:orjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "string",
+            "escape"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "truncated-unicode",
+          "decoder": "incumbent:orjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "string",
+            "escape"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "lone-high-surrogate",
+          "decoder": "incumbent:orjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "string",
+            "unicode",
+            "surrogate"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "lone-low-surrogate",
+          "decoder": "incumbent:orjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "string",
+            "unicode",
+            "surrogate"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "invalid-utf8",
+          "decoder": "incumbent:orjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "string",
+            "utf8"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "invalid-utf8-cont",
+          "decoder": "incumbent:orjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "string",
+            "utf8"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "raw-control",
+          "decoder": "incumbent:orjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "string",
+            "control"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "raw-nul",
+          "decoder": "incumbent:orjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "string",
+            "control"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "bom",
+          "decoder": "incumbent:orjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "input",
+            "bom"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:b4647c37c88c1ba323ee8573ad95f6e9dd97e2087d1c26f17f0ca2dd5b183d9e",
+          "case": "literal-true-substring",
+          "decoder": "incumbent:orjson",
+          "expected": "list",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "literal"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:3e58abb92e433604e12843276e62f5e6148ac8a210a2683fc0a7226f6b316dad",
+          "case": "keys-and-values",
+          "decoder": "incumbent:orjson",
+          "expected": "dict",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "literal"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:0bd9585618192c6dc1ed3d1c7e2cb20186b66a7758f3e7c0973ca0de6bb04f9d",
+          "case": "corpus:heldout/api-64k.json",
+          "decoder": "incumbent:orjson",
+          "expected": "0bd9585618192c6dc1ed3d1c7e2cb20186b66a7758f3e7c0973ca0de6bb04f9d",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "corpus",
+            "heldout",
+            "api"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:44a99ec4039c596f45457b0552dfd3008705d415b73e36bddddad669f82c93ae",
+          "case": "corpus:heldout/config-16k.json",
+          "decoder": "incumbent:orjson",
+          "expected": "44a99ec4039c596f45457b0552dfd3008705d415b73e36bddddad669f82c93ae",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "corpus",
+            "heldout",
+            "config"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:96bae8fb9964b10890bc02e0f71944bb18e0e0966fc29298ec1e32293d6ef4d3",
+          "case": "corpus:heldout/geo-64k.json",
+          "decoder": "incumbent:orjson",
+          "expected": "96bae8fb9964b10890bc02e0f71944bb18e0e0966fc29298ec1e32293d6ef4d3",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "corpus",
+            "heldout",
+            "geo"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:13e7c2aa58fae9dca208373274220b54f91d0831ec30a48fdc7f0600cf4d99b1",
+          "case": "corpus:heldout/log-64k.json",
+          "decoder": "incumbent:orjson",
+          "expected": "13e7c2aa58fae9dca208373274220b54f91d0831ec30a48fdc7f0600cf4d99b1",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "corpus",
+            "heldout",
+            "log"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:bd60335616f27c4e58263a1c79cc9c04fd65c133cce6ba5a54d1a32e1a013a54",
+          "case": "corpus:heldout/escaped-32k.json",
+          "decoder": "incumbent:orjson",
+          "expected": "bd60335616f27c4e58263a1c79cc9c04fd65c133cce6ba5a54d1a32e1a013a54",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "corpus",
+            "heldout",
+            "escaped"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:f76c72e1163bae7fcd93970dd82141ad338a649403802e4a1434e716193afc27",
+          "case": "corpus:heldout/unicode-32k.json",
+          "decoder": "incumbent:orjson",
+          "expected": "f76c72e1163bae7fcd93970dd82141ad338a649403802e4a1434e716193afc27",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "corpus",
+            "heldout",
+            "unicode"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:dc596e3224ddc427738c415031d4d6b37dd35dd6d8539c45e6807e2997d27f0c",
+          "case": "corpus:small/empty-object.json",
+          "decoder": "incumbent:orjson",
+          "expected": "dc596e3224ddc427738c415031d4d6b37dd35dd6d8539c45e6807e2997d27f0c",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "corpus",
+            "small",
+            "tiny"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:336afa451cb67727c12f57ae53f4a608584f537b2388a46ac9ba0167489178d2",
+          "case": "corpus:small/empty-array.json",
+          "decoder": "incumbent:orjson",
+          "expected": "336afa451cb67727c12f57ae53f4a608584f537b2388a46ac9ba0167489178d2",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "corpus",
+            "small",
+            "tiny"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:e632b7095b0bf32c260fa4c539e9fd7b852d0de454e9be26f24d0d6f91d069d3",
+          "case": "corpus:small/true.json",
+          "decoder": "incumbent:orjson",
+          "expected": "e632b7095b0bf32c260fa4c539e9fd7b852d0de454e9be26f24d0d6f91d069d3",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "corpus",
+            "small",
+            "tiny"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:8ce86a6ae65d3692e7305e2c58ac62eebd97d3d943e093f577da25c36988246b",
+          "case": "corpus:small/null.json",
+          "decoder": "incumbent:orjson",
+          "expected": "8ce86a6ae65d3692e7305e2c58ac62eebd97d3d943e093f577da25c36988246b",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "corpus",
+            "small",
+            "tiny"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:ff98f2592e1bceff46de1771f7b0d45767b7dbbd86aa45cdd43b87fb68a46d36",
+          "case": "corpus:small/int.json",
+          "decoder": "incumbent:orjson",
+          "expected": "ff98f2592e1bceff46de1771f7b0d45767b7dbbd86aa45cdd43b87fb68a46d36",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "corpus",
+            "small",
+            "tiny"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:3e24fa6c5610855b8210a6c42f5b560c6c075164aee6f2559ca13c8600e2348d",
+          "case": "corpus:small/float.json",
+          "decoder": "incumbent:orjson",
+          "expected": "3e24fa6c5610855b8210a6c42f5b560c6c075164aee6f2559ca13c8600e2348d",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "corpus",
+            "small",
+            "tiny"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:c19ea9662c2514cea9b8d9ad49b943e98f5de3abb975b1fd650b7a9703c6c960",
+          "case": "corpus:small/string.json",
+          "decoder": "incumbent:orjson",
+          "expected": "c19ea9662c2514cea9b8d9ad49b943e98f5de3abb975b1fd650b7a9703c6c960",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "corpus",
+            "small",
+            "tiny"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:d5fe2a919edc6ad79349d062a771fb2d4f8c2b724ee4b6a9e9ca7263dd22bb88",
+          "case": "corpus:small/object.json",
+          "decoder": "incumbent:orjson",
+          "expected": "d5fe2a919edc6ad79349d062a771fb2d4f8c2b724ee4b6a9e9ca7263dd22bb88",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "corpus",
+            "small",
+            "tiny"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:593ccbf9e9f0a55a4da18adea665d6488cfd06593d4f017ae31ab54e1181323c",
+          "case": "corpus:small/array.json",
+          "decoder": "incumbent:orjson",
+          "expected": "593ccbf9e9f0a55a4da18adea665d6488cfd06593d4f017ae31ab54e1181323c",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "corpus",
+            "small",
+            "tiny"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:856f6e9fd5b7ee6ebbd9eb624eceaba87e09b287e0cae3aedd31b0d0d015689b",
+          "case": "corpus:small/nested.json",
+          "decoder": "incumbent:orjson",
+          "expected": "856f6e9fd5b7ee6ebbd9eb624eceaba87e09b287e0cae3aedd31b0d0d015689b",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "corpus",
+            "small",
+            "tiny"
+          ],
+          "universal": true
+        }
+      ],
+      "spec": {
+        "kind": "incumbent",
+        "module": "orjson",
+        "path": null
+      }
+    },
+    {
+      "decoder": "incumbent:msgspec",
+      "failures": [],
+      "rows": [
+        {
+          "actual": "value:3c5defc4cc6437aaff06786fb6eb9d4d3d9d5d7d817381eafc7dfc6285e862b6",
+          "case": "scalar-int",
+          "decoder": "incumbent:msgspec",
+          "expected": "int",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "type",
+            "int"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:17e45e033c0badd32f6a972b7a6b77afe5afdcfb0c02aecbeb6af1c80cc3e1a8",
+          "case": "scalar-int-zero",
+          "decoder": "incumbent:msgspec",
+          "expected": "int",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "type",
+            "int"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:17e45e033c0badd32f6a972b7a6b77afe5afdcfb0c02aecbeb6af1c80cc3e1a8",
+          "case": "scalar-neg-zero-int",
+          "decoder": "incumbent:msgspec",
+          "expected": "int",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "type",
+            "int"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:51af69ddbd70d5e059b525219907e53939d4a4a92747901f5eeba7561d31f19a",
+          "case": "scalar-float",
+          "decoder": "incumbent:msgspec",
+          "expected": "float",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "type",
+            "float"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:ebada8d247f5a35e065cd7fa5ade9e7d3e2c45a10880d71f4553a513c80bec77",
+          "case": "scalar-float-exp",
+          "decoder": "incumbent:msgspec",
+          "expected": "float",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "type",
+            "float"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:ba29e39a182bc161438d374ff1e94bcf8595b55438afecea90481a217887e69f",
+          "case": "scalar-neg-zero-float",
+          "decoder": "incumbent:msgspec",
+          "expected": "float",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "type",
+            "float"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:a45bff2be728c2a3bc8f717d63cf960b042edc6fed969d538c8fe87434b5b636",
+          "case": "scalar-underflow",
+          "decoder": "incumbent:msgspec",
+          "expected": "float",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "type",
+            "float"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:be4e7c50d50fd729967812bd0c18b8fd4458ac628389b2ebc925c2816f197b5e",
+          "case": "scalar-frac-exp",
+          "decoder": "incumbent:msgspec",
+          "expected": "float",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "type",
+            "float"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:0361920fd76b29c5f9332596d275101d9bfbd0d1dda714f525708f84abce7a2f",
+          "case": "scalar-int53",
+          "decoder": "incumbent:msgspec",
+          "expected": "int",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "type",
+            "int",
+            "precision"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:709dbb4e9827256f4c9b93328dc6d6ba98aa4b7329ee7260e503b66c7dfb7d96",
+          "case": "scalar-int53-plus-one",
+          "decoder": "incumbent:msgspec",
+          "expected": "int",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "type",
+            "int",
+            "precision"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:be695e275b7b07662f76162fda80db4229b6fa86c99b312857e748f3d0684640",
+          "case": "scalar-int64-max",
+          "decoder": "incumbent:msgspec",
+          "expected": "int",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "type",
+            "int",
+            "precision"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:6e482b99d21a4205e5427b31efd3ea428ca393ba9a3f39537a2925a261c58f91",
+          "case": "scalar-int64-min",
+          "decoder": "incumbent:msgspec",
+          "expected": "int",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "type",
+            "int",
+            "precision"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:e632b7095b0bf32c260fa4c539e9fd7b852d0de454e9be26f24d0d6f91d069d3",
+          "case": "scalar-true",
+          "decoder": "incumbent:msgspec",
+          "expected": "bool",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "type",
+            "literal"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:f67ab10ad4e4c53121b6a5fe4da9c10ddee905b978d3788d2723d7bfacbe28a9",
+          "case": "scalar-false",
+          "decoder": "incumbent:msgspec",
+          "expected": "bool",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "type",
+            "literal"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:8ce86a6ae65d3692e7305e2c58ac62eebd97d3d943e093f577da25c36988246b",
+          "case": "scalar-null",
+          "decoder": "incumbent:msgspec",
+          "expected": "NoneType",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "type",
+            "literal"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:295e35a124d5fb408cde53bf649004456ee503e47b3f7771afc0667c88e238a6",
+          "case": "string-escapes",
+          "decoder": "incumbent:msgspec",
+          "expected": "str",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "string",
+            "escape"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:3dd5828613ac528508edd3d4817a1f6c26019fde915e2554e41f8f92c6a3788f",
+          "case": "string-unicode-escape",
+          "decoder": "incumbent:msgspec",
+          "expected": "str",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "string",
+            "escape",
+            "unicode"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:946c2615ef255d33613b728a2ab810f6d228522a7e6f09a9675b352460c8892f",
+          "case": "string-surrogate-pair",
+          "decoder": "incumbent:msgspec",
+          "expected": "str",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "string",
+            "escape",
+            "unicode"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:2bc0143881ccfb4aeb43a96987ad4c5a8a606b4b0ae257ea800346be91bf3304",
+          "case": "string-raw-utf8",
+          "decoder": "incumbent:msgspec",
+          "expected": "str",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "string",
+            "unicode"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:aa31bfc607bff0382134eb358f83273cb3ced9ee6965f3640b7b522d32dff779",
+          "case": "string-nul-escape",
+          "decoder": "incumbent:msgspec",
+          "expected": "str",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "string",
+            "escape"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:4e14be57bfa62caae977154a9154842726cc261aa226e50063720a30928b00a8",
+          "case": "string-empty",
+          "decoder": "incumbent:msgspec",
+          "expected": "str",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "string"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:c29d3482fd869a7b4a19af00a152a66b36353a113ab67e0cc4c18af35c3fd836",
+          "case": "string-whitespace",
+          "decoder": "incumbent:msgspec",
+          "expected": "str",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "string"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:95f0de628142fff41414ece60079102316949216fc79c637c0e41169ada8746d",
+          "case": "array-mixed",
+          "decoder": "incumbent:msgspec",
+          "expected": "list",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "container"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:336afa451cb67727c12f57ae53f4a608584f537b2388a46ac9ba0167489178d2",
+          "case": "array-empty",
+          "decoder": "incumbent:msgspec",
+          "expected": "list",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "container"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:d22de24e4666f144170bfd1f5c02a54ea3bf9cf3713bd5170cd9de0523f38303",
+          "case": "array-nested",
+          "decoder": "incumbent:msgspec",
+          "expected": "list",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "container"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:01eba55685b7cfb3bf98b638be3fcbf07393d19209ed629cf426a79719575405",
+          "case": "object-simple",
+          "decoder": "incumbent:msgspec",
+          "expected": "dict",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "container"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:dc596e3224ddc427738c415031d4d6b37dd35dd6d8539c45e6807e2997d27f0c",
+          "case": "object-empty",
+          "decoder": "incumbent:msgspec",
+          "expected": "dict",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "container"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:f53559b2aa6602e193e20dc5753813700416813c8ce5895dc4bd3b23ff7d89a0",
+          "case": "whitespace-around",
+          "decoder": "incumbent:msgspec",
+          "expected": "list",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "container",
+            "whitespace"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:545de28b6b5eb2d32dd8353ab2ea46451a86e5d2d21a6c6b80706cc566b783e1",
+          "case": "duplicate-last",
+          "decoder": "incumbent:msgspec",
+          "expected": "dict",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "duplicate"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:545de28b6b5eb2d32dd8353ab2ea46451a86e5d2d21a6c6b80706cc566b783e1",
+          "case": "duplicate-escaped-key",
+          "decoder": "incumbent:msgspec",
+          "expected": "dict",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "duplicate",
+            "escape"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:a5c50387f3d7809a4c5a7a43cae05b245eb376a5345f7e3d59ab5cb19b6e0db0",
+          "case": "duplicate-nested",
+          "decoder": "incumbent:msgspec",
+          "expected": "dict",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "duplicate"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:3250f86f5210073e25c629d9b27b6d3d91d3cb0e9bb0fb516cd0ae8e6c8c74f0",
+          "case": "duplicate-three",
+          "decoder": "incumbent:msgspec",
+          "expected": "dict",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "duplicate"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:DecodeError",
+          "case": "partial-array-element",
+          "decoder": "incumbent:msgspec",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "partial"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:DecodeError",
+          "case": "partial-array-element-value",
+          "decoder": "incumbent:msgspec",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "partial"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:DecodeError",
+          "case": "partial-object-value",
+          "decoder": "incumbent:msgspec",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "partial"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:DecodeError",
+          "case": "partial-object-key",
+          "decoder": "incumbent:msgspec",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "partial"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:DecodeError",
+          "case": "partial-nested-array",
+          "decoder": "incumbent:msgspec",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "partial"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:DecodeError",
+          "case": "partial-nested-object",
+          "decoder": "incumbent:msgspec",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "partial"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:DecodeError",
+          "case": "partial-after-string",
+          "decoder": "incumbent:msgspec",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "partial"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:DecodeError",
+          "case": "partial-string-element",
+          "decoder": "incumbent:msgspec",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "partial"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:DecodeError",
+          "case": "unclosed-array",
+          "decoder": "incumbent:msgspec",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "unclosed"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:DecodeError",
+          "case": "unclosed-object",
+          "decoder": "incumbent:msgspec",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "unclosed"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:DecodeError",
+          "case": "unclosed-string",
+          "decoder": "incumbent:msgspec",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "unclosed"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:DecodeError",
+          "case": "only-open-array",
+          "decoder": "incumbent:msgspec",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "unclosed"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:DecodeError",
+          "case": "only-open-object",
+          "decoder": "incumbent:msgspec",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "unclosed"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:DecodeError",
+          "case": "trailing-comma-array",
+          "decoder": "incumbent:msgspec",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "comma"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:DecodeError",
+          "case": "trailing-comma-object",
+          "decoder": "incumbent:msgspec",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "comma"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:DecodeError",
+          "case": "missing-colon",
+          "decoder": "incumbent:msgspec",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "punctuation"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:DecodeError",
+          "case": "missing-comma-array",
+          "decoder": "incumbent:msgspec",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "punctuation"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:DecodeError",
+          "case": "missing-comma-object",
+          "decoder": "incumbent:msgspec",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "punctuation"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:DecodeError",
+          "case": "double-colon",
+          "decoder": "incumbent:msgspec",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "punctuation"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:DecodeError",
+          "case": "two-values",
+          "decoder": "incumbent:msgspec",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "trailing"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:DecodeError",
+          "case": "trailing-data-object",
+          "decoder": "incumbent:msgspec",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "trailing"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:DecodeError",
+          "case": "trailing-garbage",
+          "decoder": "incumbent:msgspec",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "trailing"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:DecodeError",
+          "case": "empty-input",
+          "decoder": "incumbent:msgspec",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:DecodeError",
+          "case": "whitespace-only",
+          "decoder": "incumbent:msgspec",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:ValidationError",
+          "case": "float-overflow-1e400",
+          "decoder": "incumbent:msgspec",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "number",
+            "overflow"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:ValidationError",
+          "case": "float-overflow-1e309",
+          "decoder": "incumbent:msgspec",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "number",
+            "overflow"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:DecodeError",
+          "case": "number-nan",
+          "decoder": "incumbent:msgspec",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "number",
+            "nonfinite"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:DecodeError",
+          "case": "number-inf",
+          "decoder": "incumbent:msgspec",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "number",
+            "nonfinite"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:DecodeError",
+          "case": "number-neg-inf",
+          "decoder": "incumbent:msgspec",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "number",
+            "nonfinite"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:DecodeError",
+          "case": "leading-zero",
+          "decoder": "incumbent:msgspec",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "number",
+            "grammar"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:DecodeError",
+          "case": "plus-sign",
+          "decoder": "incumbent:msgspec",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "number",
+            "grammar"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:DecodeError",
+          "case": "bare-dot",
+          "decoder": "incumbent:msgspec",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "number",
+            "grammar"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:DecodeError",
+          "case": "trailing-dot",
+          "decoder": "incumbent:msgspec",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "number",
+            "grammar"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:DecodeError",
+          "case": "incomplete-exp",
+          "decoder": "incumbent:msgspec",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "number",
+            "grammar"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:DecodeError",
+          "case": "incomplete-exp-sign",
+          "decoder": "incumbent:msgspec",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "number",
+            "grammar"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:DecodeError",
+          "case": "double-minus",
+          "decoder": "incumbent:msgspec",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "number",
+            "grammar"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:DecodeError",
+          "case": "bare-minus",
+          "decoder": "incumbent:msgspec",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "number",
+            "grammar"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:DecodeError",
+          "case": "bad-escape",
+          "decoder": "incumbent:msgspec",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "string",
+            "escape"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:DecodeError",
+          "case": "short-unicode",
+          "decoder": "incumbent:msgspec",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "string",
+            "escape"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:DecodeError",
+          "case": "truncated-unicode",
+          "decoder": "incumbent:msgspec",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "string",
+            "escape"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:DecodeError",
+          "case": "lone-high-surrogate",
+          "decoder": "incumbent:msgspec",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "string",
+            "unicode",
+            "surrogate"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:DecodeError",
+          "case": "lone-low-surrogate",
+          "decoder": "incumbent:msgspec",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "string",
+            "unicode",
+            "surrogate"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:DecodeError",
+          "case": "invalid-utf8",
+          "decoder": "incumbent:msgspec",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "string",
+            "utf8"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:DecodeError",
+          "case": "invalid-utf8-cont",
+          "decoder": "incumbent:msgspec",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "string",
+            "utf8"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:DecodeError",
+          "case": "raw-control",
+          "decoder": "incumbent:msgspec",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "string",
+            "control"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:DecodeError",
+          "case": "raw-nul",
+          "decoder": "incumbent:msgspec",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "string",
+            "control"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:DecodeError",
+          "case": "bom",
+          "decoder": "incumbent:msgspec",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "input",
+            "bom"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:b4647c37c88c1ba323ee8573ad95f6e9dd97e2087d1c26f17f0ca2dd5b183d9e",
+          "case": "literal-true-substring",
+          "decoder": "incumbent:msgspec",
+          "expected": "list",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "literal"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:3e58abb92e433604e12843276e62f5e6148ac8a210a2683fc0a7226f6b316dad",
+          "case": "keys-and-values",
+          "decoder": "incumbent:msgspec",
+          "expected": "dict",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "literal"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:0bd9585618192c6dc1ed3d1c7e2cb20186b66a7758f3e7c0973ca0de6bb04f9d",
+          "case": "corpus:heldout/api-64k.json",
+          "decoder": "incumbent:msgspec",
+          "expected": "0bd9585618192c6dc1ed3d1c7e2cb20186b66a7758f3e7c0973ca0de6bb04f9d",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "corpus",
+            "heldout",
+            "api"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:44a99ec4039c596f45457b0552dfd3008705d415b73e36bddddad669f82c93ae",
+          "case": "corpus:heldout/config-16k.json",
+          "decoder": "incumbent:msgspec",
+          "expected": "44a99ec4039c596f45457b0552dfd3008705d415b73e36bddddad669f82c93ae",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "corpus",
+            "heldout",
+            "config"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:96bae8fb9964b10890bc02e0f71944bb18e0e0966fc29298ec1e32293d6ef4d3",
+          "case": "corpus:heldout/geo-64k.json",
+          "decoder": "incumbent:msgspec",
+          "expected": "96bae8fb9964b10890bc02e0f71944bb18e0e0966fc29298ec1e32293d6ef4d3",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "corpus",
+            "heldout",
+            "geo"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:13e7c2aa58fae9dca208373274220b54f91d0831ec30a48fdc7f0600cf4d99b1",
+          "case": "corpus:heldout/log-64k.json",
+          "decoder": "incumbent:msgspec",
+          "expected": "13e7c2aa58fae9dca208373274220b54f91d0831ec30a48fdc7f0600cf4d99b1",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "corpus",
+            "heldout",
+            "log"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:bd60335616f27c4e58263a1c79cc9c04fd65c133cce6ba5a54d1a32e1a013a54",
+          "case": "corpus:heldout/escaped-32k.json",
+          "decoder": "incumbent:msgspec",
+          "expected": "bd60335616f27c4e58263a1c79cc9c04fd65c133cce6ba5a54d1a32e1a013a54",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "corpus",
+            "heldout",
+            "escaped"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:f76c72e1163bae7fcd93970dd82141ad338a649403802e4a1434e716193afc27",
+          "case": "corpus:heldout/unicode-32k.json",
+          "decoder": "incumbent:msgspec",
+          "expected": "f76c72e1163bae7fcd93970dd82141ad338a649403802e4a1434e716193afc27",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "corpus",
+            "heldout",
+            "unicode"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:dc596e3224ddc427738c415031d4d6b37dd35dd6d8539c45e6807e2997d27f0c",
+          "case": "corpus:small/empty-object.json",
+          "decoder": "incumbent:msgspec",
+          "expected": "dc596e3224ddc427738c415031d4d6b37dd35dd6d8539c45e6807e2997d27f0c",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "corpus",
+            "small",
+            "tiny"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:336afa451cb67727c12f57ae53f4a608584f537b2388a46ac9ba0167489178d2",
+          "case": "corpus:small/empty-array.json",
+          "decoder": "incumbent:msgspec",
+          "expected": "336afa451cb67727c12f57ae53f4a608584f537b2388a46ac9ba0167489178d2",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "corpus",
+            "small",
+            "tiny"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:e632b7095b0bf32c260fa4c539e9fd7b852d0de454e9be26f24d0d6f91d069d3",
+          "case": "corpus:small/true.json",
+          "decoder": "incumbent:msgspec",
+          "expected": "e632b7095b0bf32c260fa4c539e9fd7b852d0de454e9be26f24d0d6f91d069d3",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "corpus",
+            "small",
+            "tiny"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:8ce86a6ae65d3692e7305e2c58ac62eebd97d3d943e093f577da25c36988246b",
+          "case": "corpus:small/null.json",
+          "decoder": "incumbent:msgspec",
+          "expected": "8ce86a6ae65d3692e7305e2c58ac62eebd97d3d943e093f577da25c36988246b",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "corpus",
+            "small",
+            "tiny"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:ff98f2592e1bceff46de1771f7b0d45767b7dbbd86aa45cdd43b87fb68a46d36",
+          "case": "corpus:small/int.json",
+          "decoder": "incumbent:msgspec",
+          "expected": "ff98f2592e1bceff46de1771f7b0d45767b7dbbd86aa45cdd43b87fb68a46d36",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "corpus",
+            "small",
+            "tiny"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:3e24fa6c5610855b8210a6c42f5b560c6c075164aee6f2559ca13c8600e2348d",
+          "case": "corpus:small/float.json",
+          "decoder": "incumbent:msgspec",
+          "expected": "3e24fa6c5610855b8210a6c42f5b560c6c075164aee6f2559ca13c8600e2348d",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "corpus",
+            "small",
+            "tiny"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:c19ea9662c2514cea9b8d9ad49b943e98f5de3abb975b1fd650b7a9703c6c960",
+          "case": "corpus:small/string.json",
+          "decoder": "incumbent:msgspec",
+          "expected": "c19ea9662c2514cea9b8d9ad49b943e98f5de3abb975b1fd650b7a9703c6c960",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "corpus",
+            "small",
+            "tiny"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:d5fe2a919edc6ad79349d062a771fb2d4f8c2b724ee4b6a9e9ca7263dd22bb88",
+          "case": "corpus:small/object.json",
+          "decoder": "incumbent:msgspec",
+          "expected": "d5fe2a919edc6ad79349d062a771fb2d4f8c2b724ee4b6a9e9ca7263dd22bb88",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "corpus",
+            "small",
+            "tiny"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:593ccbf9e9f0a55a4da18adea665d6488cfd06593d4f017ae31ab54e1181323c",
+          "case": "corpus:small/array.json",
+          "decoder": "incumbent:msgspec",
+          "expected": "593ccbf9e9f0a55a4da18adea665d6488cfd06593d4f017ae31ab54e1181323c",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "corpus",
+            "small",
+            "tiny"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:856f6e9fd5b7ee6ebbd9eb624eceaba87e09b287e0cae3aedd31b0d0d015689b",
+          "case": "corpus:small/nested.json",
+          "decoder": "incumbent:msgspec",
+          "expected": "856f6e9fd5b7ee6ebbd9eb624eceaba87e09b287e0cae3aedd31b0d0d015689b",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "corpus",
+            "small",
+            "tiny"
+          ],
+          "universal": true
+        }
+      ],
+      "spec": {
+        "kind": "incumbent",
+        "module": "msgspec",
+        "path": null
+      }
+    },
+    {
+      "decoder": "incumbent:yjson",
+      "failures": [],
+      "rows": [
+        {
+          "actual": "value:3c5defc4cc6437aaff06786fb6eb9d4d3d9d5d7d817381eafc7dfc6285e862b6",
+          "case": "scalar-int",
+          "decoder": "incumbent:yjson",
+          "expected": "int",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "type",
+            "int"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:17e45e033c0badd32f6a972b7a6b77afe5afdcfb0c02aecbeb6af1c80cc3e1a8",
+          "case": "scalar-int-zero",
+          "decoder": "incumbent:yjson",
+          "expected": "int",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "type",
+            "int"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:17e45e033c0badd32f6a972b7a6b77afe5afdcfb0c02aecbeb6af1c80cc3e1a8",
+          "case": "scalar-neg-zero-int",
+          "decoder": "incumbent:yjson",
+          "expected": "int",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "type",
+            "int"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:51af69ddbd70d5e059b525219907e53939d4a4a92747901f5eeba7561d31f19a",
+          "case": "scalar-float",
+          "decoder": "incumbent:yjson",
+          "expected": "float",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "type",
+            "float"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:ebada8d247f5a35e065cd7fa5ade9e7d3e2c45a10880d71f4553a513c80bec77",
+          "case": "scalar-float-exp",
+          "decoder": "incumbent:yjson",
+          "expected": "float",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "type",
+            "float"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:ba29e39a182bc161438d374ff1e94bcf8595b55438afecea90481a217887e69f",
+          "case": "scalar-neg-zero-float",
+          "decoder": "incumbent:yjson",
+          "expected": "float",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "type",
+            "float"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:a45bff2be728c2a3bc8f717d63cf960b042edc6fed969d538c8fe87434b5b636",
+          "case": "scalar-underflow",
+          "decoder": "incumbent:yjson",
+          "expected": "float",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "type",
+            "float"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:be4e7c50d50fd729967812bd0c18b8fd4458ac628389b2ebc925c2816f197b5e",
+          "case": "scalar-frac-exp",
+          "decoder": "incumbent:yjson",
+          "expected": "float",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "type",
+            "float"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:0361920fd76b29c5f9332596d275101d9bfbd0d1dda714f525708f84abce7a2f",
+          "case": "scalar-int53",
+          "decoder": "incumbent:yjson",
+          "expected": "int",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "type",
+            "int",
+            "precision"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:709dbb4e9827256f4c9b93328dc6d6ba98aa4b7329ee7260e503b66c7dfb7d96",
+          "case": "scalar-int53-plus-one",
+          "decoder": "incumbent:yjson",
+          "expected": "int",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "type",
+            "int",
+            "precision"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:be695e275b7b07662f76162fda80db4229b6fa86c99b312857e748f3d0684640",
+          "case": "scalar-int64-max",
+          "decoder": "incumbent:yjson",
+          "expected": "int",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "type",
+            "int",
+            "precision"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:6e482b99d21a4205e5427b31efd3ea428ca393ba9a3f39537a2925a261c58f91",
+          "case": "scalar-int64-min",
+          "decoder": "incumbent:yjson",
+          "expected": "int",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "type",
+            "int",
+            "precision"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:e632b7095b0bf32c260fa4c539e9fd7b852d0de454e9be26f24d0d6f91d069d3",
+          "case": "scalar-true",
+          "decoder": "incumbent:yjson",
+          "expected": "bool",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "type",
+            "literal"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:f67ab10ad4e4c53121b6a5fe4da9c10ddee905b978d3788d2723d7bfacbe28a9",
+          "case": "scalar-false",
+          "decoder": "incumbent:yjson",
+          "expected": "bool",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "type",
+            "literal"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:8ce86a6ae65d3692e7305e2c58ac62eebd97d3d943e093f577da25c36988246b",
+          "case": "scalar-null",
+          "decoder": "incumbent:yjson",
+          "expected": "NoneType",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "type",
+            "literal"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:295e35a124d5fb408cde53bf649004456ee503e47b3f7771afc0667c88e238a6",
+          "case": "string-escapes",
+          "decoder": "incumbent:yjson",
+          "expected": "str",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "string",
+            "escape"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:3dd5828613ac528508edd3d4817a1f6c26019fde915e2554e41f8f92c6a3788f",
+          "case": "string-unicode-escape",
+          "decoder": "incumbent:yjson",
+          "expected": "str",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "string",
+            "escape",
+            "unicode"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:946c2615ef255d33613b728a2ab810f6d228522a7e6f09a9675b352460c8892f",
+          "case": "string-surrogate-pair",
+          "decoder": "incumbent:yjson",
+          "expected": "str",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "string",
+            "escape",
+            "unicode"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:2bc0143881ccfb4aeb43a96987ad4c5a8a606b4b0ae257ea800346be91bf3304",
+          "case": "string-raw-utf8",
+          "decoder": "incumbent:yjson",
+          "expected": "str",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "string",
+            "unicode"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:aa31bfc607bff0382134eb358f83273cb3ced9ee6965f3640b7b522d32dff779",
+          "case": "string-nul-escape",
+          "decoder": "incumbent:yjson",
+          "expected": "str",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "string",
+            "escape"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:4e14be57bfa62caae977154a9154842726cc261aa226e50063720a30928b00a8",
+          "case": "string-empty",
+          "decoder": "incumbent:yjson",
+          "expected": "str",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "string"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:c29d3482fd869a7b4a19af00a152a66b36353a113ab67e0cc4c18af35c3fd836",
+          "case": "string-whitespace",
+          "decoder": "incumbent:yjson",
+          "expected": "str",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "string"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:95f0de628142fff41414ece60079102316949216fc79c637c0e41169ada8746d",
+          "case": "array-mixed",
+          "decoder": "incumbent:yjson",
+          "expected": "list",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "container"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:336afa451cb67727c12f57ae53f4a608584f537b2388a46ac9ba0167489178d2",
+          "case": "array-empty",
+          "decoder": "incumbent:yjson",
+          "expected": "list",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "container"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:d22de24e4666f144170bfd1f5c02a54ea3bf9cf3713bd5170cd9de0523f38303",
+          "case": "array-nested",
+          "decoder": "incumbent:yjson",
+          "expected": "list",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "container"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:01eba55685b7cfb3bf98b638be3fcbf07393d19209ed629cf426a79719575405",
+          "case": "object-simple",
+          "decoder": "incumbent:yjson",
+          "expected": "dict",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "container"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:dc596e3224ddc427738c415031d4d6b37dd35dd6d8539c45e6807e2997d27f0c",
+          "case": "object-empty",
+          "decoder": "incumbent:yjson",
+          "expected": "dict",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "container"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:f53559b2aa6602e193e20dc5753813700416813c8ce5895dc4bd3b23ff7d89a0",
+          "case": "whitespace-around",
+          "decoder": "incumbent:yjson",
+          "expected": "list",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "container",
+            "whitespace"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:545de28b6b5eb2d32dd8353ab2ea46451a86e5d2d21a6c6b80706cc566b783e1",
+          "case": "duplicate-last",
+          "decoder": "incumbent:yjson",
+          "expected": "dict",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "duplicate"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:545de28b6b5eb2d32dd8353ab2ea46451a86e5d2d21a6c6b80706cc566b783e1",
+          "case": "duplicate-escaped-key",
+          "decoder": "incumbent:yjson",
+          "expected": "dict",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "duplicate",
+            "escape"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:a5c50387f3d7809a4c5a7a43cae05b245eb376a5345f7e3d59ab5cb19b6e0db0",
+          "case": "duplicate-nested",
+          "decoder": "incumbent:yjson",
+          "expected": "dict",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "duplicate"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:3250f86f5210073e25c629d9b27b6d3d91d3cb0e9bb0fb516cd0ae8e6c8c74f0",
+          "case": "duplicate-three",
+          "decoder": "incumbent:yjson",
+          "expected": "dict",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "duplicate"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "partial-array-element",
+          "decoder": "incumbent:yjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "partial"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "partial-array-element-value",
+          "decoder": "incumbent:yjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "partial"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "partial-object-value",
+          "decoder": "incumbent:yjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "partial"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "partial-object-key",
+          "decoder": "incumbent:yjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "partial"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "partial-nested-array",
+          "decoder": "incumbent:yjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "partial"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "partial-nested-object",
+          "decoder": "incumbent:yjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "partial"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "partial-after-string",
+          "decoder": "incumbent:yjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "partial"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "partial-string-element",
+          "decoder": "incumbent:yjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "partial"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "unclosed-array",
+          "decoder": "incumbent:yjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "unclosed"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "unclosed-object",
+          "decoder": "incumbent:yjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "unclosed"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "unclosed-string",
+          "decoder": "incumbent:yjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "unclosed"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "only-open-array",
+          "decoder": "incumbent:yjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "unclosed"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "only-open-object",
+          "decoder": "incumbent:yjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "unclosed"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "trailing-comma-array",
+          "decoder": "incumbent:yjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "comma"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "trailing-comma-object",
+          "decoder": "incumbent:yjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "comma"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "missing-colon",
+          "decoder": "incumbent:yjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "punctuation"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "missing-comma-array",
+          "decoder": "incumbent:yjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "punctuation"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "missing-comma-object",
+          "decoder": "incumbent:yjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "punctuation"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "double-colon",
+          "decoder": "incumbent:yjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "punctuation"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "two-values",
+          "decoder": "incumbent:yjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "trailing"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "trailing-data-object",
+          "decoder": "incumbent:yjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "trailing"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "trailing-garbage",
+          "decoder": "incumbent:yjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed",
+            "trailing"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "empty-input",
+          "decoder": "incumbent:yjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "whitespace-only",
+          "decoder": "incumbent:yjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "malformed"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "float-overflow-1e400",
+          "decoder": "incumbent:yjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "number",
+            "overflow"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "float-overflow-1e309",
+          "decoder": "incumbent:yjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "number",
+            "overflow"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "number-nan",
+          "decoder": "incumbent:yjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "number",
+            "nonfinite"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "number-inf",
+          "decoder": "incumbent:yjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "number",
+            "nonfinite"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "number-neg-inf",
+          "decoder": "incumbent:yjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "number",
+            "nonfinite"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "leading-zero",
+          "decoder": "incumbent:yjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "number",
+            "grammar"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "plus-sign",
+          "decoder": "incumbent:yjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "number",
+            "grammar"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "bare-dot",
+          "decoder": "incumbent:yjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "number",
+            "grammar"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "trailing-dot",
+          "decoder": "incumbent:yjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "number",
+            "grammar"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "incomplete-exp",
+          "decoder": "incumbent:yjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "number",
+            "grammar"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "incomplete-exp-sign",
+          "decoder": "incumbent:yjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "number",
+            "grammar"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "double-minus",
+          "decoder": "incumbent:yjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "number",
+            "grammar"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "bare-minus",
+          "decoder": "incumbent:yjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "number",
+            "grammar"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "bad-escape",
+          "decoder": "incumbent:yjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "string",
+            "escape"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "short-unicode",
+          "decoder": "incumbent:yjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "string",
+            "escape"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "truncated-unicode",
+          "decoder": "incumbent:yjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "string",
+            "escape"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "lone-high-surrogate",
+          "decoder": "incumbent:yjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "string",
+            "unicode",
+            "surrogate"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "lone-low-surrogate",
+          "decoder": "incumbent:yjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "string",
+            "unicode",
+            "surrogate"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "invalid-utf8",
+          "decoder": "incumbent:yjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "string",
+            "utf8"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "invalid-utf8-cont",
+          "decoder": "incumbent:yjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "string",
+            "utf8"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "raw-control",
+          "decoder": "incumbent:yjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "string",
+            "control"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "raw-nul",
+          "decoder": "incumbent:yjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "string",
+            "control"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "reject:JSONDecodeError",
+          "case": "bom",
+          "decoder": "incumbent:yjson",
+          "expected": "reject",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "input",
+            "bom"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:b4647c37c88c1ba323ee8573ad95f6e9dd97e2087d1c26f17f0ca2dd5b183d9e",
+          "case": "literal-true-substring",
+          "decoder": "incumbent:yjson",
+          "expected": "list",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "literal"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:3e58abb92e433604e12843276e62f5e6148ac8a210a2683fc0a7226f6b316dad",
+          "case": "keys-and-values",
+          "decoder": "incumbent:yjson",
+          "expected": "dict",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "literal"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:0bd9585618192c6dc1ed3d1c7e2cb20186b66a7758f3e7c0973ca0de6bb04f9d",
+          "case": "corpus:heldout/api-64k.json",
+          "decoder": "incumbent:yjson",
+          "expected": "0bd9585618192c6dc1ed3d1c7e2cb20186b66a7758f3e7c0973ca0de6bb04f9d",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "corpus",
+            "heldout",
+            "api"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:44a99ec4039c596f45457b0552dfd3008705d415b73e36bddddad669f82c93ae",
+          "case": "corpus:heldout/config-16k.json",
+          "decoder": "incumbent:yjson",
+          "expected": "44a99ec4039c596f45457b0552dfd3008705d415b73e36bddddad669f82c93ae",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "corpus",
+            "heldout",
+            "config"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:96bae8fb9964b10890bc02e0f71944bb18e0e0966fc29298ec1e32293d6ef4d3",
+          "case": "corpus:heldout/geo-64k.json",
+          "decoder": "incumbent:yjson",
+          "expected": "96bae8fb9964b10890bc02e0f71944bb18e0e0966fc29298ec1e32293d6ef4d3",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "corpus",
+            "heldout",
+            "geo"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:13e7c2aa58fae9dca208373274220b54f91d0831ec30a48fdc7f0600cf4d99b1",
+          "case": "corpus:heldout/log-64k.json",
+          "decoder": "incumbent:yjson",
+          "expected": "13e7c2aa58fae9dca208373274220b54f91d0831ec30a48fdc7f0600cf4d99b1",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "corpus",
+            "heldout",
+            "log"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:bd60335616f27c4e58263a1c79cc9c04fd65c133cce6ba5a54d1a32e1a013a54",
+          "case": "corpus:heldout/escaped-32k.json",
+          "decoder": "incumbent:yjson",
+          "expected": "bd60335616f27c4e58263a1c79cc9c04fd65c133cce6ba5a54d1a32e1a013a54",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "corpus",
+            "heldout",
+            "escaped"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:f76c72e1163bae7fcd93970dd82141ad338a649403802e4a1434e716193afc27",
+          "case": "corpus:heldout/unicode-32k.json",
+          "decoder": "incumbent:yjson",
+          "expected": "f76c72e1163bae7fcd93970dd82141ad338a649403802e4a1434e716193afc27",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "corpus",
+            "heldout",
+            "unicode"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:dc596e3224ddc427738c415031d4d6b37dd35dd6d8539c45e6807e2997d27f0c",
+          "case": "corpus:small/empty-object.json",
+          "decoder": "incumbent:yjson",
+          "expected": "dc596e3224ddc427738c415031d4d6b37dd35dd6d8539c45e6807e2997d27f0c",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "corpus",
+            "small",
+            "tiny"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:336afa451cb67727c12f57ae53f4a608584f537b2388a46ac9ba0167489178d2",
+          "case": "corpus:small/empty-array.json",
+          "decoder": "incumbent:yjson",
+          "expected": "336afa451cb67727c12f57ae53f4a608584f537b2388a46ac9ba0167489178d2",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "corpus",
+            "small",
+            "tiny"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:e632b7095b0bf32c260fa4c539e9fd7b852d0de454e9be26f24d0d6f91d069d3",
+          "case": "corpus:small/true.json",
+          "decoder": "incumbent:yjson",
+          "expected": "e632b7095b0bf32c260fa4c539e9fd7b852d0de454e9be26f24d0d6f91d069d3",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "corpus",
+            "small",
+            "tiny"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:8ce86a6ae65d3692e7305e2c58ac62eebd97d3d943e093f577da25c36988246b",
+          "case": "corpus:small/null.json",
+          "decoder": "incumbent:yjson",
+          "expected": "8ce86a6ae65d3692e7305e2c58ac62eebd97d3d943e093f577da25c36988246b",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "corpus",
+            "small",
+            "tiny"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:ff98f2592e1bceff46de1771f7b0d45767b7dbbd86aa45cdd43b87fb68a46d36",
+          "case": "corpus:small/int.json",
+          "decoder": "incumbent:yjson",
+          "expected": "ff98f2592e1bceff46de1771f7b0d45767b7dbbd86aa45cdd43b87fb68a46d36",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "corpus",
+            "small",
+            "tiny"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:3e24fa6c5610855b8210a6c42f5b560c6c075164aee6f2559ca13c8600e2348d",
+          "case": "corpus:small/float.json",
+          "decoder": "incumbent:yjson",
+          "expected": "3e24fa6c5610855b8210a6c42f5b560c6c075164aee6f2559ca13c8600e2348d",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "corpus",
+            "small",
+            "tiny"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:c19ea9662c2514cea9b8d9ad49b943e98f5de3abb975b1fd650b7a9703c6c960",
+          "case": "corpus:small/string.json",
+          "decoder": "incumbent:yjson",
+          "expected": "c19ea9662c2514cea9b8d9ad49b943e98f5de3abb975b1fd650b7a9703c6c960",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "corpus",
+            "small",
+            "tiny"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:d5fe2a919edc6ad79349d062a771fb2d4f8c2b724ee4b6a9e9ca7263dd22bb88",
+          "case": "corpus:small/object.json",
+          "decoder": "incumbent:yjson",
+          "expected": "d5fe2a919edc6ad79349d062a771fb2d4f8c2b724ee4b6a9e9ca7263dd22bb88",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "corpus",
+            "small",
+            "tiny"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:593ccbf9e9f0a55a4da18adea665d6488cfd06593d4f017ae31ab54e1181323c",
+          "case": "corpus:small/array.json",
+          "decoder": "incumbent:yjson",
+          "expected": "593ccbf9e9f0a55a4da18adea665d6488cfd06593d4f017ae31ab54e1181323c",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "corpus",
+            "small",
+            "tiny"
+          ],
+          "universal": true
+        },
+        {
+          "actual": "value:856f6e9fd5b7ee6ebbd9eb624eceaba87e09b287e0cae3aedd31b0d0d015689b",
+          "case": "corpus:small/nested.json",
+          "decoder": "incumbent:yjson",
+          "expected": "856f6e9fd5b7ee6ebbd9eb624eceaba87e09b287e0cae3aedd31b0d0d015689b",
+          "note": "",
+          "ok": true,
+          "tags": [
+            "corpus",
+            "small",
+            "tiny"
+          ],
+          "universal": true
+        }
+      ],
+      "spec": {
+        "kind": "incumbent",
+        "module": "yjson",
+        "path": null
+      }
+    }
+  ],
+  "ok": true,
+  "policy": {
+    "max_depth": 128,
+    "name": "exact"
+  }
+}

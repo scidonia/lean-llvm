@@ -304,3 +304,36 @@ host cannot adjudicate the 10% threshold, and a quiet one can.
 | first candidate timing | `<open>` |
 | second independent session | `<open>` |
 | decision | `<open>` |
+
+## Outcome: not competitive (measured 2026-11-29)
+
+The candidate is **about 2.1x slower than the fastest incumbent** on the predeclared
+held-out documents, on one host, in two sessions, with correctness clean:
+
+| arm | session 1 | session 2 |
+|---|---:|---:|
+| candidate `loads(bytes)` | 0.2690 ms | 0.2634 ms |
+| best incumbent (yjson) | 0.1232 ms | 0.1240 ms |
+| ratio | 2.18x slower | 2.12x slower |
+
+The candidate is slower on every held-out document, on every synthetic shape except
+`numeric-64k` against msgspec, and on every small message. The exact threshold verdict
+is **not adjudicable on the timing host**: the incumbent geomean spread passed (max
+1.018 against a 2% gate) but per-document spread reached 17% on one document, so the
+harness reports `inconclusive-by-measurement`. The magnitude of the loss is far outside
+that wobble, which is why the outcome is stated as uncompetitive rather than
+inconclusive.
+
+Per the runbook, the uncompetitive branch is taken: the wheel, the measurements and the
+branch are archived; the Lean release proceeds on its own criteria. What the experiment
+bought, for the record:
+
+- a C-API builder driven from the validated walk **closes most of the gap** that the
+  replay diagnostic exposed: replay was ~20x the incumbent, this builder is ~2.1x;
+- **construction, not traversal, is the remaining cost** - the walk is stage 1 in
+  microseconds and the objects dominate;
+- the contract's extra promises are real work the incumbents skip: exact integers at any
+  length (chunked conversion beyond CPython's decimal cap), correctly rounded binary64
+  with overflow refused, surrogate refusal;
+- the token limit in the frozen contract is unreachable through `loads()` at the
+  default limits, so it guards custom C configurations only.
