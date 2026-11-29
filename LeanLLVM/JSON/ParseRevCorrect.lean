@@ -80,11 +80,29 @@ theorem parseString_rev (bs : Bytes) (i : Nat) (acc : List Token) :
       simp [RevSpec, RevKeySpec, Key.toRev, Parsed.toRev,
         List.reverse_cons, List.append_assoc]
 
+/-- **The lift.**  The reference leaf's reverse-accumulator view is the shipped
+`parseNumberRev`, whose decision is the frozen span operation's.  This is the
+only leaf the reverse descent changed: `parse_rev_agree` consumes it unchanged,
+and `parseBytesRev_eq` is the whole-document statement. -/
 theorem parseNumber_rev (bs : Bytes) (i : Nat) (acc : List Token) :
     RevSpec acc (parseNumber bs i) = parseNumberRev bs i acc := by
-  rw [parseNumber.eq_def, parseNumberRev.eq_def]
-  by_cases h : numLexB (numRunFrom bs i) <;>
-    simp [h, RevSpec, Parsed.toRev, List.reverse_cons, List.append_assoc]
+  rw [parseNumberRev.eq_def]
+  split
+  · rename_i stop hscan
+    obtain ⟨p, hp, hnext, htokens, -⟩ := numScan_some_parseNumber hscan
+    rw [hp]
+    simp [RevSpec, Parsed.toRev, htokens, hnext, List.reverse_cons, List.append_assoc]
+  · rename_i hscan
+    rw [numScan_none_parseNumber hscan]
+    simp [RevSpec]
+
+/-- Error precedence survives the leaf's replacement: a malformed number refuses
+with the reference's reason and offset, before and after. -/
+theorem parseNumberRev_error_precedence {bs : Bytes} {i : Nat} {acc : List Token}
+    {e : ParseError} (h : parseNumberRev bs i acc = .fail e) :
+    e = .invalid (.badNumber i) ∧ RevSpec acc (parseNumber bs i) = .fail e := by
+  refine ⟨parseNumberRev_fail_badNumber h, ?_⟩
+  rw [parseNumber_rev, h]
 
 theorem parseLiteral_rev (bs : Bytes) (i : Nat) (lit : Bytes) (tag : LitTag)
     (hlit : 0 < lit.length) (acc : List Token) :

@@ -16,6 +16,7 @@ the theorems in `Correct`.
 -/
 import LeanLLVM.JSON.Spec
 import LeanLLVM.JSON.Scan
+import LeanLLVM.JSON.NumScan
 import LeanLLVM.JSON.Tape
 
 namespace LeanLLVM.JSON
@@ -478,17 +479,81 @@ def parseStringRev (bs : Bytes) (i : Nat) (acc : List Token) :
   | .done k =>
       .done { tokens := k.token :: acc, next := k.next, consumed := k.consumed }
 
-/-- `parseNumber` without the value, consing its token on the accumulator. -/
+/-- `parseNumber` without the value, consing its token on the accumulator.  The
+decision is the frozen span operation's: `numScan` returns the reference's
+endpoint or its failure at the same cursor, so the leaf does not materialise the
+candidate lexeme. -/
 def parseNumberRev (bs : Bytes) (i : Nat) (acc : List Token) :
     Step (ParsedRev i) :=
-  let lex := numRunFrom bs i
-  if h : numLexB lex then
-    .done { tokens := .number ⟨i, i + lex.length⟩ :: acc, next := i + lex.length,
-            consumed := by
-              have hpos := numLexB_nonempty lex h
-              have hlen := numRunFrom_length_le bs i
-              omega }
-  else .fail (.invalid (.badNumber i))
+  match h : numScan bs i with
+  | some stop =>
+      .done { tokens := .number ⟨i, stop⟩ :: acc, next := stop,
+              consumed := by
+                have hlaw := numScan_eq bs i
+                rw [h] at hlaw
+                by_cases hlex : numLexB (numRunFrom bs i) = true
+                · rw [if_pos hlex] at hlaw
+                  have hstop : stop = i + (numRunFrom bs i).length :=
+                    Option.some.inj hlaw
+                  have hpos := numLexB_nonempty _ hlex
+                  have hlen := numRunFrom_length_le bs i
+                  omega
+                · rw [if_neg hlex] at hlaw
+                  exact absurd hlaw (by simp) }
+  | none => .fail (.invalid (.badNumber i))
+
+/-- The frozen span operation's success names `parseNumber`'s outcome: the same
+token, the same end, and an end inside the input. -/
+theorem numScan_some_parseNumber {bs : Bytes} {i stop : Nat}
+    (h : numScan bs i = some stop) :
+    ∃ p : Parsed i, parseNumber bs i = .done p ∧ p.next = stop ∧
+      p.tokens = [.number ⟨i, stop⟩] ∧ stop ≤ bs.length := by
+  have hlaw := numScan_eq bs i
+  rw [h] at hlaw
+  by_cases hlex : numLexB (numRunFrom bs i) = true
+  · rw [if_pos hlex] at hlaw
+    have hstop : stop = i + (numRunFrom bs i).length := Option.some.inj hlaw
+    have hpos : i < i + (numRunFrom bs i).length := by
+      have := numLexB_nonempty _ hlex
+      omega
+    refine ⟨⟨[.number ⟨i, i + (numRunFrom bs i).length⟩], .number (numRunFrom bs i),
+      i + (numRunFrom bs i).length, hpos⟩, ?_, ?_, ?_, ?_⟩
+    · unfold parseNumber
+      dsimp only
+      rw [dite_eq_left hlex]
+    · exact hstop.symm
+    · rw [hstop]
+    · rw [hstop]
+      have := numRunFrom_length_le bs i
+      omega
+  · rw [if_neg hlex] at hlaw
+    exact absurd hlaw (by simp)
+
+/-- The frozen span operation's failure names `parseNumber`'s: the number
+rejection at the same offset, and no other failure. -/
+theorem numScan_none_parseNumber {bs : Bytes} {i : Nat} (h : numScan bs i = none) :
+    parseNumber bs i = .fail (.invalid (.badNumber i)) := by
+  have hlaw := numScan_eq bs i
+  rw [h] at hlaw
+  have hfalse : numLexB (numRunFrom bs i) = false := by
+    rcases hb : numLexB (numRunFrom bs i) with _ | _
+    · rfl
+    · rw [if_pos hb] at hlaw
+      exact absurd hlaw (by simp)
+  unfold parseNumber
+  dsimp only
+  rw [dite_eq_right (by rw [hfalse]; simp)]
+
+/-- A refusal from the number leaf carries the number's own reason at its own
+offset: no other failure is reachable from the branch. -/
+theorem parseNumberRev_fail_badNumber {bs : Bytes} {i : Nat} {acc : List Token}
+    {e : ParseError} (h : parseNumberRev bs i acc = .fail e) :
+    e = .invalid (.badNumber i) := by
+  unfold parseNumberRev at h
+  split at h
+  · cases h
+  · cases h
+    rfl
 
 /-- `parseLiteral` without the value, consing its token on the accumulator. -/
 def parseLiteralRev (bs : Bytes) (i : Nat) (lit : Bytes)

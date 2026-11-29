@@ -4,3 +4,4 @@ import LeanLLVMTest.Json
 import LeanLLVMTest.Counterexamples
 import LeanLLVMTest.Completion
 import LeanLLVMTest.TokenAssembly
+import LeanLLVMTest.NumScan

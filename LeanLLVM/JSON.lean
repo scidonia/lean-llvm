@@ -22,6 +22,7 @@ import LeanLLVM.JSON.Bytes
 import LeanLLVM.JSON.Utf8
 import LeanLLVM.JSON.Spec
 import LeanLLVM.JSON.Scan
+import LeanLLVM.JSON.NumScan
 import LeanLLVM.JSON.Tape
 import LeanLLVM.JSON.Parse
 import LeanLLVM.JSON.TapeCorrect
