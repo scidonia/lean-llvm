@@ -96,6 +96,22 @@ the 1 MiB rows, and the first thing to do is replace it with a measurement.
    a native kernel for the scan (2% of the Lean entry), or a SIMD classifier. None of them
    addresses an allocation cost.
 
+## 5 · Thresholds, recorded before the runs they judge
+
+The handoff at `39aab65` asks that each acceptance threshold be written down before the
+measurement it governs. These are recorded here, and a run that fails them says so rather
+than being reinterpreted:
+
+| trial | threshold | baseline it is measured against |
+|---|---|---|
+| byte-level fixes (BOM, punctuation, literal prefix) | the suite must fall by at least the sum of the two locally measured levers, within paired noise; no shape more than 2% slower | the current entry's paired rows on the same host, same session |
+| a native string-body scan replacing `scanCharsEnd` | at least **5%** lower summed public-entry time, larger than paired noise, with all four existing ceilings retained | the **corrected** scalar entry (i.e. after the byte-level fixes), same host, alternating |
+| a packed tape | at least the delta the fair, equal-observation comparison reports, and no shape regressing beyond spread | the list tape with the same downstream observation |
+| a competitive claim against a validated native tape | same corpus, comparable acceptance and refusal semantics, both arms validating | our own entry and the candidate on one machine |
+
+A trial that misses its threshold is closed with the measured bound, not retried toward the
+number.
+
 ## 5 · Open measurements, and what would change this document
 
 | question | lane | what it changes |
