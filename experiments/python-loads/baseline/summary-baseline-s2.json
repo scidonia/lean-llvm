@@ -1,4 +1,7 @@
 {
+  "candidate_build": {
+    "provided": false
+  },
   "environment": {
     "affinity": {
       "after": [
@@ -240,6 +243,10 @@
         ]
       }
     ],
+    "candidate_build": {
+      "provided": false
+    },
+    "comparison_basis": "same-session incumbents; baseline is provenance only",
     "corpus_manifest": {
       "file": "manifest.tsv",
       "sha256": "768dd0081f6219ecf95304c0e54164d441c276de3dba21f4529c01be3b6469ae"
@@ -299,7 +306,7 @@
     "raw_rows": {
       "file": "baseline/raw/rows-baseline-s2.jsonl",
       "rows": 512,
-      "sha256": "88323f90ad7ce7bddcad2e3c4e17cc8cfd9e4c287ed9053fee09cdd9c8341460"
+      "sha256": "ca8da82c666555d6d034d83f93e79ae1637f6fbe65eeeff886dd8e538060cdda"
     },
     "requirements": {
       "file": "requirements.txt",
@@ -309,7 +316,7 @@
     "sources": [
       {
         "file": "README.md",
-        "sha256": "1dc37517bdce36b5250ee40d3df136937906796fd7c932d2c4d68cb74807bc44"
+        "sha256": "3be2d40a4801bd88529dc5335d10ba946e0ea85a713988ca22da4133d2366e37"
       },
       {
         "file": "bench/__init__.py",
@@ -321,7 +328,7 @@
       },
       {
         "file": "bench/benchrun.py",
-        "sha256": "05ab222572ed9a00c6b8bc894f43ea9be775f538518fa39fed6e2492a9674836"
+        "sha256": "b4aebf38be2b94fc1c00b61cefdf39ee6638cb6aac0fe55ce66b8521047514ba"
       },
       {
         "file": "bench/canonical.py",
@@ -337,7 +344,7 @@
       },
       {
         "file": "bench/cli.py",
-        "sha256": "7ca8f73d3d24bcfab221d8139fd929f2460d9f85107d6b4390a901c89734e98c"
+        "sha256": "deb91bbdc9d2f81ebca41add378a693cb5debe062bce51ed8832de1c58c23b20"
       },
       {
         "file": "bench/corpus.py",
@@ -365,7 +372,7 @@
       },
       {
         "file": "decision-record.md",
-        "sha256": "67d1a4a8c48c0a76cd86b5dbc33f4f7da00c57ee586c41458725b7e83930ff2e"
+        "sha256": "88c795e46efbb8fecaafddb1e803867a8707dadb6ad424c5e293090e14b646e7"
       },
       {
         "file": "manifest.tsv",
@@ -380,7 +387,7 @@
         "sha256": "0d09de048d179577419536a4f39ed8b82f4745fc65d2180be4de1525798cea58"
       }
     ],
-    "timestamp_utc": "2026-11-29T08:59:04.658314+00:00"
+    "timestamp_utc": "2026-11-29T09:18:32.288585+00:00"
   },
   "native": {
     "available": false,
@@ -400,15 +407,15 @@
   "raw_rows": {
     "file": "baseline/raw/rows-baseline-s2.jsonl",
     "rows": 512,
-    "sha256": "88323f90ad7ce7bddcad2e3c4e17cc8cfd9e4c287ed9053fee09cdd9c8341460"
+    "sha256": "ca8da82c666555d6d034d83f93e79ae1637f6fbe65eeeff886dd8e538060cdda"
   },
   "session": "baseline-s2",
   "summary": {
     "arm_geomean_ns": {
-      "diagnostic:replay-sink": 1823830.9182031557,
-      "incumbent:msgspec": 112371.0520289121,
-      "incumbent:orjson": 99202.63915894125,
-      "incumbent:yjson": 88886.62140333951
+      "diagnostic:replay-sink": 1811312.3928794323,
+      "incumbent:msgspec": 111562.46940805993,
+      "incumbent:orjson": 100188.33671202054,
+      "incumbent:yjson": 90599.7430058076
     },
     "best_incumbent": "incumbent:yjson",
     "candidate": null,
@@ -426,119 +433,119 @@
     "passes_threshold": null,
     "per_document_ns": {
       "diagnostic:replay-sink": {
-        "bench/dense-256k.json": 19229882.0,
-        "bench/dense-4k.json": 302377.0,
-        "bench/dense-64k.json": 4874837.0,
-        "bench/escaped-64k.json": 2111195.0,
-        "bench/mixed-64k.json": 4069546.0,
-        "bench/nested-64k.json": 5668008.0,
-        "bench/numeric-64k.json": 3737464.0,
-        "bench/unicode-64k.json": 2922466.0,
-        "heldout/api-64k.json": 3388096.0,
-        "heldout/config-16k.json": 799765.0,
-        "heldout/escaped-32k.json": 1039402.0,
-        "heldout/geo-64k.json": 3257281.0,
-        "heldout/log-64k.json": 2752950.0,
-        "heldout/unicode-32k.json": 1457311.0
+        "bench/dense-256k.json": 18515183.0,
+        "bench/dense-4k.json": 305215.0,
+        "bench/dense-64k.json": 4678550.0,
+        "bench/escaped-64k.json": 2098529.0,
+        "bench/mixed-64k.json": 3928818.0,
+        "bench/nested-64k.json": 5479650.0,
+        "bench/numeric-64k.json": 3535349.0,
+        "bench/unicode-64k.json": 2886811.0,
+        "heldout/api-64k.json": 3351489.0,
+        "heldout/config-16k.json": 799529.0,
+        "heldout/escaped-32k.json": 1031331.0,
+        "heldout/geo-64k.json": 3199275.0,
+        "heldout/log-64k.json": 2740591.0,
+        "heldout/unicode-32k.json": 1457452.0
       },
       "incumbent:msgspec": {
-        "bench/dense-256k.json": 804628.0,
-        "bench/dense-4k.json": 11284.0,
-        "bench/dense-64k.json": 208924.0,
-        "bench/escaped-64k.json": 153257.0,
-        "bench/mixed-64k.json": 281845.0,
-        "bench/nested-64k.json": 269952.0,
-        "bench/numeric-64k.json": 1692184.0,
-        "bench/unicode-64k.json": 248928.0,
-        "heldout/api-64k.json": 194906.0,
-        "heldout/config-16k.json": 38783.0,
-        "heldout/escaped-32k.json": 75450.0,
-        "heldout/geo-64k.json": 197060.0,
-        "heldout/log-64k.json": 143515.0,
-        "heldout/unicode-32k.json": 124826.0
+        "bench/dense-256k.json": 824116.0,
+        "bench/dense-4k.json": 11144.0,
+        "bench/dense-64k.json": 206117.0,
+        "bench/escaped-64k.json": 149984.0,
+        "bench/mixed-64k.json": 277170.0,
+        "bench/nested-64k.json": 276296.0,
+        "bench/numeric-64k.json": 1656825.0,
+        "bench/unicode-64k.json": 242888.0,
+        "heldout/api-64k.json": 201835.0,
+        "heldout/config-16k.json": 36940.0,
+        "heldout/escaped-32k.json": 75156.0,
+        "heldout/geo-64k.json": 201499.0,
+        "heldout/log-64k.json": 140696.0,
+        "heldout/unicode-32k.json": 121366.0
       },
       "incumbent:orjson": {
-        "bench/dense-256k.json": 880914.0,
-        "bench/dense-4k.json": 12662.0,
-        "bench/dense-64k.json": 217888.0,
-        "bench/escaped-64k.json": 124002.0,
-        "bench/mixed-64k.json": 254947.0,
-        "bench/nested-64k.json": 261576.0,
-        "bench/numeric-64k.json": 148249.0,
-        "bench/unicode-64k.json": 192308.0,
-        "heldout/api-64k.json": 195018.0,
-        "heldout/config-16k.json": 37152.0,
-        "heldout/escaped-32k.json": 54519.0,
-        "heldout/geo-64k.json": 164096.0,
-        "heldout/log-64k.json": 146870.0,
-        "heldout/unicode-32k.json": 100116.0
+        "bench/dense-256k.json": 878722.0,
+        "bench/dense-4k.json": 12121.0,
+        "bench/dense-64k.json": 214046.0,
+        "bench/escaped-64k.json": 119781.0,
+        "bench/mixed-64k.json": 248304.0,
+        "bench/nested-64k.json": 270434.0,
+        "bench/numeric-64k.json": 151778.0,
+        "bench/unicode-64k.json": 202055.0,
+        "heldout/api-64k.json": 198924.0,
+        "heldout/config-16k.json": 36514.0,
+        "heldout/escaped-32k.json": 60665.0,
+        "heldout/geo-64k.json": 169323.0,
+        "heldout/log-64k.json": 144246.0,
+        "heldout/unicode-32k.json": 93972.0
       },
       "incumbent:yjson": {
-        "bench/dense-256k.json": 731418.0,
-        "bench/dense-4k.json": 10101.0,
-        "bench/dense-64k.json": 179813.0,
-        "bench/escaped-64k.json": 114173.0,
-        "bench/mixed-64k.json": 223559.0,
-        "bench/nested-64k.json": 244094.0,
-        "bench/numeric-64k.json": 161193.0,
-        "bench/unicode-64k.json": 159553.0,
-        "heldout/api-64k.json": 166123.0,
-        "heldout/config-16k.json": 30580.0,
-        "heldout/escaped-32k.json": 54638.0,
-        "heldout/geo-64k.json": 177362.0,
-        "heldout/log-64k.json": 126723.0,
-        "heldout/unicode-32k.json": 79057.0
+        "bench/dense-256k.json": 716847.0,
+        "bench/dense-4k.json": 9514.0,
+        "bench/dense-64k.json": 180372.0,
+        "bench/escaped-64k.json": 111621.0,
+        "bench/mixed-64k.json": 233439.0,
+        "bench/nested-64k.json": 244729.0,
+        "bench/numeric-64k.json": 160303.0,
+        "bench/unicode-64k.json": 164943.0,
+        "heldout/api-64k.json": 169729.0,
+        "heldout/config-16k.json": 29802.0,
+        "heldout/escaped-32k.json": 54714.0,
+        "heldout/geo-64k.json": 188881.0,
+        "heldout/log-64k.json": 131790.0,
+        "heldout/unicode-32k.json": 80277.0
       }
     },
     "round_ratio_to_each_incumbent": {},
     "small_message_ns": {
       "diagnostic:replay-sink": {
-        "small/array.json": 2002.0,
-        "small/empty-array.json": 681.0,
-        "small/empty-object.json": 662.0,
-        "small/float.json": 831.0,
-        "small/int.json": 841.0,
-        "small/nested.json": 2914.0,
-        "small/null.json": 568.0,
-        "small/object.json": 1975.0,
-        "small/string.json": 812.0,
-        "small/true.json": 643.0
+        "small/array.json": 1827.0,
+        "small/empty-array.json": 711.0,
+        "small/empty-object.json": 688.0,
+        "small/float.json": 849.0,
+        "small/int.json": 815.0,
+        "small/nested.json": 2851.0,
+        "small/null.json": 589.0,
+        "small/object.json": 1834.0,
+        "small/string.json": 861.0,
+        "small/true.json": 576.0
       },
       "incumbent:msgspec": {
-        "small/array.json": 125.0,
-        "small/empty-array.json": 86.0,
-        "small/empty-object.json": 88.0,
-        "small/float.json": 83.0,
-        "small/int.json": 80.0,
-        "small/nested.json": 206.0,
-        "small/null.json": 74.0,
-        "small/object.json": 120.0,
+        "small/array.json": 103.0,
+        "small/empty-array.json": 82.0,
+        "small/empty-object.json": 82.0,
+        "small/float.json": 79.0,
+        "small/int.json": 77.0,
+        "small/nested.json": 184.0,
+        "small/null.json": 73.0,
+        "small/object.json": 119.0,
         "small/string.json": 85.0,
-        "small/true.json": 80.0
+        "small/true.json": 83.0
       },
       "incumbent:orjson": {
-        "small/array.json": 133.0,
-        "small/empty-array.json": 66.0,
-        "small/empty-object.json": 62.0,
-        "small/float.json": 114.0,
-        "small/int.json": 118.0,
-        "small/nested.json": 230.0,
-        "small/null.json": 114.0,
-        "small/object.json": 151.0,
-        "small/string.json": 124.0,
-        "small/true.json": 117.0
+        "small/array.json": 135.0,
+        "small/empty-array.json": 58.0,
+        "small/empty-object.json": 60.0,
+        "small/float.json": 120.0,
+        "small/int.json": 108.0,
+        "small/nested.json": 206.0,
+        "small/null.json": 108.0,
+        "small/object.json": 164.0,
+        "small/string.json": 128.0,
+        "small/true.json": 115.0
       },
       "incumbent:yjson": {
-        "small/array.json": 80.0,
-        "small/empty-array.json": 59.0,
-        "small/empty-object.json": 66.0,
-        "small/float.json": 55.0,
-        "small/int.json": 58.0,
-        "small/nested.json": 156.0,
-        "small/null.json": 60.0,
-        "small/object.json": 91.0,
-        "small/string.json": 64.0,
-        "small/true.json": 62.0
+        "small/array.json": 76.0,
+        "small/empty-array.json": 58.0,
+        "small/empty-object.json": 59.0,
+        "small/float.json": 56.0,
+        "small/int.json": 56.0,
+        "small/nested.json": 128.0,
+        "small/null.json": 54.0,
+        "small/object.json": 92.0,
+        "small/string.json": 62.0,
+        "small/true.json": 54.0
       }
     },
     "threshold": 0.9

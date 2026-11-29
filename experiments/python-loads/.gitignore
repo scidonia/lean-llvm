@@ -1,3 +1,4 @@
-env/
+.venv/
+corpus/
 __pycache__/
 *.pyc

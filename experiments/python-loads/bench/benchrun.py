@@ -327,6 +327,7 @@ def run_session(
     candidate_path: str | None = None,
     with_stdlib: bool = False,
     native_driver: Path | None = None,
+    build_metadata_path: Path | None = None,
     raw_path: Path | None = None,
     summary_path: Path | None = None,
     measure_small: bool = True,
@@ -342,6 +343,22 @@ def run_session(
     ]
     all_docs = [doc for name in sets for doc in docs_by_set.get(name, [])]
     arms.append(_replay_arm(all_docs + docs_by_set.get("small", [])))
+    candidate_build: dict[str, Any] = {"provided": False}
+    if build_metadata_path is not None:
+        if not build_metadata_path.is_file():
+            raise BenchmarkFailure(f"absent build metadata {build_metadata_path}")
+        try:
+            metadata = json.loads(build_metadata_path.read_text())
+        except json.JSONDecodeError as exc:
+            raise BenchmarkFailure(
+                f"build metadata {build_metadata_path} is not JSON: {exc}"
+            ) from None
+        candidate_build = {
+            "provided": True,
+            "file": str(build_metadata_path),
+            "sha256": adapters.file_sha256(build_metadata_path),
+            "metadata": metadata,
+        }
     affinity = pin_cpu(cpu)
     native_result: dict[str, Any]
     if native_driver is not None:
@@ -417,6 +434,8 @@ def run_session(
         arms_metadata=arms_meta,
         affinity=affinity,
         extra={
+            "candidate_build": candidate_build,
+            "comparison_basis": "same-session incumbents; baseline is provenance only",
             "parameters": {
                 "sets": list(sets),
                 "rounds": rounds,
@@ -439,6 +458,7 @@ def run_session(
         "params": environment["parameters"],
         "raw_rows": environment["raw_rows"],
         "native": native_result,
+        "candidate_build": candidate_build,
         "summary": summarize(rows, metric_set),
     }
     if summary_path is not None:

@@ -75,6 +75,11 @@ documents is at most **0.90×** the geometric mean of the best single incumbent
 on the same six documents, and the result is reproduced in a second independent
 session.
 
+The baseline in `baseline/` is provenance for the recorded host. It is never a
+denominator: a candidate is compared only with incumbents re-measured in the
+candidate's own sessions, on the same host, through the same `loads(bytes)`
+call path and per-call harness overhead.
+
 Operationally, for each session the harness computes:
 
 1. per arm and held-out document: the median of the per-round median elapsed
@@ -89,7 +94,40 @@ funding decision is positive only when it passes in **both** predeclared
 sessions, with the same candidate artifact (module source and installed-file
 digests recorded), the same corpus manifest, and the same comparison policy.
 The second session must be a separate process invocation, not a repetition
-inside the first.
+inside the first. A candidate comparison therefore requires `--sessions 2`;
+the harness refuses a single-session candidate run.
+
+## Adjudicability on the timing host
+
+Before a candidate result is believed, the two sessions must show that the
+host can resolve a 10% effect. For every incumbent, the harness compares its
+held-out geomean in session 1 with the same arm in session 2. If any incumbent
+varies by more than 2% between sessions (`max/min > 1.02`), the run is
+**inconclusive by measurement**, not a pass or a failure, and no threshold
+number is reported. Per-document cross-session spread is published alongside
+the geomean so a noisy document is visible; the gate is the aggregate geomean
+because the threshold is an aggregate effect.
+
+The sessions must also agree on host identity, corpus manifest sha256 and
+harness source digests; the combined summary refuses to combine sessions that
+disagree.
+
+## Build and invocation condition
+
+The timing phase uses the producer's **release** build with counters disabled.
+Candidates and incumbents are invoked identically through the same harness
+call (`loads(doc.data)` for every arm), including per-call overhead; the
+threshold is about the product call, not a scan. A candidate run supplies
+`--build-metadata <file>` with:
+
+```json
+{"mode": "release", "counters": "disabled",
+ "compiler": "...", "flags": "...", "artifact_sha256": "..."}
+```
+
+The harness records the file and its sha256. If `mode` is not `release` or
+`counters` is not disabled, or the file is absent, the combined result is
+`candidate-build-not-attested` and the threshold is not adjudicated.
 
 The threshold is a proposed investment gate for this experiment. It is not an
 existing project benchmark and it does not replace the Lean release criteria.
@@ -154,7 +192,9 @@ failure there is a harness or corpus defect and fails the run.
 The incumbent baseline is `baseline/incumbent-baseline.json` with its raw rows
 under `baseline/raw/`. The baseline contains no candidate. Candidate runs use
 the commands in `README.md`; the threshold is evaluated from the candidate's
-own session summaries and the same manifest.
+own session summaries and the same manifest. The combined outcome is one of
+`pass`, `fail`, `inconclusive-by-measurement`, `candidate-build-not-attested`
+or `no-candidate`.
 
 ## Decision
 

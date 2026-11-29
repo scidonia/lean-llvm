@@ -107,17 +107,38 @@ python -m bench.cli bench \
   --combined-out baseline/incumbent-baseline.json
 ```
 
-A candidate session:
+Timing-host preflight, before any candidate timing. Run the baseline command
+above with `--session preflight` on the timing host and inspect
+`combined.json`'s `noise.adjudicable`. It measures the incumbents on the
+predeclared held-out documents in two sessions on that host. If the incumbent
+geomean spread exceeds 2%, the host cannot adjudicate a 10% effect and a
+candidate run there is inconclusive by measurement; fix the host placement
+before running the candidate.
+
+A candidate session (two sessions are mandatory; incumbents are re-measured
+inside each one, on the same host):
 
 ```bash
 python -m bench.cli bench \
   --set all --rounds 7 --reps 15 --small-rounds 3 --small-reps 500 \
   --sessions 2 --session candidate \
   --candidate-module <module> --candidate-path <wheel-or-build-dir> \
+  --build-metadata <release-build.json> \
   --raw <results>/raw.jsonl \
   --summary-out <results>/summary.json \
   --combined-out <results>/candidate.json
 ```
+
+`<release-build.json>` attests the producer's release build with counters
+disabled:
+
+```json
+{"mode": "release", "counters": "disabled",
+ "compiler": "...", "flags": "...", "artifact_sha256": "..."}
+```
+
+The file and its sha256 are recorded. A missing or non-release attestation makes
+the combined outcome `candidate-build-not-attested`; it is not a pass.
 
 The command pins one core with `sched_setaffinity`, warms every arm and every
 document outside the clock, rotates arm order every round and reverses it on
@@ -132,6 +153,14 @@ The aggregate metric and the 0.90 threshold are defined in
 `decision-record.md`. The summary prints every held-out per-document median,
 every `bench/` shape, and every small-message latency row, so an aggregate win
 never hides a losing shape or a small-message regression.
+
+The combined summary also carries the host noise check. It compares each
+incumbent's held-out geomean across the two sessions and publishes every
+per-document cross-session ratio. If any incumbent's geomean varies by more
+than 2% (`max/min > 1.02`), the outcome is
+`inconclusive-by-measurement`: the host cannot resolve the 10% threshold and no
+pass or fail is reported. Sessions that disagree on host identity, corpus
+manifest sha256 or harness source digests are refused rather than combined.
 
 The `diagnostic:replay-sink` arm builds Python objects from `PYJSONR1` records
 prepared outside the timed region. It measures construction only — no parser,
@@ -176,9 +205,11 @@ the native timing is the producer's labelled choice; the row keeps that label.
 ## Reading a run
 
 `summary.json` is one session. `combined.json` is the two-session summary with
-`threshold.passes_each_session`, `threshold.passes_all_sessions` and
-`reproducibility.max_over_min_geomean` per arm. The baseline has no candidate,
-so its threshold fields are empty and its purpose is the incumbent geomeans,
-per-shape rows and session spread. Candidate runs are compared only against
-incumbents measured in the same session; the baseline is the independently
-measured reference for drift, not a substitute for pairing.
+`threshold.adjudication` (`pass`, `fail`, `inconclusive-by-measurement`,
+`candidate-build-not-attested` or `no-candidate`), `threshold.passes_*`,
+`noise.max_incumbent_geomean_spread`, `noise.fixed_document_session_spread`
+and `reproducibility.max_over_min_geomean` per arm. The baseline has no
+candidate, so its threshold fields are empty and its purpose is the incumbent
+geomeans, per-shape rows, session spread and provenance. Candidate runs are
+compared only against incumbents measured in the same session; the baseline is
+the independently measured reference for drift, never a denominator.

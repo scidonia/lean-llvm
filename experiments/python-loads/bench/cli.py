@@ -93,6 +93,7 @@ def _child_bench_argv(args, label: str, raw: Path | None,
         "--corpus-dir", str(args.corpus_dir),
         "--manifest", str(args.manifest),
         "--skip-corpus-verify",
+        "--paired-child",
     ]
     if args.cpu is not None:
         argv += ["--cpu", str(args.cpu)]
@@ -104,6 +105,8 @@ def _child_bench_argv(args, label: str, raw: Path | None,
         argv.append("--with-stdlib")
     if args.native_driver:
         argv += ["--native-driver", str(args.native_driver)]
+    if args.build_metadata:
+        argv += ["--build-metadata", str(args.build_metadata)]
     if args.no_small:
         argv.append("--no-small")
     if raw is not None:
@@ -113,7 +116,103 @@ def _child_bench_argv(args, label: str, raw: Path | None,
     return argv
 
 
+NOISE_GATE = 1.02
+
+
+def _build_attested(summary: dict[str, Any]) -> bool:
+    record = summary.get("candidate_build") or {}
+    if not record.get("provided"):
+        return False
+    metadata = record.get("metadata") or {}
+    mode = str(metadata.get("mode", "")).lower()
+    counters = metadata.get("counters")
+    disabled = counters is False or str(counters).lower() in (
+        "disabled", "off", "none", "false", "0"
+    )
+    return mode == "release" and disabled
+
+
+def _noise(summaries: list[dict[str, Any]]) -> dict[str, Any]:
+    first = summaries[0]["summary"]
+    docs = list(first["documents"])
+    incumbent_arms = sorted({
+        arm
+        for summary in summaries
+        for arm in summary["summary"]["arm_geomean_ns"]
+        if arm.startswith("incumbent:")
+    })
+    geomean_spread: dict[str, float] = {}
+    for arm in incumbent_arms:
+        values = [
+            summary["summary"]["arm_geomean_ns"][arm]
+            for summary in summaries
+            if arm in summary["summary"]["arm_geomean_ns"]
+        ]
+        if len(values) == len(summaries) and min(values) > 0:
+            geomean_spread[arm] = max(values) / min(values)
+
+    fixed: dict[str, dict[str, float]] = {}
+    for doc in docs:
+        per_arm: dict[str, float] = {}
+        for arm in incumbent_arms:
+            values = [
+                summary["summary"]["per_document_ns"].get(arm, {}).get(doc)
+                for summary in summaries
+            ]
+            if all(v is not None and v > 0 for v in values):
+                per_arm[arm] = max(values) / min(values)
+        fixed[doc] = per_arm
+
+    max_fixed = max(
+        (ratio for per_arm in fixed.values() for ratio in per_arm.values()),
+        default=None,
+    )
+    max_geomean = max(geomean_spread.values(), default=None)
+    # The threshold is an aggregate effect, so the adjudication gate is the
+    # incumbent's own held-out geomean across sessions.  Per-document spread
+    # is reported; a single small document can move more than the aggregate
+    # without making a 10% aggregate effect unreadable.
+    adjudicable = max_geomean is not None and max_geomean <= NOISE_GATE
+    return {
+        "incumbent_geomean_session_spread": geomean_spread,
+        "fixed_document_session_spread": fixed,
+        "max_incumbent_geomean_spread": max_geomean,
+        "max_fixed_document_spread": max_fixed,
+        "gate": NOISE_GATE,
+        "adjudicable": adjudicable,
+        "basis": "same arm, two sessions; geomean over the predeclared "
+                 "held-out documents and each document separately",
+    }
+
+
 def _combine(summaries: list[dict[str, Any]]) -> dict[str, Any]:
+    hosts = {
+        (
+            summary["environment"]["host"]["hostname"],
+            summary["environment"]["host"]["cpu"],
+            summary["environment"]["host"]["machine"],
+        )
+        for summary in summaries
+    }
+    if len(hosts) != 1:
+        raise SystemExit(
+            f"bench: sessions ran on different hosts: {sorted(hosts)!r}; "
+            "a pair must be measured on one host"
+        )
+    manifests = {
+        summary["environment"]["corpus_manifest"]["sha256"]
+        for summary in summaries
+    }
+    if len(manifests) != 1:
+        raise SystemExit("bench: sessions used different corpus manifests")
+    sources = {
+        tuple((row["file"], row["sha256"])
+              for row in summary["environment"]["sources"])
+        for summary in summaries
+    }
+    if len(sources) != 1:
+        raise SystemExit("bench: sessions used different harness sources")
+
     arms = sorted({
         arm
         for summary in summaries
@@ -129,18 +228,44 @@ def _combine(summaries: list[dict[str, Any]]) -> dict[str, Any]:
         if len(values) == len(summaries) and min(values) > 0:
             spread[arm] = max(values) / min(values)
     candidates = [s for s in summaries if s["summary"]["candidate"]]
-    passes = [
-        s["summary"]["passes_threshold"] for s in candidates
-    ]
+    passes = [s["summary"]["passes_threshold"] for s in candidates]
     ratios = [
         s["summary"]["candidate_ratio_to_best_incumbent"]
         for s in candidates
     ]
+    ratio_spread = None
+    if ratios and min(ratios) > 0:
+        ratio_spread = max(ratios) / min(ratios)
+    noise = _noise(summaries)
+    build_attested = bool(candidates) and all(
+        _build_attested(s) for s in candidates
+    )
+    if not candidates:
+        adjudication = "no-candidate"
+        passes_all = None
+    elif not noise["adjudicable"]:
+        adjudication = "inconclusive-by-measurement"
+        passes_all = None
+    elif not build_attested:
+        adjudication = "candidate-build-not-attested"
+        passes_all = None
+    elif all(passes):
+        adjudication = "pass"
+        passes_all = True
+    else:
+        adjudication = "fail"
+        passes_all = False
     return {
         "experiment": "python-loads benchmark",
         "generated_utc": datetime.now(timezone.utc).isoformat(),
         "base_commit": summaries[0]["environment"]["git"]["head"]
         if summaries else None,
+        "host": summaries[0]["environment"]["host"] if summaries else None,
+        "comparison_basis": (
+            "incumbents and candidate measured in the same session on the "
+            "same host, one core, rotating arm order; the recorded baseline "
+            "is provenance only and is never a denominator"
+        ),
         "threshold": {
             "value": 0.90,
             "definition": (
@@ -150,9 +275,13 @@ def _combine(summaries: list[dict[str, Any]]) -> dict[str, Any]:
             ),
             "candidate_present": bool(candidates),
             "passes_each_session": passes,
-            "passes_all_sessions": (all(passes) if passes else None),
+            "passes_all_sessions": passes_all,
+            "adjudication": adjudication,
             "candidate_ratios": ratios,
+            "candidate_ratio_spread": ratio_spread,
+            "build_attested": build_attested,
         },
+        "noise": noise,
         "reproducibility": {
             "session_arm_geomean_ns": {
                 arm: [
@@ -172,6 +301,13 @@ def cmd_bench(args) -> int:
     _verify_or_exit(corpus_dir, manifest, args.skip_corpus_verify)
     sets = _sets(args.set)
 
+    if (args.candidate_module and args.sessions < 2
+            and not args.paired_child):
+        raise SystemExit(
+            "bench: a candidate comparison requires --sessions >= 2; "
+            "incumbents are re-measured in the candidate's own sessions"
+        )
+
     if args.sessions == 1:
         from .benchrun import print_summary, run_session
 
@@ -189,6 +325,7 @@ def cmd_bench(args) -> int:
             candidate_path=args.candidate_path,
             with_stdlib=args.with_stdlib,
             native_driver=args.native_driver,
+            build_metadata_path=args.build_metadata,
             raw_path=args.raw,
             summary_path=args.summary_out,
             measure_small=not args.no_small,
@@ -222,8 +359,12 @@ def cmd_bench(args) -> int:
         "reproducibility": combined["reproducibility"],
     }, indent=2, sort_keys=True))
     threshold = combined["threshold"]
-    if threshold["candidate_present"] and not threshold["passes_all_sessions"]:
+    adjudication = threshold["adjudication"]
+    if adjudication in ("pass", "no-candidate"):
+        return 0
+    if adjudication == "fail":
         return 1
+    return 2
     return 0
 
 
@@ -297,6 +438,7 @@ def build_parser() -> argparse.ArgumentParser:
     bench.add_argument("--candidate-path")
     bench.add_argument("--with-stdlib", action="store_true")
     bench.add_argument("--native-driver", type=Path)
+    bench.add_argument("--build-metadata", type=Path)
     bench.add_argument("--no-small", action="store_true")
     bench.add_argument("--session", default="session")
     bench.add_argument("--sessions", type=int, default=1)
@@ -304,6 +446,8 @@ def build_parser() -> argparse.ArgumentParser:
     bench.add_argument("--summary-out", type=Path)
     bench.add_argument("--combined-out", type=Path)
     bench.add_argument("--skip-corpus-verify", action="store_true")
+    bench.add_argument("--paired-child", action="store_true",
+                       help=argparse.SUPPRESS)
     bench.set_defaults(func=cmd_bench)
 
     nat = sub.add_parser("native", help="time a native traversal driver")
