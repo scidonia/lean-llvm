@@ -260,6 +260,31 @@ been timed on these documents. If only one of the two changes is funded, the
 assembly is the larger single cost on the suite and the tree is the larger one on
 dense; the target table above keeps both.
 
+**The number operation, measured.** `0310948` routes the number path through an
+operation that walks the constituent run without materialising a lexeme. Paired on one
+host, two revisions, arms alternating, three rounds of 21 repetitions:
+
+| shape | before | after | ratio |
+|---|---:|---:|---:|
+| **numeric** | 48.12 ms | **20.46** | **2.35x** |
+| dense | 71.40 | 65.53 | 1.09x |
+| escaped | 26.45 | 26.57 | 1.00x |
+| nested | 120.74 | 128.29 | 0.94x |
+| sum | 266.71 | 240.86 | 1.11x |
+
+The numeric gain is 27.66 ms against a cross-round spread of at most 2.04 ms, and the
+corpus digests are unchanged. The predeclared budget required numeric ≥5% and no shape
+more than 2% slower: the first is met by a factor of ten, **the second is not met as
+measured** - nested reads 6.25% slower, but its per-round ratios are 0.994 / 0.933 /
+0.993, the gap sits in one round, and each arm's cross-round spread (9-10 ms) exceeds
+the 7.55 ms difference; paired per round nested is 0.7% slower. That is a budget missed
+for want of resolving power, not a regression established, and it is recorded as the
+former.
+
+Carried to the recorded host, the 2.35x projects numeric 36.22 to about 15.4 ms and the
+sum 238.87 to about 218 ms - below the 230 target, leaving nesting as the only bound the
+entry still misses. It is a projection from a ratio, not a re-adjudication.
+
 **Outcome against the combined target.** The shipped entry's rows on the host
 class the target was declared on are unchanged in
 `probes/bench/public-profile-shipped.txt` (artifact `a8159ce0…`, 21

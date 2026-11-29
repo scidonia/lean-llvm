@@ -1,0 +1,11 @@
+summary=public-profile-revisions
+base_rev=2ef929689df0864e33812cf877bb0c5eb47d0991
+tip_rev=0310948d21aa4b3f13c20f468e2048b909d7774a
+base_artifact_sha256=5b7e7d83749584b52a1ba328f89bad25af5ea1ff87167093e3a66e69b4e6a3cc
+tip_artifact_sha256=86f36c274a9f605e7646daeb2ac71dd53d509b4041f2b773e5ec1c6c6af3cdb5
+reps=21 rounds=3
+scenario=dense-1m base_ms=71.40 tip_ms=65.53 ratio=1.09 out_fnv_match=true
+scenario=escaped-1m base_ms=26.45 tip_ms=26.57 ratio=1.00 out_fnv_match=true
+scenario=numeric-1m base_ms=48.12 tip_ms=20.46 ratio=2.35 out_fnv_match=true
+scenario=nested-1m base_ms=120.74 tip_ms=128.29 ratio=0.94 out_fnv_match=true
+sum base_ms=266.71 tip_ms=240.86 ratio=1.11
