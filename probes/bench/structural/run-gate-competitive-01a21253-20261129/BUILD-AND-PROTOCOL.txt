@@ -1,0 +1,173 @@
+THE COMPETITIVE GATE, ONE RESERVED HOST
+=======================================
+
+Host      gate-competitive-01a21253, zone asia-south1-a (GCE, project agentic-resources)
+Shape     n4d-highmem-8: AMD EPYC 9B45, 8 vCPU (4 cores x 2 SMT), 62 GiB RAM
+Kernel    Linux 6.18.64 x86_64;  glibc 2.44;  boot image lean-llvm-precompiled-x86-64
+Pinned    taskset -c 0 (CPU 0; its SMT sibling is CPU 4)
+ISA       avx2 avx512f avx512bw avx512vl avx512vbmi avx_vnni gfni pclmulqdq vaes
+          simdjson 5.0.5 runtime implementation: icelake ("Intel/AMD AVX512")
+Controller none; /proc/cpuinfo reports a fixed 2695.950 MHz on all 8 CPUs
+Nothing else ran: loadavg 0.05-0.19 (the image's alloy telemetry agent, ~0.3% of
+one CPU), steal 0 on cpu0 and 0 on the whole package in every round.
+
+SOURCE PINS
+-----------
+Harness and both arms:  git commit d9991ad4e812d9a1b99e454b3a42a897f3cce030
+                        (parent 3129f8e; origin/main at the time of the run)
+Corpus manifest:        experiments/python-loads/manifest.tsv
+                        sha256 768dd0081f6219ecf95304c0e54164d441c276de3dba21f4529c01be3b6469ae
+Generator shapes:       four 1 MiB documents emitted by the exe from
+                        LeanLLVM.JSON.StructuralCorpus.shapes; sha256
+                        dense-1m   d6ca45155c824b2074a8c44dde6a1d632d48c997e689e1f584e3b629c298f3c4
+                        escaped-1m c67d6424848f031f12d020e68a9cfbe0fac98a4b003790fe8bee7276349220fd
+                        nested-1m  c0100892efc7a717f47c17c7d39d84ba793f3f88084b08385d59b13b4838ca4b
+                        numeric-1m 6820216a7aa62dbaa4a70a32167b37294241640a4110af1d1fb92b4a049849ed
+Limits                  Limits.default: maxInput 1048576, maxDepth 128, maxTokens 1048576
+
+COMMITTED HARNESS DEFECTS FOUND WHILE PREPARING
+-----------------------------------------------
+1. probes/bench/structural-bench.sh --build calls
+       CC=$kernel_cc bash probes/bench/native-tape.sh --lib-only
+   but native-tape.sh accepts only --check-only / --bench-only; --lib-only is
+   rejected as an unknown argument and the build stops at the archive step.
+2. Neither lakefile exe carries the address observable. structural-bench.sh
+   compiles probes/bench/structural_ptr.c into .lake/build/structural/
+   structural_ptr.o but no moreLinkArgs names it, so both the arm-A-only exe and
+   the pair exe would fail to link with
+       undefined reference to `leanllvm_bench_bytearray_addr'
+3. The pair exe's moreLinkArgs do not carry the simdjson library, so its link
+   also fails with
+       undefined reference to `simdjson::get_active_implementation()'
+   (the adapter's own lane symbols leanllvm_json_simdjson_summary /
+   leanllvm_json_simdjson_parse_only both resolve; this is a missing link
+   input, not a symbol mismatch between the lanes).
+
+Neither lane's C source was changed. Before scoring, the archive was compiled
+exactly as native-tape.sh's own recipe does (same flags, clang instead of the
+dev shell's CC=leanc), and the two link-only additions below were made in the
+worker checkout. Both are recorded in harness-patches.diff.
+
+BUILD: ARM A, THE NATIVE TAPE ARCHIVE
+-------------------------------------
+Toolchain: Lean 4.35.0 / Lake 5.0.0-src from the flake dev shell; clang 21.1.8.
+The archive's C units are compiled by clang, not by the dev shell's CC=leanc
+(which is gcc 16.2.0). Command, run in the dev shell at the repo root:
+
+  cc=clang; opt=-O3
+  kflags=($opt -march=x86-64-v3 -mpclmul -std=gnu11
+          -falign-loops=64 -falign-functions=64 -I kernel/json)
+  work=.lake/build/native-tape; rm -rf $work; mkdir -p $work
+  for f in s1_block entry escape utf8 tape_walk tape_native; do
+      $cc "${kflags[@]}" -c kernel/json/$f.c -o $work/$f.o
+  done
+  leanflags=$(leanc --print-cflags)
+  $cc -O2 -march=x86-64-v3 -mpclmul -std=gnu11 $leanflags \
+      -c kernel/json/tape_abi.c -o $work/tape_abi.o
+  ar rcs $work/libnative_tape.a $work/*.o
+
+  # the address observable, built with the same clang and flags
+  $cc $opt -march=x86-64-v3 -std=gnu11 $leanflags \
+      -c probes/bench/structural_ptr.c -o .lake/build/structural/structural_ptr.o
+
+  clang version 21.1.8
+
+  sha256 of the objects:
+    entry.o       f712e98adb996c4501560cdb90dd811376994b880144daedde1b56dbf4da4e91
+    escape.o      f789691f46e6ec736d571dfbe40e2372ffb1edf3fd1c709ccd78491deb73546e
+    s1_block.o    288fb42237c9d5e42940155037ddc1026302e50888e60154b12c006bc7f82991
+    tape_abi.o    acac5eb537d2ddb1a45e3025e2700336e982c5cd202f4c0c5d5ee9e66e2939aa
+    tape_native.o e8b00423bdd231a774cee137dfab812996b3a83fd137e5ec431a961999728f7c
+    tape_walk.o   6f700d3d0fd93ac3494d97cebaa543fd24428e73954bc0435bb81e8e923bc4b2
+    utf8.o        78cd3df8fe422e9fa17c8b9a0cee68c8a09a1d434a9837f18b75dcd8e332e9b9
+  archive .lake/build/native-tape/libnative_tape.a
+                sha256 68d470f3bde0ca07603839e7b8dc2f9cd980a8e1f309c22487d6b8785cc4cbee
+  observable .lake/build/structural/structural_ptr.o
+                sha256 ea8b4463083d995ff4b92df35198d5480d6cc988a318befe46c488a6c6951c69
+
+BUILD: ARM B, THE SIMDJSON ADAPTER
+----------------------------------
+simdjson 5.0.5 dev and lib outputs realised in the store and copied (the
+worker substituted 9.9 MiB from cache.nixos.org; nothing was built from source):
+
+  SIMDJSON_DEV=/nix/store/m2i8165bayxxgzj3fbvdg6gihz6na93d-simdjson-5.0.5-dev
+  SIMDJSON_LIB=/nix/store/jglxdk9y0yfk3mc9dbr675pfmv42a89y-simdjson-5.0.5
+  OUT=$PWD/.lake/build/simdjson-adapter
+  LEAN_INCLUDE=/nix/store/bkkg0bxfw5xl46icjwkd1ap9d0f19rd3-lean4-4.35.0/include
+  CXX=clang++                 # build.sh: -O3 -march=x86-64-v3 -mpclmul -std=c++17
+                              #           -falign-loops=64 -falign-functions=64
+  bash probes/bench/simdjson-adapter/build.sh
+
+  clang version 21.1.8; simdjson 5.0.5 (adapter build.sh prints the header version)
+
+  sha256:
+    ll_simdjson_summary.o      f5feda34ec5d083445fd7cce1e282984e4466b276498fc9ac875cfb280f3b6bd
+    libll_simdjson_summary.a   2011e9b2d259dc85e620785331db80527759df840ac5b0ce655a13764575be39
+    summary-check              b59f03419388edff14d18490c01ac78b068bbd4f1ccca6ea03e5ce4b15c73f54
+    ll_simdjson_lean.o         90a89aab9b6deeb543b70e4ae8055280299fa65ea759a815d39395434a89edd0
+    libll_simdjson_lean.a      88e89139caa9ca3c3f006dba41f182fd0ecf7e05a1a2eddc3505435cfd2d11bc
+
+LINK: THE PAIRED EXE
+--------------------
+  nix develop --command bash -c 'cd ~/gate/repo &&
+      rm -f .lake/build/bin/leanllvm-structural-pair &&
+      lake build leanllvm-structural-pair'
+
+  exe .lake/build/bin/leanllvm-structural-pair
+  sha256 f9a49c90dbf73d324c84dfefb3032d8471f204fc4e151f0476dab33b5e080b60
+
+  Compilers seen by this link: arm A's kernel C and arm B's adapter C++ are both
+  clang 21.1.8 at the units' flags; the Lean-generated C for both arms and the
+  link driver are the toolchain's leanc, which uses gcc 16.2.0. One compiler per
+  arm-specific unit, the same one on both sides; no arm's C is gcc-built.
+
+PREFLIGHT (outside every clock)
+-------------------------------
+  $BIN --mode self-check  : GOLDENS rows=31 ok=31 bad=0; CHECKSUM mode=self-check
+                            agree=79 mismatch=0 (every document, both arms,
+                            two identical calls return the same summary at two
+                            distinct representation addresses)
+  $BIN --mode check --set heldout --expect expect.tsv
+                          : docs=6 agree=24 mismatch=0
+  $BIN --mode check --expect expect.tsv
+                          : docs=24 agree=96 mismatch=0 (whole manifest)
+  $BIN --mode shapes --expect expect.tsv --reps 1
+                          : CHECKSUM mode=shapes agree=16 mismatch=0
+  the independent Python tree-walk oracle wrote 28 rows (24 corpus + 4 shapes)
+  and no check line reports independent=MISMATCH.
+
+TIMING PROTOCOL
+---------------
+Ten priority documents = six heldout + four 1 MiB shapes. Six paired rounds
+(r1..r6); odd rounds run arm A first, even rounds arm B first, selected by
+STRUCTURAL_ORDER read once in main before any document loads. Each round runs
+four modes in this order: bench --set heldout, shapes, small, reject, each with
+--reps 21 --batch 1000, under taskset -c 0. One warm-up round (reps 3) runs
+before r1 and is discarded. One exe, one process per mode; the parser and
+padding buffer are process-local and rebuilt per mode, the same policy in both
+arms' rows.
+
+  command per round (SCRIPT=~/gate/run-rounds.sh):
+    ROUNDS=6 REPS=21 BATCH=1000 ./run-rounds.sh
+    (each mode: taskset -c 0 $BIN --mode <mode> [--set heldout] \
+       --corpus ~/gate/corpus/corpus --manifest ~/gate/manifest.tsv \
+       --expect ~/gate/work/preflight/expect.tsv --run r<k>-<order> \
+       --reps 21 --batch 1000)
+
+  raw rows: round-1-ab.tsv ... round-6-ba.tsv (this directory)
+  round metadata, printed at the end of each file:
+    ROUND k=... order=... load0=... load1=... cpu0_steal_ticks=0
+          all_steal_ticks=0 cpu_ticks=~1670 mhz_before=mhz_after=2695.950
+  per-round readings: load0 0.05,0.05,0.12,0.12,0.19,0.19; load1 0.05,0.12,
+  0.12,0.19,0.19,0.19; steal ticks 0 in all six rounds.
+
+RESULT
+------
+Ratio is A (Lean native tape) / B (simdjson); below 1 favours the candidate.
+Held-out geomean of the six per-document paired ratios: 4.454.
+Nine of the ten priority workloads exceed 1.25; numeric-1m is 0.456.
+Verdict: MISS.
+
+Files: analysis/analysis.txt (full tables), analysis/*.tsv (per-document),
+preflight/ (checks and the independent oracle), round-*.tsv (raw rows),
+warmup-*.txt, harness-patches.diff (the two link/order edits).

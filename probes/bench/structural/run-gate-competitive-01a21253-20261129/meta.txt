@@ -1,0 +1,30 @@
+instance=gate-competitive-01a21253
+zone=asia-south1-a
+project=agentic-resources
+host=nixos
+kernel=Linux 6.18.64 x86_64
+cpu_model=AMD EPYC 9B45
+nproc=8
+topology=4 cores x 2 SMT; cpu0 sibling cpu4
+memory_gb=62
+image=lean-llvm-precompiled-x86-64 (baked 2026-11-25, revision b0526fc)
+glibc=2.44
+affinity_cpu=0
+reps=21 batch=1000 rounds=6
+exe=/home/sa_109093299163291667573/gate/repo/.lake/build/bin/leanllvm-structural-pair
+exe_sha256=f9a49c90dbf73d324c84dfefb3032d8471f204fc4e151f0476dab33b5e080b60
+archive_native_sha256=68d470f3bde0ca07603839e7b8dc2f9cd980a8e1f309c22487d6b8785cc4cbee
+archive_adapter_sha256=88e89139caa9ca3c3f006dba41f182fd0ecf7e05a1a2eddc3505435cfd2d11bc
+compiler_kernel=clang version 21.1.8
+compiler_adapter=clang version 21.1.8
+compiler_lean_c=gcc (GCC) 16.2.0 (via leanc, both arms and the link)
+lean=Lean (version 4.35.0, Release)
+lake=Lake 5.0.0-src
+simdjson=5.0.5
+isa_flags=avx2 avx512f avx512bw avx512vl avx512vbmi avx_vnni gfni pclmulqdq vaes
+simdjson_impl=name=icelake description=Intel/AMD AVX512 required_instruction_sets=0x1e374
+mhz=2695.950 (constant on all CPUs)
+loadavg=0.05 0.05 0.12 0.12 0.19 0.19 (start of rounds 1..6)
+steal_ticks=0 (cpu0 and package, all rounds)
+other_processes=alloy telemetry ~0.3% of one CPU; nothing else
+governor=n/a (fixed frequency, no cpufreq driver)

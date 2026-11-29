@@ -1,0 +1,201 @@
+name = "LeanLLVM"
+version = "0.1.0"
+defaultTargets = ["leanllvm", "ITree", "LeanLLVMTest"]
+
+# `LeanLLVMTest` is a default target so that a change which breaks one of the
+# test library's pins fails `lake build`, rather than waiting for someone to run
+# `lake build LeanLLVMTest` by hand — the shape the pipeline spec's widening
+# took when it invalidated a counterexample's pattern.  The whole test library
+# is five modules and elaborates in about eleven seconds from cold; a library
+# edit re-elaborates only the test modules that import the changed file.
+
+# The interaction-tree library is proved against mathlib's QPF support; the
+# revision is pinned so a build resolves the same sources everywhere.  Every
+# module reaches mathlib only through an adapter under `ITree/Internal/` --
+# `PFunctor.lean` for the tree carrier, `FloatingPoint.lean` for the
+# arithmetic -- and `tests/itree-boundary.sh` asserts that set.
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "56a005855ea17e0b0958f73ec801ae140b0a1679"
+
+[[lean_lib]]
+name = "LeanLLVM"
+
+# The generic interaction-tree library: no dependency on a `LeanLLVM` module.
+[[lean_lib]]
+name = "ITree"
+roots = ["ITree"]
+globs = ["ITree.*"]
+
+[[lean_lib]]
+name = "LeanLLVMTest"
+
+# `LeanLLVMTest.Json` imports the `leanllvm-json` executable's root for its
+# rendering helpers.  An executable root is not a module of the package's
+# library facet, so without this declaration nothing produces `JsonMain.olean`
+# and the import fails with "unknown module prefix 'JsonMain'".  Declaring the
+# root here builds it as a library module as well.
+[[lean_lib]]
+name = "JsonMain"
+
+[[lean_exe]]
+name = "leanllvm"
+root = "Main"
+
+# The scalar JSON reference parser's corpus driver; see JsonMain.lean.
+[[lean_exe]]
+name = "leanllvm-json"
+root = "JsonMain"
+
+# Renders the memory-backed loop fixture from its Lean AST; see LoopEmit.lean.
+[[lean_exe]]
+name = "leanllvm-loop-emit"
+root = "LoopEmit"
+
+# Renders the JSON window scanner's authored body from its Lean AST, and (with
+# the caller) the scanner's fixtures; see JsonScanEmit.lean.
+[[lean_exe]]
+name = "leanllvm-json-scan-emit"
+root = "JsonScanEmit"
+
+# Renders the JSON seam's staging-caller fixture from its Lean AST; see
+# JsonEmit.lean.
+[[lean_exe]]
+name = "leanllvm-json-emit"
+root = "JsonEmit"
+
+# Runs the emitted classifier body over corpus texts; see JsonClassifyMain.lean.
+[[lean_exe]]
+name = "leanllvm-json-classify"
+root = "JsonClassifyMain"
+
+# Runs the stage-1 mask body over corpus windows and the generated arms, so the
+# object's rows can be compared with the body's; see JsonS1MasksMain.lean.
+[[lean_exe]]
+name = "leanllvm-json-s1-masks"
+root = "JsonS1MasksMain"
+
+# Runs the entry position bodies over corpus mask streams and the generated
+# arms, so the object's rows can be compared with the body's, and emits the
+# `ent` word's specification rows; see JsonEntryMain.lean.
+[[lean_exe]]
+name = "leanllvm-json-entry"
+root = "JsonEntryMain"
+
+# The JSON parser's scaling instrument: probes/bench/JsonBench.lean over the
+# documents in probes/bench/json/, driven by probes/bench/json-bench.sh.  Its
+# scope is the measurement only; it is not part of the library.
+[[lean_exe]]
+name = "leanllvm-json-bench"
+srcDir = "probes/bench"
+root = "JsonBench"
+
+# The public entry's same-output baseline: `parseBytes Limits.default` on
+# generated dense, escaped, numeric and nested documents at 1 MiB plus small
+# inputs, driven by probes/bench/public-bench.sh.  Its scope is the measurement
+# only; it is not part of the library.
+[[lean_exe]]
+name = "leanllvm-json-public-bench"
+srcDir = "probes/bench"
+root = "PublicBench"
+
+# Prints the depth fold's specification over the installation corpus;
+# probes/install/DepthMain.lean, compared with the installed object by
+# tests/depth-count/check.sh.
+[[lean_exe]]
+name = "leanllvm-depth-check"
+srcDir = "probes/install"
+root = "DepthMain"
+
+# Prints the UTF-8 stage's three specification tables; JsonUtf8Main.lean,
+# compared with the vendored header's bytes by tests/json-utf8/check.sh.  It is
+# not a default target: `lake build` builds the library and `ITree` alone, and
+# tests/json-utf8/check.sh names this target when it needs it.
+[[lean_exe]]
+name = "leanllvm-json-utf8"
+root = "JsonUtf8Main"
+
+# Runs the pipeline's model body at the route's arguments and prints the post's
+# caller-visible projection; JsonPipelineModelMain.lean, compared with the
+# native route by probes/json/route/model-differential.sh.
+[[lean_exe]]
+name = "leanllvm-json-pipeline-model"
+root = "JsonPipelineModelMain"
+[[lean_exe]]
+name = "leanllvm-json-public-native-check"
+srcDir = "probes/bench"
+root = "PublicNativeCheck"
+moreLinkArgs = [".lake/build/callsite/mask_skip.o", ".lake/build/callsite/s1_block.o"]
+
+# The same-output instrument over the native entry: times, the scalar result's
+# digest beside the native result's, and the linked adapter's block counter;
+# probes/bench/PublicNativeBench.lean, driven by
+# probes/bench/public-native-check.sh.  It links the counted adapter object,
+# because the eligibility assertions are what the counters certify.
+[[lean_exe]]
+name = "leanllvm-json-public-native-bench"
+srcDir = "probes/bench"
+root = "PublicNativeBench"
+moreLinkArgs = [".lake/build/callsite/mask_skip_counted.o", ".lake/build/callsite/s1_block.o"]
+[[lean_exe]]
+name = "leanllvm-json-public-profile"
+srcDir = "probes/bench"
+root = "PublicProfile"
+
+# Prints the depth fold's specification over the installation corpus;
+# probes/install/DepthMain.lean, compared with the installed object by
+# tests/depth-count/check.sh.
+
+# The paired instrument; probes/bench/PublicNativePaired.lean.  It links the
+# release adapter (no counters), so its rows time the configuration intended to
+# ship: the skip is a pure scan, and the counted build's increments are not in
+# the timed region.
+[[lean_exe]]
+name = "leanllvm-json-public-native-paired"
+srcDir = "probes/bench"
+root = "PublicNativePaired"
+moreLinkArgs = [".lake/build/callsite/mask_skip.o", ".lake/build/callsite/s1_block.o"]
+[[lean_exe]]
+name = "leanllvm-public-pin"
+srcDir = "probes/abi"
+root = "PinMain"
+
+# The file-driven timing instrument for a same-machine comparison: the driver
+# loads each document by path, so the shipped entry and another parser are
+# timed over the same bytes.  It is not part of the library.
+[[lean_exe]]
+name = "leanllvm-json-file-bench"
+srcDir = "probes/bench"
+root = "FileBench"
+
+# The adapter cost: materialising a List Token from a packed buffer.
+[[lean_exe]]
+name = "tolist-cost"
+srcDir = "probes/bench"
+root = "ToListCost"
+# The native tape producer differential and paired measurement.
+# The producer is kernel/json/tape_native.c and the units it calls, which
+# Lake does not build; probes/bench/native-tape.sh compiles them into this
+# archive first and the entry links against it.  Not a default target.
+[[lean_exe]]
+name = "leanllvm-native-tape-check"
+srcDir = "probes/bench"
+root = "NativeTapeCheck"
+moreLinkArgs = [".lake/build/native-tape/libnative_tape.a"]
+
+# The competitive benchmark: the structural summary both arms return, and the paired
+# executable that links the native tape archive and the simdjson adapter.  The archives
+# are built by probes/bench/structural-bench.sh before the exe, since Lake does not
+# treat moreLinkArgs as an input.
+[[lean_exe]]
+name = "leanllvm-structural-bench"
+srcDir = "probes/bench"
+root = "StructuralBench"
+moreLinkArgs = [".lake/build/native-tape/libnative_tape.a"]
+
+[[lean_exe]]
+name = "leanllvm-structural-pair"
+srcDir = "probes/bench"
+root = "StructuralPair"
+moreLinkArgs = [".lake/build/native-tape/libnative_tape.a", ".lake/build/simdjson-adapter/libll_simdjson_lean.a", ".lake/build/structural/structural_ptr.o", "-L/nix/store/jglxdk9y0yfk3mc9dbr675pfmv42a89y-simdjson-5.0.5/lib", "-lsimdjson", "-Wl,-rpath,/nix/store/jglxdk9y0yfk3mc9dbr675pfmv42a89y-simdjson-5.0.5/lib"]

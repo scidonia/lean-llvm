@@ -1,0 +1,11 @@
+doc	A_ms	B_ms	ratio	ratio_min	ratio_max
+heldout/api-64k.json	0.1139	0.0316	3.6014	3.5414	3.6186
+heldout/config-16k.json	0.03	0.0071	4.2503	4.1518	4.3148
+heldout/escaped-32k.json	0.081	0.0136	5.9551	5.6837	6.1213
+heldout/geo-64k.json	0.0958	0.0614	1.5604	1.5472	1.566
+heldout/log-64k.json	0.1349	0.0341	3.9559	3.819	4.0807
+heldout/unicode-32k.json	0.057	0.0119	4.7855	4.5629	4.9176
+shape/dense-1m	1.8925	0.5744	3.2949	3.2894	3.3095
+shape/escaped-1m	2.4977	0.9541	2.6177	2.5309	2.707
+shape/nested-1m	3.6611	1.2465	2.9372	2.9211	2.9802
+shape/numeric-1m	0.7518	2.4516	0.3067	0.3028	0.308

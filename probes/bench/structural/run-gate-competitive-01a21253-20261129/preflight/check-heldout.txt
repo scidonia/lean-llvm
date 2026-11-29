@@ -1,0 +1,31 @@
+ORACLE doc=heldout/api-64k.json set=heldout bytes=67047 count=10052 digest=0xe3dec460eb490315 independent=agree
+CHECK doc=heldout/api-64k.json arm=A-native-tape count=10052 digest=0xe3dec460eb490315 result=agree
+CHECK doc=heldout/api-64k.json arm=B-simdjson count=10052 digest=0xe3dec460eb490315 result=agree
+SELFCHECK doc=heldout/api-64k.json arm=A-native-tape first=count=10052 digest=0xe3dec460eb490315 second=count=10052 digest=0xe3dec460eb490315 equal=true addr1=3362702229528 addr2=3362702884888 distinct=true
+SELFCHECK doc=heldout/api-64k.json arm=B-simdjson first=count=10052 digest=0xe3dec460eb490315 second=count=10052 digest=0xe3dec460eb490315 equal=true addr1=3362765999192 addr2=3362765999080 distinct=true
+ORACLE doc=heldout/config-16k.json set=heldout bytes=17302 count=2419 digest=0x11accf0a09e8ff38 independent=agree
+CHECK doc=heldout/config-16k.json arm=A-native-tape count=2419 digest=0x11accf0a09e8ff38 result=agree
+CHECK doc=heldout/config-16k.json arm=B-simdjson count=2419 digest=0x11accf0a09e8ff38 result=agree
+SELFCHECK doc=heldout/config-16k.json arm=A-native-tape first=count=2419 digest=0x11accf0a09e8ff38 second=count=2419 digest=0x11accf0a09e8ff38 equal=true addr1=3362768027672 addr2=3362768191512 distinct=true
+SELFCHECK doc=heldout/config-16k.json arm=B-simdjson first=count=2419 digest=0x11accf0a09e8ff38 second=count=2419 digest=0x11accf0a09e8ff38 equal=true addr1=3362765997848 addr2=3362765997736 distinct=true
+ORACLE doc=heldout/geo-64k.json set=heldout bytes=65797 count=9762 digest=0xfac27198be7b71c5 independent=agree
+CHECK doc=heldout/geo-64k.json arm=A-native-tape count=9762 digest=0xfac27198be7b71c5 result=agree
+CHECK doc=heldout/geo-64k.json arm=B-simdjson count=9762 digest=0xfac27198be7b71c5 result=agree
+SELFCHECK doc=heldout/geo-64k.json arm=A-native-tape first=count=9762 digest=0xfac27198be7b71c5 second=count=9762 digest=0xfac27198be7b71c5 equal=true addr1=3362702295064 addr2=3362702950424 distinct=true
+SELFCHECK doc=heldout/geo-64k.json arm=B-simdjson first=count=9762 digest=0xfac27198be7b71c5 second=count=9762 digest=0xfac27198be7b71c5 equal=true addr1=3362765996448 addr2=3362765996336 distinct=true
+ORACLE doc=heldout/log-64k.json set=heldout bytes=65618 count=7906 digest=0x5d85337cec392285 independent=agree
+CHECK doc=heldout/log-64k.json arm=A-native-tape count=7906 digest=0x5d85337cec392285 result=agree
+CHECK doc=heldout/log-64k.json arm=B-simdjson count=7906 digest=0x5d85337cec392285 result=agree
+SELFCHECK doc=heldout/log-64k.json arm=A-native-tape first=count=7906 digest=0x5d85337cec392285 second=count=7906 digest=0x5d85337cec392285 equal=true addr1=3362702360600 addr2=3362703015960 distinct=true
+SELFCHECK doc=heldout/log-64k.json arm=B-simdjson first=count=7906 digest=0x5d85337cec392285 second=count=7906 digest=0x5d85337cec392285 equal=true addr1=3362765998408 addr2=3362765998240 distinct=true
+ORACLE doc=heldout/escaped-32k.json set=heldout bytes=32845 count=3042 digest=0x9c9c3b0b62d4c845 independent=agree
+CHECK doc=heldout/escaped-32k.json arm=A-native-tape count=3042 digest=0x9c9c3b0b62d4c845 result=agree
+CHECK doc=heldout/escaped-32k.json arm=B-simdjson count=3042 digest=0x9c9c3b0b62d4c845 result=agree
+SELFCHECK doc=heldout/escaped-32k.json arm=A-native-tape first=count=3042 digest=0x9c9c3b0b62d4c845 second=count=3042 digest=0x9c9c3b0b62d4c845 equal=true addr1=3362768027672 addr2=3362768355352 distinct=true
+SELFCHECK doc=heldout/escaped-32k.json arm=B-simdjson first=count=3042 digest=0x9c9c3b0b62d4c845 second=count=3042 digest=0x9c9c3b0b62d4c845 equal=true addr1=3362765999360 addr2=3362765999416 distinct=true
+ORACLE doc=heldout/unicode-32k.json set=heldout bytes=33454 count=4162 digest=0x37daee01eb2847e5 independent=agree
+CHECK doc=heldout/unicode-32k.json arm=A-native-tape count=4162 digest=0x37daee01eb2847e5 result=agree
+CHECK doc=heldout/unicode-32k.json arm=B-simdjson count=4162 digest=0x37daee01eb2847e5 result=agree
+SELFCHECK doc=heldout/unicode-32k.json arm=A-native-tape first=count=4162 digest=0x37daee01eb2847e5 second=count=4162 digest=0x37daee01eb2847e5 equal=true addr1=3362768027672 addr2=3362768355352 distinct=true
+SELFCHECK doc=heldout/unicode-32k.json arm=B-simdjson first=count=4162 digest=0x37daee01eb2847e5 second=count=4162 digest=0x37daee01eb2847e5 equal=true addr1=3362765998856 addr2=3362765998744 distinct=true
+CHECKSUM mode=check docs=6 agree=24 mismatch=0

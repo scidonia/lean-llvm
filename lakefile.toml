@@ -189,13 +189,13 @@ moreLinkArgs = [".lake/build/native-tape/libnative_tape.a"]
 # are built by probes/bench/structural-bench.sh before the exe, since Lake does not
 # treat moreLinkArgs as an input.
 [[lean_exe]]
-name = "leanllvm-structural-bench"
+name = "leanllvm-json-structural-bench"
 srcDir = "probes/bench"
 root = "StructuralBench"
-moreLinkArgs = [".lake/build/native-tape/libnative_tape.a"]
+moreLinkArgs = [".lake/build/native-tape/libnative_tape.a", ".lake/build/structural/structural_ptr.o"]
 
 [[lean_exe]]
-name = "leanllvm-structural-pair"
+name = "leanllvm-json-structural-pair"
 srcDir = "probes/bench"
 root = "StructuralPair"
-moreLinkArgs = [".lake/build/native-tape/libnative_tape.a", ".lake/build/simdjson-adapter/libll_simdjson_lean.a"]
+moreLinkArgs = [".lake/build/native-tape/libnative_tape.a", ".lake/build/simdjson-adapter/libll_simdjson_lean.a", ".lake/build/structural/structural_ptr.o", "-L/nix/store/jglxdk9y0yfk3mc9dbr675pfmv42a89y-simdjson-5.0.5/lib", "-lsimdjson", "-Wl,-rpath,/nix/store/jglxdk9y0yfk3mc9dbr675pfmv42a89y-simdjson-5.0.5/lib"]

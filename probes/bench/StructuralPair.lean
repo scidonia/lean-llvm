@@ -44,4 +44,11 @@ open LeanLLVM.JSON.StructuralArmA
 open LeanLLVM.JSON.StructuralPair
 open LeanLLVM.JSON.StructuralDriver
 
-def main (args : List String) : IO UInt32 := runMain [armA, armB] args
+def main (args : List String) : IO UInt32 := do
+  -- The gate alternates which arm runs first between paired rounds, so the
+  -- order is a property of the round, not of the build. It is read once, here,
+  -- before any document is loaded or timed: neither arm's core changes.
+  let order ← IO.getEnv "STRUCTURAL_ORDER"
+  match order with
+  | some "ba" => runMain [armB, armA] args
+  | _ => runMain [armA, armB] args

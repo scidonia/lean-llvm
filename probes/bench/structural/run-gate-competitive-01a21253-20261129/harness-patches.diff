@@ -1,0 +1,27 @@
+diff --git a/lakefile.toml b/lakefile.toml
+index 1217402..136636d 100644
+--- a/lakefile.toml
++++ b/lakefile.toml
+@@ -198,4 +198,4 @@ moreLinkArgs = [".lake/build/native-tape/libnative_tape.a"]
+ name = "leanllvm-structural-pair"
+ srcDir = "probes/bench"
+ root = "StructuralPair"
+-moreLinkArgs = [".lake/build/native-tape/libnative_tape.a", ".lake/build/simdjson-adapter/libll_simdjson_lean.a"]
++moreLinkArgs = [".lake/build/native-tape/libnative_tape.a", ".lake/build/simdjson-adapter/libll_simdjson_lean.a", ".lake/build/structural/structural_ptr.o", "-L/nix/store/jglxdk9y0yfk3mc9dbr675pfmv42a89y-simdjson-5.0.5/lib", "-lsimdjson", "-Wl,-rpath,/nix/store/jglxdk9y0yfk3mc9dbr675pfmv42a89y-simdjson-5.0.5/lib"]
+diff --git a/probes/bench/StructuralPair.lean b/probes/bench/StructuralPair.lean
+index 568d344..411b3d7 100644
+--- a/probes/bench/StructuralPair.lean
++++ b/probes/bench/StructuralPair.lean
+@@ -44,4 +44,11 @@ open LeanLLVM.JSON.StructuralArmA
+ open LeanLLVM.JSON.StructuralPair
+ open LeanLLVM.JSON.StructuralDriver
+ 
+-def main (args : List String) : IO UInt32 := runMain [armA, armB] args
++def main (args : List String) : IO UInt32 := do
++  -- The gate alternates which arm runs first between paired rounds, so the
++  -- order is a property of the round, not of the build. It is read once, here,
++  -- before any document is loaded or timed: neither arm's core changes.
++  let order ← IO.getEnv "STRUCTURAL_ORDER"
++  match order with
++  | some "ba" => runMain [armB, armA] args
++  | _ => runMain [armA, armB] args

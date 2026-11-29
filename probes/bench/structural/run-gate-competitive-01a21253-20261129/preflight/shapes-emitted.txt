@@ -1,0 +1,4 @@
+SHAPE name=shape/dense-1m bytes=1048576 path=work/preflight/shapes/dense-1m.json
+SHAPE name=shape/escaped-1m bytes=1048576 path=work/preflight/shapes/escaped-1m.json
+SHAPE name=shape/numeric-1m bytes=1048576 path=work/preflight/shapes/numeric-1m.json
+SHAPE name=shape/nested-1m bytes=1048576 path=work/preflight/shapes/nested-1m.json

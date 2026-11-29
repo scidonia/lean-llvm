@@ -1,0 +1,42 @@
+REJECTCHECK name=unexpected-end-object reference=LeanLLVM.JSON.ParseError.invalid (LeanLLVM.JSON.Reject.unexpectedByte 7 0) armA=LeanLLVM.JSON.ParseError.invalid (LeanLLVM.JSON.Reject.unexpectedEnd 7) result=both-refuse
+ROW run=warmup arm=A-native-tape mode=reject doc=unexpected-end-object bytes=7 consumed=3 n=3 median_ns=1482 p25_ns=1422 p75_ns=1482 min_ns=1422 max_ns=2394 per_call_ns=1482
+ROW run=warmup arm=B-simdjson mode=reject doc=unexpected-end-object bytes=7 consumed=3 n=3 median_ns=110 p25_ns=80 p75_ns=110 min_ns=80 max_ns=250 per_call_ns=110
+REJECTCHECK name=unexpected-end-array reference=LeanLLVM.JSON.ParseError.invalid (LeanLLVM.JSON.Reject.expectedCloseBracket 6) armA=LeanLLVM.JSON.ParseError.invalid (LeanLLVM.JSON.Reject.expectedCloseBracket 6) result=both-refuse
+ROW run=warmup arm=A-native-tape mode=reject doc=unexpected-end-array bytes=6 consumed=3 n=3 median_ns=1362 p25_ns=1342 p75_ns=1362 min_ns=1342 max_ns=1482 per_call_ns=1362
+ROW run=warmup arm=B-simdjson mode=reject doc=unexpected-end-array bytes=6 consumed=3 n=3 median_ns=80 p25_ns=80 p75_ns=80 min_ns=80 max_ns=91 per_call_ns=80
+REJECTCHECK name=trailing-data reference=LeanLLVM.JSON.ParseError.invalid (LeanLLVM.JSON.Reject.trailingData 7) armA=LeanLLVM.JSON.ParseError.invalid (LeanLLVM.JSON.Reject.trailingData 7) result=both-refuse
+ROW run=warmup arm=A-native-tape mode=reject doc=trailing-data bytes=8 consumed=3 n=3 median_ns=1382 p25_ns=1262 p75_ns=1382 min_ns=1262 max_ns=1562 per_call_ns=1382
+ROW run=warmup arm=B-simdjson mode=reject doc=trailing-data bytes=8 consumed=3 n=3 median_ns=80 p25_ns=70 p75_ns=80 min_ns=70 max_ns=100 per_call_ns=80
+REJECTCHECK name=leading-zero reference=LeanLLVM.JSON.ParseError.invalid (LeanLLVM.JSON.Reject.badNumber 1) armA=LeanLLVM.JSON.ParseError.invalid (LeanLLVM.JSON.Reject.badNumber 2) result=both-refuse
+ROW run=warmup arm=A-native-tape mode=reject doc=leading-zero bytes=4 consumed=3 n=3 median_ns=1202 p25_ns=1152 p75_ns=1202 min_ns=1152 max_ns=1562 per_call_ns=1202
+ROW run=warmup arm=B-simdjson mode=reject doc=leading-zero bytes=4 consumed=3 n=3 median_ns=90 p25_ns=90 p75_ns=90 min_ns=90 max_ns=91 per_call_ns=90
+REJECTCHECK name=bad-escape reference=LeanLLVM.JSON.ParseError.invalid (LeanLLVM.JSON.Reject.badEscape 6) armA=LeanLLVM.JSON.ParseError.invalid (LeanLLVM.JSON.Reject.badEscape 6) result=both-refuse
+ROW run=warmup arm=A-native-tape mode=reject doc=bad-escape bytes=10 consumed=3 n=3 median_ns=1222 p25_ns=1182 p75_ns=1222 min_ns=1182 max_ns=1262 per_call_ns=1222
+ROW run=warmup arm=B-simdjson mode=reject doc=bad-escape bytes=10 consumed=3 n=3 median_ns=110 p25_ns=100 p75_ns=110 min_ns=100 max_ns=130 per_call_ns=110
+REJECTCHECK name=unterminated-string reference=LeanLLVM.JSON.ParseError.invalid (LeanLLVM.JSON.Reject.unterminatedString 5) armA=LeanLLVM.JSON.ParseError.invalid (LeanLLVM.JSON.Reject.unterminatedString 5) result=both-refuse
+ROW run=warmup arm=A-native-tape mode=reject doc=unterminated-string bytes=8 consumed=3 n=3 median_ns=1312 p25_ns=1282 p75_ns=1312 min_ns=1282 max_ns=1392 per_call_ns=1312
+ROW run=warmup arm=B-simdjson mode=reject doc=unterminated-string bytes=8 consumed=3 n=3 median_ns=80 p25_ns=80 p75_ns=80 min_ns=80 max_ns=140 per_call_ns=80
+REJECTCHECK name=control-character reference=LeanLLVM.JSON.ParseError.invalid (LeanLLVM.JSON.Reject.controlCharacter 6) armA=LeanLLVM.JSON.ParseError.invalid (LeanLLVM.JSON.Reject.controlCharacter 6) result=both-refuse
+ROW run=warmup arm=A-native-tape mode=reject doc=control-character bytes=9 consumed=3 n=3 median_ns=1262 p25_ns=1202 p75_ns=1262 min_ns=1202 max_ns=1282 per_call_ns=1262
+ROW run=warmup arm=B-simdjson mode=reject doc=control-character bytes=9 consumed=3 n=3 median_ns=80 p25_ns=80 p75_ns=80 min_ns=80 max_ns=90 per_call_ns=80
+REJECTCHECK name=bad-utf8 reference=LeanLLVM.JSON.ParseError.invalid (LeanLLVM.JSON.Reject.badUTF8 6) armA=LeanLLVM.JSON.ParseError.invalid (LeanLLVM.JSON.Reject.badUTF8 9) result=both-refuse
+ROW run=warmup arm=A-native-tape mode=reject doc=bad-utf8 bytes=9 consumed=3 n=3 median_ns=1132 p25_ns=1082 p75_ns=1132 min_ns=1082 max_ns=1202 per_call_ns=1132
+ROW run=warmup arm=B-simdjson mode=reject doc=bad-utf8 bytes=9 consumed=3 n=3 median_ns=91 p25_ns=80 p75_ns=91 min_ns=80 max_ns=100 per_call_ns=91
+REJECTCHECK name=unpaired-surrogate reference=LeanLLVM.JSON.ParseError.invalid (LeanLLVM.JSON.Reject.unpairedSurrogate 6) armA=LeanLLVM.JSON.ParseError.invalid (LeanLLVM.JSON.Reject.unpairedSurrogate 6) result=both-refuse
+ROW run=warmup arm=A-native-tape mode=reject doc=unpaired-surrogate bytes=14 consumed=3 n=3 median_ns=1292 p25_ns=1282 p75_ns=1292 min_ns=1282 max_ns=1372 per_call_ns=1292
+ROW run=warmup arm=B-simdjson mode=reject doc=unpaired-surrogate bytes=14 consumed=3 n=3 median_ns=100 p25_ns=90 p75_ns=100 min_ns=90 max_ns=120 per_call_ns=100
+REJECTCHECK name=byte-order-mark reference=LeanLLVM.JSON.ParseError.invalid (LeanLLVM.JSON.Reject.byteOrderMark) armA=LeanLLVM.JSON.ParseError.invalid (LeanLLVM.JSON.Reject.byteOrderMark) result=both-refuse
+ROW run=warmup arm=A-native-tape mode=reject doc=byte-order-mark bytes=5 consumed=3 n=3 median_ns=971 p25_ns=932 p75_ns=971 min_ns=932 max_ns=1011 per_call_ns=971
+ROW run=warmup arm=B-simdjson mode=reject doc=byte-order-mark bytes=5 consumed=3 n=3 median_ns=60 p25_ns=40 p75_ns=60 min_ns=40 max_ns=60 per_call_ns=60
+REJECTCHECK name=depth-exceeded reference=LeanLLVM.JSON.ParseError.depthExceeded armA=LeanLLVM.JSON.ParseError.depthExceeded result=both-refuse
+ROW run=warmup arm=A-native-tape mode=reject doc=depth-exceeded bytes=400 consumed=3 n=3 median_ns=1191 p25_ns=1131 p75_ns=1191 min_ns=1131 max_ns=1212 per_call_ns=1191
+ROW run=warmup arm=B-simdjson mode=reject doc=depth-exceeded bytes=400 consumed=9648 n=3 median_ns=621 p25_ns=561 p75_ns=621 min_ns=561 max_ns=681 per_call_ns=621
+REJECTCHECK name=input-too-long reference=LeanLLVM.JSON.ParseError.inputTooLong armA=LeanLLVM.JSON.ParseError.inputTooLong result=both-refuse
+ROW run=warmup arm=A-native-tape mode=reject doc=input-too-long bytes=1048577 consumed=3 n=3 median_ns=921 p25_ns=912 p75_ns=921 min_ns=912 max_ns=921 per_call_ns=921
+ROW run=warmup arm=B-simdjson mode=reject doc=input-too-long bytes=1048577 consumed=3 n=3 median_ns=50 p25_ns=40 p75_ns=50 min_ns=40 max_ns=60 per_call_ns=50
+REJECTCHECK name=late-unexpected-byte reference=LeanLLVM.JSON.ParseError.invalid (LeanLLVM.JSON.Reject.unexpectedByte 8001 120) armA=LeanLLVM.JSON.ParseError.invalid (LeanLLVM.JSON.Reject.unexpectedByte 8001 120) result=both-refuse
+ROW run=warmup arm=A-native-tape mode=reject doc=late-unexpected-byte bytes=8003 consumed=3 n=3 median_ns=26580 p25_ns=26580 p75_ns=26580 min_ns=26580 max_ns=26761 per_call_ns=26580
+ROW run=warmup arm=B-simdjson mode=reject doc=late-unexpected-byte bytes=8003 consumed=3 n=3 median_ns=12378 p25_ns=12289 p75_ns=12378 min_ns=12289 max_ns=12428 per_call_ns=12378
+REJECTCHECK name=late-trailing-data reference=LeanLLVM.JSON.ParseError.invalid (LeanLLVM.JSON.Reject.trailingData 8003) armA=LeanLLVM.JSON.ParseError.invalid (LeanLLVM.JSON.Reject.trailingData 8003) result=both-refuse
+ROW run=warmup arm=A-native-tape mode=reject doc=late-trailing-data bytes=8004 consumed=3 n=3 median_ns=26620 p25_ns=26560 p75_ns=26620 min_ns=26560 max_ns=29945 per_call_ns=26620
+ROW run=warmup arm=B-simdjson mode=reject doc=late-trailing-data bytes=8004 consumed=3 n=3 median_ns=671 p25_ns=651 p75_ns=671 min_ns=651 max_ns=671 per_call_ns=671

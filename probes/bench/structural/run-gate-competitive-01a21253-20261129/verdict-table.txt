@@ -1,0 +1,11 @@
+document	bytes	tokens	A_ms	B_ms	paired_ratio	ratio_min..max	A_round_spread	B_round_spread	parse-only A/B	agree	host
+heldout/api-64k.json	67047	10052	0.2381	0.057	4.1789	4.141..4.2044	0.7%	1.49%	3.6014	true	gate-competitive-01a21253
+heldout/config-16k.json	17302	2419	0.0606	0.0128	4.7655	4.6715..4.844	4.03%	2.43%	4.2503	true	gate-competitive-01a21253
+heldout/escaped-32k.json	32845	3042	0.1188	0.0189	6.3071	6.003..6.3742	0.46%	6.1%	5.9551	true	gate-competitive-01a21253
+heldout/geo-64k.json	65797	9762	0.1797	0.0835	2.1509	2.0782..2.1648	0.64%	4.07%	1.5604	true	gate-competitive-01a21253
+heldout/log-64k.json	65618	7906	0.2309	0.0464	5.0152	4.8554..5.1076	1.97%	5.25%	3.9559	true	gate-competitive-01a21253
+heldout/unicode-32k.json	33454	4162	0.1087	0.0189	5.7605	5.5668..5.779	0.5%	3.87%	4.7855	true	gate-competitive-01a21253
+dense-1m	1048576	279618	4.9758	1.0523	4.7297	4.7238..5.3587	13.76%	0.51%	3.2949	true	gate-competitive-01a21253
+escaped-1m	1048576	55190	3.3044	1.1047	2.995	2.9114..3.1227	0.38%	7.24%	2.6177	true	gate-competitive-01a21253
+nested-1m	1048576	1040387	9.5994	4.0168	2.3891	2.3219..2.4442	0.37%	5.18%	2.9372	true	gate-competitive-01a21253
+numeric-1m	1048576	37451	1.1551	2.5352	0.4556	0.451..0.4578	1.02%	0.47%	0.3067	true	gate-competitive-01a21253

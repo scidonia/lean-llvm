@@ -1,0 +1,15 @@
+case	bytes	A_us	B_us	ratio	ratio_min	ratio_max
+bad-escape	10	1.202	0.096	12.5812	12.02	13.2444
+bad-utf8	9	1.127	0.08	14.0875	13.8875	21.525
+byte-order-mark	5	0.922	0.05	18.44	18.24	19.02
+control-character	9	1.252	0.08	15.65	15.525	16.15
+depth-exceeded	400	1.122	0.56	2.0018	1.9679	2.0726
+input-too-long	1048577	0.781	0.05	15.62	15.22	19.525
+late-trailing-data	8004	26.555	0.661	40.174	39.4784	40.2421
+late-unexpected-byte	8003	26.69	12.278	2.1738	2.1676	2.1807
+leading-zero	4	1.202	0.085	14.1412	13.2444	15.15
+trailing-data	8	1.267	0.081	15.7391	14.1333	15.9
+unexpected-end-array	6	1.297	0.08	16.2125	16.025	16.525
+unexpected-end-object	7	1.307	0.08	16.3375	15.65	17.15
+unpaired-surrogate	14	1.272	0.1	12.72	9.7077	13.02
+unterminated-string	8	1.277	0.08	15.9625	15.8875	16.525

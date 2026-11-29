@@ -5,6 +5,8 @@
 #   nix develop -c env CC=leanc bash probes/bench/native-tape.sh
 #   nix develop -c bash probes/bench/native-tape.sh --check-only
 #   nix develop -c bash probes/bench/native-tape.sh --bench-only --reps 31 --trials 5
+#   nix develop -c bash probes/bench/native-tape.sh --lib-only   # archive only, for a caller
+#                                                               # that links its own exe
 #
 # The producer is `kernel/json/tape_native.c` over the proved stage-1 units
 # (`s1_block`, `entry`, `escape`, `utf8`), the sink-driven walk
@@ -39,6 +41,7 @@ for arg in "$@"; do
   case "$arg" in
     --check-only) check_only=1 ;;
     --bench-only) bench_only=1 ;;
+    --lib-only) lib_only=1 ;;
     -h|--help) sed -n '2,26p' "$0"; exit 0 ;;
     *) printf 'SETUP: unknown argument %s\n' "$arg" >&2; exit 2 ;;
   esac
@@ -76,6 +79,11 @@ objs+=("$work/tape_abi.o")
 ar rcs "$work/libnative_tape.a" "${objs[@]}" || die "ar failed"
 printf 'archive: %s (%s objects, sha256=%s)\n' "$work/libnative_tape.a" \
   "${#objs[@]}" "$(sha256sum "$work/libnative_tape.a" | cut -d' ' -f1)"
+
+if [ "${lib_only:-0}" = 1 ]; then
+  printf 'mode: archive only\n'
+  exit 0
+fi
 
 # The Lean entry's module is built by Lake, and the exe links the archive the
 # `moreLinkArgs` entry names.  Lake does not treat that archive as an input of
