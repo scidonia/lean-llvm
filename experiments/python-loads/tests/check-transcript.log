@@ -1,0 +1,258 @@
+== pinned interpreter ==
+version       3.12.3 (main, Nov 29 2026, 09:11:39) [Clang 21.1.8 ]
+version_info  (3, 12, 3)
+implementation cpython
+EXT_SUFFIX    .cpython-312-x86_64-linux-gnu.so
+machine       x86_64
+byteorder     little
+== pinned build backend ==
+setuptools 84.2.1
+wheel      0.48.0
+== pinned compiler ==
+clang version 21.1.8
+flags: -O2 -march=x86-64-v3 -mpclmul -std=gnu11 -falign-loops=64 -falign-functions=64 -fPIC
+== build (no isolation) ==
+WARNING: pip is configured with locations that require TLS/SSL, however the ssl module in Python is not available.
+Processing /home/sa_109093299163291667573/pyprod/experiments/python-loads
+  Preparing metadata (pyproject.toml): started
+  Running command Preparing metadata (pyproject.toml)
+  running dist_info
+  creating /tmp/pip-modern-metadata-xxf_5z_4/leanllvm_json_loads.egg-info
+  writing /tmp/pip-modern-metadata-xxf_5z_4/leanllvm_json_loads.egg-info/PKG-INFO
+  writing dependency_links to /tmp/pip-modern-metadata-xxf_5z_4/leanllvm_json_loads.egg-info/dependency_links.txt
+  writing top-level names to /tmp/pip-modern-metadata-xxf_5z_4/leanllvm_json_loads.egg-info/top_level.txt
+  writing manifest file '/tmp/pip-modern-metadata-xxf_5z_4/leanllvm_json_loads.egg-info/SOURCES.txt'
+  reading manifest file '/tmp/pip-modern-metadata-xxf_5z_4/leanllvm_json_loads.egg-info/SOURCES.txt'
+  writing manifest file '/tmp/pip-modern-metadata-xxf_5z_4/leanllvm_json_loads.egg-info/SOURCES.txt'
+  creating '/tmp/pip-modern-metadata-xxf_5z_4/leanllvm_json_loads-0.0.1.dist-info'
+  Preparing metadata (pyproject.toml): finished with status 'done'
+Building wheels for collected packages: leanllvm-json-loads
+  Building wheel for leanllvm-json-loads (pyproject.toml): started
+  Running command Building wheel for leanllvm-json-loads (pyproject.toml)
+  running bdist_wheel
+  running build
+  running build_py
+  creating build/lib.linux-x86_64-cpython-312/leanllvm_json_loads
+  copying src/leanllvm_json_loads/__init__.py -> build/lib.linux-x86_64-cpython-312/leanllvm_json_loads
+  copying src/leanllvm_json_loads/__init__.pyi -> build/lib.linux-x86_64-cpython-312/leanllvm_json_loads
+  copying src/leanllvm_json_loads/py.typed -> build/lib.linux-x86_64-cpython-312/leanllvm_json_loads
+  running build_ext
+  building 'leanllvm_json_loads._loads' extension
+  /nix/store/xjvnndnlp58385j5wvb55xzfyvh8zdmp-clang-wrapper-21.1.8/bin/clang -fno-strict-overflow -Wsign-compare -Wunreachable-code -DNDEBUG -g -O3 -Wall -fPIC -Iinclude -Iwalk -I/home/sa_109093299163291667573/py3123/include/python3.12 -c src/module.c -o build/temp.linux-x86_64-cpython-312/src/module.o -O2 -march=x86-64-v3 -mpclmul -std=gnu11 -falign-loops=64 -falign-functions=64 -fPIC
+  /nix/store/xjvnndnlp58385j5wvb55xzfyvh8zdmp-clang-wrapper-21.1.8/bin/clang -fno-strict-overflow -Wsign-compare -Wunreachable-code -DNDEBUG -g -O3 -Wall -fPIC -Iinclude -Iwalk -I/home/sa_109093299163291667573/py3123/include/python3.12 -c walk/entry.c -o build/temp.linux-x86_64-cpython-312/walk/entry.o -O2 -march=x86-64-v3 -mpclmul -std=gnu11 -falign-loops=64 -falign-functions=64 -fPIC
+  /nix/store/xjvnndnlp58385j5wvb55xzfyvh8zdmp-clang-wrapper-21.1.8/bin/clang -fno-strict-overflow -Wsign-compare -Wunreachable-code -DNDEBUG -g -O3 -Wall -fPIC -Iinclude -Iwalk -I/home/sa_109093299163291667573/py3123/include/python3.12 -c walk/escape.c -o build/temp.linux-x86_64-cpython-312/walk/escape.o -O2 -march=x86-64-v3 -mpclmul -std=gnu11 -falign-loops=64 -falign-functions=64 -fPIC
+  walk/escape.c:160:13: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+    160 |     ['"'] = '"', ['\\'] = '\\', ['/'] = '/', ['b'] = 8,
+        |             ^~~
+  walk/escape.c:159:19: note: previous initialization is here
+    159 |     [0 ... 255] = -1,
+        |                   ^~
+  walk/escape.c:160:27: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+    160 |     ['"'] = '"', ['\\'] = '\\', ['/'] = '/', ['b'] = 8,
+        |                           ^~~~
+  walk/escape.c:159:19: note: previous initialization is here
+    159 |     [0 ... 255] = -1,
+        |                   ^~
+  walk/escape.c:160:41: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+    160 |     ['"'] = '"', ['\\'] = '\\', ['/'] = '/', ['b'] = 8,
+        |                                         ^~~
+  walk/escape.c:159:19: note: previous initialization is here
+    159 |     [0 ... 255] = -1,
+        |                   ^~
+  walk/escape.c:160:54: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+    160 |     ['"'] = '"', ['\\'] = '\\', ['/'] = '/', ['b'] = 8,
+        |                                                      ^
+  walk/escape.c:159:19: note: previous initialization is here
+    159 |     [0 ... 255] = -1,
+        |                   ^~
+  walk/escape.c:161:13: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+    161 |     ['f'] = 12, ['n'] = 10, ['r'] = 13, ['t'] = 9
+        |             ^~
+  walk/escape.c:159:19: note: previous initialization is here
+    159 |     [0 ... 255] = -1,
+        |                   ^~
+  walk/escape.c:161:25: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+    161 |     ['f'] = 12, ['n'] = 10, ['r'] = 13, ['t'] = 9
+        |                         ^~
+  walk/escape.c:159:19: note: previous initialization is here
+    159 |     [0 ... 255] = -1,
+        |                   ^~
+  walk/escape.c:161:37: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+    161 |     ['f'] = 12, ['n'] = 10, ['r'] = 13, ['t'] = 9
+        |                                     ^~
+  walk/escape.c:159:19: note: previous initialization is here
+    159 |     [0 ... 255] = -1,
+        |                   ^~
+  walk/escape.c:161:49: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+    161 |     ['f'] = 12, ['n'] = 10, ['r'] = 13, ['t'] = 9
+        |                                                 ^
+  walk/escape.c:159:19: note: previous initialization is here
+    159 |     [0 ... 255] = -1,
+        |                   ^~
+  8 warnings generated.
+  /nix/store/xjvnndnlp58385j5wvb55xzfyvh8zdmp-clang-wrapper-21.1.8/bin/clang -fno-strict-overflow -Wsign-compare -Wunreachable-code -DNDEBUG -g -O3 -Wall -fPIC -Iinclude -Iwalk -I/home/sa_109093299163291667573/py3123/include/python3.12 -c walk/loads_run.c -o build/temp.linux-x86_64-cpython-312/walk/loads_run.o -O2 -march=x86-64-v3 -mpclmul -std=gnu11 -falign-loops=64 -falign-functions=64 -fPIC
+  /nix/store/xjvnndnlp58385j5wvb55xzfyvh8zdmp-clang-wrapper-21.1.8/bin/clang -fno-strict-overflow -Wsign-compare -Wunreachable-code -DNDEBUG -g -O3 -Wall -fPIC -Iinclude -Iwalk -I/home/sa_109093299163291667573/py3123/include/python3.12 -c walk/s1_block.c -o build/temp.linux-x86_64-cpython-312/walk/s1_block.o -O2 -march=x86-64-v3 -mpclmul -std=gnu11 -falign-loops=64 -falign-functions=64 -fPIC
+  /nix/store/xjvnndnlp58385j5wvb55xzfyvh8zdmp-clang-wrapper-21.1.8/bin/clang -fno-strict-overflow -Wsign-compare -Wunreachable-code -DNDEBUG -g -O3 -Wall -fPIC -Iinclude -Iwalk -I/home/sa_109093299163291667573/py3123/include/python3.12 -c walk/stage2_noevent.c -o build/temp.linux-x86_64-cpython-312/walk/stage2_noevent.o -O2 -march=x86-64-v3 -mpclmul -std=gnu11 -falign-loops=64 -falign-functions=64 -fPIC
+  /nix/store/xjvnndnlp58385j5wvb55xzfyvh8zdmp-clang-wrapper-21.1.8/bin/clang -fno-strict-overflow -Wsign-compare -Wunreachable-code -DNDEBUG -g -O3 -Wall -fPIC -Iinclude -Iwalk -I/home/sa_109093299163291667573/py3123/include/python3.12 -c walk/utf8.c -o build/temp.linux-x86_64-cpython-312/walk/utf8.o -O2 -march=x86-64-v3 -mpclmul -std=gnu11 -falign-loops=64 -falign-functions=64 -fPIC
+  /nix/store/xjvnndnlp58385j5wvb55xzfyvh8zdmp-clang-wrapper-21.1.8/bin/clang -shared -L/nix/store/kp68n1q6r8lzpf5mxjmfasn3zq2pql4x-zlib-1.3.2/lib -Wl,-rpath,/nix/store/kp68n1q6r8lzpf5mxjmfasn3zq2pql4x-zlib-1.3.2/lib -L/nix/store/kp68n1q6r8lzpf5mxjmfasn3zq2pql4x-zlib-1.3.2/lib -Wl,-rpath,/nix/store/kp68n1q6r8lzpf5mxjmfasn3zq2pql4x-zlib-1.3.2/lib build/temp.linux-x86_64-cpython-312/src/module.o build/temp.linux-x86_64-cpython-312/walk/entry.o build/temp.linux-x86_64-cpython-312/walk/escape.o build/temp.linux-x86_64-cpython-312/walk/loads_run.o build/temp.linux-x86_64-cpython-312/walk/s1_block.o build/temp.linux-x86_64-cpython-312/walk/stage2_noevent.o build/temp.linux-x86_64-cpython-312/walk/utf8.o -o build/lib.linux-x86_64-cpython-312/leanllvm_json_loads/_loads.cpython-312-x86_64-linux-gnu.so
+  installing to build/bdist.linux-x86_64/wheel
+  running install
+  running install_lib
+  creating build/bdist.linux-x86_64/wheel
+  creating build/bdist.linux-x86_64/wheel/leanllvm_json_loads
+  copying build/lib.linux-x86_64-cpython-312/leanllvm_json_loads/__init__.pyi -> build/bdist.linux-x86_64/wheel/./leanllvm_json_loads
+  copying build/lib.linux-x86_64-cpython-312/leanllvm_json_loads/py.typed -> build/bdist.linux-x86_64/wheel/./leanllvm_json_loads
+  copying build/lib.linux-x86_64-cpython-312/leanllvm_json_loads/__init__.py -> build/bdist.linux-x86_64/wheel/./leanllvm_json_loads
+  copying build/lib.linux-x86_64-cpython-312/leanllvm_json_loads/_loads.cpython-312-x86_64-linux-gnu.so -> build/bdist.linux-x86_64/wheel/./leanllvm_json_loads
+  running install_egg_info
+  running egg_info
+  creating src/leanllvm_json_loads.egg-info
+  writing src/leanllvm_json_loads.egg-info/PKG-INFO
+  writing dependency_links to src/leanllvm_json_loads.egg-info/dependency_links.txt
+  writing top-level names to src/leanllvm_json_loads.egg-info/top_level.txt
+  writing manifest file 'src/leanllvm_json_loads.egg-info/SOURCES.txt'
+  reading manifest file 'src/leanllvm_json_loads.egg-info/SOURCES.txt'
+  writing manifest file 'src/leanllvm_json_loads.egg-info/SOURCES.txt'
+  Copying src/leanllvm_json_loads.egg-info to build/bdist.linux-x86_64/wheel/./leanllvm_json_loads-0.0.1-py3.12.egg-info
+  running install_scripts
+  creating build/bdist.linux-x86_64/wheel/leanllvm_json_loads-0.0.1.dist-info/WHEEL
+  creating '/tmp/pip-wheel-vensc2qd/.tmp-7h0rcunm/leanllvm_json_loads-0.0.1-cp312-cp312-linux_x86_64.whl' and adding 'build/bdist.linux-x86_64/wheel' to it
+  adding 'leanllvm_json_loads/__init__.py'
+  adding 'leanllvm_json_loads/__init__.pyi'
+  adding 'leanllvm_json_loads/_loads.cpython-312-x86_64-linux-gnu.so'
+  adding 'leanllvm_json_loads/py.typed'
+  adding 'leanllvm_json_loads-0.0.1.dist-info/METADATA'
+  adding 'leanllvm_json_loads-0.0.1.dist-info/WHEEL'
+  adding 'leanllvm_json_loads-0.0.1.dist-info/top_level.txt'
+  adding 'leanllvm_json_loads-0.0.1.dist-info/RECORD'
+  removing build/bdist.linux-x86_64/wheel
+  Building wheel for leanllvm-json-loads (pyproject.toml): finished with status 'done'
+  Created wheel for leanllvm-json-loads: filename=leanllvm_json_loads-0.0.1-cp312-cp312-linux_x86_64.whl size=89547 sha256=f3ea08a9175a0ef0ebfce85d0aa7f6b9986254876c22f4c466a1cf67647f7e9e
+  Stored in directory: /home/sa_109093299163291667573/.cache/pip/wheels/6a/82/c8/44a47e9fa77826656fc5d31bcbc0315c0dc23ddeb5845224c2
+Successfully built leanllvm-json-loads
+WARNING: pip is configured with locations that require TLS/SSL, however the ssl module in Python is not available.
+Could not fetch URL https://pypi.org/simple/pip/: There was a problem confirming the ssl certificate: HTTPSConnectionPool(host='pypi.org', port=443): Max retries exceeded with url: /simple/pip/ (Caused by SSLError("Can't connect to HTTPS URL because the SSL module is not available.")) - skipping
+wheel: leanllvm_json_loads-0.0.1-cp312-cp312-linux_x86_64.whl
+== install into a fresh environment outside the source tree ==
+Processing /tmp/pyprod-check/dist/leanllvm_json_loads-0.0.1-cp312-cp312-linux_x86_64.whl
+Installing collected packages: leanllvm-json-loads
+Successfully installed leanllvm-json-loads-0.0.1
+module file: /tmp/pyprod-check/venv/lib/python3.12/site-packages/leanllvm_json_loads/__init__.py
+exported: ['JSONDecodeError', 'loads']
+== installed stub is the frozen loads.pyi ==
+stub: byte-identical
+== Python policy suite (PYTHONMALLOC=debug, -X dev) ==
+test_decoded_key_equality (test_loads.DuplicateKeys.test_decoded_key_equality) ... ok
+test_last_value_first_position (test_loads.DuplicateKeys.test_last_value_first_position) ... ok
+test_recursive (test_loads.DuplicateKeys.test_recursive) ... ok
+test_empty_and_whitespace (test_loads.Errors.test_empty_and_whitespace) ... ok
+test_grammar_edges (test_loads.Errors.test_grammar_edges) ... ok
+test_no_partial_value_is_observable (test_loads.Errors.test_no_partial_value_is_observable) ... ok
+test_partial_containers_then_malformed (test_loads.Errors.test_partial_containers_then_malformed) ... ok
+test_trailing_data (test_loads.Errors.test_trailing_data) ... ok
+test_correct_rounding_ties_to_even (test_loads.Floats.test_correct_rounding_ties_to_even) ... ok
+test_locale_independent (test_loads.Floats.test_locale_independent) ... skipped 'de_DE.UTF-8 is not installed'
+test_negative_zero_keeps_sign (test_loads.Floats.test_negative_zero_keeps_sign) ... ok
+test_overflow_is_refused_with_lexeme_position (test_loads.Floats.test_overflow_is_refused_with_lexeme_position) ... ok
+test_subnormal_is_rounded_not_flushed (test_loads.Floats.test_subnormal_is_rounded_not_flushed) ... ok
+test_underflow_is_signed_zero (test_loads.Floats.test_underflow_is_signed_zero) ... ok
+test_exact_beyond_2_53 (test_loads.Integers.test_exact_beyond_2_53) ... ok
+test_negative_zero_is_integer_zero (test_loads.Integers.test_negative_zero_is_integer_zero) ... ok
+test_nested_exact (test_loads.Integers.test_nested_exact) ... ok
+test_depth_128_with_values (test_loads.Large.test_depth_128_with_values) ... ok
+test_huge_integer_inside_a_container (test_loads.Large.test_huge_integer_inside_a_container) ... ok
+test_huge_integer_lexeme_at_end_of_document (test_loads.Large.test_huge_integer_lexeme_at_end_of_document) ... ok
+test_huge_negative_integer_beyond_the_cap (test_loads.Large.test_huge_negative_integer_beyond_the_cap) ... ok
+test_key_and_value_cross_block_boundaries (test_loads.Large.test_key_and_value_cross_block_boundaries) ... ok
+test_long_integer_with_lowered_digit_cap (test_loads.Large.test_long_integer_with_lowered_digit_cap) ... ok
+test_long_plain_string (test_loads.Large.test_long_plain_string) ... ok
+test_many_escapes_across_blocks (test_loads.Large.test_many_escapes_across_blocks) ... ok
+test_one_mebibyte_document (test_loads.Large.test_one_mebibyte_document) ... ok
+test_depth_boundary (test_loads.Limits.test_depth_boundary) ... ok
+test_exactly_one_mebibyte_is_read (test_loads.Limits.test_exactly_one_mebibyte_is_read) ... ok
+test_input_too_long (test_loads.Limits.test_input_too_long) ... ok
+test_root_container_is_depth_one (test_loads.Limits.test_root_container_is_depth_one) ... ok
+test_invalid_set_is_refused (test_loads.NumberGrammar.test_invalid_set_is_refused) ... ok
+test_valid_set_matches_stdlib (test_loads.NumberGrammar.test_valid_set_matches_stdlib) ... ok
+test_float_overflow_delta (test_loads.ReferenceComparison.test_float_overflow_delta) ... ok
+test_no_partial_release_loop (test_loads.ReferenceComparison.test_no_partial_release_loop) ... ok
+test_values_match_stdlib (test_loads.ReferenceComparison.test_values_match_stdlib) ... ok
+test_argument_is_bytes_only (test_loads.Surface.test_argument_is_bytes_only) ... ok
+test_error_attributes (test_loads.Surface.test_error_attributes) ... ok
+test_exports (test_loads.Surface.test_exports) ... ok
+test_positional_only_signature (test_loads.Surface.test_positional_only_signature) ... ok
+test_returns_ordinary_values (test_loads.Surface.test_returns_ordinary_values) ... ok
+test_bom_only_at_offset_zero (test_loads.UnicodePolicy.test_bom_only_at_offset_zero) ... ok
+test_invalid_utf8_is_bad_utf8_at_the_end (test_loads.UnicodePolicy.test_invalid_utf8_is_bad_utf8_at_the_end) ... ok
+test_lone_surrogates_are_refused (test_loads.UnicodePolicy.test_lone_surrogates_are_refused) ... ok
+test_malformed_escapes (test_loads.UnicodePolicy.test_malformed_escapes) ... ok
+test_noncharacters_are_accepted (test_loads.UnicodePolicy.test_noncharacters_are_accepted) ... ok
+test_raw_control_bytes_are_refused (test_loads.UnicodePolicy.test_raw_control_bytes_are_refused) ... ok
+test_result_has_no_surrogates (test_loads.UnicodePolicy.test_result_has_no_surrogates) ... ok
+test_surrogate_pairs_join (test_loads.UnicodePolicy.test_surrogate_pairs_join) ... ok
+test_truncated_tail_at_block_boundary (test_loads.UnicodePolicy.test_truncated_tail_at_block_boundary) ... ok
+test_two_character_escapes (test_loads.UnicodePolicy.test_two_character_escapes) ... ok
+
+----------------------------------------------------------------------
+Ran 50 tests in 0.104s
+
+OK (skipped=1)
+release interpreter: sys.gettotalrefcount is absent;
+PYTHONMALLOC=debug and -X dev are the available diagnostic build
+== C-level limits and transport suite ==
+/home/sa_109093299163291667573/pyprod/experiments/python-loads/walk/escape.c:160:13: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+  160 |     ['"'] = '"', ['\\'] = '\\', ['/'] = '/', ['b'] = 8,
+      |             ^~~
+/home/sa_109093299163291667573/pyprod/experiments/python-loads/walk/escape.c:159:19: note: previous initialization is here
+  159 |     [0 ... 255] = -1,
+      |                   ^~
+/home/sa_109093299163291667573/pyprod/experiments/python-loads/walk/escape.c:160:27: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+  160 |     ['"'] = '"', ['\\'] = '\\', ['/'] = '/', ['b'] = 8,
+      |                           ^~~~
+/home/sa_109093299163291667573/pyprod/experiments/python-loads/walk/escape.c:159:19: note: previous initialization is here
+  159 |     [0 ... 255] = -1,
+      |                   ^~
+/home/sa_109093299163291667573/pyprod/experiments/python-loads/walk/escape.c:160:41: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+  160 |     ['"'] = '"', ['\\'] = '\\', ['/'] = '/', ['b'] = 8,
+      |                                         ^~~
+/home/sa_109093299163291667573/pyprod/experiments/python-loads/walk/escape.c:159:19: note: previous initialization is here
+  159 |     [0 ... 255] = -1,
+      |                   ^~
+/home/sa_109093299163291667573/pyprod/experiments/python-loads/walk/escape.c:160:54: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+  160 |     ['"'] = '"', ['\\'] = '\\', ['/'] = '/', ['b'] = 8,
+      |                                                      ^
+/home/sa_109093299163291667573/pyprod/experiments/python-loads/walk/escape.c:159:19: note: previous initialization is here
+  159 |     [0 ... 255] = -1,
+      |                   ^~
+/home/sa_109093299163291667573/pyprod/experiments/python-loads/walk/escape.c:161:13: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+  161 |     ['f'] = 12, ['n'] = 10, ['r'] = 13, ['t'] = 9
+      |             ^~
+/home/sa_109093299163291667573/pyprod/experiments/python-loads/walk/escape.c:159:19: note: previous initialization is here
+  159 |     [0 ... 255] = -1,
+      |                   ^~
+/home/sa_109093299163291667573/pyprod/experiments/python-loads/walk/escape.c:161:25: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+  161 |     ['f'] = 12, ['n'] = 10, ['r'] = 13, ['t'] = 9
+      |                         ^~
+/home/sa_109093299163291667573/pyprod/experiments/python-loads/walk/escape.c:159:19: note: previous initialization is here
+  159 |     [0 ... 255] = -1,
+      |                   ^~
+/home/sa_109093299163291667573/pyprod/experiments/python-loads/walk/escape.c:161:37: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+  161 |     ['f'] = 12, ['n'] = 10, ['r'] = 13, ['t'] = 9
+      |                                     ^~
+/home/sa_109093299163291667573/pyprod/experiments/python-loads/walk/escape.c:159:19: note: previous initialization is here
+  159 |     [0 ... 255] = -1,
+      |                   ^~
+/home/sa_109093299163291667573/pyprod/experiments/python-loads/walk/escape.c:161:49: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+  161 |     ['f'] = 12, ['n'] = 10, ['r'] = 13, ['t'] = 9
+      |                                                 ^
+/home/sa_109093299163291667573/pyprod/experiments/python-loads/walk/escape.c:159:19: note: previous initialization is here
+  159 |     [0 ... 255] = -1,
+      |                   ^~
+8 warnings generated.
+check_walk: all checks passed
+== diagnostic build: ASan + UBSan over the C harness ==
+check_walk: all checks passed
+== digest ==
+f3ea08a9175a0ef0ebfce85d0aa7f6b9986254876c22f4c466a1cf67647f7e9e  /tmp/pyprod-check/dist/leanllvm_json_loads-0.0.1-cp312-cp312-linux_x86_64.whl
+build: /tmp/pyprod-check/build.log
+tests: /tmp/pyprod-check/tests.log
