@@ -385,8 +385,285 @@ decreasing_by all_goals omega
 
 end
 
+/-! ### The value-free parse
+
+The result the contract returns is a tape, and a tape's meaning is its decode:
+`decodeTape t` is the `Value`, computed from the token spans and the input, not
+carried beside them.  `parseValue` still builds a `Value` at every node because
+the reference proofs use it as their induction carrier.  `parseValueTape` is the
+same recursive descent with that bookkeeping removed: the same branches, the
+same tokens, the same indices.  `parseBytesTape_eq` (`ParseTape.lean`) proves the
+two runs agree on the whole result, and the `implemented_by` attribute below
+makes the compiled `parseBytes` the value-free one while the reference theorem
+`parseRef_sound` keeps speaking of the model. -/
+
+/-- One parsed value's token stream, without the value the tape route never
+reads.  `consumed` carries the decrease the tails need, exactly as `Parsed`'s
+does. -/
+structure ParsedTape (src : Nat) where
+  tokens : List Token
+  next : Nat
+  consumed : src < next
+
+/-- An array's element tail, tokens only. -/
+structure ArrayTailTape (src : Nat) where
+  tokens : List Token
+  next : Nat
+  moved : src ≤ next
+
+/-- An object's member tail, tokens only. -/
+structure ObjectTailTape (src : Nat) where
+  tokens : List Token
+  next : Nat
+  moved : src ≤ next
+
+/-- A parsed object key, without the decoded name. -/
+structure KeyTape (src : Nat) where
+  token : Token
+  next : Nat
+  consumed : src < next
+
+/-- `parseKey` without the decoded name: the span is the token, and the scan's
+`List Nat` is dropped rather than carried to a `Value`. -/
+def parseKeyTape (bs : Bytes) (i : Nat) : Step (KeyTape i) :=
+  match hb : bs[i]? with
+  | some 0x22 =>
+      match hs : scanCharsEnd bs (i + 1) 0 with
+      | .error e => .fail (.invalid (rejectOf i e))
+      | .ok (cs, stop) =>
+          .done { token := .string ⟨i, stop.val⟩, next := stop.val,
+                  consumed := by
+                    obtain ⟨rest, hrest, hdrop⟩ := scanCharsEnd_sound hs
+                    have hok : scanChars (bs.drop (i + 1)) = .ok (cs, rest) := by
+                      rw [scanChars_eq]; exact hrest
+                    have hstr := (scanChars_iff _ _ _).mp hok
+                    have hlt := strChars_suffix_lt hstr
+                    rw [ByteString.length_drop] at hlt
+                    have hlen : (bs.drop stop.val).length = bs.length - stop.val :=
+                      ByteString.length_drop bs stop.val
+                    rw [hdrop] at hlen
+                    have hi : i < bs.length := length_gt_of_get? hb
+                    have hle := stop.2
+                    omega }
+  | _ => .fail (.invalid (.unexpectedByte i (bs[i]?.getD 0)))
+
+/-- `parseString` without the value. -/
+def parseStringTape (bs : Bytes) (i : Nat) : Step (ParsedTape i) :=
+  match parseKeyTape bs i with
+  | .fail e => .fail e
+  | .done k =>
+      .done { tokens := [k.token], next := k.next, consumed := k.consumed }
+
+/-- `parseNumber` without the value. -/
+def parseNumberTape (bs : Bytes) (i : Nat) : Step (ParsedTape i) :=
+  let lex := numRunFrom bs i
+  if h : numLexB lex then
+    .done { tokens := [.number ⟨i, i + lex.length⟩], next := i + lex.length,
+            consumed := by
+              have hpos := numLexB_nonempty lex h
+              have hlen := numRunFrom_length_le bs i
+              omega }
+  else .fail (.invalid (.badNumber i))
+
+/-- `parseLiteral` without the value. -/
+def parseLiteralTape (bs : Bytes) (i : Nat) (lit : Bytes) (tag : LitTag)
+    (hlit : 0 < lit.length) : Step (ParsedTape i) :=
+  match hl : HasPrefixB bs i lit with
+  | true =>
+      let s : Span := ⟨i, i + lit.length⟩
+      .done { tokens := [match tag with
+                         | .null => .null s
+                         | .true => .bool true s
+                         | .false => .bool false s]
+              next := i + lit.length
+              consumed := by omega }
+  | false => .fail (.invalid (.badLiteral i lit))
+
+mutual
+
+/-- `parseValue` without the value. -/
+def parseValueTape (bs : Bytes) (i depth : Nat) : Step (ParsedTape i) :=
+  match hb : bs[i]? with
+  | none => .fail (.invalid (.unexpectedEnd i))
+  | some 0x5B =>
+      if depth = 0 then .fail .depthExceeded
+      else
+        have hi : i < bs.length := length_gt_of_get? hb
+        let first := skipFrom bs (i + 1)
+        have hfirst : i < first := by have := skipFrom_ge bs (i + 1); omega
+        if decide (bs[first]? = some 0x5D) then
+          .done { tokens := [.punct .openBracket ⟨i, i + 1⟩,
+                             .punct .closeBracket ⟨first, first + 1⟩]
+                  next := first + 1
+                  consumed := by omega }
+        else
+          match parseValueTape bs first (depth - 1) with
+          | .fail e => .fail e
+          | .done pv =>
+            have hnext : i < pv.next := by have := pv.consumed; omega
+            match parseElemsTailTape bs pv.next (depth - 1) with
+            | .fail e => .fail e
+            | .done t =>
+              if decide (bs[t.next]? = some 0x5D) then
+                .done { tokens := .punct .openBracket ⟨i, i + 1⟩ ::
+                                   pv.tokens ++ t.tokens ++
+                                   [.punct .closeBracket ⟨t.next, t.next + 1⟩]
+                        next := t.next + 1
+                        consumed := by
+                          have := t.moved
+                          omega }
+              else .fail (.invalid (.expectedCloseBracket t.next))
+  | some 0x7B =>
+      if depth = 0 then .fail .depthExceeded
+      else
+        have hi : i < bs.length := length_gt_of_get? hb
+        let first := skipFrom bs (i + 1)
+        have hfirst : i < first := by have := skipFrom_ge bs (i + 1); omega
+        if decide (bs[first]? = some 0x7D) then
+          .done { tokens := [.punct .openBrace ⟨i, i + 1⟩,
+                             .punct .closeBrace ⟨first, first + 1⟩]
+                  next := first + 1
+                  consumed := by omega }
+        else
+          match parseKeyTape bs first with
+          | .fail e => .fail e
+          | .done k =>
+            have hknext : i < k.next := by have := k.consumed; omega
+            have hcolon : i < skipFrom bs k.next := by
+              have h1 := skipFrom_ge bs k.next; omega
+            if !decide (bs[skipFrom bs k.next]? = some 0x3A) then
+              .fail (.invalid (.expectedColon (skipFrom bs k.next)))
+            else
+              have hcolonpos : i < skipFrom bs (skipFrom bs k.next + 1) := by
+                have h1 := skipFrom_ge bs (skipFrom bs k.next + 1)
+                omega
+              match parseValueTape bs (skipFrom bs (skipFrom bs k.next + 1)) (depth - 1) with
+              | .fail e => .fail e
+              | .done pv =>
+                have hpos : i < pv.next := by
+                  have h1 := skipFrom_ge bs (skipFrom bs k.next + 1)
+                  have h2 := pv.consumed
+                  omega
+                match parseMembersTailTape bs pv.next (depth - 1) with
+                | .fail e => .fail e
+                | .done t =>
+                  if decide (bs[t.next]? = some 0x7D) then
+                    .done { tokens := .punct .openBrace ⟨i, i + 1⟩ :: k.token ::
+                                       [.punct .colon ⟨skipFrom bs k.next,
+                                                       skipFrom bs k.next + 1⟩] ++
+                                       pv.tokens ++ t.tokens ++
+                                       [.punct .closeBrace ⟨t.next, t.next + 1⟩]
+                            next := t.next + 1
+                            consumed := by
+                              have := t.moved
+                              omega }
+                  else .fail (.invalid (.expectedCloseBrace t.next))
+  | some 0x22 => parseStringTape bs i
+  | some 0x74 => parseLiteralTape bs i (ByteString.literal [0x74, 0x72, 0x75, 0x65]) .true (by decide)
+  | some 0x66 =>
+      parseLiteralTape bs i (ByteString.literal [0x66, 0x61, 0x6C, 0x73, 0x65]) .false (by decide)
+  | some 0x6E =>
+      parseLiteralTape bs i (ByteString.literal [0x6E, 0x75, 0x6C, 0x6C]) .null (by decide)
+  | some b =>
+      if decide (b = 0x2D) || IsDigitB b then parseNumberTape bs i
+      else .fail (.invalid (.unexpectedByte i b))
+termination_by bs.length - i
+decreasing_by all_goals omega
+
+/-- `parseElemsTail` without the values. -/
+def parseElemsTailTape (bs : Bytes) (i depth : Nat) : Step (ArrayTailTape i) :=
+  match hc : bs[skipFrom bs i]? with
+  | some 0x2C =>
+      have hcomma : skipFrom bs i < bs.length := length_gt_of_get? hc
+      have hi : i < bs.length := by have := skipFrom_ge bs i; omega
+      have hpos : i < skipFrom bs (skipFrom bs i + 1) := by
+        have h1 := skipFrom_ge bs i
+        have h2 := skipFrom_ge bs (skipFrom bs i + 1)
+        omega
+      match parseValueTape bs (skipFrom bs (skipFrom bs i + 1)) depth with
+      | .fail e => .fail e
+      | .done pv =>
+        have hnext : i < pv.next := by have := pv.consumed; omega
+        match parseElemsTailTape bs pv.next depth with
+        | .fail e => .fail e
+        | .done t =>
+          .done { tokens := .punct .comma ⟨skipFrom bs i, skipFrom bs i + 1⟩ ::
+                             pv.tokens ++ t.tokens
+                  next := t.next
+                  moved := by have := t.moved; omega }
+  | _ => .done { tokens := [], next := skipFrom bs i,
+                 moved := by have := skipFrom_ge bs i; omega }
+termination_by bs.length - i
+decreasing_by all_goals omega
+
+/-- `parseMembersTail` without the members. -/
+def parseMembersTailTape (bs : Bytes) (i depth : Nat) : Step (ObjectTailTape i) :=
+  match hc : bs[skipFrom bs i]? with
+  | some 0x2C =>
+      have hcomma : skipFrom bs i < bs.length := length_gt_of_get? hc
+      have hi : i < bs.length := by have := skipFrom_ge bs i; omega
+      have hpos : i < skipFrom bs (skipFrom bs i + 1) := by
+        have h1 := skipFrom_ge bs i
+        have h2 := skipFrom_ge bs (skipFrom bs i + 1)
+        omega
+      match parseKeyTape bs (skipFrom bs (skipFrom bs i + 1)) with
+      | .fail e => .fail e
+      | .done k =>
+        have hknext : i < k.next := by have := k.consumed; omega
+        have hcolon : i < skipFrom bs k.next := by
+          have h1 := skipFrom_ge bs k.next; omega
+        if !decide (bs[skipFrom bs k.next]? = some 0x3A) then
+          .fail (.invalid (.expectedColon (skipFrom bs k.next)))
+        else
+          have hcolonpos : i < skipFrom bs (skipFrom bs k.next + 1) := by
+            have h1 := skipFrom_ge bs (skipFrom bs k.next + 1)
+            omega
+          match parseValueTape bs (skipFrom bs (skipFrom bs k.next + 1)) depth with
+          | .fail e => .fail e
+          | .done pv =>
+            have hnext : i < pv.next := by
+              have h1 := skipFrom_ge bs (skipFrom bs k.next + 1)
+              have h2 := pv.consumed
+              omega
+            match parseMembersTailTape bs pv.next depth with
+            | .fail e => .fail e
+            | .done t =>
+              .done { tokens := .punct .comma ⟨skipFrom bs i, skipFrom bs i + 1⟩ ::
+                                 k.token ::
+                                 [.punct .colon ⟨skipFrom bs k.next,
+                                                 skipFrom bs k.next + 1⟩] ++
+                                 pv.tokens ++ t.tokens
+                      next := t.next
+                      moved := by have := t.moved; omega }
+  | _ => .done { tokens := [], next := skipFrom bs i,
+                 moved := by have := skipFrom_ge bs i; omega }
+termination_by bs.length - i
+decreasing_by all_goals omega
+
+end
+
+/-- The value-free whole-document parse: the same shell as `parseBytes`, over
+`parseValueTape`. -/
+def parseBytesTape (l : Limits) (bs : Bytes) : ParseResult :=
+  if bs.length > l.maxInput then .error .inputTooLong
+  else if bs.take 3 = ByteString.literal [0xEF, 0xBB, 0xBF] then
+    .error (.invalid .byteOrderMark)
+  else
+    match parseValueTape bs (skipFrom bs 0) l.maxDepth with
+    | .done p =>
+        if skipFrom bs p.next < bs.length then
+          .error (.invalid (.trailingData (skipFrom bs p.next)))
+        else if p.tokens.length ≤ l.maxTokens then .ok ⟨bs, p.tokens⟩
+        else .error .outOfCapacity
+    | .fail e => .error e
+
 /-- The whole-document parse.  Outcome priority is fixed here: input length, then
-byte-order mark, then syntax, then token capacity. -/
+byte-order mark, then syntax, then token capacity.  This is the reference
+definition the proofs speak of; compiled callers run `parseBytesTape`, whose
+equality with it is `parseBytesTape_eq` in `ParseTape.lean`.  The attribute is
+the refinement: the replacement agrees with the definition on every input, so it
+changes the cost of the shipped call and nothing the contract names. -/
+@[implemented_by parseBytesTape]
 def parseBytes (l : Limits) (bs : Bytes) : ParseResult :=
   if bs.length > l.maxInput then .error .inputTooLong
   else if bs.take 3 = ByteString.literal [0xEF, 0xBB, 0xBF] then

@@ -46,6 +46,36 @@ The public statement is their composition at `parseBytes`, quantified over `∀ 
 and `ValidDocument`/limit facts about the input**. No premise may mention the
 parser's own success.
 
+## The tape is the result; the value is its projection
+
+`ParseResult.ok` carries a `Tape`, not a `Value`, and this page adds no second
+result: the value is what `decodeTape` reads from the returned tape's spans and the
+caller's bytes. The parse therefore does not have to construct one, and the shipped
+implementation does not:
+
+```lean
+parseBytesTape (l : Limits) (bs : Bytes) : ParseResult
+```
+
+is the same descent without the value bookkeeping — same outcome priority, same
+tokens, same indices, same refusals. `Parse.lean` marks `parseBytes` with
+`@[implemented_by parseBytesTape]`, so the compiled entry is the value-free one;
+the kernel definition the proofs speak of is unchanged.
+
+Three theorems make this a refinement rather than a substitution:
+
+| obligation | repository name | what it says |
+|---|---|---|
+| agreement | `parseBytesTape_eq` | for every `l` and `bs`, `parseBytesTape l bs = parseBytes l bs` |
+| soundness at the tape entry | `parseBytesTape_sound` | the same two conjuncts as `parseRef_sound`, at `parseBytesTape` |
+| completeness at the tape entry | `parseBytesTape_complete` | the same statement as `parseRef_complete`, at `parseBytesTape` |
+
+Neither obligation is weakened: a successful tape still decodes to a value
+`ValidDocument` assigns to the very bytes handed in, and completeness still
+produces a tape whose decode is the `v` the premises name. The `implemented_by`
+link is part of the compiler-trust row (L2), exactly as any other compiled
+definition is; the equality it relies on is proved, not assumed.
+
 ## The numeric decision
 
 The scalar grammar preserves number lexemes. The event-value route canonicalises
@@ -88,11 +118,19 @@ kernel.
 Same output, same inputs, same hardware, same limits, for the **public entry** —
 not the event route:
 
-- the scalar baseline through `parseBytes`, measured by this page's freeze;
+- the scalar baseline (the reference `parseValue` wrapper, which builds the tree)
+  against the shipped `parseBytes`, in one artifact and in separate processes, so
+  the two rows are the same work before and after the value-free substitution;
 - dense, escaped, numeric and nested 1 MiB documents plus small inputs, with
   medians, spread and a predeclared numerical target;
 - every row naming the linked artifact's digest and the fast-path coverage
   actually taken.
+
+The paired instrument is `probes/bench/TapeBench.lean`, driven by
+`probes/bench/tape-bench.sh`; its `tree` and `entry` arms print the same
+`doc_fnv`/`out_fnv` pair, which is the check that the two rows parsed the same
+bytes to the same tokens. The same source builds against a revision before and
+after the change.
 
 The existing route's phase shares (value construction 92.7% dense) identify a lead
 for *that* route; they are not a measurement of this entry, and the page says so

@@ -32,6 +32,14 @@ no honest `Value` to return, so a malformed tape yields `none` and
 lexeme; converting a lexeme to binary floating point is a separate obligation
 with its own proof and is not part of the first equivalence contract.
 
+The value is thus a projection of the result, not a second result the parser has
+to build.  The shipped implementation is `parseBytesTape`, the same descent
+without the value bookkeeping, which `parseBytes` runs through
+`@[implemented_by]`; `parseBytesTape_eq` proves the compiled route and the
+reference definition agree on every input, and `parseBytesTape_sound` /
+`parseBytesTape_complete` restate the two obligations at it.  `parseDocument`
+returns the tape, and a caller that wants the tree asks `decodeTape`.
+
 ### 1.1 Normative references and clause map
 
 The specification is RFC 8259 (STD 90) together with RFC 3629 for the encoding

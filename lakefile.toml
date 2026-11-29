@@ -149,3 +149,8 @@ root = "PublicProfile"
 name = "leanllvm-public-pin"
 srcDir = "probes/abi"
 root = "PinMain"
+
+[[lean_exe]]
+name = "leanllvm-json-tape-bench"
+srcDir = "probes/bench"
+root = "TapeBench"
