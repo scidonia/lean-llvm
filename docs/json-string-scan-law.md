@@ -69,6 +69,15 @@ its two tails — one case per grammar arm, with `parseKeyRevWith_eq` rewriting 
 changed call. There is no mathematical content left in the descent step, which is why the
 law was worth stating first: a candidate that satisfies it inherits the lift.
 
+## What this law is not
+
+It is **stop-and-refusal only, with no code points**, so it does not discharge the
+stage-2 walk's `hcode` (`bodyCodePoints K.bs span = some cs`), which asks for the
+code-point list; the walk's supply travels through `stringAt_bodyCodePoints` and
+`stage2NoEventWalkRecordsSupply_of_parse`. The law's consumer is the reverse descent's
+string leaf (`parseKeyRevWith`, `ParseRevStringStop.lean`). An earlier reading had it
+connected to `hcode`; it is orthogonal to the walk.
+
 ## Consequences for a native candidate
 
 1. **The law is the acceptance criterion**, not a summary of it. A C scanner that returns

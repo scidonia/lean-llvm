@@ -127,25 +127,27 @@ number.
   replaces the 50-57x cross-representation figure as the materialised claim, and it is
   an upper bound on an equal-node-weight comparison - our strings are `List Nat`, its
   are `std::string`, and its containers are reserved vectors where ours are spines.
-- **A packed variant of the shipped descent, measured with an equal observation.**
-  Both arms fold every token in document order and return a digest, so neither reads a
-  length or a size inside the timed region. Ratios on this host, two runs: dense
-  **1.355 / 1.330**, escaped 1.062 / 1.051, **numeric 0.962 / 0.969 (a 3-4%
-  regression)**, nested **1.343 / 1.340**, suite **1.269 / 1.261**. Against the same
-  host's asymmetric control (1.525), the observation asymmetry supplied about half of
-  the recorded gain. The recorded 1.28x was a cross-host coincidence with the corrected
-  suite figure, and the recorded nested 1.45x was partly the length walk.
-  **This fails the threshold recorded above** - the packed tape may not regress a shape -
-  so it is not adopted as it stands. The regression is token-density-bound: numeric has
-  75k tokens, and eight `ByteArray.push` calls per token cannot be amortised there,
-  while dense and nested trade a heap `Token` per token for eight bytes.
-  **Offset bound.** A record is 4-bit kind + 30+30, which fits iff the input is at most
-  2^30-1 bytes (just under 1 GiB). `Limits.default` (1 MiB) is covered 1024x over, but
-  `Limits` has no smart constructor, and a caller-passed `maxInput` above 2^30 makes bit
-  30 shift into stop's bit 0: `enc(0, 2^30, 2^30)` decodes as start 0, stop 1 - a
-  silently corrupt span, not a refusal. Two layouts widen at **no cost per token**,
-  because the tape spans the input and the leading byte names the kind: 2-bit class +
-  31+31 (2 GiB-1) and span-only 32+32 (4 GiB-1), both still 8 bytes.
+- **A packed variant, with the write strategy fixed.** The earlier failure was the
+  store, not the representation: eight `ByteArray.push` calls per record. A single
+  `Array UInt64.push` of the packed word costs **8.45 ns** per record where eight pushes
+  cost 26.9, and the equal-observation ratios on one host, two runs, become dense
+  **1.450 / 1.409**, escaped **1.152 / 1.149**, numeric **1.079 / 1.064**, nested
+  **1.670 / 1.540**, suite **1.480 / 1.401** - **no shape regresses**, so this variant
+  satisfies the no-regression threshold that closed the previous one. The eight-push arm
+  reproduces the old failure (numeric 0.958 / 0.946), which is the control that says the
+  delta is the store.
+  **A list-taking caller pays it back**: materialising the view costs 28.6-54.2 ns/token,
+  +77.2 ms on the suite, cancelling most of the gain on dense and nested. The measured
+  win belongs to the direct fold, not to a `List Token` caller.
+  **The bound is now a refusal, not a corruption.** Records are 4-bit kind + 30+30, which
+  holds to 2^30-1; the entry refuses above it (`parsePacked_refuses_above_bound`), so a
+  caller-supplied `maxInput` above 1 GiB is refused by the packed entry where the list
+  entry would accept - a stated divergence rather than the silent span corruption the
+  earlier 30-bit analysis found.
+  Proved: `view_push`, `fold_eq_foldl_view` for every step and initial state (the view
+  appears only on the right), and the adapter composition. **Not proved**: the parser's
+  mutual simulation against the reference descent - `SpecV`/`SpecE`/`SpecM` are stated,
+  and the digest equality on the corpora is evidence, not that theorem.
 - `Array UInt64` is **boxed** in Lean 4.35.0 - one heap object per element - so the
   prototype used `ByteArray` with explicit encoding. An `Array UInt32` carrier may halve
   the push count per token; untested.

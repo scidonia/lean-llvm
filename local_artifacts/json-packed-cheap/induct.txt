@@ -1,0 +1,517 @@
+lean-llvm: Lean (version 4.35.0, Release)
+LeanLLVM/JSON/TapePacked.lean:223:25: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+LeanLLVM/JSON/TapePacked.lean:229:25: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+LeanLLVM/JSON/TapePacked.lean:229:25: warning: This simp argument is unused:
+  if_pos rfl
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [Array.getElem!_eq_getD, Array.getD_eq_getD_getElem?, Array.getElem?_push]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+LeanLLVM/JSON/TapePacked.lean:367:22: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+LeanLLVM/JSON/TapePacked.lean:373:22: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+LeanLLVM/JSON/TapePacked.lean:568:6: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+parseValueC.induct : ∀ (bs : Bytes) (motive1 motive2 motive3 : Nat → Nat → Array UInt64 → Prop),
+  (∀ (i depth : Nat) (buf : Array UInt64), bs[i]? = none → motive1 i depth buf) →
+    (∀ (i : Nat) (buf : Array UInt64), bs[i]? = some 91 → motive1 i 0 buf) →
+      (∀ (i depth : Nat) (buf : Array UInt64),
+          bs[i]? = some 91 →
+            ¬depth = 0 →
+              i < ByteString.length bs →
+                have first := skipFrom bs (i + 1);
+                i < first → decide (bs[first]? = some 93) = true → motive1 i depth buf) →
+        (∀ (i depth : Nat) (buf : Array UInt64),
+            bs[i]? = some 91 →
+              ¬depth = 0 →
+                i < ByteString.length bs →
+                  have first := skipFrom bs (i + 1);
+                  i < first →
+                    ¬decide (bs[first]? = some 93) = true →
+                      ∀ (e : ParseError),
+                        parseValueC bs first (depth - 1) (pushTok buf 0 i (i + 1)) = Step.fail e →
+                          motive1 first (depth - 1) (pushTok buf 0 i (i + 1)) → motive1 i depth buf) →
+          (∀ (i depth : Nat) (buf : Array UInt64),
+              bs[i]? = some 91 →
+                ¬depth = 0 →
+                  i < ByteString.length bs →
+                    have first := skipFrom bs (i + 1);
+                    i < first →
+                      ¬decide (bs[first]? = some 93) = true →
+                        ∀ (pv : ParsedC first),
+                          parseValueC bs first (depth - 1) (pushTok buf 0 i (i + 1)) = Step.done pv →
+                            i < pv.next →
+                              ∀ (e : ParseError),
+                                parseElemsTailC bs pv.next (depth - 1) pv.buf = Step.fail e →
+                                  motive1 first (depth - 1) (pushTok buf 0 i (i + 1)) →
+                                    motive3 pv.next (depth - 1) pv.buf → motive1 i depth buf) →
+            (∀ (i depth : Nat) (buf : Array UInt64),
+                bs[i]? = some 91 →
+                  ¬depth = 0 →
+                    i < ByteString.length bs →
+                      have first := skipFrom bs (i + 1);
+                      i < first →
+                        ¬decide (bs[first]? = some 93) = true →
+                          ∀ (pv : ParsedC first),
+                            parseValueC bs first (depth - 1) (pushTok buf 0 i (i + 1)) = Step.done pv →
+                              i < pv.next →
+                                ∀ (t : ArrayTailC pv.next),
+                                  parseElemsTailC bs pv.next (depth - 1) pv.buf = Step.done t →
+                                    decide (bs[t.next]? = some 93) = true →
+                                      motive1 first (depth - 1) (pushTok buf 0 i (i + 1)) →
+                                        motive3 pv.next (depth - 1) pv.buf → motive1 i depth buf) →
+              (∀ (i depth : Nat) (buf : Array UInt64),
+                  bs[i]? = some 91 →
+                    ¬depth = 0 →
+                      i < ByteString.length bs →
+                        have first := skipFrom bs (i + 1);
+                        i < first →
+                          ¬decide (bs[first]? = some 93) = true →
+                            ∀ (pv : ParsedC first),
+                              parseValueC bs first (depth - 1) (pushTok buf 0 i (i + 1)) = Step.done pv →
+                                i < pv.next →
+                                  ∀ (t : ArrayTailC pv.next),
+                                    parseElemsTailC bs pv.next (depth - 1) pv.buf = Step.done t →
+                                      ¬decide (bs[t.next]? = some 93) = true →
+                                        motive1 first (depth - 1) (pushTok buf 0 i (i + 1)) →
+                                          motive3 pv.next (depth - 1) pv.buf → motive1 i depth buf) →
+                (∀ (i : Nat) (buf : Array UInt64), bs[i]? = some 123 → motive1 i 0 buf) →
+                  (∀ (i depth : Nat) (buf : Array UInt64),
+                      bs[i]? = some 123 →
+                        ¬depth = 0 →
+                          i < ByteString.length bs →
+                            have first := skipFrom bs (i + 1);
+                            i < first → decide (bs[first]? = some 125) = true → motive1 i depth buf) →
+                    (∀ (i depth : Nat) (buf : Array UInt64),
+                        bs[i]? = some 123 →
+                          ¬depth = 0 →
+                            i < ByteString.length bs →
+                              have first := skipFrom bs (i + 1);
+                              i < first →
+                                ¬decide (bs[first]? = some 125) = true →
+                                  ∀ (e : ParseError),
+                                    parseKeyC bs first (pushTok buf 2 i (i + 1)) = Step.fail e → motive1 i depth buf) →
+                      (∀ (i depth : Nat) (buf : Array UInt64),
+                          bs[i]? = some 123 →
+                            ¬depth = 0 →
+                              i < ByteString.length bs →
+                                have first := skipFrom bs (i + 1);
+                                i < first →
+                                  ¬decide (bs[first]? = some 125) = true →
+                                    ∀ (k : KeyC first),
+                                      parseKeyC bs first (pushTok buf 2 i (i + 1)) = Step.done k →
+                                        i < k.next →
+                                          i < skipFrom bs k.next →
+                                            (!decide (bs[skipFrom bs k.next]? = some 58)) = true →
+                                              motive1 i depth buf) →
+                        (∀ (i depth : Nat) (buf : Array UInt64),
+                            bs[i]? = some 123 →
+                              ¬depth = 0 →
+                                i < ByteString.length bs →
+                                  have first := skipFrom bs (i + 1);
+                                  i < first →
+                                    ¬decide (bs[first]? = some 125) = true →
+                                      ∀ (k : KeyC first),
+                                        parseKeyC bs first (pushTok buf 2 i (i + 1)) = Step.done k →
+                                          i < k.next →
+                                            i < skipFrom bs k.next →
+                                              ¬(!decide (bs[skipFrom bs k.next]? = some 58)) = true →
+                                                i < skipFrom bs (skipFrom bs k.next + 1) →
+                                                  ∀ (e : ParseError),
+                                                    parseValueC bs (skipFrom bs (skipFrom bs k.next + 1)) (depth - 1)
+                                                          (pushTok k.buf 5 (skipFrom bs k.next)
+                                                            (skipFrom bs k.next + 1)) =
+                                                        Step.fail e →
+                                                      motive1 (skipFrom bs (skipFrom bs k.next + 1)) (depth - 1)
+                                                          (pushTok k.buf 5 (skipFrom bs k.next)
+                                                            (skipFrom bs k.next + 1)) →
+                                                        motive1 i depth buf) →
+                          (∀ (i depth : Nat) (buf : Array UInt64),
+                              bs[i]? = some 123 →
+                                ¬depth = 0 →
+                                  i < ByteString.length bs →
+                                    have first := skipFrom bs (i + 1);
+                                    i < first →
+                                      ¬decide (bs[first]? = some 125) = true →
+                                        ∀ (k : KeyC first),
+                                          parseKeyC bs first (pushTok buf 2 i (i + 1)) = Step.done k →
+                                            i < k.next →
+                                              i < skipFrom bs k.next →
+                                                ¬(!decide (bs[skipFrom bs k.next]? = some 58)) = true →
+                                                  i < skipFrom bs (skipFrom bs k.next + 1) →
+                                                    ∀ (pv : ParsedC (skipFrom bs (skipFrom bs k.next + 1))),
+                                                      parseValueC bs (skipFrom bs (skipFrom bs k.next + 1)) (depth - 1)
+                                                            (pushTok k.buf 5 (skipFrom bs k.next)
+                                                              (skipFrom bs k.next + 1)) =
+                                                          Step.done pv →
+                                                        i < pv.next →
+                                                          ∀ (e : ParseError),
+                                                            parseMembersTailC bs pv.next (depth - 1) pv.buf =
+                                                                Step.fail e →
+                                                              motive1 (skipFrom bs (skipFrom bs k.next + 1)) (depth - 1)
+                                                                  (pushTok k.buf 5 (skipFrom bs k.next)
+                                                                    (skipFrom bs k.next + 1)) →
+                                                                motive2 pv.next (depth - 1) pv.buf →
+                                                                  motive1 i depth buf) →
+                            (∀ (i depth : Nat) (buf : Array UInt64),
+                                bs[i]? = some 123 →
+                                  ¬depth = 0 →
+                                    i < ByteString.length bs →
+                                      have first := skipFrom bs (i + 1);
+                                      i < first →
+                                        ¬decide (bs[first]? = some 125) = true →
+                                          ∀ (k : KeyC first),
+                                            parseKeyC bs first (pushTok buf 2 i (i + 1)) = Step.done k →
+                                              i < k.next →
+                                                i < skipFrom bs k.next →
+                                                  ¬(!decide (bs[skipFrom bs k.next]? = some 58)) = true →
+                                                    i < skipFrom bs (skipFrom bs k.next + 1) →
+                                                      ∀ (pv : ParsedC (skipFrom bs (skipFrom bs k.next + 1))),
+                                                        parseValueC bs (skipFrom bs (skipFrom bs k.next + 1))
+                                                              (depth - 1)
+                                                              (pushTok k.buf 5 (skipFrom bs k.next)
+                                                                (skipFrom bs k.next + 1)) =
+                                                            Step.done pv →
+                                                          i < pv.next →
+                                                            ∀ (t : ObjectTailC pv.next),
+                                                              parseMembersTailC bs pv.next (depth - 1) pv.buf =
+                                                                  Step.done t →
+                                                                decide (bs[t.next]? = some 125) = true →
+                                                                  motive1 (skipFrom bs (skipFrom bs k.next + 1))
+                                                                      (depth - 1)
+                                                                      (pushTok k.buf 5 (skipFrom bs k.next)
+                                                                        (skipFrom bs k.next + 1)) →
+                                                                    motive2 pv.next (depth - 1) pv.buf →
+                                                                      motive1 i depth buf) →
+                              (∀ (i depth : Nat) (buf : Array UInt64),
+                                  bs[i]? = some 123 →
+                                    ¬depth = 0 →
+                                      i < ByteString.length bs →
+                                        have first := skipFrom bs (i + 1);
+                                        i < first →
+                                          ¬decide (bs[first]? = some 125) = true →
+                                            ∀ (k : KeyC first),
+                                              parseKeyC bs first (pushTok buf 2 i (i + 1)) = Step.done k →
+                                                i < k.next →
+                                                  i < skipFrom bs k.next →
+                                                    ¬(!decide (bs[skipFrom bs k.next]? = some 58)) = true →
+                                                      i < skipFrom bs (skipFrom bs k.next + 1) →
+                                                        ∀ (pv : ParsedC (skipFrom bs (skipFrom bs k.next + 1))),
+                                                          parseValueC bs (skipFrom bs (skipFrom bs k.next + 1))
+                                                                (depth - 1)
+                                                                (pushTok k.buf 5 (skipFrom bs k.next)
+                                                                  (skipFrom bs k.next + 1)) =
+                                                              Step.done pv →
+                                                            i < pv.next →
+                                                              ∀ (t : ObjectTailC pv.next),
+                                                                parseMembersTailC bs pv.next (depth - 1) pv.buf =
+                                                                    Step.done t →
+                                                                  ¬decide (bs[t.next]? = some 125) = true →
+                                                                    motive1 (skipFrom bs (skipFrom bs k.next + 1))
+                                                                        (depth - 1)
+                                                                        (pushTok k.buf 5 (skipFrom bs k.next)
+                                                                          (skipFrom bs k.next + 1)) →
+                                                                      motive2 pv.next (depth - 1) pv.buf →
+                                                                        motive1 i depth buf) →
+                                (∀ (i depth : Nat) (buf : Array UInt64), bs[i]? = some 34 → motive1 i depth buf) →
+                                  (∀ (i depth : Nat) (buf : Array UInt64), bs[i]? = some 116 → motive1 i depth buf) →
+                                    (∀ (i depth : Nat) (buf : Array UInt64), bs[i]? = some 102 → motive1 i depth buf) →
+                                      (∀ (i depth : Nat) (buf : Array UInt64),
+                                          bs[i]? = some 110 → motive1 i depth buf) →
+                                        (∀ (i depth : Nat) (buf : Array UInt64) (b : UInt8),
+                                            (b = 91 → False) →
+                                              (b = 123 → False) →
+                                                (b = 34 → False) →
+                                                  (b = 116 → False) →
+                                                    (b = 102 → False) →
+                                                      (b = 110 → False) →
+                                                        bs[i]? = some b →
+                                                          (decide (b = 45) || IsDigitB b) = true →
+                                                            motive1 i depth buf) →
+                                          (∀ (i depth : Nat) (buf : Array UInt64) (b : UInt8),
+                                              (b = 91 → False) →
+                                                (b = 123 → False) →
+                                                  (b = 34 → False) →
+                                                    (b = 116 → False) →
+                                                      (b = 102 → False) →
+                                                        (b = 110 → False) →
+                                                          bs[i]? = some b →
+                                                            ¬(decide (b = 45) || IsDigitB b) = true →
+                                                              motive1 i depth buf) →
+                                            (∀ (i depth : Nat) (buf : Array UInt64),
+                                                bs[skipFrom bs i]? = some 44 →
+                                                  skipFrom bs i < ByteString.length bs →
+                                                    i < ByteString.length bs →
+                                                      i < skipFrom bs (skipFrom bs i + 1) →
+                                                        ∀ (e : ParseError),
+                                                          parseKeyC bs (skipFrom bs (skipFrom bs i + 1))
+                                                                (pushTok buf 4 (skipFrom bs i) (skipFrom bs i + 1)) =
+                                                              Step.fail e →
+                                                            motive2 i depth buf) →
+                                              (∀ (i depth : Nat) (buf : Array UInt64),
+                                                  bs[skipFrom bs i]? = some 44 →
+                                                    skipFrom bs i < ByteString.length bs →
+                                                      i < ByteString.length bs →
+                                                        i < skipFrom bs (skipFrom bs i + 1) →
+                                                          ∀ (k : KeyC (skipFrom bs (skipFrom bs i + 1))),
+                                                            parseKeyC bs (skipFrom bs (skipFrom bs i + 1))
+                                                                  (pushTok buf 4 (skipFrom bs i) (skipFrom bs i + 1)) =
+                                                                Step.done k →
+                                                              i < k.next →
+                                                                i < skipFrom bs k.next →
+                                                                  (!decide (bs[skipFrom bs k.next]? = some 58)) = true →
+                                                                    motive2 i depth buf) →
+                                                (∀ (i depth : Nat) (buf : Array UInt64),
+                                                    bs[skipFrom bs i]? = some 44 →
+                                                      skipFrom bs i < ByteString.length bs →
+                                                        i < ByteString.length bs →
+                                                          i < skipFrom bs (skipFrom bs i + 1) →
+                                                            ∀ (k : KeyC (skipFrom bs (skipFrom bs i + 1))),
+                                                              parseKeyC bs (skipFrom bs (skipFrom bs i + 1))
+                                                                    (pushTok buf 4 (skipFrom bs i)
+                                                                      (skipFrom bs i + 1)) =
+                                                                  Step.done k →
+                                                                i < k.next →
+                                                                  i < skipFrom bs k.next →
+                                                                    ¬(!decide (bs[skipFrom bs k.next]? = some 58)) =
+                                                                          true →
+                                                                      i < skipFrom bs (skipFrom bs k.next + 1) →
+                                                                        ∀ (e : ParseError),
+                                                                          parseValueC bs
+                                                                                (skipFrom bs (skipFrom bs k.next + 1))
+                                                                                depth
+                                                                                (pushTok k.buf 5 (skipFrom bs k.next)
+                                                                                  (skipFrom bs k.next + 1)) =
+                                                                              Step.fail e →
+                                                                            motive1
+                                                                                (skipFrom bs (skipFrom bs k.next + 1))
+                                                                                depth
+                                                                                (pushTok k.buf 5 (skipFrom bs k.next)
+                                                                                  (skipFrom bs k.next + 1)) →
+                                                                              motive2 i depth buf) →
+                                                  (∀ (i depth : Nat) (buf : Array UInt64),
+                                                      bs[skipFrom bs i]? = some 44 →
+                                                        skipFrom bs i < ByteString.length bs →
+                                                          i < ByteString.length bs →
+                                                            i < skipFrom bs (skipFrom bs i + 1) →
+                                                              ∀ (k : KeyC (skipFrom bs (skipFrom bs i + 1))),
+                                                                parseKeyC bs (skipFrom bs (skipFrom bs i + 1))
+                                                                      (pushTok buf 4 (skipFrom bs i)
+                                                                        (skipFrom bs i + 1)) =
+                                                                    Step.done k →
+                                                                  i < k.next →
+                                                                    i < skipFrom bs k.next →
+                                                                      ¬(!decide (bs[skipFrom bs k.next]? = some 58)) =
+                                                                            true →
+                                                                        i < skipFrom bs (skipFrom bs k.next + 1) →
+                                                                          ∀
+                                                                            (pv :
+                                                                              ParsedC
+                                                                                (skipFrom bs (skipFrom bs k.next + 1))),
+                                                                            parseValueC bs
+                                                                                  (skipFrom bs (skipFrom bs k.next + 1))
+                                                                                  depth
+                                                                                  (pushTok k.buf 5 (skipFrom bs k.next)
+                                                                                    (skipFrom bs k.next + 1)) =
+                                                                                Step.done pv →
+                                                                              i < pv.next →
+                                                                                ∀ (e : ParseError),
+                                                                                  parseMembersTailC bs pv.next depth
+                                                                                        pv.buf =
+                                                                                      Step.fail e →
+                                                                                    motive1
+                                                                                        (skipFrom bs
+                                                                                          (skipFrom bs k.next + 1))
+                                                                                        depth
+                                                                                        (pushTok k.buf 5
+                                                                                          (skipFrom bs k.next)
+                                                                                          (skipFrom bs k.next + 1)) →
+                                                                                      motive2 pv.next depth pv.buf →
+                                                                                        motive2 i depth buf) →
+                                                    (∀ (i depth : Nat) (buf : Array UInt64),
+                                                        bs[skipFrom bs i]? = some 44 →
+                                                          skipFrom bs i < ByteString.length bs →
+                                                            i < ByteString.length bs →
+                                                              i < skipFrom bs (skipFrom bs i + 1) →
+                                                                ∀ (k : KeyC (skipFrom bs (skipFrom bs i + 1))),
+                                                                  parseKeyC bs (skipFrom bs (skipFrom bs i + 1))
+                                                                        (pushTok buf 4 (skipFrom bs i)
+                                                                          (skipFrom bs i + 1)) =
+                                                                      Step.done k →
+                                                                    i < k.next →
+                                                                      i < skipFrom bs k.next →
+                                                                        ¬(!decide (bs[skipFrom bs k.next]? = some 58)) =
+                                                                              true →
+                                                                          i < skipFrom bs (skipFrom bs k.next + 1) →
+                                                                            ∀
+                                                                              (pv :
+                                                                                ParsedC
+                                                                                  (skipFrom bs
+                                                                                    (skipFrom bs k.next + 1))),
+                                                                              parseValueC bs
+                                                                                    (skipFrom bs
+                                                                                      (skipFrom bs k.next + 1))
+                                                                                    depth
+                                                                                    (pushTok k.buf 5
+                                                                                      (skipFrom bs k.next)
+                                                                                      (skipFrom bs k.next + 1)) =
+                                                                                  Step.done pv →
+                                                                                i < pv.next →
+                                                                                  ∀ (t : ObjectTailC pv.next),
+                                                                                    parseMembersTailC bs pv.next depth
+                                                                                          pv.buf =
+                                                                                        Step.done t →
+                                                                                      motive1
+                                                                                          (skipFrom bs
+                                                                                            (skipFrom bs k.next + 1))
+                                                                                          depth
+                                                                                          (pushTok k.buf 5
+                                                                                            (skipFrom bs k.next)
+                                                                                            (skipFrom bs k.next + 1)) →
+                                                                                        motive2 pv.next depth pv.buf →
+                                                                                          motive2 i depth buf) →
+                                                      (∀ (i depth : Nat) (buf : Array UInt64),
+                                                          (bs[skipFrom bs i]? = some 44 → False) →
+                                                            motive2 i depth buf) →
+                                                        (∀ (i depth : Nat) (buf : Array UInt64),
+                                                            bs[skipFrom bs i]? = some 44 →
+                                                              skipFrom bs i < ByteString.length bs →
+                                                                i < ByteString.length bs →
+                                                                  i < skipFrom bs (skipFrom bs i + 1) →
+                                                                    ∀ (e : ParseError),
+                                                                      parseValueC bs (skipFrom bs (skipFrom bs i + 1))
+                                                                            depth
+                                                                            (pushTok buf 4 (skipFrom bs i)
+                                                                              (skipFrom bs i + 1)) =
+                                                                          Step.fail e →
+                                                                        motive1 (skipFrom bs (skipFrom bs i + 1)) depth
+                                                                            (pushTok buf 4 (skipFrom bs i)
+                                                                              (skipFrom bs i + 1)) →
+                                                                          motive3 i depth buf) →
+                                                          (∀ (i depth : Nat) (buf : Array UInt64),
+                                                              bs[skipFrom bs i]? = some 44 →
+                                                                skipFrom bs i < ByteString.length bs →
+                                                                  i < ByteString.length bs →
+                                                                    i < skipFrom bs (skipFrom bs i + 1) →
+                                                                      ∀
+                                                                        (pv :
+                                                                          ParsedC (skipFrom bs (skipFrom bs i + 1))),
+                                                                        parseValueC bs (skipFrom bs (skipFrom bs i + 1))
+                                                                              depth
+                                                                              (pushTok buf 4 (skipFrom bs i)
+                                                                                (skipFrom bs i + 1)) =
+                                                                            Step.done pv →
+                                                                          i < pv.next →
+                                                                            ∀ (e : ParseError),
+                                                                              parseElemsTailC bs pv.next depth pv.buf =
+                                                                                  Step.fail e →
+                                                                                motive1
+                                                                                    (skipFrom bs (skipFrom bs i + 1))
+                                                                                    depth
+                                                                                    (pushTok buf 4 (skipFrom bs i)
+                                                                                      (skipFrom bs i + 1)) →
+                                                                                  motive3 pv.next depth pv.buf →
+                                                                                    motive3 i depth buf) →
+                                                            (∀ (i depth : Nat) (buf : Array UInt64),
+                                                                bs[skipFrom bs i]? = some 44 →
+                                                                  skipFrom bs i < ByteString.length bs →
+                                                                    i < ByteString.length bs →
+                                                                      i < skipFrom bs (skipFrom bs i + 1) →
+                                                                        ∀
+                                                                          (pv :
+                                                                            ParsedC (skipFrom bs (skipFrom bs i + 1))),
+                                                                          parseValueC bs
+                                                                                (skipFrom bs (skipFrom bs i + 1)) depth
+                                                                                (pushTok buf 4 (skipFrom bs i)
+                                                                                  (skipFrom bs i + 1)) =
+                                                                              Step.done pv →
+                                                                            i < pv.next →
+                                                                              ∀ (t : ArrayTailC pv.next),
+                                                                                parseElemsTailC bs pv.next depth
+                                                                                      pv.buf =
+                                                                                    Step.done t →
+                                                                                  motive1
+                                                                                      (skipFrom bs (skipFrom bs i + 1))
+                                                                                      depth
+                                                                                      (pushTok buf 4 (skipFrom bs i)
+                                                                                        (skipFrom bs i + 1)) →
+                                                                                    motive3 pv.next depth pv.buf →
+                                                                                      motive3 i depth buf) →
+                                                              (∀ (i depth : Nat) (buf : Array UInt64),
+                                                                  (bs[skipFrom bs i]? = some 44 → False) →
+                                                                    motive3 i depth buf) →
+                                                                ∀ (i depth : Nat) (buf : Array UInt64),
+                                                                  motive1 i depth buf
+LeanLLVM/JSON/TapePacked.lean:585:4: error: unsolved goals
+case h_1
+bs : Bytes
+i : Nat
+b : Array UInt64
+hb : bs[i]? = some 34
+x✝ : Step (KeyC i)
+e : KeyC i
+hs :
+  (match hb : bs[i]? with
+    | some 34 =>
+      match hs : scanCharsEnd bs (i + 1) 0 with
+      | Except.error e => Step.fail (ParseError.invalid (rejectOf i e))
+      | Except.ok (_cs, stop) => Step.done { buf := pushTok b 10 i stop.val, next := stop.val, consumed := ⋯ }
+    | x => Step.fail (ParseError.invalid (Reject.unexpectedByte i ((some 34).getD 0)))) =
+    Step.done e
+⊢ ∃ kv,
+    (match hb : bs[i]? with
+        | some 34 =>
+          match hs : scanCharsEnd bs (i + 1) 0 with
+          | Except.error e => Step.fail (ParseError.invalid (rejectOf i e))
+          | Except.ok (cs, stop) =>
+            Step.done
+              { token := Token.string { start := i, stop := stop.val }, name := cs, next := stop.val, consumed := ⋯ }
+        | x => Step.fail (ParseError.invalid (Reject.unexpectedByte i 34))) =
+        Step.done kv ∧
+      e.next = kv.next ∧
+        e.buf =
+          b.push
+            (enc
+              (match kv.token with
+              | Token.punct Punct.openBracket s => 0
+              | Token.punct Punct.closeBracket s => 1
+              | Token.punct Punct.openBrace s => 2
+              | Token.punct Punct.closeBrace s => 3
+              | Token.punct Punct.comma s => 4
+              | Token.punct Punct.colon s => 5
+              | Token.null s => 6
+              | Token.bool true s => 7
+              | Token.bool false s => 8
+              | Token.number s => 9
+              | Token.string s => 10)
+              kv.token.span.start kv.token.span.stop)
+LeanLLVM/JSON/TapePacked.lean:588:6: error: `simp` made no progress
+LeanLLVM/JSON/TapePacked.lean:603:4: error: No goals to be solved
+LeanLLVM/JSON/TapePacked.lean:586:12: warning: This simp argument is unused:
+  hs
+
+Hint: Omit it from the simp argument list.
+  [apply] simp
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+LeanLLVM/JSON/TapePacked.lean:602:15: warning: This simp argument is unused:
+  hb
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`

@@ -1,0 +1,2721 @@
+warning: Git tree '/home/sa_109093299163291667573/lean-llvm' is dirty
+lean-llvm: Lean (version 4.35.0, Release)
+⚠ [2/20] Replayed LeanLLVM.JSON.ByteString
+warning: LeanLLVM/JSON/ByteString.lean:364:8: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: LeanLLVM/JSON/ByteString.lean:364:18: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: LeanLLVM/JSON/ByteString.lean:365:8: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: LeanLLVM/JSON/ByteString.lean:365:18: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: LeanLLVM/JSON/ByteString.lean:650:18: `if_false` has been deprecated: Use `ite_false` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵f̵a̵l̵s̵e̵i̲t̲e̲_̲f̲a̲l̲s̲e̲
+⚠ [6/20] Replayed LeanLLVM.JSON.Scan
+warning: LeanLLVM/JSON/Scan.lean:605:37: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: LeanLLVM/JSON/Scan.lean:623:12: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: LeanLLVM/JSON/Scan.lean:634:12: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: LeanLLVM/JSON/Scan.lean:746:21: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: LeanLLVM/JSON/Scan.lean:757:68: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: LeanLLVM/JSON/Scan.lean:760:68: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: LeanLLVM/JSON/Scan.lean:894:33: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: LeanLLVM/JSON/Scan.lean:894:57: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: LeanLLVM/JSON/Scan.lean:947:14: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: LeanLLVM/JSON/Scan.lean:950:24: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: LeanLLVM/JSON/Scan.lean:991:62: This simp argument is unused:
+  ByteString.literal_data_toList
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [scanCons, scanCharsFrom, ByteString.data_toList_cons, hq, hs, h1', h2]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:991:94: This simp argument is unused:
+  hq
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [scanCons, scanCharsFrom, ByteString.data_toList_cons, ByteString.literal_data_toList, hs, h1', h2]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:991:98: This simp argument is unused:
+  hs
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [scanCons, scanCharsFrom, ByteString.data_toList_cons, ByteString.literal_data_toList, hq, h1', h2]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:998:62: This simp argument is unused:
+  ByteString.literal_data_toList
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [scanCons, scanCharsFrom, ByteString.data_toList_cons, hv]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:1009:62: This simp argument is unused:
+  ByteString.literal_data_toList
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [scanCons, scanCharsFrom, ByteString.data_toList_cons, hv, hx, hhi, hlo]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:1022:62: This simp argument is unused:
+  ByteString.literal_data_toList
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [scanCons, scanCharsFrom, ByteString.data_toList_cons, hv, hx, hy, hh, hl]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:1037:62: This simp argument is unused:
+  ByteString.literal_data_toList
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [scanCons, scanCharsFrom, ByteString.data_toList_cons, hlt, h0n, h0n', h1n, h1n']
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:1049:62: This simp argument is unused:
+  ByteString.literal_data_toList
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [scanCons, scanCharsFrom, ByteString.data_toList_cons, h1n, h1n', h2n, h2n']
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:1071:62: This simp argument is unused:
+  ByteString.literal_data_toList
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [scanCons, scanCharsFrom, ByteString.data_toList_cons, hlt, htwo, he0, hbn, hbn', h1n, h1n', h2n, h2n']
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:1084:62: This simp argument is unused:
+  ByteString.literal_data_toList
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [scanCons, scanCharsFrom, ByteString.data_toList_cons, h1n, h1n', h2n, h2n']
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:1108:62: This simp argument is unused:
+  ByteString.literal_data_toList
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [scanCons, scanCharsFrom, ByteString.data_toList_cons, hlt, htwo, he0, h31, hed, hbn, hbn', h1n, h1n',
+    h2n, h2n']
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:1125:62: This simp argument is unused:
+  ByteString.literal_data_toList
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [scanCons, scanCharsFrom, ByteString.data_toList_cons, h1n, h1n', h2n, h2n', h3n, h3n']
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:1154:62: This simp argument is unused:
+  ByteString.literal_data_toList
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [scanCons, scanCharsFrom, ByteString.data_toList_cons, hlt, htwo, he0, h31, hed, h33, hf0, hbn, hbn',
+    h1n, h1n', h2n, h2n', h3n, h3n']
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:1171:62: This simp argument is unused:
+  ByteString.literal_data_toList
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [scanCons, scanCharsFrom, ByteString.data_toList_cons, h1n, h1n', h2n, h2n', h3n, h3n']
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:1310:37: This simp argument is unused:
+  hq
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [ByteString.data_toList_cons, hs, h1, h2]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:1310:41: This simp argument is unused:
+  hs
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [ByteString.data_toList_cons, hq, h1, h2]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:1321:67: This simp argument is unused:
+  hq
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [ByteString.data_toList_cons, ByteString.data_toList_empty, hs, hlt, h0n, h0n']
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:1321:71: This simp argument is unused:
+  hs
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [ByteString.data_toList_cons, ByteString.data_toList_empty, hq, hlt, h0n, h0n']
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:1333:37: This simp argument is unused:
+  hq
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [ByteString.data_toList_cons, hs, hlt, h0n, h0n', hb]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:1333:41: This simp argument is unused:
+  hs
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [ByteString.data_toList_cons, hq, hlt, h0n, h0n', hb]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:1362:71: This simp argument is unused:
+  hq
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [ByteString.data_toList_cons, ByteString.data_toList_literal, hs, hlt, htwo, he0, hbn, hbn']
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:1362:75: This simp argument is unused:
+  hs
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [ByteString.data_toList_cons, ByteString.data_toList_literal, hq, hlt, htwo, he0, hbn, hbn']
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:1364:71: This simp argument is unused:
+  hq
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [ByteString.data_toList_cons, ByteString.data_toList_literal, hs, hlt, htwo, he0, hbn, hbn']
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:1364:75: This simp argument is unused:
+  hs
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [ByteString.data_toList_cons, ByteString.data_toList_literal, hq, hlt, htwo, he0, hbn, hbn']
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:1400:71: This simp argument is unused:
+  hq
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [ByteString.data_toList_cons, ByteString.data_toList_literal, hs, hlt, htwo, he0, h31, hed, hbn, hbn']
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:1400:75: This simp argument is unused:
+  hs
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [ByteString.data_toList_cons, ByteString.data_toList_literal, hq, hlt, htwo, he0, h31, hed, hbn, hbn']
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:1402:71: This simp argument is unused:
+  hq
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [ByteString.data_toList_cons, ByteString.data_toList_literal, hs, hlt, htwo, he0, h31, hed, hbn, hbn']
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:1402:75: This simp argument is unused:
+  hs
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [ByteString.data_toList_cons, ByteString.data_toList_literal, hq, hlt, htwo, he0, h31, hed, hbn, hbn']
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:1441:71: This simp argument is unused:
+  hq
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [ByteString.data_toList_cons, ByteString.data_toList_literal, hs, hlt, htwo, he0, h31, hed, h33, hf0,
+    hbn, hbn']
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:1441:75: This simp argument is unused:
+  hs
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [ByteString.data_toList_cons, ByteString.data_toList_literal, hq, hlt, htwo, he0, h31, hed, h33, hf0,
+    hbn, hbn']
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:1443:71: This simp argument is unused:
+  hq
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [ByteString.data_toList_cons, ByteString.data_toList_literal, hs, hlt, htwo, he0, h31, hed, h33, hf0,
+    hbn, hbn']
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:1443:75: This simp argument is unused:
+  hs
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [ByteString.data_toList_cons, ByteString.data_toList_literal, hq, hlt, htwo, he0, h31, hed, h33, hf0,
+    hbn, hbn']
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:1445:71: This simp argument is unused:
+  hq
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [ByteString.data_toList_cons, ByteString.data_toList_literal, hs, hlt, htwo, he0, h31, hed, h33, hf0,
+    hbn, hbn']
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:1445:75: This simp argument is unused:
+  hs
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [ByteString.data_toList_cons, ByteString.data_toList_literal, hq, hlt, htwo, he0, h31, hed, h33, hf0,
+    hbn, hbn']
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:1486:37: This simp argument is unused:
+  hq
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [ByteString.data_toList_cons, hs, hlt, htwo, he0, hbn, hbn', h]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:1486:41: This simp argument is unused:
+  hs
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [ByteString.data_toList_cons, hq, hlt, htwo, he0, hbn, hbn', h]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:1510:37: This simp argument is unused:
+  hq
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [ByteString.data_toList_cons, hs, hlt, htwo, he0, h31, hed, hbn, hbn', h]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:1510:41: This simp argument is unused:
+  hs
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [ByteString.data_toList_cons, hq, hlt, htwo, he0, h31, hed, hbn, hbn', h]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:1538:37: This simp argument is unused:
+  hq
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [ByteString.data_toList_cons, hs, hlt, htwo, he0, h31, hed, h33, hf0, hbn, hbn', h]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:1538:41: This simp argument is unused:
+  hs
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [ByteString.data_toList_cons, hq, hlt, htwo, he0, h31, hed, h33, hf0, hbn, hbn', h]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:1578:15: This simp argument is unused:
+  ite_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [ite_false, hlt, htwo, he0, h31, hed, h33, hf0, h41, hf4, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:1578:82: This simp argument is unused:
+  and_self
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [ite_true, ite_false, hlt, htwo, he0, h31, hed, h33, hf0, h41, hf4, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:1579:6: This simp argument is unused:
+  and_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [ite_true, ite_false, hlt, htwo, he0, h31, hed, h33, hf0, h41, hf4, and_self, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:1579:16: This simp argument is unused:
+  true_and
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [ite_true, ite_false, hlt, htwo, he0, h31, hed, h33, hf0, h41, hf4, and_self, and_true]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:1582:15: This simp argument is unused:
+  ite_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [ite_false, hlt, htwo, he0, h31, hed, h33, hf0, h41, hf4, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:1582:82: This simp argument is unused:
+  and_self
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [ite_true, ite_false, hlt, htwo, he0, h31, hed, h33, hf0, h41, hf4, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:1583:6: This simp argument is unused:
+  and_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [ite_true, ite_false, hlt, htwo, he0, h31, hed, h33, hf0, h41, hf4, and_self, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:1583:16: This simp argument is unused:
+  true_and
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [ite_true, ite_false, hlt, htwo, he0, h31, hed, h33, hf0, h41, hf4, and_self, and_true]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:1670:6: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: LeanLLVM/JSON/Scan.lean:2379:44: This simp argument is unused:
+  map_ok
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [scanCharsAt.eq_1, map_error, tailFrom_eq_empty hge, scanCharsFrom_nil]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2387:17: This simp argument is unused:
+  hk
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [map_error, map_ok, tailFrom_eq_empty hge, scanCharsFrom_nil]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2387:32: This simp argument is unused:
+  map_ok
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [hk, map_error, tailFrom_eq_empty hge, scanCharsFrom_nil]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2393:23: This simp argument is unused:
+  hstep
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [map_error, map_ok, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2393:30: This simp argument is unused:
+  map_error
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_ok, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2393:49: This simp argument is unused:
+  ite_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2393:59: This simp argument is unused:
+  ite_false
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2393:70: This simp argument is unused:
+  and_self
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2393:80: This simp argument is unused:
+  and_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2393:90: This simp argument is unused:
+  true_and
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, and_true]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2401:27: This simp argument is unused:
+  hstep
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [map_error, map_ok, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2401:45: This simp argument is unused:
+  map_ok
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2401:53: This simp argument is unused:
+  ite_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2401:63: This simp argument is unused:
+  ite_false
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2401:74: This simp argument is unused:
+  and_self
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2401:84: This simp argument is unused:
+  and_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2401:94: This simp argument is unused:
+  true_and
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, and_true]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2407:29: This simp argument is unused:
+  hstep
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [scanCons, map_error, map_ok, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2407:46: This simp argument is unused:
+  map_error
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, scanCons, map_ok, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2407:57: This simp argument is unused:
+  map_ok
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, scanCons, map_error, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2407:65: This simp argument is unused:
+  ite_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, scanCons, map_error, map_ok, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2407:75: This simp argument is unused:
+  ite_false
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, scanCons, map_error, map_ok, ite_true, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2407:86: This simp argument is unused:
+  and_self
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, scanCons, map_error, map_ok, ite_true, ite_false, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2407:96: This simp argument is unused:
+  and_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, scanCons, map_error, map_ok, ite_true, ite_false, and_self, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2407:106: This simp argument is unused:
+  true_and
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, scanCons, map_error, map_ok, ite_true, ite_false, and_self, and_true]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2418:33: This simp argument is unused:
+  hstep
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [map_error, map_ok, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2418:51: This simp argument is unused:
+  map_ok
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2418:69: This simp argument is unused:
+  ite_false
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2418:80: This simp argument is unused:
+  and_self
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2418:90: This simp argument is unused:
+  and_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2418:100: This simp argument is unused:
+  true_and
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, and_true]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2426:35: This simp argument is unused:
+  hstep
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [map_error, map_ok, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2426:53: This simp argument is unused:
+  map_ok
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2426:71: This simp argument is unused:
+  ite_false
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2426:82: This simp argument is unused:
+  and_self
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2426:92: This simp argument is unused:
+  and_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2426:102: This simp argument is unused:
+  true_and
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, and_true]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2436:37: This simp argument is unused:
+  hstep
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [map_error, map_ok, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2436:55: This simp argument is unused:
+  map_ok
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2436:73: This simp argument is unused:
+  ite_false
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2436:84: This simp argument is unused:
+  and_self
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2436:94: This simp argument is unused:
+  and_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2436:104: This simp argument is unused:
+  true_and
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, and_true]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2446:39: This simp argument is unused:
+  hstep
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [map_error, map_ok, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2446:57: This simp argument is unused:
+  map_ok
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2446:75: This simp argument is unused:
+  ite_false
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2446:86: This simp argument is unused:
+  and_self
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2446:96: This simp argument is unused:
+  and_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2446:106: This simp argument is unused:
+  true_and
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, and_true]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2453:41: This simp argument is unused:
+  hstep
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [map_error, map_ok, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2453:59: This simp argument is unused:
+  map_ok
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2453:77: This simp argument is unused:
+  ite_false
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2453:88: This simp argument is unused:
+  and_self
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2453:98: This simp argument is unused:
+  and_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2453:108: This simp argument is unused:
+  true_and
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, and_true]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2462:45: This simp argument is unused:
+  hstep
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [map_error, map_ok, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2462:63: This simp argument is unused:
+  map_ok
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2462:81: This simp argument is unused:
+  ite_false
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2462:102: This simp argument is unused:
+  and_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2462:112: This simp argument is unused:
+  true_and
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, and_true]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2472:47: This simp argument is unused:
+  hstep
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [map_error, map_ok, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2472:65: This simp argument is unused:
+  map_ok
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2472:83: This simp argument is unused:
+  ite_false
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2472:104: This simp argument is unused:
+  and_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2472:114: This simp argument is unused:
+  true_and
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, and_true]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2482:49: This simp argument is unused:
+  hstep
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [map_error, map_ok, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2482:67: This simp argument is unused:
+  map_ok
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2482:85: This simp argument is unused:
+  ite_false
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2482:106: This simp argument is unused:
+  and_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2482:116: This simp argument is unused:
+  true_and
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, and_true]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2493:51: This simp argument is unused:
+  hstep
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [map_error, map_ok, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2493:69: This simp argument is unused:
+  map_ok
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2493:87: This simp argument is unused:
+  ite_false
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2493:108: This simp argument is unused:
+  and_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2493:118: This simp argument is unused:
+  true_and
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, and_true]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2504:53: This simp argument is unused:
+  hstep
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [map_error, map_ok, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2504:71: This simp argument is unused:
+  map_ok
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2504:89: This simp argument is unused:
+  ite_false
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2504:110: This simp argument is unused:
+  and_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2504:120: This simp argument is unused:
+  true_and
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, and_true]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2517:55: This simp argument is unused:
+  hstep
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [map_error, map_ok, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2517:73: This simp argument is unused:
+  map_ok
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2517:91: This simp argument is unused:
+  ite_false
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2517:112: This simp argument is unused:
+  and_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2517:122: This simp argument is unused:
+  true_and
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, and_true]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2529:61: This simp argument is unused:
+  hstep
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [map_error, map_ok, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2529:79: This simp argument is unused:
+  map_ok
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2529:97: This simp argument is unused:
+  ite_false
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2529:118: This simp argument is unused:
+  and_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2529:128: This simp argument is unused:
+  true_and
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, and_true]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2535:63: This simp argument is unused:
+  hstep
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [scanCons, map_error, map_ok, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2535:80: This simp argument is unused:
+  map_error
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, scanCons, map_ok, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2535:91: This simp argument is unused:
+  map_ok
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, scanCons, map_error, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2535:109: This simp argument is unused:
+  ite_false
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, scanCons, map_error, map_ok, ite_true, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2535:130: This simp argument is unused:
+  and_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, scanCons, map_error, map_ok, ite_true, ite_false, and_self, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2535:140: This simp argument is unused:
+  true_and
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, scanCons, map_error, map_ok, ite_true, ite_false, and_self, and_true]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2541:63: This simp argument is unused:
+  hstep
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [map_error, map_ok, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2541:81: This simp argument is unused:
+  map_ok
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2541:120: This simp argument is unused:
+  and_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2541:130: This simp argument is unused:
+  true_and
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, and_true]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2545:59: This simp argument is unused:
+  hstep
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [map_error, map_ok, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2545:77: This simp argument is unused:
+  map_ok
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2545:116: This simp argument is unused:
+  and_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2545:126: This simp argument is unused:
+  true_and
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, and_true]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2549:57: This simp argument is unused:
+  hstep
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [map_error, map_ok, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2549:75: This simp argument is unused:
+  map_ok
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2549:114: This simp argument is unused:
+  and_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2549:124: This simp argument is unused:
+  true_and
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, and_true]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2553:45: This simp argument is unused:
+  hstep
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [map_error, map_ok, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2553:63: This simp argument is unused:
+  map_ok
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2553:102: This simp argument is unused:
+  and_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2553:112: This simp argument is unused:
+  true_and
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, and_true]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2556:45: This simp argument is unused:
+  hstep
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [scanCons, map_error, map_ok, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2556:62: This simp argument is unused:
+  map_error
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, scanCons, map_ok, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2556:73: This simp argument is unused:
+  map_ok
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, scanCons, map_error, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2556:102: This simp argument is unused:
+  and_self
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, scanCons, map_error, map_ok, ite_true, ite_false, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2556:112: This simp argument is unused:
+  and_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, scanCons, map_error, map_ok, ite_true, ite_false, and_self, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2556:122: This simp argument is unused:
+  true_and
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, scanCons, map_error, map_ok, ite_true, ite_false, and_self, and_true]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2559:31: This simp argument is unused:
+  hstep
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [map_error, map_ok, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2559:49: This simp argument is unused:
+  map_ok
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2559:57: This simp argument is unused:
+  ite_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2559:78: This simp argument is unused:
+  and_self
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2559:88: This simp argument is unused:
+  and_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2559:98: This simp argument is unused:
+  true_and
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, and_true]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2564:42: This simp argument is unused:
+  map_error
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [hstep, scanCons, map_ok, hk, hq, hs, hlt, hctrl, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2564:53: This simp argument is unused:
+  map_ok
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [hstep, scanCons, map_error, hk, hq, hs, hlt, hctrl, ite_true, ite_false, and_self, and_true,
+    true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2564:61: This simp argument is unused:
+  hk
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [hstep, scanCons, map_error, map_ok, hq, hs, hlt, hctrl, ite_true, ite_false, and_self, and_true,
+    true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2564:65: This simp argument is unused:
+  hq
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [hstep, scanCons, map_error, map_ok, hk, hs, hlt, hctrl, ite_true, ite_false, and_self, and_true,
+    true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2564:69: This simp argument is unused:
+  hs
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [hstep, scanCons, map_error, map_ok, hk, hq, hlt, hctrl, ite_true, ite_false, and_self, and_true,
+    true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2564:95: This simp argument is unused:
+  ite_false
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [hstep, scanCons, map_error, map_ok, hk, hq, hs, hlt, hctrl, ite_true, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2565:16: This simp argument is unused:
+  and_self
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [hstep, scanCons, map_error, map_ok, hk, hq, hs, hlt, hctrl, ite_true, ite_false, and_true,
+    true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2565:26: This simp argument is unused:
+  and_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [hstep, scanCons, map_error, map_ok, hk, hq, hs, hlt, hctrl, ite_true, ite_false, and_self,
+    true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2565:36: This simp argument is unused:
+  true_and
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [hstep, scanCons, map_error, map_ok, hk, hq, hs, hlt, hctrl, ite_true, ite_false, and_self,
+    and_true]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2568:29: This simp argument is unused:
+  hstep
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [map_error, map_ok, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2568:47: This simp argument is unused:
+  map_ok
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2568:76: This simp argument is unused:
+  and_self
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2568:86: This simp argument is unused:
+  and_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2568:96: This simp argument is unused:
+  true_and
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, and_true]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2576:31: This simp argument is unused:
+  hstep
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [map_error, map_ok, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2576:49: This simp argument is unused:
+  map_ok
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2576:88: This simp argument is unused:
+  and_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2576:98: This simp argument is unused:
+  true_and
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, and_true]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2582:33: This simp argument is unused:
+  hstep
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [scanCons, map_error, map_ok, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2582:50: This simp argument is unused:
+  map_error
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, scanCons, map_ok, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2582:61: This simp argument is unused:
+  map_ok
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, scanCons, map_error, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2582:100: This simp argument is unused:
+  and_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, scanCons, map_error, map_ok, ite_true, ite_false, and_self, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2582:110: This simp argument is unused:
+  true_and
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, scanCons, map_error, map_ok, ite_true, ite_false, and_self, and_true]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2586:47: This simp argument is unused:
+  hk
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [hstep, map_error, hq, hs, h1, hlt, htwo, h12, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2586:51: This simp argument is unused:
+  hq
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [hstep, map_error, hk, hs, h1, hlt, htwo, h12, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2586:55: This simp argument is unused:
+  hs
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [hstep, map_error, hk, hq, h1, hlt, htwo, h12, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2586:59: This simp argument is unused:
+  h1
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [hstep, map_error, hk, hq, hs, hlt, htwo, h12, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2587:30: This simp argument is unused:
+  and_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [hstep, map_error, hk, hq, hs, h1, hlt, htwo, h12, ite_true, ite_false, and_self, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2587:40: This simp argument is unused:
+  true_and
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [hstep, map_error, hk, hq, hs, h1, hlt, htwo, h12, ite_true, ite_false, and_self, and_true]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2595:33: This simp argument is unused:
+  hstep
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [map_error, map_ok, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2595:51: This simp argument is unused:
+  map_ok
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2595:80: This simp argument is unused:
+  and_self
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2595:90: This simp argument is unused:
+  and_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2595:100: This simp argument is unused:
+  true_and
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, and_true]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2604:35: This simp argument is unused:
+  hstep
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [map_error, map_ok, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2604:53: This simp argument is unused:
+  map_ok
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2604:82: This simp argument is unused:
+  and_self
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2604:92: This simp argument is unused:
+  and_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2604:102: This simp argument is unused:
+  true_and
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, and_true]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2612:37: This simp argument is unused:
+  hstep
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [scanCons, map_error, map_ok, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2612:54: This simp argument is unused:
+  map_error
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, scanCons, map_ok, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2612:65: This simp argument is unused:
+  map_ok
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, scanCons, map_error, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2612:114: This simp argument is unused:
+  true_and
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, scanCons, map_error, map_ok, ite_true, ite_false, and_self, and_true]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2616:37: This simp argument is unused:
+  hstep
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [map_error, map_ok, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2616:55: This simp argument is unused:
+  map_ok
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2616:84: This simp argument is unused:
+  and_self
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2616:94: This simp argument is unused:
+  and_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2616:104: This simp argument is unused:
+  true_and
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, and_true]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2624:35: This simp argument is unused:
+  hstep
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [map_error, map_ok, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2624:53: This simp argument is unused:
+  map_ok
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2624:92: This simp argument is unused:
+  and_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2624:102: This simp argument is unused:
+  true_and
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, and_true]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2634:37: This simp argument is unused:
+  hstep
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [map_error, map_ok, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2634:55: This simp argument is unused:
+  map_ok
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2634:94: This simp argument is unused:
+  and_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2634:104: This simp argument is unused:
+  true_and
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, and_true]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2642:39: This simp argument is unused:
+  hstep
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [scanCons, map_error, map_ok, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2642:56: This simp argument is unused:
+  map_error
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, scanCons, map_ok, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2642:67: This simp argument is unused:
+  map_ok
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, scanCons, map_error, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2642:116: This simp argument is unused:
+  true_and
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, scanCons, map_error, map_ok, ite_true, ite_false, and_self, and_true]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2646:39: This simp argument is unused:
+  hstep
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [map_error, map_ok, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2646:57: This simp argument is unused:
+  map_ok
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2646:96: This simp argument is unused:
+  and_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2646:106: This simp argument is unused:
+  true_and
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, and_true]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2654:37: This simp argument is unused:
+  hstep
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [map_error, map_ok, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2654:55: This simp argument is unused:
+  map_ok
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2654:84: This simp argument is unused:
+  and_self
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2654:94: This simp argument is unused:
+  and_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2654:104: This simp argument is unused:
+  true_and
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, and_true]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2663:39: This simp argument is unused:
+  hstep
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [map_error, map_ok, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2663:57: This simp argument is unused:
+  map_ok
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2663:86: This simp argument is unused:
+  and_self
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2663:96: This simp argument is unused:
+  and_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2663:106: This simp argument is unused:
+  true_and
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, and_true]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2671:41: This simp argument is unused:
+  hstep
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [scanCons, map_error, map_ok, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2671:58: This simp argument is unused:
+  map_error
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, scanCons, map_ok, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2671:69: This simp argument is unused:
+  map_ok
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, scanCons, map_error, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2675:41: This simp argument is unused:
+  hstep
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [map_error, map_ok, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2675:59: This simp argument is unused:
+  map_ok
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2675:88: This simp argument is unused:
+  and_self
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2675:98: This simp argument is unused:
+  and_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2675:108: This simp argument is unused:
+  true_and
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, and_true]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2683:39: This simp argument is unused:
+  hstep
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [map_error, map_ok, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2683:57: This simp argument is unused:
+  map_ok
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2683:96: This simp argument is unused:
+  and_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2683:106: This simp argument is unused:
+  true_and
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, and_true]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2693:41: This simp argument is unused:
+  hstep
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [map_error, map_ok, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2693:59: This simp argument is unused:
+  map_ok
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2693:98: This simp argument is unused:
+  and_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2693:108: This simp argument is unused:
+  true_and
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, and_true]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2702:43: This simp argument is unused:
+  hstep
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [scanCons, map_error, map_ok, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2702:60: This simp argument is unused:
+  map_error
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, scanCons, map_ok, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2702:71: This simp argument is unused:
+  map_ok
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, scanCons, map_error, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2706:43: This simp argument is unused:
+  hstep
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [map_error, map_ok, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2706:61: This simp argument is unused:
+  map_ok
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2706:100: This simp argument is unused:
+  and_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2706:110: This simp argument is unused:
+  true_and
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, and_true]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2714:41: This simp argument is unused:
+  hstep
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [map_error, map_ok, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2714:59: This simp argument is unused:
+  map_ok
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2714:88: This simp argument is unused:
+  and_self
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2714:98: This simp argument is unused:
+  and_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2714:108: This simp argument is unused:
+  true_and
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, and_true]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2724:43: This simp argument is unused:
+  hstep
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [map_error, map_ok, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2724:61: This simp argument is unused:
+  map_ok
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2724:90: This simp argument is unused:
+  and_self
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2724:100: This simp argument is unused:
+  and_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2724:110: This simp argument is unused:
+  true_and
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, and_true]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2734:45: This simp argument is unused:
+  hstep
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [map_error, map_ok, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2734:63: This simp argument is unused:
+  map_ok
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2734:92: This simp argument is unused:
+  and_self
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2734:102: This simp argument is unused:
+  and_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2734:112: This simp argument is unused:
+  true_and
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, and_true]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2744:47: This simp argument is unused:
+  hstep
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [scanCons, map_error, map_ok, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2744:64: This simp argument is unused:
+  map_error
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, scanCons, map_ok, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2744:75: This simp argument is unused:
+  map_ok
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, scanCons, map_error, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2744:124: This simp argument is unused:
+  true_and
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, scanCons, map_error, map_ok, ite_true, ite_false, and_self, and_true]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2748:47: This simp argument is unused:
+  hstep
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [map_error, map_ok, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2748:65: This simp argument is unused:
+  map_ok
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2748:94: This simp argument is unused:
+  and_self
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2748:104: This simp argument is unused:
+  and_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2748:114: This simp argument is unused:
+  true_and
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, and_true]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2756:43: This simp argument is unused:
+  hstep
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [map_error, map_ok, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2756:61: This simp argument is unused:
+  map_ok
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2756:100: This simp argument is unused:
+  and_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2756:110: This simp argument is unused:
+  true_and
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, and_true]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2766:45: This simp argument is unused:
+  hstep
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [map_error, map_ok, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2766:63: This simp argument is unused:
+  map_ok
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2766:102: This simp argument is unused:
+  and_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2766:112: This simp argument is unused:
+  true_and
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, and_true]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2777:47: This simp argument is unused:
+  hstep
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [map_error, map_ok, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2777:65: This simp argument is unused:
+  map_ok
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2777:104: This simp argument is unused:
+  and_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2777:114: This simp argument is unused:
+  true_and
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, and_true]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2788:49: This simp argument is unused:
+  hstep
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [scanCons, map_error, map_ok, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2788:66: This simp argument is unused:
+  map_error
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, scanCons, map_ok, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2788:77: This simp argument is unused:
+  map_ok
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, scanCons, map_error, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2792:49: This simp argument is unused:
+  hstep
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [map_error, map_ok, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2792:67: This simp argument is unused:
+  map_ok
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2792:106: This simp argument is unused:
+  and_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2792:116: This simp argument is unused:
+  true_and
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, and_true]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2800:45: This simp argument is unused:
+  hstep
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [map_error, map_ok, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2800:63: This simp argument is unused:
+  map_ok
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2800:92: This simp argument is unused:
+  and_self
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2800:102: This simp argument is unused:
+  and_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2800:112: This simp argument is unused:
+  true_and
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, and_true]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2810:47: This simp argument is unused:
+  hstep
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [map_error, map_ok, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2810:65: This simp argument is unused:
+  map_ok
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2810:94: This simp argument is unused:
+  and_self
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2810:104: This simp argument is unused:
+  and_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2810:114: This simp argument is unused:
+  true_and
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, and_true]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2820:49: This simp argument is unused:
+  hstep
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [map_error, map_ok, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2820:67: This simp argument is unused:
+  map_ok
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2820:96: This simp argument is unused:
+  and_self
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2820:106: This simp argument is unused:
+  and_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2820:116: This simp argument is unused:
+  true_and
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, and_true]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2830:51: This simp argument is unused:
+  hstep
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [scanCons, map_error, map_ok, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2830:68: This simp argument is unused:
+  map_error
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, scanCons, map_ok, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2830:79: This simp argument is unused:
+  map_ok
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, scanCons, map_error, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2834:51: This simp argument is unused:
+  hstep
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [map_error, map_ok, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2834:69: This simp argument is unused:
+  map_ok
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2834:98: This simp argument is unused:
+  and_self
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2834:108: This simp argument is unused:
+  and_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2834:118: This simp argument is unused:
+  true_and
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, and_true]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2862:43: This simp argument is unused:
+  hstep
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [map_error, map_ok, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2862:61: This simp argument is unused:
+  map_ok
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, ite_true, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2862:69: This simp argument is unused:
+  ite_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_false, and_self, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2862:90: This simp argument is unused:
+  and_self
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_true, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2862:100: This simp argument is unused:
+  and_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, true_and]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:2862:110: This simp argument is unused:
+  true_and
+
+Hint: Omit it from the simp argument list.
+  [apply] simp_all only [hstep, map_error, map_ok, ite_true, ite_false, and_self, and_true]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:3284:20: This simp argument is unused:
+  ByteString.length_cons
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [ByteString.length_empty, ByteString.size_cons]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:3284:44: This simp argument is unused:
+  ByteString.length_empty
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [ByteString.length_cons, ByteString.size_cons]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:3291:21: This simp argument is unused:
+  ByteString.length_cons
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [ByteString.size_cons]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:3292:24: This simp argument is unused:
+  ByteString.length_cons
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [ByteString.size_cons]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:3293:33: This simp argument is unused:
+  ByteString.length_cons
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [ByteString.size_cons]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:3294:27: This simp argument is unused:
+  ByteString.length_cons
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [ByteString.size_cons]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:3300:17: This simp argument is unused:
+  ByteString.length_cons
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [ByteString.size_cons]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:3383:39: This simp argument is unused:
+  ByteString.length_cons
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [ByteString.size_cons]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:3385:29: This simp argument is unused:
+  ByteString.length_cons
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [ByteString.size_cons]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:3387:29: This simp argument is unused:
+  ByteString.length_cons
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [ByteString.size_cons]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:3389:29: This simp argument is unused:
+  ByteString.length_cons
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [ByteString.size_cons]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/Scan.lean:3390:19: This simp argument is unused:
+  ByteString.length_cons
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [ByteString.size_cons]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+⚠ [7/20] Replayed LeanLLVM.JSON.NumScan
+warning: LeanLLVM/JSON/NumScan.lean:163:23: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: LeanLLVM/JSON/NumScan.lean:164:32: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: LeanLLVM/JSON/NumScan.lean:167:23: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: LeanLLVM/JSON/NumScan.lean:168:32: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: LeanLLVM/JSON/NumScan.lean:167:23: This simp argument is unused:
+  if_neg
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [hc]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/NumScan.lean:244:12: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: LeanLLVM/JSON/NumScan.lean:249:12: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: LeanLLVM/JSON/NumScan.lean:266:12: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: LeanLLVM/JSON/NumScan.lean:273:12: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: LeanLLVM/JSON/NumScan.lean:288:12: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: LeanLLVM/JSON/NumScan.lean:293:12: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: LeanLLVM/JSON/NumScan.lean:380:19: This simp argument is unused:
+  hn
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [numScan, hl, hfalse, hstop]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LeanLLVM/JSON/NumScan.lean:390:8: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: LeanLLVM/JSON/NumScan.lean:398:8: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+⚠ [9/20] Replayed LeanLLVM.JSON.Parse
+warning: LeanLLVM/JSON/Parse.lean:503:22: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: LeanLLVM/JSON/Parse.lean:509:22: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: LeanLLVM/JSON/Parse.lean:522:8: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: LeanLLVM/JSON/Parse.lean:537:8: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: LeanLLVM/JSON/Parse.lean:549:10: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+ℹ [15/20] Replayed LeanLLVM.JSON.NumScan:c.o
+info: stderr:
+gcc: warning: /nix/store/f10r84amd0qjc5dp5k4abrmp8f4wx584-gmp-with-cxx-6.3.0/lib/libgmp.so: linker input file unused because linking not done
+gcc: warning: /nix/store/3h4ifcg10i9j0kj5c0cmas23v15pc7cl-openssl-3.5.9/lib/libssl.so: linker input file unused because linking not done
+gcc: warning: /nix/store/3h4ifcg10i9j0kj5c0cmas23v15pc7cl-openssl-3.5.9/lib/libcrypto.so: linker input file unused because linking not done
+ℹ [16/20] Replayed LeanLLVM.JSON.Tape:c.o
+info: stderr:
+gcc: warning: /nix/store/f10r84amd0qjc5dp5k4abrmp8f4wx584-gmp-with-cxx-6.3.0/lib/libgmp.so: linker input file unused because linking not done
+gcc: warning: /nix/store/3h4ifcg10i9j0kj5c0cmas23v15pc7cl-openssl-3.5.9/lib/libssl.so: linker input file unused because linking not done
+gcc: warning: /nix/store/3h4ifcg10i9j0kj5c0cmas23v15pc7cl-openssl-3.5.9/lib/libcrypto.so: linker input file unused because linking not done
+ℹ [17/20] Replayed LeanLLVM.JSON.Parse:c.o
+info: stderr:
+gcc: warning: /nix/store/f10r84amd0qjc5dp5k4abrmp8f4wx584-gmp-with-cxx-6.3.0/lib/libgmp.so: linker input file unused because linking not done
+gcc: warning: /nix/store/3h4ifcg10i9j0kj5c0cmas23v15pc7cl-openssl-3.5.9/lib/libssl.so: linker input file unused because linking not done
+gcc: warning: /nix/store/3h4ifcg10i9j0kj5c0cmas23v15pc7cl-openssl-3.5.9/lib/libcrypto.so: linker input file unused because linking not done
+⚠ [18/20] Built PackedTapeCheap (3.8s)
+warning: probes/bench/PackedTapeCheap.lean:146:22: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: probes/bench/PackedTapeCheap.lean:152:22: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: probes/bench/PackedTapeCheap.lean:421:22: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: probes/bench/PackedTapeCheap.lean:427:22: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+ℹ [19/20] Built PackedTapeCheap:c.o (4.7s)
+info: stderr:
+gcc: warning: /nix/store/f10r84amd0qjc5dp5k4abrmp8f4wx584-gmp-with-cxx-6.3.0/lib/libgmp.so: linker input file unused because linking not done
+gcc: warning: /nix/store/3h4ifcg10i9j0kj5c0cmas23v15pc7cl-openssl-3.5.9/lib/libssl.so: linker input file unused because linking not done
+gcc: warning: /nix/store/3h4ifcg10i9j0kj5c0cmas23v15pc7cl-openssl-3.5.9/lib/libcrypto.so: linker input file unused because linking not done
+✔ [20/20] Built «leanllvm-json-packed-cheap»:exe (510ms)
+Build completed successfully (20 jobs).
+artifact_sha256=29931c8244fb1a925ee05aac6d2247d32e650fd976649c407068c0b627dd98b0 artifact_bytes=3550264
+probe=packed-tape-cheap record_bits=64 kind_bits=4 span_bits=30 rounds=3 reps=21 observation=fnv1a-per-token(kind,start,stop)-in-document-order arms=ref(parseBytes) old(8xByteArray.push) wide(FloatArray)
+host=nixos cpus=model name	: INTEL(R) XEON(R) PLATINUM 8581C CPU @ 2.10GHz affinity=Cpus_allowed_list:	3 loadavg_start=0.45
+shape=dense-1m bytes=1048576 tokens=489329 old_tokens=489329 wide_tokens=489329 counts_equal=true digest_ref=b2ed78e569278e38 digest_old=b2ed78e569278e38 digest_wide=b2ed78e569278e38 digests_equal=true
+shape=dense-1m phase=equal rounds_medians_ns=ref:62231069,61928534,60729924 old:57699929,57710917,58790773 wide:39079275,40693364,39532753 digest_samples=189 digest_equal_to_first=true
+shape=dense-1m arm=ref tokens=489329 reps=63 median_ns=61971270 p25_ns=59588786 p75_ns=63194788 min_ns=55564514 max_ns=67969288 spread_ns=12404774 ns_per_token=126.645
+shape=dense-1m arm=packed8 tokens=489329 reps=63 median_ns=57890517 p25_ns=56086086 p75_ns=59213611 min_ns=51943981 max_ns=63742165 spread_ns=11798184 ns_per_token=118.305
+shape=dense-1m arm=packedW tokens=489329 reps=63 median_ns=40002951 p25_ns=38454807 p75_ns=40957487 min_ns=34877832 max_ns=46716616 spread_ns=11838784 ns_per_token=81.750
+shape=dense-1m phase=equal speedup_ref_over_old=1.070 speedup_ref_over_wide=1.549
+shape=dense-1m arm=packedW_adapter tokens=489329 reps=7 median_ns=52563785 min_ns=50617716 max_ns=57734840 ns_per_token=107.420 digest_ok=true adapter_over_direct_ns=12560834 adapter_ns_per_token=25.669
+round=0 host=nixos steal_pct=0.0 loadavg_start=0.45 loadavg_end=0.54 affinity=Cpus_allowed_list:	3
+shape=escaped-1m bytes=1048576 tokens=110377 old_tokens=110377 wide_tokens=110377 counts_equal=true digest_ref=bbeff4809a4d7364 digest_old=bbeff4809a4d7364 digest_wide=bbeff4809a4d7364 digests_equal=true
+shape=escaped-1m phase=equal rounds_medians_ns=ref:25272349,27137278,26583249 old:25475113,25845707,26464535 wide:21300077,21997973,22697463 digest_samples=189 digest_equal_to_first=true
+shape=escaped-1m arm=ref tokens=110377 reps=63 median_ns=26333825 p25_ns=24860299 p75_ns=27286433 min_ns=23375213 max_ns=29729907 spread_ns=6354694 ns_per_token=238.580
+shape=escaped-1m arm=packed8 tokens=110377 reps=63 median_ns=26032509 p25_ns=24805253 p75_ns=26880795 min_ns=22709241 max_ns=31652836 spread_ns=8943595 ns_per_token=235.850
+shape=escaped-1m arm=packedW tokens=110377 reps=63 median_ns=21965166 p25_ns=21068552 p75_ns=22919564 min_ns=19081917 max_ns=26729852 spread_ns=7647935 ns_per_token=199.001
+shape=escaped-1m phase=equal speedup_ref_over_old=1.011 speedup_ref_over_wide=1.198
+shape=escaped-1m arm=packedW_adapter tokens=110377 reps=7 median_ns=26016974 min_ns=25545601 max_ns=27040479 ns_per_token=235.710 digest_ok=true adapter_over_direct_ns=4051808 adapter_ns_per_token=36.708
+round=1 host=nixos steal_pct=0.0 loadavg_start=0.54 loadavg_end=0.58 affinity=Cpus_allowed_list:	3
+shape=numeric-1m bytes=1048576 tokens=74899 old_tokens=74899 wide_tokens=74899 counts_equal=true digest_ref=49f11825bb0c7461 digest_old=49f11825bb0c7461 digest_wide=49f11825bb0c7461 digests_equal=true
+shape=numeric-1m phase=equal rounds_medians_ns=ref:18808815,18503180,19434656 old:19620409,18650468,20564704 wide:16895518,16563941,17903524 digest_samples=189 digest_equal_to_first=true
+shape=numeric-1m arm=ref tokens=74899 reps=63 median_ns=18930045 p25_ns=17650696 p75_ns=19429636 min_ns=16320560 max_ns=22160681 spread_ns=5840121 ns_per_token=252.740
+shape=numeric-1m arm=packed8 tokens=74899 reps=63 median_ns=19620409 p25_ns=18598348 p75_ns=20216065 min_ns=16757703 max_ns=23578502 spread_ns=6820799 ns_per_token=261.958
+shape=numeric-1m arm=packedW tokens=74899 reps=63 median_ns=16920751 p25_ns=16139435 p75_ns=17772749 min_ns=14227332 max_ns=21219270 spread_ns=6991938 ns_per_token=225.914
+shape=numeric-1m phase=equal speedup_ref_over_old=0.964 speedup_ref_over_wide=1.118
+shape=numeric-1m arm=packedW_adapter tokens=74899 reps=7 median_ns=20143479 min_ns=17987306 max_ns=22674197 ns_per_token=268.941 digest_ok=true adapter_over_direct_ns=3222728 adapter_ns_per_token=43.027
+round=2 host=nixos steal_pct=0.0 loadavg_start=0.58 loadavg_end=0.61 affinity=Cpus_allowed_list:	3
+shape=nested-1m bytes=1048576 tokens=1048451 old_tokens=1048451 wide_tokens=1048451 counts_equal=true digest_ref=2a76c1f14dc544cb digest_old=2a76c1f14dc544cb digest_wide=2a76c1f14dc544cb digests_equal=true
+shape=nested-1m phase=equal rounds_medians_ns=ref:146937564,146175708,143763673 old:115131367,113111704,111641309 wide:75809216,76231624,75864635 digest_samples=189 digest_equal_to_first=true
+shape=nested-1m arm=ref tokens=1048451 reps=63 median_ns=144715879 p25_ns=142032281 p75_ns=149330111 min_ns=127309451 max_ns=158107859 spread_ns=30798408 ns_per_token=138.028
+shape=nested-1m arm=packed8 tokens=1048451 reps=63 median_ns=112001894 p25_ns=109266417 p75_ns=115541103 min_ns=104309727 max_ns=120142362 spread_ns=15832635 ns_per_token=106.826
+shape=nested-1m arm=packedW tokens=1048451 reps=63 median_ns=75918380 p25_ns=74110009 p75_ns=77564111 min_ns=68492540 max_ns=83138925 spread_ns=14646385 ns_per_token=72.410
+shape=nested-1m phase=equal speedup_ref_over_old=1.292 speedup_ref_over_wide=1.906
+shape=nested-1m arm=packedW_adapter tokens=1048451 reps=7 median_ns=124669699 min_ns=110110752 max_ns=127240458 ns_per_token=118.908 digest_ok=true adapter_over_direct_ns=48751319 adapter_ns_per_token=46.498
+round=3 host=nixos steal_pct=0.0 loadavg_start=0.61 loadavg_end=0.74 affinity=Cpus_allowed_list:	3
+offset_bound: record_bits=64 kind_bits=4 span_bits=30 field_max=1073741823 max_representable_input=1073741823 default_maxInput=1048576 coverage_ratio=1023.999
+offset_bound: enc(kind=0,start=1073741823,stop=1073741823) word=18446744073709551600 decoded_kind=0 decoded_start=1073741823 decoded_stop=1073741823 roundtrip=true representable=true
+offset_bound: enc(kind=0,start=1073741822,stop=1073741823) word=18446744073709551584 decoded_kind=0 decoded_start=1073741822 decoded_stop=1073741823 roundtrip=true representable=true
+offset_bound: enc(kind=0,start=1073741824,stop=1073741824) word=17179869184 decoded_kind=0 decoded_start=0 decoded_stop=1 roundtrip=false representable=false
+offset_bound: enc(kind=0,start=0,stop=1073741823) word=18446744056529682432 decoded_kind=0 decoded_start=0 decoded_stop=1073741823 roundtrip=true representable=true
+offset_bound: enc(kind=0,start=1073741823,stop=1073741824) word=17179869168 decoded_kind=0 decoded_start=1073741823 decoded_stop=0 roundtrip=false representable=false
+offset_bound: entry_rule=bs.length>field_max -> inputTooLong (checked before the descent; no field is ever truncated)
+suite phase=equal shapes=4 ref_sum_median_ns=251951019 old_sum_median_ns=215545329 wide_sum_median_ns=154807248 speedup_ref_over_old=1.168 speedup_ref_over_wide=1.627
+suite arm=packedW_adapter adapter_sum_median_ns=223393937 adapter_over_direct_ns=68586689

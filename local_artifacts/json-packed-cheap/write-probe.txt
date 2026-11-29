@@ -1,0 +1,9 @@
+records=1000000 (ns/record, min of 5)
+write+read bytearray8      = 47.739
+write+read bytearray8+cap  = 48.96
+write+read array-uint64    = 14.77
+write+read floatarray-bits = 11.23
+write bytearray8           = 26.905
+write bytearray8+cap       = 25.203
+write array-uint64         = 8.45
+write floatarray-bits      = 4.737
