@@ -266,7 +266,18 @@ class the target was declared on are unchanged in
 repetitions): dense 48.05, escaped 18.56, numeric 36.22, nested 136.04 and
 238.87 ms for the four medians' sum. Dense, escaped and numeric meet their
 bounds; **nested misses 115 by 21.0 ms and the sum misses 230 by 8.9 ms**, so
-the combined target is not met and the nesting-assembly ticket stays open. An
+the combined target is not met and the nesting-assembly ticket stays open. What the ticket measured is worth keeping beside that sentence: two attempts
+replaced the reverse accumulator with a forward one carrying its count, and on one
+host, interleaved against the shipped entry, that reaches nested **106.60 against
+151.70 ms** and the suite sum 226.61 against 265.30, while paying escaped **22.93
+against 20.98**, dense 55.05 against 51.77 and numeric 42.03 against 40.85. It meets
+the two bounds the shipped entry misses and breaks the escaped bound it meets, which
+a conjunctive gate refuses. Two facts for a later attempt: the cost is the forward
+representation's boundary application rather than closure count (fusing the branches'
+closures left every ratio unchanged), and the carried count is what wins nested (the
+variant without it reaches 117.9, with it 104.6). Keeping both the nested win and the
+flat-document rows would need a per-input accumulator, whose selection pre-scan is a
+new cost to measure - a new ticket, not a variation. An
 earlier record - the implementation commit's message - said all three targets
 were met; that statement referred to the assembly-only target above, which is
 indeed met, and not to this combined one. The 2.28× headline divided 544.0 ms
