@@ -1978,6 +1978,44 @@ materialisation, not a user's.
   the same release as the units' paired run, and they do not re-derive any
   §3 row.
 
+### A competitor at the same output — what the gap is made of
+
+Every earlier comparison in this note priced a different observation: simdjson's
+stage 1 is the entry stream (positions only, no closing quote, no scalar extent),
+its on-demand parse is values with the lexeme converted away, and the installed
+kernel decodes what the tape leaves to `decodeTape`. None of them answers what a
+same-output comparison asks. This one does.
+
+`probes/bench/TapeBaseline.cpp` produces the public entry's observation natively —
+simdjson 5.0.5's stage 1 plus a closing-quote scan per string, a number-constituent
+run per number and the literal's fixed length — into a caller-staged array of
+(kind, start, stop). `probes/bench/tape-baseline.sh` runs the two arms interleaved,
+pinned, and refuses a round whose `out_fnv` or token count disagrees.
+
+|document|tokens|Lean `parseBytes`|native tape|ratio|
+|---|---:|---:|---:|---:|
+|dense-1m|489,329|48.49 ms|0.763 ms|**63.6×**|
+|escaped-1m|110,377|20.66|0.394|**52.4×**|
+|numeric-1m|74,899|39.93|0.455|**87.8×**|
+|nested-1m|1,048,451|145.36|1.432|**101.5×**|
+
+Rows from `probes/bench/tape-baseline-transcript.txt` (host, artifact digests and
+every round are there); five rounds of nine repetitions, alternating order, one
+core. All rounds agreed on the digest.
+
+What the gap is made of, from the same instrument: token materialisation alone
+(`ref − count`) is 3.2–110.6 ms in the Lean arm, and rebuilding the list from a
+ready descriptor array is still 1.6–25.4 ms — 3.5–17.6× the entire native arm,
+whose tape assembly over the scanner is 0.31–1.35 ms. The client's `decodeTape` is
+outside both intervals and identical for both.
+
+**Limits.** The native arm does not validate the grammar and never refuses, so it
+is a lower bound for a validating native tape builder, not an alternative to the
+entry. That bound is not what makes the gap: the Lean arm's validation-and-scan
+floor (`count`, no tokens) is already 32–83× the whole native arm. A certified
+native tape builder would still need its own validation theorem — which is a new
+ticket, not a variation on the one that landed here.
+
 ### Cadence
 
 Each headline row is re-measured -- not adjusted, and not re-derived from a row

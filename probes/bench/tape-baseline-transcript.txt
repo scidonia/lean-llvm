@@ -1,0 +1,59 @@
+host: Linux 6.18.64 x86_64
+cpu: AMD EPYC 9B45
+cpus online: 8; pinned to: 0
+lean: .lake/build/bin/leanllvm-json-public-bench sha256=931ed31659fb180ad8a6f4575064d0f3c8bce0abebdf5d42eda0f2cb534fcfe7
+native: /tmp/tape-baseline sha256=3168371975ea26e4993b8e7b3ff9212f0683fbb8ac728f487d22a5af3ff19ad3
+rounds=5 reps=9 documents=dense-1m escaped-1m numeric-1m nested-1m
+loadavg before: 0.09 0.13 0.09 1/264 4199
+round=1 doc=dense-1m arm=lean variant=ref tokens=489329 median_ns=49540113 out_fnv=beb444efce00e5c7
+round=1 doc=dense-1m arm=native variant=native-tape tokens=489329 median_ns=771496 out_fnv=beb444efce00e5c7
+round=1 doc=escaped-1m arm=lean variant=ref tokens=110377 median_ns=20560382 out_fnv=b96e2ca8343f025b
+round=1 doc=escaped-1m arm=native variant=native-tape tokens=110377 median_ns=387771 out_fnv=b96e2ca8343f025b
+round=1 doc=numeric-1m arm=lean variant=ref tokens=74899 median_ns=39932115 out_fnv=f07ada5db228d12d
+round=1 doc=numeric-1m arm=native variant=native-tape tokens=74899 median_ns=451267 out_fnv=f07ada5db228d12d
+round=1 doc=nested-1m arm=lean variant=ref tokens=1048451 median_ns=147473232 out_fnv=4b73c1d7626fd228
+round=1 doc=nested-1m arm=native variant=native-tape tokens=1048451 median_ns=1431686 out_fnv=4b73c1d7626fd228
+round=2 doc=dense-1m arm=native variant=native-tape tokens=489329 median_ns=762954 out_fnv=beb444efce00e5c7
+round=2 doc=dense-1m arm=lean variant=ref tokens=489329 median_ns=48459524 out_fnv=beb444efce00e5c7
+round=2 doc=escaped-1m arm=native variant=native-tape tokens=110377 median_ns=396925 out_fnv=b96e2ca8343f025b
+round=2 doc=escaped-1m arm=lean variant=ref tokens=110377 median_ns=19999152 out_fnv=b96e2ca8343f025b
+round=2 doc=numeric-1m arm=native variant=native-tape tokens=74899 median_ns=451767 out_fnv=f07ada5db228d12d
+round=2 doc=numeric-1m arm=lean variant=ref tokens=74899 median_ns=39616622 out_fnv=f07ada5db228d12d
+round=2 doc=nested-1m arm=native variant=native-tape tokens=1048451 median_ns=1395161 out_fnv=4b73c1d7626fd228
+round=2 doc=nested-1m arm=lean variant=ref tokens=1048451 median_ns=143433520 out_fnv=4b73c1d7626fd228
+round=3 doc=dense-1m arm=lean variant=ref tokens=489329 median_ns=48163772 out_fnv=beb444efce00e5c7
+round=3 doc=dense-1m arm=native variant=native-tape tokens=489329 median_ns=718296 out_fnv=beb444efce00e5c7
+round=3 doc=escaped-1m arm=lean variant=ref tokens=110377 median_ns=20663047 out_fnv=b96e2ca8343f025b
+round=3 doc=escaped-1m arm=native variant=native-tape tokens=110377 median_ns=390004 out_fnv=b96e2ca8343f025b
+round=3 doc=numeric-1m arm=lean variant=ref tokens=74899 median_ns=39962421 out_fnv=f07ada5db228d12d
+round=3 doc=numeric-1m arm=native variant=native-tape tokens=74899 median_ns=454862 out_fnv=f07ada5db228d12d
+round=3 doc=nested-1m arm=lean variant=ref tokens=1048451 median_ns=144551929 out_fnv=4b73c1d7626fd228
+round=3 doc=nested-1m arm=native variant=native-tape tokens=1048451 median_ns=1432847 out_fnv=4b73c1d7626fd228
+round=4 doc=dense-1m arm=native variant=native-tape tokens=489329 median_ns=813179 out_fnv=beb444efce00e5c7
+round=4 doc=dense-1m arm=lean variant=ref tokens=489329 median_ns=48959315 out_fnv=beb444efce00e5c7
+round=4 doc=escaped-1m arm=native variant=native-tape tokens=110377 median_ns=394451 out_fnv=b96e2ca8343f025b
+round=4 doc=escaped-1m arm=lean variant=ref tokens=110377 median_ns=20872541 out_fnv=b96e2ca8343f025b
+round=4 doc=numeric-1m arm=native variant=native-tape tokens=74899 median_ns=461302 out_fnv=f07ada5db228d12d
+round=4 doc=numeric-1m arm=lean variant=ref tokens=74899 median_ns=39846268 out_fnv=f07ada5db228d12d
+round=4 doc=nested-1m arm=native variant=native-tape tokens=1048451 median_ns=1401821 out_fnv=4b73c1d7626fd228
+round=4 doc=nested-1m arm=lean variant=ref tokens=1048451 median_ns=145363858 out_fnv=4b73c1d7626fd228
+round=5 doc=dense-1m arm=lean variant=ref tokens=489329 median_ns=48494660 out_fnv=beb444efce00e5c7
+round=5 doc=dense-1m arm=native variant=native-tape tokens=489329 median_ns=754010 out_fnv=beb444efce00e5c7
+round=5 doc=escaped-1m arm=lean variant=ref tokens=110377 median_ns=20723459 out_fnv=b96e2ca8343f025b
+round=5 doc=escaped-1m arm=native variant=native-tape tokens=110377 median_ns=397275 out_fnv=b96e2ca8343f025b
+round=5 doc=numeric-1m arm=lean variant=ref tokens=74899 median_ns=40393338 out_fnv=f07ada5db228d12d
+round=5 doc=numeric-1m arm=native variant=native-tape tokens=74899 median_ns=460941 out_fnv=f07ada5db228d12d
+round=5 doc=nested-1m arm=lean variant=ref tokens=1048451 median_ns=147494262 out_fnv=4b73c1d7626fd228
+round=5 doc=nested-1m arm=native variant=native-tape tokens=1048451 median_ns=1450394 out_fnv=4b73c1d7626fd228
+--- summary
+loadavg after: 0.29 0.18 0.11 1/264 4646
+gate: dense-1m tokens=489329 out_fnv=beb444efce00e5c7 (both arms)
+gate: escaped-1m tokens=110377 out_fnv=b96e2ca8343f025b (both arms)
+gate: numeric-1m tokens=74899 out_fnv=f07ada5db228d12d (both arms)
+gate: nested-1m tokens=1048451 out_fnv=4b73c1d7626fd228 (both arms)
+
+doc	lean_ns	native_ns	ratio	rounds
+dense-1m	48494660	762954	63.562	5
+escaped-1m	20663047	394451	52.384	5
+numeric-1m	39932115	454862	87.790	5
+nested-1m	145363858	1431686	101.533	5
