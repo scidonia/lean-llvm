@@ -1,0 +1,546 @@
+{
+  "environment": {
+    "affinity": {
+      "after": [
+        2
+      ],
+      "before": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "cpu": 2
+    },
+    "arms": [
+      {
+        "arm": "incumbent:orjson",
+        "distribution_files": [
+          {
+            "file": "orjson/__init__.py",
+            "sha256": "7a3a05b1281b65aa5054c35387fbe5bc99305bf94b9ec7774a6cd4a6f5b148f5"
+          },
+          {
+            "file": "orjson/orjson.cpython-312-x86_64-linux-gnu.so",
+            "sha256": "6a09a45a5fec25fd32518e91f98dcfadf029731adce224762b1d1c4e6822ba86"
+          }
+        ],
+        "kind": "incumbent",
+        "module": "orjson",
+        "module_file": "lib/python3.12/site-packages/orjson/__init__.py",
+        "source_files": [
+          {
+            "file": "lib/python3.12/site-packages/orjson/__init__.py",
+            "sha256": "7a3a05b1281b65aa5054c35387fbe5bc99305bf94b9ec7774a6cd4a6f5b148f5"
+          },
+          {
+            "file": "lib/python3.12/site-packages/orjson/__init__.pyi",
+            "sha256": "0294c082983be62d5f2a3ca2e50c00901d9e3f4c3bdc824535aa8a4b1ef40121"
+          },
+          {
+            "file": "lib/python3.12/site-packages/orjson/__pycache__/__init__.cpython-312.pyc",
+            "sha256": "b070fc2947c9e1798812423c53dec03b09f918c33381666f6d51fcdb2ad25a40"
+          },
+          {
+            "file": "lib/python3.12/site-packages/orjson/orjson.cpython-312-x86_64-linux-gnu.so",
+            "sha256": "6a09a45a5fec25fd32518e91f98dcfadf029731adce224762b1d1c4e6822ba86"
+          },
+          {
+            "file": "lib/python3.12/site-packages/orjson/py.typed",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ],
+        "version": "3.13.0"
+      },
+      {
+        "arm": "incumbent:msgspec",
+        "distribution_files": [
+          {
+            "file": "msgspec/__init__.py",
+            "sha256": "d5330f3406745b0ffde3a1ed17bc20dc5ec47bc5362939520138d710d2202f26"
+          },
+          {
+            "file": "msgspec/_core.cpython-312-x86_64-linux-gnu.so",
+            "sha256": "53967e0cda1b30c20f87e52a1c11341b1398e8820f937c957ad7b4d847e44202"
+          }
+        ],
+        "kind": "incumbent",
+        "module": "msgspec",
+        "module_file": "lib/python3.12/site-packages/msgspec/__init__.py",
+        "source_files": [
+          {
+            "file": "lib/python3.12/site-packages/msgspec/__init__.py",
+            "sha256": "d5330f3406745b0ffde3a1ed17bc20dc5ec47bc5362939520138d710d2202f26"
+          },
+          {
+            "file": "lib/python3.12/site-packages/msgspec/__init__.pyi",
+            "sha256": "29e2ce85856270507917473747c7cf3148d1d57e76d79ed5e6920a03035c3504"
+          },
+          {
+            "file": "lib/python3.12/site-packages/msgspec/__pycache__/__init__.cpython-312.pyc",
+            "sha256": "bf99292fdee1c4d4cc74fb16f312dcc67a9389bd2e5ac35d2bcf6f0e6bce3433"
+          },
+          {
+            "file": "lib/python3.12/site-packages/msgspec/__pycache__/_json_schema.cpython-312.pyc",
+            "sha256": "f7dae42b8397e2e90baef413e9286d39399794440938e0686ade213c54a522fc"
+          },
+          {
+            "file": "lib/python3.12/site-packages/msgspec/__pycache__/_typing_utils.cpython-312.pyc",
+            "sha256": "6765902e9d0cc53969118b3c24aa031bd7d0bf5543eb9fe477091337f146534b"
+          },
+          {
+            "file": "lib/python3.12/site-packages/msgspec/__pycache__/_utils.cpython-312.pyc",
+            "sha256": "5ab68724b42f511fb7a67b743821d9ab843fe63c760623f46e5d565a036c888d"
+          },
+          {
+            "file": "lib/python3.12/site-packages/msgspec/__pycache__/_version.cpython-312.pyc",
+            "sha256": "029dfdd62d7c4acae80f0157209b51ed669a299950c0b0b5011f2b9c0ced1688"
+          },
+          {
+            "file": "lib/python3.12/site-packages/msgspec/__pycache__/inspect.cpython-312.pyc",
+            "sha256": "5cd79d77eef462b07fa0a1147deff5eb83e8f1220c1deae0169a31ce959d9573"
+          },
+          {
+            "file": "lib/python3.12/site-packages/msgspec/__pycache__/json.cpython-312.pyc",
+            "sha256": "8da79c784f2327499d5a689a6a2d986838e1ef6ebe9249d57909a3267813ecaf"
+          },
+          {
+            "file": "lib/python3.12/site-packages/msgspec/__pycache__/msgpack.cpython-312.pyc",
+            "sha256": "1ab428146a1d6ca2acdccfb0db29c7fd3a0ff7e915d2dae1eb87dd2c9ae9302b"
+          },
+          {
+            "file": "lib/python3.12/site-packages/msgspec/__pycache__/structs.cpython-312.pyc",
+            "sha256": "94dfc20dcab3294314bcf25b06957f740df954478186073d9793f88aaf06f698"
+          },
+          {
+            "file": "lib/python3.12/site-packages/msgspec/__pycache__/toml.cpython-312.pyc",
+            "sha256": "59d740f168f0c81b04d6f6d9c1234965b5cd2140b8b6b633a6f51b64e2dc5c0d"
+          },
+          {
+            "file": "lib/python3.12/site-packages/msgspec/__pycache__/yaml.cpython-312.pyc",
+            "sha256": "331db3feb5d201ab07504baf828e8944076ccb88b141ee6a794c268527c69203"
+          },
+          {
+            "file": "lib/python3.12/site-packages/msgspec/_core.cpython-312-x86_64-linux-gnu.so",
+            "sha256": "53967e0cda1b30c20f87e52a1c11341b1398e8820f937c957ad7b4d847e44202"
+          },
+          {
+            "file": "lib/python3.12/site-packages/msgspec/_json_schema.py",
+            "sha256": "91df196183b903e8d22e9f7bdba0e03a2254bab6435bc1cee21bdd0d39018544"
+          },
+          {
+            "file": "lib/python3.12/site-packages/msgspec/_typing_utils.py",
+            "sha256": "aa6e8036f1f0a5e1e3e853899c660bb3bf84e23723ecce38a2a649e4d724cfb8"
+          },
+          {
+            "file": "lib/python3.12/site-packages/msgspec/_typing_utils.pyi",
+            "sha256": "125873413c0bc1233dab8a2db7ffc579432262d0d4a589c3d06953b2890327a3"
+          },
+          {
+            "file": "lib/python3.12/site-packages/msgspec/_utils.py",
+            "sha256": "87afb532f882991df77c369d390b903f2f8648ef33caa6fc89bc2b1eb6ca1804"
+          },
+          {
+            "file": "lib/python3.12/site-packages/msgspec/_version.py",
+            "sha256": "dde481798fb8747a8ce7fbd68af4c44f55c506be1e593674b2c098450782dcf5"
+          },
+          {
+            "file": "lib/python3.12/site-packages/msgspec/inspect.py",
+            "sha256": "a7c13efe90951803181878b02c07143350903b8929703b9d0202707d2d290c0e"
+          },
+          {
+            "file": "lib/python3.12/site-packages/msgspec/json.py",
+            "sha256": "908ce99b6347b339007c06cd71e9b1abf8541cab77ab11f6f72001287d0c9d3b"
+          },
+          {
+            "file": "lib/python3.12/site-packages/msgspec/json.pyi",
+            "sha256": "7de6786672448fd55a6446b961b16ad4e5d138124993bfa98e65e5a110ce3fcc"
+          },
+          {
+            "file": "lib/python3.12/site-packages/msgspec/msgpack.py",
+            "sha256": "25244b704aa9c82830cbfc03d65a05dea1cdff2b670902dcf115f7dee0136c25"
+          },
+          {
+            "file": "lib/python3.12/site-packages/msgspec/msgpack.pyi",
+            "sha256": "20dcf4c4492e7c950d552b1933cfd10bb32960588d7db48bd69a3f17c0d44b50"
+          },
+          {
+            "file": "lib/python3.12/site-packages/msgspec/py.typed",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "file": "lib/python3.12/site-packages/msgspec/structs.py",
+            "sha256": "b32a4cf9b2dc9c1ec56f71133a3423c6c1f327f133f1792adb35c9d8b7cb3659"
+          },
+          {
+            "file": "lib/python3.12/site-packages/msgspec/structs.pyi",
+            "sha256": "7c189c9d2b0329e37a17d1ac9642012ed907cae340a0ff6515e0bce1285dd2ad"
+          },
+          {
+            "file": "lib/python3.12/site-packages/msgspec/toml.py",
+            "sha256": "6899b7fe2dbe46e2ec155d081546b047afca4a7016c31aa0af2fb43d6a924ba7"
+          },
+          {
+            "file": "lib/python3.12/site-packages/msgspec/yaml.py",
+            "sha256": "a721e5cbc28bcf9d62ca3dbc6a90add012f2096cdc66b34e9e05c124b8218181"
+          }
+        ],
+        "version": "0.23.0"
+      },
+      {
+        "arm": "incumbent:yjson",
+        "distribution_files": [
+          {
+            "file": "yjson.cpython-312-x86_64-linux-gnu.so",
+            "sha256": "65ff582fbb5f8b3d59fab5639e373da3294de67c7eaf428158fa499dea214fd1"
+          },
+          {
+            "file": "yjson.libs/libAsyncRTRuntimeGlobals-32c4578c.so",
+            "sha256": "9d7a5171ed057fdb436e7c8c5cf796f1025d0c8beb2d20161b651cc96dcdb5e6"
+          },
+          {
+            "file": "yjson.libs/libKGENCompilerRTShared-d5b37799.so",
+            "sha256": "da0e40e4da71ca00c0eb5f180a31b91fa24130899a0460c04bb1d6488f00af10"
+          },
+          {
+            "file": "yjson.libs/libMSupportGlobals-3095c315.so",
+            "sha256": "9a79c2b5eb09716de39c6c122df5a957560fc0ede5b6fc3e19103d75860a77de"
+          }
+        ],
+        "kind": "incumbent",
+        "module": "yjson",
+        "module_file": "lib/python3.12/site-packages/yjson.cpython-312-x86_64-linux-gnu.so",
+        "source_files": [
+          {
+            "file": "lib/python3.12/site-packages/yjson.cpython-312-x86_64-linux-gnu.so",
+            "sha256": "65ff582fbb5f8b3d59fab5639e373da3294de67c7eaf428158fa499dea214fd1"
+          }
+        ],
+        "version": "0.3.3"
+      },
+      {
+        "arm": "diagnostic:replay-sink",
+        "documents_prepared": 24,
+        "implementation": "bench.sink.ReplaySink",
+        "kind": "diagnostic",
+        "record_format": "PYJSONR1",
+        "source_files": [
+          {
+            "file": "bench/sink.py",
+            "sha256": "fe09939df08552a0869bf0dab006bdd5967044f086ad7d79c22f5bbfd038e3ca"
+          },
+          {
+            "file": "bench/records.py",
+            "sha256": "8439aa65158fc13c37a901d4ee0571ab6ba8f073ab426c6eb79f42d489539ff3"
+          }
+        ]
+      }
+    ],
+    "corpus_manifest": {
+      "file": "manifest.tsv",
+      "sha256": "768dd0081f6219ecf95304c0e54164d441c276de3dba21f4529c01be3b6469ae"
+    },
+    "git": {
+      "branch": "exp/python-bench",
+      "head": "fb9124eb915362a75183d57b22c6e8fdc4149ed2"
+    },
+    "host": {
+      "affinity_at_start": [
+        2
+      ],
+      "cpu": "Intel(R) Core(TM) Ultra 7 268V",
+      "cpu_flags": "fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush dts acpi mmx fxsr sse sse2 ss ht tm pbe syscall nx pdpe1gb rdtscp lm constant_tsc art arch_perfmon pebs bts rep_good nopl xtopology nonstop_tsc cpuid aperfmperf tsc_known_freq pni pclmulqdq dtes64 monitor ds_cpl vmx smx est tm2 ssse3 sdbg fma cx16 xtpr pdcm pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand lahf_lm abm 3dnowprefetch cpuid_fault epb ssbd ibrs ibpb stibp ibrs_enhanced tpr_shadow flexpriority ept vpid ept_ad fsgsbase tsc_adjust bmi1 avx2 smep bmi2 erms invpcid rdt_a rdseed adx smap clflushopt clwb intel_pt sha_ni xsaveopt xsavec xgetbv1 xsaves split_lock_detect user_shstk avx_vnni lam wbnoinvd dtherm ida arat pln pts hwp hwp_notify hwp_act_window hwp_epp hwp_pkg_req hfi vnmi umip pku ospke waitpkg gfni vaes vpclmulqdq rdpid bus_lock_detect movdiri movdir64b fsrm md_clear serialize pconfig arch_lbr ibt flush_l1d arch_capabilities",
+      "hostname": "pleiades",
+      "machine": "x86_64",
+      "nproc": 8,
+      "release": "7.0.0-43-generic",
+      "system": "Linux"
+    },
+    "parameters": {
+      "measure_small": true,
+      "reps": 15,
+      "rounds": 7,
+      "sets": [
+        "bench",
+        "heldout"
+      ],
+      "small_reps": 500,
+      "small_rounds": 3
+    },
+    "python": {
+      "base_prefix": "/usr",
+      "build": {
+        "cflags": "-fno-strict-overflow -Wsign-compare -DNDEBUG -g -O2 -Wall",
+        "ldflags": "-Wl,-Bsymbolic-functions  -Wl,-z,relro -g -fwrapv -O2   ",
+        "libc": [
+          "glibc",
+          "2.39"
+        ],
+        "opt": "-DNDEBUG -g -O2 -Wall",
+        "platform": "linux-x86_64"
+      },
+      "executable": "/usr/bin/python3.12",
+      "executable_sha256": "e50d468e8b0adfb05733f5b87b3cff34829c4a8c1aea50c865aa8bdfe4bb150f",
+      "flags": "sys.flags(debug=0, inspect=0, interactive=0, optimize=0, dont_write_bytecode=0, no_user_site=0, no_site=0, ignore_environment=0, verbose=0, bytes_warning=0, quiet=0, hash_randomization=1, isolated=0, dev_mode=False, utf8_mode=0, warn_default_encoding=0, safe_path=False, int_max_str_digits=4300)",
+      "gc_enabled": true,
+      "implementation": "CPython",
+      "prefix": "/home/gavin/dev/Scidonia/lean-llvm-pybench/experiments/python-loads/.venv",
+      "version": "3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]",
+      "version_info": [
+        3,
+        12,
+        3
+      ]
+    },
+    "raw_rows": {
+      "file": "baseline/raw/rows-baseline-s2.jsonl",
+      "rows": 512,
+      "sha256": "88323f90ad7ce7bddcad2e3c4e17cc8cfd9e4c287ed9053fee09cdd9c8341460"
+    },
+    "requirements": {
+      "file": "requirements.txt",
+      "sha256": "0d09de048d179577419536a4f39ed8b82f4745fc65d2180be4de1525798cea58"
+    },
+    "session": "baseline-s2",
+    "sources": [
+      {
+        "file": "README.md",
+        "sha256": "1dc37517bdce36b5250ee40d3df136937906796fd7c932d2c4d68cb74807bc44"
+      },
+      {
+        "file": "bench/__init__.py",
+        "sha256": "8d54f20b67cc3b6f3cc77ff7d53f11e195ab621623228e7aef70c9ea6d1c503a"
+      },
+      {
+        "file": "bench/adapters.py",
+        "sha256": "fc96f9a43aeaa169dd033151f7832245c5c6ed6afe1d2935d261d101eb74ff94"
+      },
+      {
+        "file": "bench/benchrun.py",
+        "sha256": "05ab222572ed9a00c6b8bc894f43ea9be775f538518fa39fed6e2492a9674836"
+      },
+      {
+        "file": "bench/canonical.py",
+        "sha256": "bddd633bfedf2760d85aee4c48a22b361900faaab732252850c220df9f60db8a"
+      },
+      {
+        "file": "bench/case_runner.py",
+        "sha256": "e0b10a37802452cb595613c389ac87d81617bb95b72e009ec20c3d309e5fb05b"
+      },
+      {
+        "file": "bench/cases.py",
+        "sha256": "c026b60e1583bc2977a0fe1b6565792b90acd2788a59528695466ac71d584f39"
+      },
+      {
+        "file": "bench/cli.py",
+        "sha256": "7ca8f73d3d24bcfab221d8139fd929f2460d9f85107d6b4390a901c89734e98c"
+      },
+      {
+        "file": "bench/corpus.py",
+        "sha256": "ab58ac2126babe4760953cc05f7c420ad43459fcc26f64dc391bf1ea36064e21"
+      },
+      {
+        "file": "bench/correctness.py",
+        "sha256": "e5dce21e99408651de40391c0bc2988c0957af27babf273df0b6087f32daf893"
+      },
+      {
+        "file": "bench/env.py",
+        "sha256": "bf5a35692230a63377f98df3c0d3320c8444ff7cb0ff36da64c2695527f372ca"
+      },
+      {
+        "file": "bench/native.py",
+        "sha256": "393f0cd2c6e44378b7f3f6812eee1166be725cc066eb2f17fb042c2c85bc604e"
+      },
+      {
+        "file": "bench/records.py",
+        "sha256": "8439aa65158fc13c37a901d4ee0571ab6ba8f073ab426c6eb79f42d489539ff3"
+      },
+      {
+        "file": "bench/sink.py",
+        "sha256": "fe09939df08552a0869bf0dab006bdd5967044f086ad7d79c22f5bbfd038e3ca"
+      },
+      {
+        "file": "decision-record.md",
+        "sha256": "67d1a4a8c48c0a76cd86b5dbc33f4f7da00c57ee586c41458725b7e83930ff2e"
+      },
+      {
+        "file": "manifest.tsv",
+        "sha256": "768dd0081f6219ecf95304c0e54164d441c276de3dba21f4529c01be3b6469ae"
+      },
+      {
+        "file": "requirements.in",
+        "sha256": "e38bbc82b5b14574ae898daee2af952ac818a924455693985ed5e8bde23cf113"
+      },
+      {
+        "file": "requirements.txt",
+        "sha256": "0d09de048d179577419536a4f39ed8b82f4745fc65d2180be4de1525798cea58"
+      }
+    ],
+    "timestamp_utc": "2026-11-29T08:59:04.658314+00:00"
+  },
+  "native": {
+    "available": false,
+    "reason": "no --native-driver supplied; see bench/native.py"
+  },
+  "params": {
+    "measure_small": true,
+    "reps": 15,
+    "rounds": 7,
+    "sets": [
+      "bench",
+      "heldout"
+    ],
+    "small_reps": 500,
+    "small_rounds": 3
+  },
+  "raw_rows": {
+    "file": "baseline/raw/rows-baseline-s2.jsonl",
+    "rows": 512,
+    "sha256": "88323f90ad7ce7bddcad2e3c4e17cc8cfd9e4c287ed9053fee09cdd9c8341460"
+  },
+  "session": "baseline-s2",
+  "summary": {
+    "arm_geomean_ns": {
+      "diagnostic:replay-sink": 1823830.9182031557,
+      "incumbent:msgspec": 112371.0520289121,
+      "incumbent:orjson": 99202.63915894125,
+      "incumbent:yjson": 88886.62140333951
+    },
+    "best_incumbent": "incumbent:yjson",
+    "candidate": null,
+    "candidate_ratio_to_best_incumbent": null,
+    "candidate_ratio_to_each_incumbent": {},
+    "documents": [
+      "heldout/api-64k.json",
+      "heldout/config-16k.json",
+      "heldout/escaped-32k.json",
+      "heldout/geo-64k.json",
+      "heldout/log-64k.json",
+      "heldout/unicode-32k.json"
+    ],
+    "metric_set": "heldout",
+    "passes_threshold": null,
+    "per_document_ns": {
+      "diagnostic:replay-sink": {
+        "bench/dense-256k.json": 19229882.0,
+        "bench/dense-4k.json": 302377.0,
+        "bench/dense-64k.json": 4874837.0,
+        "bench/escaped-64k.json": 2111195.0,
+        "bench/mixed-64k.json": 4069546.0,
+        "bench/nested-64k.json": 5668008.0,
+        "bench/numeric-64k.json": 3737464.0,
+        "bench/unicode-64k.json": 2922466.0,
+        "heldout/api-64k.json": 3388096.0,
+        "heldout/config-16k.json": 799765.0,
+        "heldout/escaped-32k.json": 1039402.0,
+        "heldout/geo-64k.json": 3257281.0,
+        "heldout/log-64k.json": 2752950.0,
+        "heldout/unicode-32k.json": 1457311.0
+      },
+      "incumbent:msgspec": {
+        "bench/dense-256k.json": 804628.0,
+        "bench/dense-4k.json": 11284.0,
+        "bench/dense-64k.json": 208924.0,
+        "bench/escaped-64k.json": 153257.0,
+        "bench/mixed-64k.json": 281845.0,
+        "bench/nested-64k.json": 269952.0,
+        "bench/numeric-64k.json": 1692184.0,
+        "bench/unicode-64k.json": 248928.0,
+        "heldout/api-64k.json": 194906.0,
+        "heldout/config-16k.json": 38783.0,
+        "heldout/escaped-32k.json": 75450.0,
+        "heldout/geo-64k.json": 197060.0,
+        "heldout/log-64k.json": 143515.0,
+        "heldout/unicode-32k.json": 124826.0
+      },
+      "incumbent:orjson": {
+        "bench/dense-256k.json": 880914.0,
+        "bench/dense-4k.json": 12662.0,
+        "bench/dense-64k.json": 217888.0,
+        "bench/escaped-64k.json": 124002.0,
+        "bench/mixed-64k.json": 254947.0,
+        "bench/nested-64k.json": 261576.0,
+        "bench/numeric-64k.json": 148249.0,
+        "bench/unicode-64k.json": 192308.0,
+        "heldout/api-64k.json": 195018.0,
+        "heldout/config-16k.json": 37152.0,
+        "heldout/escaped-32k.json": 54519.0,
+        "heldout/geo-64k.json": 164096.0,
+        "heldout/log-64k.json": 146870.0,
+        "heldout/unicode-32k.json": 100116.0
+      },
+      "incumbent:yjson": {
+        "bench/dense-256k.json": 731418.0,
+        "bench/dense-4k.json": 10101.0,
+        "bench/dense-64k.json": 179813.0,
+        "bench/escaped-64k.json": 114173.0,
+        "bench/mixed-64k.json": 223559.0,
+        "bench/nested-64k.json": 244094.0,
+        "bench/numeric-64k.json": 161193.0,
+        "bench/unicode-64k.json": 159553.0,
+        "heldout/api-64k.json": 166123.0,
+        "heldout/config-16k.json": 30580.0,
+        "heldout/escaped-32k.json": 54638.0,
+        "heldout/geo-64k.json": 177362.0,
+        "heldout/log-64k.json": 126723.0,
+        "heldout/unicode-32k.json": 79057.0
+      }
+    },
+    "round_ratio_to_each_incumbent": {},
+    "small_message_ns": {
+      "diagnostic:replay-sink": {
+        "small/array.json": 2002.0,
+        "small/empty-array.json": 681.0,
+        "small/empty-object.json": 662.0,
+        "small/float.json": 831.0,
+        "small/int.json": 841.0,
+        "small/nested.json": 2914.0,
+        "small/null.json": 568.0,
+        "small/object.json": 1975.0,
+        "small/string.json": 812.0,
+        "small/true.json": 643.0
+      },
+      "incumbent:msgspec": {
+        "small/array.json": 125.0,
+        "small/empty-array.json": 86.0,
+        "small/empty-object.json": 88.0,
+        "small/float.json": 83.0,
+        "small/int.json": 80.0,
+        "small/nested.json": 206.0,
+        "small/null.json": 74.0,
+        "small/object.json": 120.0,
+        "small/string.json": 85.0,
+        "small/true.json": 80.0
+      },
+      "incumbent:orjson": {
+        "small/array.json": 133.0,
+        "small/empty-array.json": 66.0,
+        "small/empty-object.json": 62.0,
+        "small/float.json": 114.0,
+        "small/int.json": 118.0,
+        "small/nested.json": 230.0,
+        "small/null.json": 114.0,
+        "small/object.json": 151.0,
+        "small/string.json": 124.0,
+        "small/true.json": 117.0
+      },
+      "incumbent:yjson": {
+        "small/array.json": 80.0,
+        "small/empty-array.json": 59.0,
+        "small/empty-object.json": 66.0,
+        "small/float.json": 55.0,
+        "small/int.json": 58.0,
+        "small/nested.json": 156.0,
+        "small/null.json": 60.0,
+        "small/object.json": 91.0,
+        "small/string.json": 64.0,
+        "small/true.json": 62.0
+      }
+    },
+    "threshold": 0.9
+  }
+}
