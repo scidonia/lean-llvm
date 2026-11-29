@@ -804,6 +804,14 @@ What these rows leave open, and what stands beside them, stated once:
   evidence (the acceptance's parse relation and the walk's report) stays the
   exit's own data. The theorem is conditional on `Rows`, and nothing makes it
   unconditional.
+
+**Correction, 29 November 2026.** Two statements above are out of date. The JSON
+refinement modules moved to `LeanLLVM/JSON/Refinement/` at `39aab65`, so the paths cited
+in the preceding rows are stale. And the depth-0 container is no longer "a terminal row
+not yet proved": `JsonStage2NoEventWalkRowsZeroDescend` supplies the bracket arm at
+`%sp = 0`, `RowsZeroBrace` its brace counterpart, and `RowsZeroWitness` the witness form.
+`Stage2NoEventWalkRows` is still a premise rather than an instance, and the remaining
+producer supplies are scoped in `docs/json-certification-gap.md`.
 - **The staging is a caller-domain clause, not a derivation.** The four private
   objects are flattened parameters of the body, so the body cannot allocate them,
   and `Γ_stage2_noevent.pre` does not imply their staging; the certified pipeline
