@@ -1,0 +1,23 @@
+host=nixos
+zone=asia-south1-a
+kernel=Linux 6.18.64 x86_64
+cpu_model=AMD EPYC 9B45
+nproc=8
+topology:
+  CPU CORE SOCKET NODE ONLINE
+    0    0      0    0    yes
+    1    1      0    0    yes
+    2    2      0    0    yes
+    3    3      0    0    yes
+    4    0      0    0    yes
+    5    1      0    0    yes
+    6    2      0    0    yes
+    7    3      0    0    yes
+affinity consumer_cpu=0 producer_cpu=1
+siblings consumer=0,4 producer=1,5
+rounds=6 reps=21 batch=256 slots=8
+docs=/home/sa_109093299163291667573/s1par/corpus/docs.tsv
+bin=/home/sa_109093299163291667573/s1par/repo/.lake/build/stage1-parallel/s1par sha256=77c6e7cebf8535b3c212b4d8d8a32c5a1e46e6ee37fa9ae59d777fa61ed9aa50
+measured_archive_sha256=cfa0c9430c596d071adf63a7f5e494f22b85ae78a5d1d4f448a643ba0b20f72d
+governor=n/a
+mhz=2695.948 2695.948 2695.948 2695.948 2695.948 2695.948 2695.948 2695.948 

@@ -1,0 +1,6 @@
+ROUND round=1 order=ab load0=0.12 load1=0.19 steal_pkg=0 steal_cpu0=0 steal_cpu1=0
+ROUND round=2 order=ba load0=0.19 load1=0.33 steal_pkg=0 steal_cpu0=0 steal_cpu1=0
+ROUND round=3 order=ab load0=0.33 load1=0.33 steal_pkg=0 steal_cpu0=0 steal_cpu1=0
+ROUND round=4 order=ba load0=0.33 load1=0.39 steal_pkg=0 steal_cpu0=0 steal_cpu1=0
+ROUND round=5 order=ab load0=0.39 load1=0.44 steal_pkg=0 steal_cpu0=0 steal_cpu1=0
+ROUND round=6 order=ba load0=0.44 load1=0.48 steal_pkg=0 steal_cpu0=0 steal_cpu1=0

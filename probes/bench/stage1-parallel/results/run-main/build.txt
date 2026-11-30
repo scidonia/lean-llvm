@@ -1,0 +1,40 @@
+== compiler ==
+clang version 21.1.8
+kflags: -O3 -march=x86-64-v3 -mpclmul -std=gnu11 -falign-loops=64 -falign-functions=64
+bflags: -O2 -march=x86-64-v3 -std=gnu11 -pthread
+
+== artifacts ==
+77c6e7cebf8535b3c212b4d8d8a32c5a1e46e6ee37fa9ae59d777fa61ed9aa50  .lake/build/stage1-parallel/s1par
+cfa0c9430c596d071adf63a7f5e494f22b85ae78a5d1d4f448a643ba0b20f72d  .lake/build/stage1-parallel/measured/libmeasured.a
+055fca3584e8e22ba39f30d124a5087ac18220be8c27271fd6eb8ec8e0781135  .lake/build/stage1-parallel/measured/entry.o
+1f84fc9227643fe852545509331b714daa9116d5f93f7bed5d2c4b18f04c889c  .lake/build/stage1-parallel/measured/escape.o
+300855c24527e7e2589ce54d1bc8a2d631a68d9ed71bbf913d7a6edfcfa20f4b  .lake/build/stage1-parallel/measured/s1_block.o
+46db03798fa81e5fd749459d94fab2dfec3702447773e4785b4f11369a81aaea  .lake/build/stage1-parallel/measured/tape_native.o
+f244b9a2eca6073c7b2aed4bc8b8325986d95ec0e54ce5e4242884e415de17c4  .lake/build/stage1-parallel/measured/utf8.o
+055fca3584e8e22ba39f30d124a5087ac18220be8c27271fd6eb8ec8e0781135  .lake/build/stage1-parallel/probe/entry.o
+1f84fc9227643fe852545509331b714daa9116d5f93f7bed5d2c4b18f04c889c  .lake/build/stage1-parallel/probe/escape.o
+300855c24527e7e2589ce54d1bc8a2d631a68d9ed71bbf913d7a6edfcfa20f4b  .lake/build/stage1-parallel/probe/s1_block.o
+7353f86c5551035635abbd25cad2929086c51802aedbbdf4c91447a44b039ac5  .lake/build/stage1-parallel/probe/s1par_main.o
+1d7e40ea19f15d64eb5cb82eedb4f11c5357d869ec11f4b3783c32a33135aa82  .lake/build/stage1-parallel/probe/s1par.o
+f244b9a2eca6073c7b2aed4bc8b8325986d95ec0e54ce5e4242884e415de17c4  .lake/build/stage1-parallel/probe/utf8.o
+
+== sources ==
+892775bd5ddd5695ad34396968487da1347ba30c03519323a3908c9c42c3ef88  kernel/json/s1_block.c
+b28bc639385273fe14f61af6d5e0c1a19205a9f48e390893b23a53396213b49b  kernel/json/entry.c
+3dda2c9f5b926681a93ca135c11b3f7f584c52a9ad69dd37b41b7793a4820834  kernel/json/escape.c
+382a933422f19c36e54f24f260af6ce9a347cea8763639d95e99d75b15221793  kernel/json/utf8.c
+b27ca8229b437ad85569f39312b993c85b789efd55264a42b1cdd9318083cb8a  kernel/json/tape_native.c
+f4f00e2abd659b802cffa1c5352aec770ba51ea8e677d2a6ef445907f0abf1e6  kernel/json/tape_walk.c
+a4b1906ffe6e748b5d81f00592e63668164b422b5a224ce97f44459fc1506e85  kernel/json/s1_block.h
+97aa6f98706559af5cc455434cc3f550213bfcf18b49b1998d479b4b2b9f7bd5  kernel/json/entry.h
+5c6fe0fa1de825b5da7258b1f0e7fa5d1358dc2dd538271f9f0e442cef1a8f17  kernel/json/escape.h
+720ba6d4ffb001d6c0d8c10a6bd75b0439164c8f6ed12718c3348446efdf4ef2  kernel/json/utf8.h
+c7211931764a6400d2e94cbb87676a730e808086cd82232de3264b550a38014f  kernel/json/tape_native.h
+9ce9a07d8f2f80c986d6cf87a3e086c5e9226ae87d67b56db2c3ad4a5d2daae6  kernel/json/tape_pos.h
+f6f7bde96c478ab02fb9fd18d58c87d879f7e5f976d1feabc992c1c080430433  kernel/json/tape_bodyscan.h
+9be4306ba1e25745800872e3bb6ee2f6f565d8a23866b7418b9c3677e9589aed  kernel/json/tape_sink.h
+c884e732d5bedcaa09223ffed31ebddfa1a8900f0b0ab402aa6738ec3f7d7796  probes/bench/stage1-parallel/s1par.c
+8a1d3dd851e5cb375abf586baf3b13e02430112bc2afffbaf357332d91490c3c  probes/bench/stage1-parallel/s1par.h
+d1a9c474bdf7120a72a31e7c7b5b0db3713c535b42014345b5c21d2fbd9786b0  probes/bench/stage1-parallel/s1par_pos.h
+f78156a45ebb5c47a1bb91c6d81217203ccd94cb32a7e33104ea37f7ac9f4fcd  probes/bench/stage1-parallel/s1par_walk_array.c
+9fa8a5279288767083d6fa471a59d3ad24b565a9ace6595a52fac88776334cd8  probes/bench/stage1-parallel/s1par_main.c
