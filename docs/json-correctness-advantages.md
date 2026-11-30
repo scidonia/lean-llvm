@@ -1,70 +1,75 @@
 # Where we are more correct than the comparators, and where we are only stricter
 
-**30 November 2026 · base `f994f8e`.** A page that keeps every example, so the claim is not made
-casually in chat and lost. Each row states the normative status, because RFC 8259 *permits* several
-of the things a tree builder does, and "more correct" must not swallow "different".
+**30 November 2026 · base `f994f8e` · measured through all three actors on `yjson-arm-01a21253`.**
+Every row that says "measured" ran on: our certified scalar parser (`parseDocument Limits.default`,
+rendered); yyjson 0.13.0 `YYJSON_READ_NOFLAG`; simdjson 5.0.5 (`number_as_string(true)`). A claim
+without all three observations does not belong here.
 
 ## The three tiers
 
-1. **Fidelity — information is not lost.** This is the only tier where "more correct" is
-   defensible without argument: the other actor's answer is a strictly weaker record of the input.
-2. **Strictness — we refuse what they accept.** A product policy. Arguable, never called
-   correctness.
-3. **Certified correspondence — trust, not correctness.** Our properties are theorems; theirs are
-   tests. A bug we do not have would still be our bug.
+1. **Fidelity — information is not lost.** The only tier where "more correct" needs no argument.
+2. **Strictness — we refuse what they accept.** A product policy; never called correctness.
+3. **Certified correspondence — trust, not correctness.** Theorems versus tests.
 
-## Tier 1: fidelity
+## Tier 1: measured, and smaller than the code's commitments suggested
 
-The value model is our own declaration, from `LeanLLVM/JSON/Spec.lean`:
+The value model declares: *"Numbers keep their exact source lexeme. Object members are ordered and
+may repeat a key."*
 
-    Numbers keep their exact source lexeme.  Object members are ordered and may repeat a key.
+| input | ours | yyjson | simdjson | standing |
+|---|---|---|---|---|
+| `[1e400]` | **accept, lexeme kept** | refuse ("infinity as double") | refuse (`NUMBER_ERROR`) | **capability advantage**: valid JSON, and §6 permits their limit |
+| `[123456789012345678901234567890]` | accept, **exact** | accept, **rounded** to `1.2345678901234568e29` | accept, `bigint` **exact** | yyjson **loses** the value (§6 permits); simdjson preserves it as text |
+| `[18446744073709551616]` | accept, exact | rounded, writes `18446744073709552000.0` | `bigint` exact | as above |
+| `[1e2]`, `[1.0]` | accept, text kept (`1e2`, `1.0`) | normalised: writes `100.0`, `1.0` | double 100, 1; no writer | value-preserving; **lexeme fidelity only with ours** |
+| `[9007199254740993]` | exact | `uint64` exact | `int64` exact | no difference |
+| `{"a":1,"a":2}` | both members, ordered | **both members, ordered** | **both members, ordered** | **no difference — our earlier claim was wrong** |
+| 200-deep array | refuses at 128 | library builds 201; arm refuses at 128 | library builds 201; adapter refuses | no difference (§9 permits limits) |
 
-    | number (lexeme : Bytes) : Value
-    | object (members : List (List Nat × Value)) : Value
+**The corrected net position:**
 
-| input | ours (certified parser) | yyjson 0.13.0, `NOFLAG` | spec status |
-|---|---|---|---|
-| `[1e400]` | accepted; lexeme `1e400` preserved | refused: out of binary64 range | RFC 8259 §6 **permits** a range limit; ours loses nothing |
-| `[123456789012345678901234567890]` | accepted; digits preserved | no `u64`/`i64`/`double` holds it exactly: refused, or rounded under `BIGNUM_AS_RAW` | §6 permits; ours is exact |
-| `[1e2]`, `[1.0]` | text preserved | normalised through the `double` round-trip on re-serialisation | §6 permits; ours round-trips byte-identically |
-| `{"a":1,"a":2}` | both members, in order | one value per key (last wins in practice) | §4 leaves duplicate names **undefined**; preserving is the lossless reading |
+- **we accept documents the others refuse** — `1e400` (and any number whose magnitude exceeds
+  binary64) — because we carry the lexeme rather than a value;
+- **we lose nothing that they keep**: simdjson preserves big integers exactly as `bigint`, and we keep
+  them exactly as text; the only value-losing actor is **yyjson**, whose binary64 rounding is
+  permitted by §6;
+- **we alone round-trip number text byte-for-byte** (`1e2` stays `1e2`), and simdjson has no writer,
+  so this is a fidelity advantage over yyjson and a non-comparison with simdjson;
+- **duplicate keys are not an advantage**: all three retain both members in order. The earlier claim
+  that yyjson keeps one per key was wrong and is removed.
 
-The measurement of this table is in flight (`FidelityCompare`); when it reports, the cells become
-observed rather than expected, and any contradiction replaces the claim.
+## Tier 2: strictness (permitted restriction, not correctness)
 
-## Tier 2: strictness (arguable, not correctness)
+| input | ours | yyjson | simdjson | standing |
+|---|---|---|---|---|
+| `["\uFDD0"]`, raw `U+FDD0` | **refuse** (`Reject.noncharacter` at offset 2) | accept, and re-serialise the escape as a raw noncharacter | accept | §7 admits the raw character; §9 permits a limit on character contents; our refusal matches **RFC 7493 (I-JSON)** and is a policy the comparators avoid |
 
-| input | ours | yyjson | standing |
-|---|---|---|---|
-| raw or escaped noncharacter `U+FDD0`, `U+FFFF` | **refused** (`Policy.noncharacter`) | accepted | noncharacters are valid Unicode and RFC 8259 does not forbid them; this is a product policy, and refusing is defensible for text corpora but is **not** conformance |
+So on documents 8259's grammar allows, **we reject and they accept** — the direction of strictness
+is against us for acceptance, in favour of us for I-JSON consumers. Both statements are true and
+neither is "more correct".
 
 ## Tier 3: certified correspondence
 
-| property | ours | comparators |
-|---|---|---|
-| UTF-8 validity verdict | `utf8_stage_refines`, proved | tested |
-| escape validation equals the expander's verdict | `validatePositions_ok_iff`, proved | n/a (they do not separate the two) |
-| body verdict at the corrected premise | proved at `RawSegmentsClean`, with the counterexample that made the earlier premise false | n/a |
-| structural fold equals its specification | `summaryOfTapeFast_eq`, proved | n/a |
+| property | ours |
+|---|---|
+| UTF-8 verdict | `utf8_stage_refines`, proved |
+| escape validation equals the expander's verdict | `validatePositions_ok_iff`, proved |
+| body verdict at the corrected premise | proved at `RawSegmentsClean` |
+| structural fold equals its specification | `summaryOfTapeFast_eq`, proved |
 
-These are advantages in *trust*, not in output: nothing here makes a document parse that the
-comparators refuse.
+Advantages in *trust*: nothing here parses a document the comparators refuse.
 
-## Deliberately recorded as *not* advantages
+## Not advantages, measured rather than assumed
 
-Checked, not assumed, so they cannot creep back into a claim:
+depth (128 everywhere as benchmarked), lone surrogates, BOM, UTF-8 validity, member order,
+duplicate keys, and speed (which is a performance claim, recorded in
+`docs/json-cross-library-result.md`).
 
-- **nesting depth**: our `Limits.default.maxDepth` is **128**, the same as yyjson's default — no
-  advantage; the kernel's hard cap is 520, reachable only by asking for it;
-- **lone surrogates**: all three refuse;
-- **BOM**: all three refuse;
-- **UTF-8 validity**: all three refuse invalid sequences;
-- **object member order**: yyjson's DOM is ordered too; the difference is duplicates, not order;
-- **speed**: a performance number is not a correctness claim, and it lives in
-  `docs/json-cross-library-result.md` where the corpus and the comparator arms are stated.
+## A build defect found while measuring
 
-## How to use this page
-
-An example belongs here only if the row names the input, the observed behaviour of both actors on
-*this* build, and the normative status. A claim without those three is not preserved here; it is
-replaced by the measurement that settles it.
+`lake exe leanllvm-json` **does not build at `f994f8e`**: the root `JsonMain.lean` imports the
+`LeanLLVM` umbrella and the import fails with `'LeanLLVM.Value.intToNat.eq_5' already declared`
+(observed from `LeanLLVM.Transform.ConstantFold` against the chain through
+`LeanLLVM.Refinement.JsonS1MasksIR`). The probe used `Parse`/`Render` directly, which are
+unaffected, so the measurements stand — but the executable target is broken and is recorded as a
+defect, not a caveat.
