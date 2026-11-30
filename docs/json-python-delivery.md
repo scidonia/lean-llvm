@@ -338,3 +338,29 @@ baseline differs, not because anything was lost.
 **Python delivery is 1.080**: nine documents are held above by the parse term — our staged front end
 plus walk at 1.77× yyjson — and `dense-1m` alone is held above by **build at 1.243**, the only
 document where our construction is slower than the comparator's.
+
+## Carrying container counts: helps dense, costs the small documents
+
+The producer can patch a container's open record with its element count at close, so the builder
+pre-sizes with no scratch growth or copy. Built for the delivery entry only; certified archive
+byte-identical; 10/10 digests; 16/16 refusals.
+
+| run | all ten | held-out | shapes | dense full | dense build |
+|---|---:|---:|---:|---:|---:|
+| final-1 | 1.0950 | 1.1271 | 1.0486 | **1.2350** | 1.0768 |
+| final-2 | 1.0887 | 1.1214 | 1.0414 | **1.2154** | 1.0686 |
+| prior merged tree | **1.0781** | 1.0909 | 1.0590 | 1.3129 | 1.2428 |
+
+Dense improves 7.8 points and the fast builder now matches legacy on it, but **the aggregate
+regresses** (1.078 → 1.089): the comma-based count gate costs 1-3% on the small documents.
+
+**And the measurement corrects the premise.** The scratch growth and copy were worth only
+**0.13 ms**, while the real fast-builder deficit on dense was **one-character key strings** (`"n"`,
+32,605 of them) bypassing CPython's cached constructor — **0.41 ms**. That fix is a pure win; the
+count is not.
+
+**What dense would need**: even with build at exact yyjson parity, dense full is **1.158**, because
+parse alone is 1.186 ms against 0.608. Reaching 1.10 requires a builder **13% faster than yyjson's**
+on a document where both build the same 32,605 dicts and 97,815 keys — presizing cannot produce that.
+Dense's remaining deficit is its **parse** (1.95×) plus the comparator's builder efficiency, not a
+count the builder lacks.
