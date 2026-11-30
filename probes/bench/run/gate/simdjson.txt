@@ -1,0 +1,22 @@
+simdjson	5.0.5
+kernel	simdjson	icelake	Intel/AMD AVX512	required_instruction_sets=0x1e374
+row	doc=api-64k.json	mode=parse-only	bytes=65536	tape_bytes=91672	n=1	min_ns=45788	median_ns=45788
+row	doc=api-64k.json	mode=parse-plus-digest	bytes=65536	count=10038	digest=0x08fe4ed9bbb1064b	n=1	min_ns=74642	median_ns=74642
+row	doc=config-16k.json	mode=parse-only	bytes=16384	tape_bytes=27504	n=1	min_ns=12629	median_ns=12629
+row	doc=config-16k.json	mode=parse-plus-digest	bytes=16384	count=2947	digest=0xcfa600577225eb38	n=1	min_ns=20090	median_ns=20090
+row	doc=escaped-32k.json	mode=parse-only	bytes=32768	tape_bytes=14240	n=1	min_ns=22564	median_ns=22564
+row	doc=escaped-32k.json	mode=parse-plus-digest	bytes=32768	count=1778	digest=0xf9bafe6111cf33b9	n=1	min_ns=20731	median_ns=20731
+row	doc=geo-64k.json	mode=parse-only	bytes=65536	tape_bytes=165296	n=1	min_ns=120480	median_ns=120480
+row	doc=geo-64k.json	mode=parse-plus-digest	bytes=65536	count=13774	digest=0x035b04ecef35d073	n=1	min_ns=135924	median_ns=135924
+row	doc=log-64k.json	mode=parse-only	bytes=65536	tape_bytes=64064	n=1	min_ns=30596	median_ns=30596
+row	doc=log-64k.json	mode=parse-plus-digest	bytes=65536	count=6962	digest=0xf558b3db53b9453f	n=1	min_ns=45578	median_ns=45578
+row	doc=unicode-32k.json	mode=parse-only	bytes=32768	tape_bytes=31584	n=1	min_ns=16445	median_ns=16445
+row	doc=unicode-32k.json	mode=parse-plus-digest	bytes=32768	count=3714	digest=0xbe283a4c98d045c5	n=1	min_ns=23335	median_ns=23335
+row	doc=dense-1m.json	mode=parse-only	bytes=1048576	tape_bytes=2347592	n=1	min_ns=963315	median_ns=963315
+row	doc=dense-1m.json	mode=parse-plus-digest	bytes=1048576	count=260842	digest=0x3ab8c970bf5cd9ef	n=1	min_ns=1753971	median_ns=1753971
+row	doc=escaped-1m.json	mode=parse-only	bytes=1048576	tape_bytes=447904	n=1	min_ns=1049244	median_ns=1049244
+row	doc=escaped-1m.json	mode=parse-plus-digest	bytes=1048576	count=55986	digest=0x944d75e0aa13f349	n=1	min_ns=1164296	median_ns=1164296
+row	doc=nested-1m.json	mode=parse-only	bytes=1048576	tape_bytes=8387632	n=1	min_ns=2431147	median_ns=2431147
+row	doc=nested-1m.json	mode=parse-plus-digest	bytes=1048576	count=1040387	digest=0x97f174703cc30d32	n=1	min_ns=6174553	median_ns=6174553
+row	doc=numeric-1m.json	mode=parse-only	bytes=1048576	tape_bytes=1872096	n=1	min_ns=2446760	median_ns=2446760
+row	doc=numeric-1m.json	mode=parse-plus-digest	bytes=1048576	count=117006	digest=0x2d8475a9f50a1fc9	n=1	min_ns=2747732	median_ns=2747732

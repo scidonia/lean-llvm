@@ -1,0 +1,21 @@
+lean-llvm: Lean (version 4.35.0, Release)
+yyjson_version=0.13.0
+tarball=yyjson-0.13.0.tar.gz
+tarball_url=https://github.com/ibireme/yyjson/archive/refs/tags/0.13.0.tar.gz
+tarball_sha256=34e0f62a2bc11ab20d601e8ca1cc2b2079503aa45119a19133d89d19b94a0fae
+compiler=clang version 21.1.8
+compiler_path=/nix/store/xjvnndnlp58385j5wvb55xzfyvh8zdmp-clang-wrapper-21.1.8/bin/clang
+flags=-O3 -DNDEBUG -Wall -Wextra -Werror -flto
+link_mode=lto
+cmd_yyjson_o=clang -std=c11 -O3 -DNDEBUG -Wall -Wextra -Werror -flto -I/home/sa_109093299163291667573/xlib/src/probes/bench/yyjson/build/yyjson-0.13.0/src -c /home/sa_109093299163291667573/xlib/src/probes/bench/yyjson/build/yyjson-0.13.0/src/yyjson.c -o /home/sa_109093299163291667573/xlib/src/probes/bench/yyjson/build/yyjson.o
+cmd_arm_o=clang -std=c11 -O3 -DNDEBUG -Wall -Wextra -Werror -flto -I/home/sa_109093299163291667573/xlib/src/probes/bench/yyjson/build/yyjson-0.13.0/src -DYYJSON_ARM_TARBALL_SHA256="34e0f62a2bc11ab20d601e8ca1cc2b2079503aa45119a19133d89d19b94a0fae" -c /home/sa_109093299163291667573/xlib/src/probes/bench/yyjson/yyjson_arm.c -o /home/sa_109093299163291667573/xlib/src/probes/bench/yyjson/build/yyjson_arm.o
+cmd_link=clang -std=c11 -O3 -DNDEBUG -Wall -Wextra -Werror -flto /home/sa_109093299163291667573/xlib/src/probes/bench/yyjson/build/yyjson_arm.o /home/sa_109093299163291667573/xlib/src/probes/bench/yyjson/build/yyjson.o -o /home/sa_109093299163291667573/xlib/src/probes/bench/yyjson/build/yyjson-arm
+source_yyjson_c_sha256=d2d58ef0a3b2267862dc363832c4f3185fd375aea933d5d3419d1a940d6ece2e
+source_yyjson_h_sha256=ef803cda5c06b8962face6dfa39c3284b3bcf3e73f4d7317664690cc779679ca
+source_arm_c_sha256=60ecd96c26d03f0be670205720afadc61633413c909d3c24d02eb6fdb6a8386b
+object_yyjson_sha256=9ddbaf85fcb861b9f5aa88de4fb2f21b0d455e649a349634cfc1c7dde475a008
+object_arm_sha256=a7918bdde55f75aa2bde831d83228f653d35f32595587c8653eb4f2ed5f7c39d
+exe_sha256=1a0fde6183d33fc92c667bf8fa8040feacab7bff0e5c2cc0659ef0d6398f593e
+built_utc=2026-11-30T13:38:04Z
+host=Linux 6.18.64 x86_64
+build.sh: /home/sa_109093299163291667573/xlib/src/probes/bench/yyjson/build/yyjson-arm

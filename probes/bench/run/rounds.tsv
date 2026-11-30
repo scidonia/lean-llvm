@@ -1,0 +1,30 @@
+ROUND_START round=1 order=ours simdjson yyjson load0=1.27 uptime=951.35
+ACTOR round=1 actor=ours load0=1.27 steal_all=0 steal_cpu0=0 wall_ns=1613099117 loadavg=1.27 0.75 0.30 1/206 3154
+ACTOR round=1 actor=simdjson load0=1.27 steal_all=0 steal_cpu0=0 wall_ns=395382507 loadavg=1.27 0.75 0.30 1/206 3165
+ACTOR round=1 actor=yyjson load0=1.27 steal_all=0 steal_cpu0=0 wall_ns=599751089 loadavg=1.27 0.75 0.30 1/206 3176
+ROUND_END round=1 order=ours simdjson yyjson steal_all=0 steal_cpu0=0 loadavg=1.27 0.75 0.30 1/206 3181
+ROUND_START round=2 order=yyjson simdjson ours load0=1.27 uptime=953.99
+ACTOR round=2 actor=yyjson load0=1.27 steal_all=0 steal_cpu0=0 wall_ns=598569015 loadavg=1.27 0.75 0.30 1/206 3198
+ACTOR round=2 actor=simdjson load0=1.27 steal_all=0 steal_cpu0=0 wall_ns=399981557 loadavg=1.27 0.75 0.30 1/206 3209
+ACTOR round=2 actor=ours load0=1.27 steal_all=0 steal_cpu0=0 wall_ns=1608313311 loadavg=1.25 0.75 0.31 1/205 3225
+ROUND_END round=2 order=yyjson simdjson ours steal_all=0 steal_cpu0=0 loadavg=1.25 0.75 0.31 1/205 3230
+ROUND_START round=3 order=ours simdjson yyjson load0=1.25 uptime=956.62
+ACTOR round=3 actor=ours load0=1.25 steal_all=0 steal_cpu0=0 wall_ns=1612075287 loadavg=1.25 0.75 0.31 1/205 3252
+ACTOR round=3 actor=simdjson load0=1.25 steal_all=0 steal_cpu0=0 wall_ns=396080296 loadavg=1.25 0.75 0.31 1/205 3263
+ACTOR round=3 actor=yyjson load0=1.25 steal_all=0 steal_cpu0=0 wall_ns=597781466 loadavg=1.25 0.75 0.31 1/205 3274
+ROUND_END round=3 order=ours simdjson yyjson steal_all=0 steal_cpu0=0 loadavg=1.25 0.75 0.31 1/205 3279
+ROUND_START round=4 order=yyjson simdjson ours load0=1.25 uptime=959.25
+ACTOR round=4 actor=yyjson load0=1.25 steal_all=0 steal_cpu0=0 wall_ns=601125151 loadavg=1.25 0.75 0.31 1/205 3296
+ACTOR round=4 actor=simdjson load0=1.25 steal_all=0 steal_cpu0=0 wall_ns=400635890 loadavg=1.25 0.75 0.31 1/205 3307
+ACTOR round=4 actor=ours load0=1.25 steal_all=0 steal_cpu0=0 wall_ns=1611423381 loadavg=1.23 0.76 0.31 1/205 3323
+ROUND_END round=4 order=yyjson simdjson ours steal_all=0 steal_cpu0=0 loadavg=1.23 0.76 0.31 1/205 3328
+ROUND_START round=5 order=ours simdjson yyjson load0=1.23 uptime=961.89
+ACTOR round=5 actor=ours load0=1.23 steal_all=0 steal_cpu0=0 wall_ns=1617051346 loadavg=1.23 0.76 0.31 1/205 3350
+ACTOR round=5 actor=simdjson load0=1.23 steal_all=0 steal_cpu0=0 wall_ns=401905175 loadavg=1.23 0.76 0.31 1/205 3361
+ACTOR round=5 actor=yyjson load0=1.23 steal_all=0 steal_cpu0=0 wall_ns=630482683 loadavg=1.23 0.76 0.31 1/205 3372
+ROUND_END round=5 order=ours simdjson yyjson steal_all=0 steal_cpu0=0 loadavg=1.23 0.76 0.31 1/205 3377
+ROUND_START round=6 order=yyjson simdjson ours load0=1.23 uptime=964.56
+ACTOR round=6 actor=yyjson load0=1.23 steal_all=0 steal_cpu0=0 wall_ns=622992037 loadavg=1.23 0.76 0.31 1/205 3394
+ACTOR round=6 actor=simdjson load0=1.23 steal_all=0 steal_cpu0=0 wall_ns=400072295 loadavg=1.21 0.76 0.32 1/205 3405
+ACTOR round=6 actor=ours load0=1.21 steal_all=0 steal_cpu0=0 wall_ns=1635861167 loadavg=1.21 0.76 0.32 1/205 3421
+ROUND_END round=6 order=yyjson simdjson ours steal_all=0 steal_cpu0=0 loadavg=1.21 0.76 0.32 1/205 3426

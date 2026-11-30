@@ -1,0 +1,15 @@
+yyjson-arm: sink=0x624980dd2099a98c
+# yyjson-arm version=0.13.0 tarball_sha256=34e0f62a2bc11ab20d601e8ca1cc2b2079503aa45119a19133d89d19b94a0fae
+# contract tags: '{'=7B '}'=7D '['=5B ']'=5D 'k'=6B '"'=22 '#'=23 't'=74 'f'=66 'n'=6E fnv1a64 seed=cbf29ce484222325 prime=100000001b3
+# depth_limit=128 reuse=none timed=no reps=21 warmup=5 free=parse:outside,digest:outside,full:inside
+# columns: path bytes count digest
+api-64k.json	65536	10038	0x08fe4ed9bbb1064b
+config-16k.json	16384	2947	0xcfa600577225eb38
+escaped-32k.json	32768	1778	0xf9bafe6111cf33b9
+geo-64k.json	65536	13774	0x035b04ecef35d073
+log-64k.json	65536	6962	0xf558b3db53b9453f
+unicode-32k.json	32768	3714	0xbe283a4c98d045c5
+dense-1m.json	1048576	260842	0x3ab8c970bf5cd9ef
+escaped-1m.json	1048576	55986	0x944d75e0aa13f349
+nested-1m.json	1048576	1040387	0x97f174703cc30d32
+numeric-1m.json	1048576	117006	0x2d8475a9f50a1fc9

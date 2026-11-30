@@ -1,0 +1,139 @@
+lean-llvm: Lean (version 4.35.0, Release)
+host=nixos
+kernel=Linux 6.18.64 x86_64
+cpu_model=AMD EPYC 9B45
+topology=2;4;1
+nproc=8
+affinity_cpu=0
+reps=21 rounds=6
+manifest_sha256=890bda80e88f40e3b916591b31191e68978c7be3f804360042b406668163c3a2
+doc_sha256=db981bf152d5614ef1e915ebe18459852d92653d54562ef01339004f8bdcfeb7 api-64k.json
+doc_sha256=91bda9527eac9f07f02df032b92eeaaeb107a1a62d084ede830edf09e79a6dfe config-16k.json
+doc_sha256=db178e7697c2cf13003e964b69d48c7ca4c328441ff62529e07b48c038f10008 escaped-32k.json
+doc_sha256=ef26f961e3b47f7676da6a4536a9bda38caa449f9808a14fa80663ebdea549f1 geo-64k.json
+doc_sha256=3f3a996334787ebfa28204ed14e19dd3eadbd4a3ada87b33d05d68a2777c5f2e log-64k.json
+doc_sha256=7b2350e885d57349e7c0969ae33883451583e13880781dad590f0889b178c1fb unicode-32k.json
+doc_sha256=12d2e86112941982c03b53d23912822578a97ecb3c2975d3d04ad9c269288d65 dense-1m.json
+doc_sha256=818b98acc80a14c2453502c3fde40a680a05873c8cea6e22a2ccf45fde13317f escaped-1m.json
+doc_sha256=c0100892efc7a717f47c17c7d39d84ba793f3f88084b08385d59b13b4838ca4b nested-1m.json
+doc_sha256=1f5e881d4a6b87d7fca20eea79b1ef159d7aec84e6d941bbc5d645181045c4ca numeric-1m.json
+pair_sha256=5f515f880638ad7c4792203ff8c279ddf05e7e4377740920c2d2c71987b67b2b
+native_archive_sha256=a70d5f011d442b873d5f8fa3f1a7c0b1a1ea568b5080c30244baa7aba5b05018
+simdjson_adapter_sha256=88e89139caa9ca3c3f006dba41f182fd0ecf7e05a1a2eddc3505435cfd2d11bc
+simdjson_bench_sha256=6d385eb4d0b775497cfd7da255dd3c72cf289ebb8d3ae580750056109421f6b3
+yyjson_arm_sha256=1a0fde6183d33fc92c667bf8fa8040feacab7bff0e5c2cc0659ef0d6398f593e
+clang=clang version 21.1.8
+clangxx=clang version 21.1.8
+lean=Lean (version 4.35.0, Release)
+== gate: ours (Lean reference oracle + independent expect) ==
+CHECK doc=api-64k.json arm=A-fastfold count=10038 digest=0x08fe4ed9bbb1064b result=agree
+CHECK doc=api-64k.json arm=B-simdjson count=10038 digest=0x08fe4ed9bbb1064b result=agree
+ORACLE doc=config-16k.json set=heldout bytes=16384 count=2947 digest=0xcfa600577225eb38 independent=agree
+CHECK doc=config-16k.json arm=A-native-tape count=2947 digest=0xcfa600577225eb38 result=agree
+CHECK doc=config-16k.json arm=A-fastfold count=2947 digest=0xcfa600577225eb38 result=agree
+CHECK doc=config-16k.json arm=B-simdjson count=2947 digest=0xcfa600577225eb38 result=agree
+ORACLE doc=escaped-32k.json set=heldout bytes=32768 count=1778 digest=0xf9bafe6111cf33b9 independent=agree
+CHECK doc=escaped-32k.json arm=A-native-tape count=1778 digest=0xf9bafe6111cf33b9 result=agree
+CHECK doc=escaped-32k.json arm=A-fastfold count=1778 digest=0xf9bafe6111cf33b9 result=agree
+CHECK doc=escaped-32k.json arm=B-simdjson count=1778 digest=0xf9bafe6111cf33b9 result=agree
+ORACLE doc=geo-64k.json set=heldout bytes=65536 count=13774 digest=0x035b04ecef35d073 independent=agree
+CHECK doc=geo-64k.json arm=A-native-tape count=13774 digest=0x035b04ecef35d073 result=agree
+CHECK doc=geo-64k.json arm=A-fastfold count=13774 digest=0x035b04ecef35d073 result=agree
+CHECK doc=geo-64k.json arm=B-simdjson count=13774 digest=0x035b04ecef35d073 result=agree
+ORACLE doc=log-64k.json set=heldout bytes=65536 count=6962 digest=0xf558b3db53b9453f independent=agree
+CHECK doc=log-64k.json arm=A-native-tape count=6962 digest=0xf558b3db53b9453f result=agree
+CHECK doc=log-64k.json arm=A-fastfold count=6962 digest=0xf558b3db53b9453f result=agree
+CHECK doc=log-64k.json arm=B-simdjson count=6962 digest=0xf558b3db53b9453f result=agree
+ORACLE doc=unicode-32k.json set=heldout bytes=32768 count=3714 digest=0xbe283a4c98d045c5 independent=agree
+CHECK doc=unicode-32k.json arm=A-native-tape count=3714 digest=0xbe283a4c98d045c5 result=agree
+CHECK doc=unicode-32k.json arm=A-fastfold count=3714 digest=0xbe283a4c98d045c5 result=agree
+CHECK doc=unicode-32k.json arm=B-simdjson count=3714 digest=0xbe283a4c98d045c5 result=agree
+CHECKSUM mode=check docs=6 agree=36 mismatch=0
+ORACLE doc=dense-1m.json set=shape bytes=1048576 count=260842 digest=0x3ab8c970bf5cd9ef independent=agree
+CHECK doc=dense-1m.json arm=A-native-tape count=260842 digest=0x3ab8c970bf5cd9ef result=agree
+CHECK doc=dense-1m.json arm=A-fastfold count=260842 digest=0x3ab8c970bf5cd9ef result=agree
+CHECK doc=dense-1m.json arm=B-simdjson count=260842 digest=0x3ab8c970bf5cd9ef result=agree
+ORACLE doc=escaped-1m.json set=shape bytes=1048576 count=55986 digest=0x944d75e0aa13f349 independent=agree
+CHECK doc=escaped-1m.json arm=A-native-tape count=55986 digest=0x944d75e0aa13f349 result=agree
+CHECK doc=escaped-1m.json arm=A-fastfold count=55986 digest=0x944d75e0aa13f349 result=agree
+CHECK doc=escaped-1m.json arm=B-simdjson count=55986 digest=0x944d75e0aa13f349 result=agree
+ORACLE doc=nested-1m.json set=shape bytes=1048576 count=1040387 digest=0x97f174703cc30d32 independent=agree
+CHECK doc=nested-1m.json arm=A-native-tape count=1040387 digest=0x97f174703cc30d32 result=agree
+CHECK doc=nested-1m.json arm=A-fastfold count=1040387 digest=0x97f174703cc30d32 result=agree
+CHECK doc=nested-1m.json arm=B-simdjson count=1040387 digest=0x97f174703cc30d32 result=agree
+ORACLE doc=numeric-1m.json set=shape bytes=1048576 count=117006 digest=0x2d8475a9f50a1fc9 independent=agree
+CHECK doc=numeric-1m.json arm=A-native-tape count=117006 digest=0x2d8475a9f50a1fc9 result=agree
+CHECK doc=numeric-1m.json arm=A-fastfold count=117006 digest=0x2d8475a9f50a1fc9 result=agree
+CHECK doc=numeric-1m.json arm=B-simdjson count=117006 digest=0x2d8475a9f50a1fc9 result=agree
+CHECKSUM mode=check docs=4 agree=24 mismatch=0
+== gate: simdjson ==
+simdjson	5.0.5
+kernel	simdjson	icelake	Intel/AMD AVX512	required_instruction_sets=0x1e374
+row	doc=api-64k.json	mode=parse-only	bytes=65536	tape_bytes=91672	n=1	min_ns=60561	median_ns=60561
+row	doc=api-64k.json	mode=parse-plus-digest	bytes=65536	count=10038	digest=0x08fe4ed9bbb1064b	n=1	min_ns=88202	median_ns=88202
+row	doc=config-16k.json	mode=parse-only	bytes=16384	tape_bytes=27504	n=1	min_ns=11577	median_ns=11577
+row	doc=config-16k.json	mode=parse-plus-digest	bytes=16384	count=2947	digest=0xcfa600577225eb38	n=1	min_ns=19869	median_ns=19869
+row	doc=escaped-32k.json	mode=parse-only	bytes=32768	tape_bytes=14240	n=1	min_ns=21552	median_ns=21552
+row	doc=escaped-32k.json	mode=parse-plus-digest	bytes=32768	count=1778	digest=0xf9bafe6111cf33b9	n=1	min_ns=21061	median_ns=21061
+row	doc=geo-64k.json	mode=parse-only	bytes=65536	tape_bytes=165296	n=1	min_ns=119970	median_ns=119970
+row	doc=geo-64k.json	mode=parse-plus-digest	bytes=65536	count=13774	digest=0x035b04ecef35d073	n=1	min_ns=137857	median_ns=137857
+row	doc=log-64k.json	mode=parse-only	bytes=65536	tape_bytes=64064	n=1	min_ns=30495	median_ns=30495
+row	doc=log-64k.json	mode=parse-plus-digest	bytes=65536	count=6962	digest=0xf558b3db53b9453f	n=1	min_ns=44096	median_ns=44096
+row	doc=unicode-32k.json	mode=parse-only	bytes=32768	tape_bytes=31584	n=1	min_ns=16014	median_ns=16014
+row	doc=unicode-32k.json	mode=parse-plus-digest	bytes=32768	count=3714	digest=0xbe283a4c98d045c5	n=1	min_ns=22724	median_ns=22724
+row	doc=dense-1m.json	mode=parse-only	bytes=1048576	tape_bytes=2347592	n=1	min_ns=976073	median_ns=976073
+row	doc=dense-1m.json	mode=parse-plus-digest	bytes=1048576	count=260842	digest=0x3ab8c970bf5cd9ef	n=1	min_ns=1824855	median_ns=1824855
+row	doc=escaped-1m.json	mode=parse-only	bytes=1048576	tape_bytes=447904	n=1	min_ns=1074591	median_ns=1074591
+row	doc=escaped-1m.json	mode=parse-plus-digest	bytes=1048576	count=55986	digest=0x944d75e0aa13f349	n=1	min_ns=1155602	median_ns=1155602
+row	doc=nested-1m.json	mode=parse-only	bytes=1048576	tape_bytes=8387632	n=1	min_ns=1839917	median_ns=1839917
+row	doc=nested-1m.json	mode=parse-plus-digest	bytes=1048576	count=1040387	digest=0x97f174703cc30d32	n=1	min_ns=6004239	median_ns=6004239
+row	doc=numeric-1m.json	mode=parse-only	bytes=1048576	tape_bytes=1872096	n=1	min_ns=2374628	median_ns=2374628
+row	doc=numeric-1m.json	mode=parse-plus-digest	bytes=1048576	count=117006	digest=0x2d8475a9f50a1fc9	n=1	min_ns=2769821	median_ns=2769821
+== gate: yyjson ==
+yyjson-arm: sink=0x624980dd2099a98c
+# yyjson-arm version=0.13.0 tarball_sha256=34e0f62a2bc11ab20d601e8ca1cc2b2079503aa45119a19133d89d19b94a0fae
+# contract tags: '{'=7B '}'=7D '['=5B ']'=5D 'k'=6B '"'=22 '#'=23 't'=74 'f'=66 'n'=6E fnv1a64 seed=cbf29ce484222325 prime=100000001b3
+# depth_limit=128 reuse=none timed=no reps=21 warmup=5 free=parse:outside,digest:outside,full:inside
+# columns: path bytes count digest
+api-64k.json	65536	10038	0x08fe4ed9bbb1064b
+config-16k.json	16384	2947	0xcfa600577225eb38
+escaped-32k.json	32768	1778	0xf9bafe6111cf33b9
+geo-64k.json	65536	13774	0x035b04ecef35d073
+log-64k.json	65536	6962	0xf558b3db53b9453f
+unicode-32k.json	32768	3714	0xbe283a4c98d045c5
+dense-1m.json	1048576	260842	0x3ab8c970bf5cd9ef
+escaped-1m.json	1048576	55986	0x944d75e0aa13f349
+nested-1m.json	1048576	1040387	0x97f174703cc30d32
+numeric-1m.json	1048576	117006	0x2d8475a9f50a1fc9
+ROUND_START round=1 order=ours simdjson yyjson load0=0.17 uptime=1165.50
+ACTOR round=1 actor=ours load0=0.17 steal_all=0 steal_cpu0=0 wall_ns=1448127187 loadavg=0.17 0.44 0.27 1/226 3803
+ACTOR round=1 actor=simdjson load0=0.17 steal_all=0 steal_cpu0=0 wall_ns=392994971 loadavg=0.17 0.44 0.27 1/226 3814
+ACTOR round=1 actor=yyjson load0=0.17 steal_all=0 steal_cpu0=0 wall_ns=600527667 loadavg=0.17 0.44 0.27 1/226 3825
+ROUND_END round=1 order=ours simdjson yyjson steal_all=0 steal_cpu0=0 loadavg=0.17 0.44 0.27 1/226 3830
+ROUND_START round=2 order=yyjson simdjson ours load0=0.17 uptime=1167.97
+ACTOR round=2 actor=yyjson load0=0.17 steal_all=0 steal_cpu0=0 wall_ns=607303323 loadavg=0.17 0.44 0.27 1/226 3847
+ACTOR round=2 actor=simdjson load0=0.17 steal_all=0 steal_cpu0=0 wall_ns=397456792 loadavg=0.17 0.44 0.27 1/226 3858
+ACTOR round=2 actor=ours load0=0.17 steal_all=0 steal_cpu0=0 wall_ns=1453083910 loadavg=0.17 0.44 0.27 1/226 3871
+ROUND_END round=2 order=yyjson simdjson ours steal_all=0 steal_cpu0=0 loadavg=0.17 0.44 0.27 1/226 3876
+ROUND_START round=3 order=ours simdjson yyjson load0=0.17 uptime=1170.45
+ACTOR round=3 actor=ours load0=0.17 steal_all=0 steal_cpu0=0 wall_ns=1321280179 loadavg=0.32 0.47 0.28 1/226 3895
+ACTOR round=3 actor=simdjson load0=0.32 steal_all=0 steal_cpu0=0 wall_ns=335984656 loadavg=0.32 0.47 0.28 1/226 3906
+ACTOR round=3 actor=yyjson load0=0.32 steal_all=0 steal_cpu0=0 wall_ns=508533964 loadavg=0.32 0.47 0.28 1/226 3917
+ROUND_END round=3 order=ours simdjson yyjson steal_all=0 steal_cpu0=0 loadavg=0.32 0.47 0.28 1/226 3922
+ROUND_START round=4 order=yyjson simdjson ours load0=0.32 uptime=1172.64
+ACTOR round=4 actor=yyjson load0=0.32 steal_all=0 steal_cpu0=0 wall_ns=522049703 loadavg=0.32 0.47 0.28 1/226 3939
+ACTOR round=4 actor=simdjson load0=0.32 steal_all=0 steal_cpu0=0 wall_ns=400810906 loadavg=0.32 0.47 0.28 1/226 3950
+ACTOR round=4 actor=ours load0=0.32 steal_all=0 steal_cpu0=0 wall_ns=1477213205 loadavg=0.32 0.47 0.28 1/226 3963
+ROUND_END round=4 order=yyjson simdjson ours steal_all=0 steal_cpu0=0 loadavg=0.32 0.47 0.28 1/226 3968
+ROUND_START round=5 order=ours simdjson yyjson load0=0.32 uptime=1175.06
+ACTOR round=5 actor=ours load0=0.32 steal_all=0 steal_cpu0=0 wall_ns=1468244702 loadavg=0.37 0.48 0.28 1/226 3987
+ACTOR round=5 actor=simdjson load0=0.37 steal_all=0 steal_cpu0=0 wall_ns=401940657 loadavg=0.37 0.48 0.28 1/226 3998
+ACTOR round=5 actor=yyjson load0=0.37 steal_all=0 steal_cpu0=0 wall_ns=607079222 loadavg=0.37 0.48 0.28 1/226 4009
+ROUND_END round=5 order=ours simdjson yyjson steal_all=0 steal_cpu0=0 loadavg=0.37 0.48 0.28 1/226 4014
+ROUND_START round=6 order=yyjson simdjson ours load0=0.37 uptime=1177.57
+ACTOR round=6 actor=yyjson load0=0.37 steal_all=0 steal_cpu0=0 wall_ns=609242126 loadavg=0.37 0.48 0.28 1/226 4031
+ACTOR round=6 actor=simdjson load0=0.37 steal_all=0 steal_cpu0=0 wall_ns=400276424 loadavg=0.37 0.48 0.28 1/226 4042
+ACTOR round=6 actor=ours load0=0.37 steal_all=0 steal_cpu0=0 wall_ns=1462667387 loadavg=0.37 0.48 0.28 1/226 4055
+ROUND_END round=6 order=yyjson simdjson ours steal_all=0 steal_cpu0=0 loadavg=0.37 0.48 0.28 1/226 4060
+
+rows: /home/sa_109093299163291667573/xlib/run2/rows
