@@ -1,0 +1,11 @@
+VALUE doc=api-64k.json ref=0x9a3e03b8d37a30df native=0x9a3e03b8d37a30df simdjson=0x9a3e03b8d37a30df ref_tokens=17956 native_records=17956 simdjson_records=17956 result=agree
+VALUE doc=config-16k.json ref=0xb285bc5a9911ff3b native=0xb285bc5a9911ff3b simdjson=0xb285bc5a9911ff3b ref_tokens=4882 native_records=4882 simdjson_records=4882 result=agree
+VALUE doc=escaped-32k.json ref=0x3e5c0b744fe933a3 native=0x3e5c0b744fe933a3 simdjson=0x3e5c0b744fe933a3 ref_tokens=3109 native_records=3109 simdjson_records=3109 result=agree
+VALUE doc=geo-64k.json ref=0x231e9f18d5c1aa54 native=0x231e9f18d5c1aa54 simdjson=0x231e9f18d5c1aa54 ref_tokens=20659 native_records=20659 simdjson_records=20659 result=agree
+VALUE doc=log-64k.json ref=0xa0800acd0fa69d07 native=0xa0800acd0fa69d07 simdjson=0xa0800acd0fa69d07 ref_tokens=13225 native_records=13225 simdjson_records=13225 result=agree
+VALUE doc=unicode-32k.json ref=0xe2332e11a1be3c03 native=0xe2332e11a1be3c03 simdjson=0xe2332e11a1be3c03 ref_tokens=6961 native_records=6961 simdjson_records=6961 result=agree
+VALUE doc=dense-1m.json ref=0x6607544d83b3c625 native=0x6607544d83b3c625 simdjson=0x6607544d83b3c625 ref_tokens=456471 native_records=456471 simdjson_records=456471 result=agree
+VALUE doc=escaped-1m.json ref=0xa493a7278a026edd native=0xa493a7278a026edd simdjson=0xa493a7278a026edd ref_tokens=97973 native_records=97973 simdjson_records=97973 result=agree
+VALUE doc=nested-1m.json ref=0x8b01eb5bd1651edf native=0x8b01eb5bd1651edf simdjson=0x8b01eb5bd1651edf ref_tokens=1048451 native_records=1048451 simdjson_records=1048451 result=agree
+VALUE doc=numeric-1m.json ref=0x7091e127e6eed4b7 native=0x7091e127e6eed4b7 simdjson=0x7091e127e6eed4b7 ref_tokens=234009 native_records=234009 simdjson_records=234009 result=agree
+CHECKSUM mode=check docs=10 result=agree

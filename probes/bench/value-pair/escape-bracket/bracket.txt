@@ -1,0 +1,25 @@
+Same-binary delivery bracket, base f01a4a0, host EPYC 9B45 (yjson-arm-01a21253).
+One process, one link: the delivery entry is selected by LEANLLVM_DELIVERY_ABLATION
+in a diagnostic build; floor and noval are the ablation entries.  reps=21, taskset CPU 0.
+
+normal = shipped before this lane: escape list built, body validated from it
+noval  = escape list built, body validation removed
+floor  = neither the list nor the validation
+
+normal  escaped-32k.json  Aparse=  13690.0 Bstream=  10446.0 Adel=  318017.0 Bdel=  320241.0 ratio=0.9931 rounds=1.0125,0.9931,0.9835
+normal  escaped-1m.json   Aparse= 803915.0 Bstream= 349745.0 Adel=11859474.0 Bdel=11336831.0 ratio=1.0461 rounds=1.0461,1.0433,1.0481
+
+noval   escaped-32k.json  Aparse=  10346.0 Bstream=  10406.0 Adel=  316014.0 Bdel=  318278.0 ratio=0.9929 rounds=0.9908,1.0220,0.9929
+noval   escaped-1m.json   Aparse= 478518.0 Bstream= 348032.0 Adel=11458323.0 Bdel=11272775.0 ratio=1.0165 rounds=1.0161,1.0393,1.0165
+
+floor   escaped-32k.json  Aparse=   6119.0 Bstream=  10446.0 Adel=  311617.0 Bdel=  316404.0 ratio=0.9849 rounds=0.9849,0.9979,0.9673
+floor   escaped-1m.json   Aparse= 200691.0 Bstream= 345869.0 Adel=11139905.0 Bdel=11290882.0 ratio=0.9866 rounds=0.9900,0.9866,0.9812
+
+old-6   escaped-32k.json  Aparse=  13690.0 Bstream=  10425.5 Adel=  296639.5 Bdel=  294702.0 ratio=1.0066 rounds=1.0151,0.9868,1.0052,1.0144,0.9993,1.0079
+old-6   escaped-1m.json   Aparse= 796569.5 Bstream= 346595.0 Adel=10952260.5 Bdel=10446211.5 ratio=1.0484 rounds=1.0612,1.0477,1.0414,1.0470,1.0491,1.0517
+
+new-6   escaped-32k.json  Aparse=   6089.5 Bstream=  10425.5 Adel=  288612.5 Bdel=  295088.0 ratio=0.9781 rounds=0.9775,0.9919,0.9740,0.9786,0.9683,0.9946
+new-6   escaped-1m.json   Aparse= 200125.5 Bstream= 346760.0 Adel=10357994.5 Bdel=10518695.5 ratio=0.9847 rounds=0.9859,0.9872,0.9795,0.9896,0.9835,0.9821
+
+escaped-32k.json: normal parse 13.69 us; validation 3.34 us; escape-list build 4.23 us; escaped-path producer work 7.57 us (55.3% of parse)
+escaped-1m.json: normal parse 803.9 us; validation 325.4 us; escape-list build 277.8 us; escaped-path producer work 603.2 us (75.0% of parse)

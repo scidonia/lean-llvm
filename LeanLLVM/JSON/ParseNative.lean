@@ -194,11 +194,12 @@ def parseBytesNativeTape (l : Limits) (input : ByteArray) : Except ParseError Na
 
 /-! ### The delivery entry
 
-The same object and the same refusal channel, over a producer that validates a
-string body from its escape list without materialising the decoded bytes.  The
-materialiser's decode is then the only one in the call; the number grammar is
-checked in the walk, in the same pass that finds the span, by the bitmap
-grammar of `tape_delivery.h`. -/
+The same object and the same refusal channel, over a producer that checks
+neither a string body nor a number lexeme.  The consumer's read is then the
+only check in the call: the materialiser's string decode validates the body as
+it copies its code points, and its number read validates the lexeme as it
+copies it.  Both checks are made by the same materialiser for both arms of the
+delivery pair. -/
 
 /-- The delivery producer: same ABI and record layout. -/
 @[extern "leanllvm_json_tape_native_delivery"]
@@ -206,14 +207,16 @@ opaque nativeTapeRunDelivery (input : ByteArray)
     (maxInput maxDepth maxTokens : UInt64) : ByteArray
 
 /-- **The delivery entry.**  The producer's tape, or the reference parser's refusal of the
-same bytes.  Its records are the same, and a body's decoded bytes are not produced (only its
-verdict).
+same bytes.  Its records are the same; neither a body's decoded bytes nor a lexeme's verdict is
+produced.
 
-**It does not check number lexemes.**  That check belongs to the consumer on this path: the
-materialiser refuses a malformed lexeme through `numberOfRecord` and replays the reference for the
-certified error.  The certified `parseBytesNativeTape` keeps its own check, so acceptance of this
-entry on its own is wider than the reference on malformed numbers - by design, and stated at the
-declaration rather than discovered later. -/
+**It does not check string bodies or number lexemes.**  Those checks belong to the consumer on
+this path: the materialiser refuses a malformed lexeme through `numberOfRecord` and a malformed
+body through `stringOfRecord`, and the caller replays the reference for the certified error.  The
+certified `parseBytesNativeTape` keeps its own checks, so acceptance of this entry on its own is
+wider than the reference on malformed strings and numbers - by design, and stated at the
+declaration rather than discovered later.  The producer still runs the document-wide UTF-8 scan
+and the source-body noncharacter policy. -/
 def parseBytesNativeTapeDelivery (l : Limits) (input : ByteArray) :
     Except ParseError NativeTape :=
   decodeNativeOut l input

@@ -106,12 +106,13 @@ for f in s1_block entry escape utf8 tape_native tape_flat; do
   objs+=("$work/$f.o")
 done
 
-# The delivery entry: the same staging, with the inline classifier and the
-# escape-list gate it already relies on, over its own walk instances.
+# The delivery entry: the inline classifier and the all-ASCII UTF-8 skip, with
+# no escape list.  The list existed only for the body check the shared
+# materialiser now makes, so staging does not build one.
 "$cc" "${kflags[@]}" -DFLAT_ENTRY_NAME=leanllvm_json_tape_flat_delivery \
   -DFLAT_WALK_NOPOL=leanllvm_json_walk_flat_delivery_nopol \
   -DFLAT_WALK_POL=leanllvm_json_walk_flat_delivery_pol \
-  -DFLAT_INLINE_S1=1 -DFLAT_ESCLIST_GATE=1 -DFLAT_ASCII_UTF8_SKIP=1 \
+  -DFLAT_INLINE_S1=1 -DFLAT_ABLATE_ESCLIST=1 -DFLAT_ASCII_UTF8_SKIP=1 \
   -c "$repo/kernel/json/tape_flat.c" -o "$work/tape_flat_delivery.o" ||
   die "tape_flat.c (delivery) did not build"
 objs+=("$work/tape_flat_delivery.o")
@@ -143,12 +144,16 @@ if [ "$flat_empty" = 1 ]; then
   objs+=("$work/tape_flat_walk_empty.o")
 fi
 objs+=("$work/tape_flat_walk_nopol.o" "$work/tape_flat_walk_pol.o")
-# The delivery walk instances: a body is delivered as its source span after
-# its list-driven validation.  The number grammar is not checked here: the
-# shared materialiser validates the lexeme in the read it already makes, so
-# both arms pay it once.
+# The delivery walk instances.  Neither a string body nor a number lexeme is
+# checked here: the shared materialiser validates the body in the decode that
+# copies its code points and the lexeme in the read that copies it, for both
+# arms, so our arm pays neither check twice.  A malformed body is reported by
+# that decode and the caller replays the certified parser for its `ParseError`.
+# Without a body check the escape list has no reader, so the delivery staging
+# does not build one; the source-body noncharacter policy is the walk's and is
+# kept.
 delwalk=(-DFLAT_SEP=1 -DFLAT_SKIP_EXPANDER=1 -DFLAT_VALIDATE_ONLY=1
-         -DFLAT_BODYVAL_TABLE=1 -DFLAT_ABLATE_NUMVAL=1)
+         -DFLAT_NO_ESCLIST=1 -DFLAT_ABLATE_NUMVAL=1)
 "$cc" "${kflags[@]}" "${delwalk[@]}" -DFLAT_WALK_NAME=leanllvm_json_walk_flat_delivery_nopol \
   -DFLAT_STAGE2_NAME=stage2_flat_delivery_nopol -DFLAT_POLICY=0 \
   -c "$repo/kernel/json/tape_flat_walk.c" \

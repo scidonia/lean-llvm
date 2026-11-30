@@ -70,15 +70,18 @@ open LeanLLVM.JSON.StructuralArmB
 @[inline] def recWord (buffer : ByteArray) (base i : Nat) : UInt64 :=
   readWord buffer (base + 8 * i)
 
-/-- The code points of a string record, read through its span in the arena.
-`scanCharsEnd` is the reference decoder: it handles escapes and validates the
-UTF-8 as it copies the code points.  A malformed body cannot occur on a tape
-the parser accepted, and the empty list is the unreachable fallback so the
-materialiser stays total. -/
-@[inline] def stringOfRecord (arena : ByteArray) (w : UInt64) : List Nat :=
+/-- The code points of a string record, read through its span in the arena, or
+`none` when `scanCharsEnd` refuses the body.  `scanCharsEnd` is the reference
+decoder: it handles escapes and validates the UTF-8 as it copies the code
+points.  A delivery tape can carry a body the reference refuses, because the
+delivery producer leaves string validation to this read; the refusal is then
+reported here and the caller replays the certified parser for its text.  On a
+body either parser accepts the result is the code-point list it always was. -/
+@[inline] def stringOfRecord (arena : ByteArray) (w : UInt64) :
+    Option (List Nat) :=
   match scanCharsEnd arena (recStart w + 1) 0 with
-  | .ok (cs, _) => cs
-  | .error _ => []
+  | .ok (cs, _) => some cs
+  | .error _ => none
 
 /-- The materialiser's number read: the lexeme's span copied into the value and
 validated against the RFC 8259 grammar in the same read.  The check is the
@@ -145,7 +148,10 @@ def buildValue (arena buffer : ByteArray) (base i : Nat) : Nat → Value × Nat
             (.number lex, markRefused (i + 1))
           else
             (.number lex, i + 1)
-      | 10 => (.string (stringOfRecord arena w), i + 1)
+      | 10 =>
+          match stringOfRecord arena w with
+          | some cs => (.string cs, i + 1)
+          | none => (.string [], markRefused (i + 1))
       | _ => (.null, i + 1)
 
 /-- The elements of an array whose first record is at `i`, until its closing
@@ -176,16 +182,18 @@ def buildObject (arena buffer : ByteArray) (base i : Nat) :
       else if k == 4 then
         buildObject arena buffer base (i + 1) fuel acc
       else
-        let key := stringOfRecord arena (recWord buffer base i)
-        let (v, j) := buildValue arena buffer base (i + 2) fuel
-        if refused j then (acc.reverse, j)
-        else buildObject arena buffer base j fuel ((key, v) :: acc)
+        match stringOfRecord arena (recWord buffer base i) with
+        | none => (acc.reverse, 0)
+        | some key =>
+            let (v, j) := buildValue arena buffer base (i + 2) fuel
+            if refused j then (acc.reverse, j)
+            else buildObject arena buffer base j fuel ((key, v) :: acc)
 
 end
 
-/-- The value a packed record buffer denotes, or `none` when it holds a number
-lexeme the RFC 8259 grammar refuses.  `base` is 16 for the native producer's
-object (a two-word header) and 32 for the adapter's (a four-word header). -/
+/-- The value a packed record buffer denotes, or `none` when its read refuses a
+number lexeme or a string body.  `base` is 16 for the native producer's object
+(a two-word header) and 32 for the adapter's (a four-word header). -/
 def materialise (arena buffer : ByteArray) (base count : Nat) : Option Value :=
   if count == 0 then
     some .null
@@ -345,13 +353,14 @@ def referenceValue (doc : ByteArray) : Except String (Value × Nat) :=
 
 /-- The certified parser's refusal of the same bytes.  The materialiser's
 number grammar is the reference's (`numLexB`'s, in `tape_delivery.h`'s bitmap
-form), so a lexeme it refuses is a document `parseBytes` refuses; the pair
-returns that `ParseError` itself.  The fallback is unreachable while the two
-grammars agree and exists so the function is total. -/
+form) and its string read is the reference decoder, so a body or lexeme it
+refuses is a document `parseBytes` refuses; the pair returns that `ParseError`
+itself.  The fallback is unreachable while the two reads agree and exists so
+the function is total. -/
 def certifiedError (doc : ByteArray) : Except String ParseError :=
   match parseBytes Limits.default doc with
   | .error e => .ok e
-  | .ok _ => .error "materialiser refused a number the reference accepts"
+  | .ok _ => .error "materialiser refused a body or lexeme the reference accepts"
 
 def refusalText (doc : ByteArray) : String :=
   match certifiedError doc with

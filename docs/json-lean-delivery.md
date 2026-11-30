@@ -152,3 +152,16 @@ acceptance alone is wider than the reference on malformed numbers, by design.
 
 Verification: 282-document differential, **0 divergences**; the malformed set (26 + 7 extra + a valid
 exponent document), **0 divergences**, whole-`ParseError` equality on every refusal.
+
+## Correction: the two escape documents are closed
+
+The paragraph above that calls `escaped-1m` "not reachable" measured a producer that still
+validated each string body from the escape list while the materialiser decoded the same body. That
+second walk was removable without moving the check off the call: the materialiser's own decode
+already validates the body, and it now reports a refusal instead of swallowing it, exactly as its
+number read already did. The delivery staging no longer builds the escape list.
+
+On the changed tree both documents are below 1.0 in three sessions: `escaped-32k` 0.981 / 0.990 /
+0.985, `escaped-1m` 0.999 / 0.990 / 0.990; held-out geomean 0.9513 / 0.9537 / 0.9526, shape
+geomean 0.9332 / 0.9261 / 0.9308. The bracket, the change and the evidence are in
+`docs/json-escape-delivery.md`. `numeric-1m` remains a number-grammar result, not a string one.
