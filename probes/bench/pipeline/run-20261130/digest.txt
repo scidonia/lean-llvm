@@ -1,0 +1,8 @@
+META nproc=8 reps=21 rounds=0 probe=0
+DIGEST doc=dense-1m.json arm=A status=0 count=489329 digest=868b22e35dfaebb1
+DIGEST doc=dense-1m.json arm=B status=0 count=489329 digest=868b22e35dfaebb1
+DIGEST doc=nested-1m.json arm=A status=0 count=1048451 digest=2f230641b1f797df
+DIGEST doc=nested-1m.json arm=B status=0 count=1048451 digest=2f230641b1f797df
+DIGEST doc=escaped-32k.json arm=A status=0 count=5473 digest=3c441f6efcb0888c
+DIGEST doc=escaped-32k.json arm=B status=0 count=5473 digest=3c441f6efcb0888c
+DONE

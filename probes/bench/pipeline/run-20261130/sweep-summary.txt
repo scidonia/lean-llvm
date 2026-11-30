@@ -1,0 +1,11 @@
+speed-up of the variant over the measured arm (4 rounds x 11 reps, arms alternating, digests equal)
+variant     dense   nested  escaped
+c1          0.755    0.808    0.803
+c16         0.943    0.964    0.947
+c2          0.821    0.876    0.836
+c32         0.975    0.945    0.962
+c4          0.873    0.908    0.886
+c64         0.967    0.950    0.975
+c8          0.919    0.921    0.924
+seq         0.960    0.953    0.956
+seqnc       1.031    1.157    0.990

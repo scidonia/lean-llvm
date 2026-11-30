@@ -1,0 +1,40 @@
+META nproc=8 reps=11 rounds=4 probe=0
+DIGEST doc=dense-1m.json arm=A status=0 count=489329 digest=868b22e35dfaebb1
+DIGEST doc=dense-1m.json arm=B status=0 count=489329 digest=868b22e35dfaebb1
+DIGEST doc=nested-1m.json arm=A status=0 count=1048451 digest=2f230641b1f797df
+DIGEST doc=nested-1m.json arm=B status=0 count=1048451 digest=2f230641b1f797df
+DIGEST doc=escaped-32k.json arm=A status=0 count=5473 digest=3c441f6efcb0888c
+DIGEST doc=escaped-32k.json arm=B status=0 count=5473 digest=3c441f6efcb0888c
+ROUND r=1 order=ab load0=0.23 mhz0=2695.948
+ROW r=1 doc=dense-1m.json arm=measured median_ns=2107152 min_ns=2098870 reps=11 agree=1
+ROW r=1 doc=dense-1m.json arm=pipeline median_ns=2324909 min_ns=2296596 reps=11 agree=1
+ROW r=1 doc=nested-1m.json arm=measured median_ns=3404009 min_ns=3372101 reps=11 agree=1
+ROW r=1 doc=nested-1m.json arm=pipeline median_ns=3665210 min_ns=3637449 reps=11 agree=1
+ROW r=1 doc=escaped-32k.json arm=measured median_ns=54863 min_ns=54692 reps=11 agree=1
+ROW r=1 doc=escaped-32k.json arm=pipeline median_ns=59810 min_ns=59208 reps=11 agree=1
+ROUND_END r=1 load1=0.29 steal_all=0 steal_cpu0=0 mhz1=2695.948
+ROUND r=2 order=ba load0=0.29 mhz0=2695.948
+ROW r=2 doc=dense-1m.json arm=pipeline median_ns=2293652 min_ns=2276917 reps=11 agree=1
+ROW r=2 doc=dense-1m.json arm=measured median_ns=2103326 min_ns=2091769 reps=11 agree=1
+ROW r=2 doc=nested-1m.json arm=pipeline median_ns=3665602 min_ns=3638701 reps=11 agree=1
+ROW r=2 doc=nested-1m.json arm=measured median_ns=3372261 min_ns=3362706 reps=11 agree=1
+ROW r=2 doc=escaped-32k.json arm=pipeline median_ns=59159 min_ns=58738 reps=11 agree=1
+ROW r=2 doc=escaped-32k.json arm=measured median_ns=54792 min_ns=54572 reps=11 agree=1
+ROUND_END r=2 load1=0.29 steal_all=0 steal_cpu0=0 mhz1=2695.948
+ROUND r=3 order=ab load0=0.29 mhz0=2695.948
+ROW r=3 doc=dense-1m.json arm=measured median_ns=2085640 min_ns=2079221 reps=11 agree=1
+ROW r=3 doc=dense-1m.json arm=pipeline median_ns=2277098 min_ns=2265841 reps=11 agree=1
+ROW r=3 doc=nested-1m.json arm=measured median_ns=3373493 min_ns=3361846 reps=11 agree=1
+ROW r=3 doc=nested-1m.json arm=pipeline median_ns=3664169 min_ns=3652551 reps=11 agree=1
+ROW r=3 doc=escaped-32k.json arm=measured median_ns=54612 min_ns=54462 reps=11 agree=1
+ROW r=3 doc=escaped-32k.json arm=pipeline median_ns=59239 min_ns=58908 reps=11 agree=1
+ROUND_END r=3 load1=0.29 steal_all=0 steal_cpu0=0 mhz1=2695.948
+ROUND r=4 order=ba load0=0.29 mhz0=2695.948
+ROW r=4 doc=dense-1m.json arm=pipeline median_ns=2288725 min_ns=2279911 reps=11 agree=1
+ROW r=4 doc=dense-1m.json arm=measured median_ns=2108635 min_ns=2096696 reps=11 agree=1
+ROW r=4 doc=nested-1m.json arm=pipeline median_ns=3667264 min_ns=3655766 reps=11 agree=1
+ROW r=4 doc=nested-1m.json arm=measured median_ns=3381795 min_ns=3373412 reps=11 agree=1
+ROW r=4 doc=escaped-32k.json arm=pipeline median_ns=59490 min_ns=59158 reps=11 agree=1
+ROW r=4 doc=escaped-32k.json arm=measured median_ns=71397 min_ns=55003 reps=11 agree=1
+ROUND_END r=4 load1=0.29 steal_all=0 steal_cpu0=0 mhz1=2695.948
+DONE

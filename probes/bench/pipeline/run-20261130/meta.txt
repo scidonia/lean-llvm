@@ -1,0 +1,16 @@
+host=nixos
+kernel=Linux 6.18.64 x86_64
+cpu_model=AMD EPYC 9B45
+nproc=8
+affinity_cpu=0
+reps=21 rounds=6
+governor=n/a
+isa_flags=avx2 avx512bw avx512f avx512vbmi avx512vl pclmulqdq 
+doc_sha256=d6ca45155c824b2074a8c44dde6a1d632d48c997e689e1f584e3b629c298f3c4 dense-1m.json
+doc_sha256=c0100892efc7a717f47c17c7d39d84ba793f3f88084b08385d59b13b4838ca4b nested-1m.json
+doc_sha256=8599216cd8ba6d1255a793a57007785dc744c4b0c7d6920101ce34d104efc4ff escaped-32k.json
+exe_sha256=df3bd7e7b528b55b67f607966004e1cea79898a23156e114557f75375de86251
+probe_sha256=c4385624f3a1c6f07e0bea6cac5e7a02da84062f339faa05565662352f8fcfd7
+measured_archive_sha256=cfa0c9430c596d071adf63a7f5e494f22b85ae78a5d1d4f448a643ba0b20f72d
+pipe_archive_sha256=a5c99a6e2825e2309ede2dbb9160ee39765580c36c6540c5e4b1595e3f2c7563
+cc=clang version 21.1.8

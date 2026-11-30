@@ -1,0 +1,13 @@
+document                     measured_ns   pipeline_ns   speedup
+----------------------------------------------------------------
+dense-1m.json                     2126642       2782876     0.764x
+    round medians measured=[2126612, 2131198, 2124689, 2126672, 2112029, 2137227]
+    round medians pipeline=[2790878, 2782096, 2776707, 2788014, 2766763, 2783657]
+nested-1m.json                    3388205       4196428     0.807x
+    round medians measured=[3536176, 3386352, 3377459, 3356837, 3444549, 3390058]
+    round medians pipeline=[4186683, 4196628, 4196227, 4168466, 4212031, 4198701]
+escaped-32k.json                    55012         68127     0.807x
+    round medians measured=[55092, 54853, 54932, 53951, 55373, 56174]
+    round medians pipeline=[68062, 68042, 68493, 67431, 68192, 68383]
+
+BAR producer >= 1.5x on at least two of three documents: MISSED (0/3: none)
