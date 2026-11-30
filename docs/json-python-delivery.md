@@ -364,3 +364,27 @@ parse alone is 1.186 ms against 0.608. Reaching 1.10 requires a builder **13% fa
 on a document where both build the same 32,605 dicts and 97,815 keys — presizing cannot produce that.
 Dense's remaining deficit is its **parse** (1.95×) plus the comparator's builder efficiency, not a
 count the builder lacks.
+
+## The string fix alone: 1.070, and dense under 1.25
+
+The count machinery is reverted byte-for-byte; the only change is seven lines in the builder — a
+one-character body returns `PyUnicode_FromStringAndSize` (CPython's cached single-character object),
+which is the common case for `dense`'s `"n"` key. Everything else keeps `PyUnicode_New` plus one
+copy, and the certified archive is byte-identical (`766222930…`).
+
+| | run 1 | run 2 | prior merged |
+|---|---:|---:|---:|
+| **all ten** | **1.0700** | **1.0717** | 1.0781 |
+| held-out six | 1.0846 | 1.0926 | 1.0909 |
+| shapes four | **1.0484** | **1.0411** | 1.0590 |
+| **dense full** | **1.1935** | **1.1831** | 1.3129 |
+| dense build | 1.0991 | 1.0640 | 1.2428 |
+| deliver/certified | 0.8525 | 0.8556 | 0.8587 |
+
+Per document: api 1.040, config 1.027, log 1.032, unicode 1.021, nested 0.876, numeric **0.998** —
+and the remaining above-1 documents are `geo` 1.263, `escaped-32k` 1.197, `dense` 1.183,
+`escaped-1m` 1.136, all **parse-bound**.
+
+The 0.41 ms was reproducible without the count, and dropping the count recovered the aggregate
+exactly as predicted. **This is the best measured Python position: 1.070 all ten, 1.085 held-out,
+1.048 shapes.**

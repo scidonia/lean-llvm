@@ -157,10 +157,15 @@ static int pd_ascii(const uint8_t *p, size_t n) {
     return 1;
 }
 
-/* A validated UTF-8 body as a Python string.  ASCII bytes become a one-byte
-   string with one copy; anything else goes through the decoder. */
+/* A validated UTF-8 body as a Python string.  A one-character body is a
+   cached object in CPython, so the generic constructor returns it without
+   allocating; that is the common case for the dense comparison's `n` key.
+   Longer ASCII bodies become a one-byte string with one copy, and anything
+   else goes through the decoder. */
 static PyObject *new_unicode_utf8(const uint8_t *s, Py_ssize_t n) {
     PyObject *u;
+    if (n == 1)
+        return PyUnicode_FromStringAndSize((const char *)s, 1);
     if (n >= 0 && pd_ascii(s, (size_t)n)) {
         u = PyUnicode_New(n, 127);
         if (!u) return NULL;
