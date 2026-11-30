@@ -35,8 +35,11 @@ stages lose their tight block loops and their ILP. The walk core stayed where it
 
 ## The decisive number
 
-**The fixed tape wrapper alone is 1.849× simdjson** on the held-out six — 49.7% of arm A's
-Lean call. It is the `n`-word tape allocation plus the adapter, and it is
+**Correction (30 November).** The 1.849× figure below was derived by composition and is
+wrong. A direct bracket (`docs/json-allocation-contract-result.md`) puts allocation + copy +
+FFI + adapter at **1.9% of the parse** and credits the 1.849× to the **Lean fold**, which is
+8-9× the same fold in C. The stop decision stands, for a better-stated reason: the producer
+is ~1.9-2.0× and the Lean consumer ~1.8×, independently. It is the `n`-word tape allocation plus the adapter, and it is
 producer-independent: **a tape-producing producer cannot reach 1.10 on this host even if its
 own code took zero time.**
 

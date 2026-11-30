@@ -45,13 +45,16 @@ opaque byteArrayAddr (b : @& ByteArray) : USize
 cannot remove; they do no clock reads themselves.  `freshAddr` returns the two
 addresses of two consecutive calls' representations, with both results still
 alive, so a returned address cannot be a freed allocation reused by the next
-call. -/
+call.  `expectFresh` is true for an arm whose contract is a fresh owned object;
+an arm that deliberately reuses one buffer or returns no object declares the
+addresses it does return and sets it false. -/
 structure Arm where
   name : String
   reuse : String
   summaryCore : ByteArray → IO (Except String Summary)
   parseOnlyCore : ByteArray → IO (Except String Nat)
   freshAddr : ByteArray → IO (USize × USize)
+  expectFresh : Bool := true
 
 /-! ### Statistics -/
 
@@ -255,7 +258,9 @@ def checkGoldens (arms : List Arm) : IO (Nat × Nat) := do
 
 /-- One arm's no-reuse check: two consecutive identical inputs both parse, their
 summaries agree with the oracle, and the two representations occupy different
-addresses.  Both are reported; a reused result fails the address comparison. -/
+addresses.  Both are reported; a reused result fails the address comparison for
+an arm whose contract is a fresh object, and an arm that declares reuse reports
+the addresses without failing on them. -/
 def selfCheckOne (arm : Arm) (name : String) (want : Summary) (doc : ByteArray) :
     IO (Nat × Nat) := do
   let r1 ← arm.summaryCore doc
@@ -265,8 +270,9 @@ def selfCheckOne (arm : Arm) (name : String) (want : Summary) (doc : ByteArray) 
       let equal := a == b && a == want
       let (p1, p2) ← arm.freshAddr doc
       let fresh := p1 != p2
+      let freshOk := if arm.expectFresh then fresh else true
       IO.println s!"SELFCHECK doc={name} arm={arm.name} first={a.render} second={b.render} equal={equal} addr1={p1} addr2={p2} distinct={fresh}"
-      pure (if equal && fresh then (1, 0) else (0, 1))
+      pure (if equal && freshOk then (1, 0) else (0, 1))
   | .error e, _ =>
       IO.println s!"SELFCHECK doc={name} arm={arm.name} first=refused {e} result=FAIL"
       pure (0, 1)

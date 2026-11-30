@@ -199,3 +199,13 @@ name = "leanllvm-json-structural-pair"
 srcDir = "probes/bench"
 root = "StructuralPair"
 moreLinkArgs = [".lake/build/native-tape/libnative_tape.a", ".lake/build/simdjson-adapter/libll_simdjson_lean.a", ".lake/build/structural/structural_ptr.o", "-L/nix/store/jglxdk9y0yfk3mc9dbr675pfmv42a89y-simdjson-5.0.5/lib", "-lsimdjson", "-Wl,-rpath,/nix/store/jglxdk9y0yfk3mc9dbr675pfmv42a89y-simdjson-5.0.5/lib"]
+
+# The output-contract instrument: arm A, the three ownership variants and arm B,
+# plus the attribution bracket over the shipped adapter's pieces.  The C
+# archives are built by probes/bench/alloc-contract/build.sh before the exe,
+# since Lake does not treat moreLinkArgs as an input.
+[[lean_exe]]
+name = "leanllvm-json-alloc-contract"
+srcDir = "probes/bench"
+root = "AllocContractBench"
+moreLinkArgs = [".lake/build/alloc-contract/liballoc_contract.a", ".lake/build/native-tape/libnative_tape.a", ".lake/build/simdjson-adapter/libll_simdjson_lean.a", ".lake/build/structural/structural_ptr.o", "-L/nix/store/jglxdk9y0yfk3mc9dbr675pfmv42a89y-simdjson-5.0.5/lib", "-lsimdjson", "-Wl,-rpath,/nix/store/jglxdk9y0yfk3mc9dbr675pfmv42a89y-simdjson-5.0.5/lib"]

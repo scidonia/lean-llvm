@@ -152,9 +152,11 @@ def producerRefusal (status reason : Nat) (offset : UInt64) (found : UInt8)
   | 3 => .depthExceeded
   | _ => .outOfCapacity
 
-/-- **The native entry.**  One call to the native producer, and the packed tape
-or the reference parser's refusal of the same bytes.  The header is decoded here
-and nowhere else; the records stay in the buffer the adapter returned.
+/-- Decode a packed tape object and, on a refusal, the reference parser's error
+for the same bytes.  The header is decoded here and nowhere else; the records
+stay in the buffer the adapter returned.  `out` is the object an entry
+returned (or a caller's buffer that an entry filled); its size is
+`16 + 8 * count` on success.
 
 The producer decides *whether* an input is refused.  On a refusal the scalar
 reference entry is replayed on the same limits and bytes and its `ParseError` is
@@ -168,9 +170,7 @@ The replay is sound under one hypothesis: the producer accepts exactly the
 documents the reference accepts.  That is what makes every refusal the entry
 reaches a refusal with a reference error to report, and it is what the 372-row
 differential observes and no theorem states. -/
-def parseBytesNativeTape (l : Limits) (input : ByteArray) : Except ParseError NativeTape :=
-  let out := nativeTapeRun input l.maxInput.toUInt64 l.maxDepth.toUInt64
-    l.maxTokens.toUInt64
+def decodeNativeOut (l : Limits) (input out : ByteArray) : Except ParseError NativeTape :=
   let h := readWord out 0
   let status := (h &&& 0xFF).toNat
   let reason := ((h >>> 8) &&& 0xFF).toNat
@@ -183,5 +183,13 @@ def parseBytesNativeTape (l : Limits) (input : ByteArray) : Except ParseError Na
       match parseBytes l input with
       | .error e => .error e
       | .ok _ => .error (producerRefusal status reason offset found lit)
+
+/-- **The native entry.**  One call to the native producer, and the packed tape
+or the reference parser's refusal of the same bytes, decoded by
+`decodeNativeOut`. -/
+def parseBytesNativeTape (l : Limits) (input : ByteArray) : Except ParseError NativeTape :=
+  decodeNativeOut l input
+    (nativeTapeRun input l.maxInput.toUInt64 l.maxDepth.toUInt64
+      l.maxTokens.toUInt64)
 
 end LeanLLVM.JSON
