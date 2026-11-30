@@ -68,3 +68,32 @@ materially is the shipped digest the user's value to change.
 
 Worker `~/digestpot/{foldbench.c,run1.txt,run2.txt,run3.txt,run-o2.txt,tags/*.tags}`; analysis in
 `/tmp/digestpot/`. No repository file was written by that lane.
+
+## The bracket: the chain is hidden, and the change loses
+
+Built as two binaries differing **only** in the Lean fold (`StructuralSummary.lean`); the producer
+archive `a70d5f01…` and `structural_ptr.o` `ea8b4463…` are byte-identical.
+
+| document | serial 4-cycle fold | 4-lane fold | endpoint delta | achieved vs predicted |
+|---|---:|---:|---:|---:|
+| api-64k | 19,450 | 26,830 | **+12.8%** | -95% |
+| config-16k | 5,378 | 7,342 | +14.4% | -86% |
+| escaped-32k | 2,108 | 3,546 | +7.4% | -105% |
+| geo-64k | 17,787 | 30,972 | +14.1% | -124% |
+| log-64k | 10,336 | 15,418 | +13.0% | -95% |
+| unicode-32k | 4,922 | 7,566 | +11.9% | -92% |
+
+Held-out geomean: serial 31,155 ns, 4-lane 34,962 ns — **the 4-lane endpoint is 12.2% slower**,
+6 of 6 rounds slower on every held-out document, and the 2-lane diagnostic is 6.3% slower too. The
+fold itself is 52.6% slower in the 4-lane form: the per-tag lane-selection branch chain costs
+0.67-0.96 ns/tag against the 0.77 ns/tag the shorter dependency chain could save.
+
+**Why:** the Lean fold is **not chain-bound**. Its generated loop is a jump-table dispatch of ~14-15
+uops per tag; the 4-cycle `xor`/`imul` chain is already hidden behind it. The tag-array bench that
+predicted 3.80x measured the chain in isolation, which is exactly the composition error this
+programme has spent the day correcting.
+
+**Decision: the digest does not change.** The projected 12% was an upper bound that assumed
+additivity, the measured effect is -12%, and the proof (`summaryOfTapeFast_eq`), ten corpus digests,
+three comparator arms, every `--expect` file and 75 evidence rows stay as they are. The 3.80x is
+real for a chain-bound fold and irrelevant for this one.
