@@ -32,6 +32,7 @@ safe definitions that stand in for reasoning are the shipped fold.
 -/
 import LeanLLVM.JSON.ParseNative
 import LeanLLVM.JSON.StructuralSummary
+import LeanLLVM.JSON.StructuralFoldCorrect
 
 namespace LeanLLVM.JSON.StructuralFoldVariants
 

@@ -164,8 +164,198 @@ def summaryLoop (t : NativeTape) (i fuel : Nat) (s : Summary) : Summary :=
   | 0 => s
   | f + 1 => summaryLoop t (i + 1) f (stepRecord t i s)
 
+/-! ### The shipped fold's implementation
+
+`summaryLoop` is the specification: it reads each record with a `Nat` index and
+a `Summary` per step.  The implementation below keeps the cursor and the
+accumulator as `USize`/`UInt64` scalars, reads each record as one little-endian
+word, and carries the tape's `16 + 8 * count` bound as an erased proof.  It is
+an ordinary safe definition: `ByteArray.uget` takes the bound proof as an
+argument, so nothing here is `unsafe` and nothing is trusted.
+
+`summaryOfTapeFast` checks the bound once and falls back to the specification
+when it does not hold, which makes it total on every `NativeTape`.  On a tape
+`decodeNativeOut` returned, the check is true by the tape ABI, so the shipped
+`summaryOfTape` is replaced with this loop at codegen (`@[implemented_by]`) and
+`StructuralFoldCorrect.summaryOfTapeFast_eq` proves the replacement returns the
+same summary as `summaryLoop`. -/
+
+/-- A bounds-checked byte read at a `USize` offset.  The proof is erased at
+codegen; the read is the `uget` extern. -/
+@[inline] def byteAt (b : ByteArray) (p : USize) (h : p.toNat < b.size) : UInt8 :=
+  b.uget p h
+
+/-- `(a + k).toNat` does not wrap when the sum fits a `USize`. -/
+theorem usize_add_toNat_of_lt {a k : USize} (h : a.toNat + k.toNat < USize.size) :
+    (a + k).toNat = a.toNat + k.toNat := by
+  rw [USize.toNat_add, Nat.mod_eq_of_lt h]
+
+private theorem usize_lt_size_of_le_seven (n : Nat) (h : n ≤ 7) : n < USize.size := by
+  rcases USize.size_eq with hs | hs
+  · rw [hs]; omega
+  · rw [hs]; omega
+
+theorem usize_zero_toNat : (0:USize).toNat = 0 := by
+  apply USize.toNat_ofNat_of_lt; exact usize_lt_size_of_le_seven 0 (by omega)
+theorem usize_one_toNat : (1:USize).toNat = 1 := by
+  apply USize.toNat_ofNat_of_lt; exact usize_lt_size_of_le_seven 1 (by omega)
+theorem usize_two_toNat : (2:USize).toNat = 2 := by
+  apply USize.toNat_ofNat_of_lt; exact usize_lt_size_of_le_seven 2 (by omega)
+theorem usize_three_toNat : (3:USize).toNat = 3 := by
+  apply USize.toNat_ofNat_of_lt; exact usize_lt_size_of_le_seven 3 (by omega)
+theorem usize_four_toNat : (4:USize).toNat = 4 := by
+  apply USize.toNat_ofNat_of_lt; exact usize_lt_size_of_le_seven 4 (by omega)
+theorem usize_five_toNat : (5:USize).toNat = 5 := by
+  apply USize.toNat_ofNat_of_lt; exact usize_lt_size_of_le_seven 5 (by omega)
+theorem usize_six_toNat : (6:USize).toNat = 6 := by
+  apply USize.toNat_ofNat_of_lt; exact usize_lt_size_of_le_seven 6 (by omega)
+theorem usize_seven_toNat : (7:USize).toNat = 7 := by
+  apply USize.toNat_ofNat_of_lt; exact usize_lt_size_of_le_seven 7 (by omega)
+theorem usize_eight_toNat : (8:USize).toNat = 8 := by
+  apply USize.toNat_ofNat_of_lt
+  rcases USize.size_eq with h | h
+  · rw [h]; decide
+  · rw [h]; decide
+theorem usize_sixteen_toNat : (16:USize).toNat = 16 := by
+  apply USize.toNat_ofNat_of_lt
+  rcases USize.size_eq with h | h
+  · rw [h]; decide
+  · rw [h]; decide
+
+/-- A byte at offset `p + k`, with the bound expressed as a `Nat` sum. -/
+@[inline] def byteAtOffset (b : ByteArray) (p k : USize)
+    (h : p.toNat + k.toNat < b.size) (hu : b.size < USize.size) : UInt8 :=
+  byteAt b (p + k) (by
+    rw [usize_add_toNat_of_lt (by omega)]
+    exact h)
+
+/-- The `Nat` bound needed for a byte at `p + k`, from the word's own bound. -/
+theorem boundOf (b : ByteArray) (p k : USize) (hp : p.toNat + 7 < b.size)
+    (hu : b.size < USize.size) (hk : k.toNat ≤ 7) : p.toNat + k.toNat < b.size := by
+  have : p.toNat + k.toNat ≤ p.toNat + 7 := by omega
+  omega
+
+/-- A little-endian 64-bit word at a `USize` offset: eight byte loads, the
+encoding `readWord` decodes.  The compiler drops the seven loads whose bits the
+fold never observes. -/
+@[inline] def wordAt (b : ByteArray) (p : USize)
+    (hp : p.toNat + 7 < b.size) (hu : b.size < USize.size) : UInt64 :=
+  (byteAtOffset b p 0 (boundOf b p 0 hp hu (by rw [usize_zero_toNat]; omega)) hu).toUInt64 |||
+  ((byteAtOffset b p 1 (boundOf b p 1 hp hu (by rw [usize_one_toNat]; omega)) hu).toUInt64 <<< 8) |||
+  ((byteAtOffset b p 2 (boundOf b p 2 hp hu (by rw [usize_two_toNat]; omega)) hu).toUInt64 <<< 16) |||
+  ((byteAtOffset b p 3 (boundOf b p 3 hp hu (by rw [usize_three_toNat]; omega)) hu).toUInt64 <<< 24) |||
+  ((byteAtOffset b p 4 (boundOf b p 4 hp hu (by rw [usize_four_toNat]; omega)) hu).toUInt64 <<< 32) |||
+  ((byteAtOffset b p 5 (boundOf b p 5 hp hu (by rw [usize_five_toNat]; omega)) hu).toUInt64 <<< 40) |||
+  ((byteAtOffset b p 6 (boundOf b p 6 hp hu (by rw [usize_six_toNat]; omega)) hu).toUInt64 <<< 48) |||
+  ((byteAtOffset b p 7 (boundOf b p 7 hp hu (by rw [usize_seven_toNat]; omega)) hu).toUInt64 <<< 56)
+
+/-- One FNV-1a step on a `UInt64` accumulator. -/
+@[inline] def fnv (h : UInt64) (t : UInt8) : UInt64 :=
+  (h ^^^ t.toUInt64) * prime
+
+/-- The tag of a kind word; kinds 4 and 5 emit nothing (`0` is not a tag), 10
+is the string whose key/value decision needs the successor, and any other kind
+emits the null tag (which is `stepRecord`'s default). -/
+@[inline] def tagOf (k : UInt64) : UInt8 :=
+  if k == 0 then tagArrOpen
+  else if k == 1 then tagArrClose
+  else if k == 2 then tagObjOpen
+  else if k == 3 then tagObjClose
+  else if k == 4 then 0
+  else if k == 5 then 0
+  else if k == 6 then tagNull
+  else if k == 7 then tagTrue
+  else if k == 8 then tagFalse
+  else if k == 9 then tagNumber
+  else if k == 10 then tagString
+  else tagNull
+
+/-- The fold over `remaining` records from the `USize` cursor `p`, with the
+accumulator as scalars.  The invariant is the tape's record bound: the eight
+bytes of every remaining record lie inside the buffer. -/
+def foldWordLoop (b : ByteArray) (p remaining : USize)
+    (hp : p.toNat + 8 * remaining.toNat ≤ b.size) (hu : b.size < USize.size)
+    (hash c : UInt64) : UInt64 × UInt64 :=
+  if hr : remaining = 0 then
+    (hash, c)
+  else
+    have h1 : 1 ≤ remaining.toNat := by
+      have hz : (0 : USize) < remaining := USize.pos_iff_ne_zero.mpr hr
+      have := (USize.lt_iff_toNat_lt).mp hz
+      omega
+    let hbyte : p.toNat + 7 < b.size := by omega
+    let w := wordAt b p hbyte hu
+    let k := w &&& 0xF
+    let tag : UInt8 :=
+      if k == 10 then
+        if hr1 : (1 : USize) < remaining then
+          have h8 : (p + 8).toNat = p.toNat + 8 := by
+            rw [usize_add_toNat_of_lt (by rw [usize_eight_toNat]; omega), usize_eight_toNat]
+          have hb2 : (p + 8).toNat + 7 < b.size := by
+            rw [h8]
+            have hlt : (1 : USize).toNat < remaining.toNat := (USize.lt_iff_toNat_lt).mp hr1
+            rw [usize_one_toNat] at hlt
+            omega
+          let w2 := wordAt b (p + 8) hb2 hu
+          if recKind w2 == 5 then tagKey else tagString
+        else tagString
+      else tagOf k
+    let h' := if tag != 0 then fnv hash tag else hash
+    let c' := if tag != 0 then c + 1 else c
+    foldWordLoop b (p + 8) (remaining - 1) (by
+        have h8 : (p + 8).toNat = p.toNat + 8 := by
+          rw [usize_add_toNat_of_lt (by rw [usize_eight_toNat]; omega), usize_eight_toNat]
+        have hsub : (remaining - 1).toNat = remaining.toNat - 1 := by
+          rw [USize.toNat_sub_of_le (a := remaining) (b := 1) (by
+            rw [USize.le_iff_toNat_le, usize_one_toNat]; exact h1), usize_one_toNat]
+        rw [h8, hsub]
+        omega) hu h' c'
+termination_by remaining.toNat
+decreasing_by
+  have hsub : (remaining - 1).toNat = remaining.toNat - 1 := by
+    rw [USize.toNat_sub_of_le (a := remaining) (b := 1) (by
+      have hz : (0 : USize) < remaining := USize.pos_iff_ne_zero.mpr hr
+      rw [USize.le_iff_toNat_le, usize_one_toNat]
+      have := (USize.lt_iff_toNat_lt).mp hz
+      omega), usize_one_toNat]
+  rw [hsub]
+  omega
+
+/-- The tag of the record whose word is `w`, given the successor word when one
+exists.  This is the fast loop's decision; `stepRecord_eq` proves it is
+`stepRecord`'s. -/
+@[inline] def stringTag (next : Option UInt64) : UInt8 :=
+  match next with
+  | some w2 => if recKind w2 == 5 then tagKey else tagString
+  | none => tagString
+
+@[inline] def tagOfRecord (w : UInt64) (next : Option UInt64) : UInt8 :=
+  let k := w &&& 0xF
+  if k == 10 then stringTag next else tagOf k
+
+/-- **The proved implementation.**  Folds the packed records with scalar state.
+The bound `16 + 8 * count ≤ size` is the tape's own invariant (`decodeNativeOut`
+derives `count` from the size); when it does not hold the specification is used,
+so this is total and safe for every `NativeTape`. -/
+def summaryOfTapeFast (t : NativeTape) : Summary :=
+  if h : 16 + 8 * t.count ≤ t.buffer.size then
+    if hu : t.buffer.size < USize.size then
+      have hcount : t.count < USize.size := by omega
+      have hrem : t.count.toUSize.toNat = t.count := by
+        rw [Nat.toUSize_eq, USize.toNat_ofNat_of_lt' hcount]
+      have hp : (16 : USize).toNat + 8 * t.count.toUSize.toNat ≤ t.buffer.size := by
+        rw [usize_sixteen_toNat, hrem]
+        exact h
+      let r := foldWordLoop t.buffer 16 t.count.toUSize hp hu seed 0
+      { count := r.2.toNat, digest := r.1 }
+    else summaryLoop t 0 t.count { count := 0, digest := seed }
+  else summaryLoop t 0 t.count { count := 0, digest := seed }
+
 /-- **Arm A's consumer.**  Folds the packed records in the buffer the native
-entry returned, without materialising a token list. -/
+entry returned, without materialising a token list.  The body is the
+specification; code generation uses `summaryOfTapeFast`, whose agreement with
+this body is `StructuralFoldCorrect.summaryOfTapeFast_eq`. -/
+@[implemented_by summaryOfTapeFast]
 def summaryOfTape (t : NativeTape) : Summary :=
   summaryLoop t 0 t.count empty
 
