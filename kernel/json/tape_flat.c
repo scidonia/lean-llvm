@@ -19,13 +19,35 @@
    walk is the committed walk's grammar text under the changes its file states. */
 #include "tape_flat.h"
 
+/* Run the classifier's text in this translation unit, keep its masks in
+   registers and stage the entry words in one array, so the block loop pays no
+   mask or emitter call per block.  The classifier is the proved unit's text
+   (`s1_block_impl.h`), not a second version of it. */
+#ifndef FLAT_INLINE_S1
+#define FLAT_INLINE_S1 0
+#endif
+
+/* The inline classifier's OR of every loaded lane answers whether the document
+   is all ASCII; an all-ASCII document is a valid UTF-8 prefix by construction,
+   so the whole-document validation call is skipped when the probe says so. */
+#ifndef FLAT_ASCII_UTF8_SKIP
+#define FLAT_ASCII_UTF8_SKIP 0
+#endif
+#if FLAT_ASCII_UTF8_SKIP && !FLAT_INLINE_S1
+#error "FLAT_ASCII_UTF8_SKIP needs FLAT_INLINE_S1: the probe is its OR word"
+#endif
+
 #include "entry.h"
 #include "escape.h"
 #include "s1_block.h"
+#if FLAT_INLINE_S1
+#include "s1_block_impl.h"
+#endif
 #include "tape_bodyscan.h"
 #include "tape_sink.h"
 #include "utf8.h"
 
+#include <immintrin.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -49,6 +71,21 @@
 #endif
 #ifndef FLAT_WALK_POL
 #define FLAT_WALK_POL leanllvm_json_walk_flat_pol
+#endif
+
+/* Diagnostic ablations of the staging pass.  `UTF8` skips the whole-document
+   validation call; `ESCLIST` skips the escape-list build.  `ESCLIST_GATE`
+   skips a block's escape-list call when the block holds neither a control nor
+   a backslash byte, which is the only condition under which the list cannot
+   gain an entry.  The measured build defines none of them. */
+#ifndef FLAT_ABLATE_UTF8
+#define FLAT_ABLATE_UTF8 0
+#endif
+#ifndef FLAT_ABLATE_ESCLIST
+#define FLAT_ABLATE_ESCLIST 0
+#endif
+#ifndef FLAT_ESCLIST_GATE
+#define FLAT_ESCLIST_GATE 0
 #endif
 
 /* The two walk variants.  The policy-free one is chosen only when the document
@@ -129,9 +166,12 @@ uint64_t FLAT_ENTRY_NAME(const uint8_t *data, uint64_t n,
                                  uint64_t max_input, uint64_t max_depth,
                                  uint64_t max_tokens, uint64_t *rec,
                                  uint64_t cap, tape_outcome *out) {
-    uint64_t nblk, ep_words, xp_words, scratch_bytes, window_bytes, bytes, i;
+    uint64_t nblk, ep_words, xp_words, ent_words, scratch_bytes, window_bytes;
+    uint64_t bytes, i;
     uint64_t k = 0, nxp = 0;
     uint64_t nquote = 0;
+    int ascii_doc = 0;
+    uint64_t *ent = NULL;
     unsigned char *mem;
     uintptr_t at;
     uint32_t *ep;
@@ -171,9 +211,15 @@ uint64_t FLAT_ENTRY_NAME(const uint8_t *data, uint64_t n,
     nblk = (n + 63) >> 6;
     ep_words = nblk * 64 + 8;
     xp_words = nblk * 64 + 72;
+#if FLAT_INLINE_S1
+    ent_words = nblk + 8;
+#else
+    ent_words = 0;
+#endif
     scratch_bytes = n + TAPE_US_SLACK;
     window_bytes = TAPE_PAD_BEFORE + n + TAPE_PAD_AFTER;
-    bytes = (ep_words + xp_words) * 4 + scratch_bytes + window_bytes + 32;
+    bytes = (ep_words + xp_words) * 4 + ent_words * 8 + scratch_bytes +
+            window_bytes + 32;
     if (bytes > (uint64_t)SIZE_MAX) {
         out->status = TAPE_STATUS_NO_MEMORY;
         return out->status;
@@ -186,6 +232,9 @@ uint64_t FLAT_ENTRY_NAME(const uint8_t *data, uint64_t n,
     }
 
     at = ((uintptr_t)mem + 15) & ~(uintptr_t)15;
+    ent = (uint64_t *)at;
+    at += (uintptr_t)ent_words * sizeof(uint64_t);
+    at = (at + 15) & ~(uintptr_t)15;
     ep = (uint32_t *)at;
     at += (uintptr_t)ep_words * sizeof(uint32_t);
     at = (at + 15) & ~(uintptr_t)15;
@@ -205,32 +254,95 @@ uint64_t FLAT_ENTRY_NAME(const uint8_t *data, uint64_t n,
         s1_masks m;
         uint64_t xcarry[2] = {0, 0};
         uint64_t prevS = 0;
+#if FLAT_ASCII_UTF8_SKIP
+        __m256i ascii_acc = _mm256_setzero_si256();
+#endif
 
         memset(&sc, 0, sizeof sc);
+#if FLAT_INLINE_S1
         for (i = 0; i < nblk; i++) {
             const uint8_t *p = win + (i << 6);
-            uint64_t S, ent, lim64;
+            __m256i v0 = _mm256_loadu_si256((const __m256i *)(const void *)p);
+            __m256i v1 =
+                _mm256_loadu_si256((const __m256i *)(const void *)(p + 32));
+            uint64_t qm, sm, im, ws, bm, ctl, S, e, lim64;
+#if FLAT_ASCII_UTF8_SKIP
+            ascii_acc = _mm256_or_si256(ascii_acc,
+                                        _mm256_or_si256(v0, v1));
+#endif
+            s1f_masks(v0, v1, (S1F *)&sc, &qm, &sm, &im, &ws, &bm, &ctl);
+            nquote |= qm;
+            S = ~(qm | sm | im | ws);
+            e = qm | (sm & ~im);
+            e |= S & ~((S << 1) | prevS);
+            prevS = S >> 63;
+            lim64 = n - (i << 6);
+            if (lim64 < 64) e &= (1ULL << lim64) - 1ULL;
+            ent[i] = e;
+#if !FLAT_ABLATE_ESCLIST
+            if ((bm | ctl) != 0) {
+                leanllvm_json_escape_list(bm, ctl, im, i, xp, &nxp, xcarry);
+            } else {
+                xcarry[0] = 0;
+                xcarry[1] = 0;
+            }
+#endif
+        }
+        k = leanllvm_json_entry_b8(ent, 0, nblk, ep, 0);
+#else
+        for (i = 0; i < nblk; i++) {
+            const uint8_t *p = win + (i << 6);
+            uint64_t S, e, lim64;
             leanllvm_json_s1_masks(p, &sc, &m);
             nquote |= m.quote;
             S = ~(m.quote | m.delim | m.in_string | m.ws);
-            ent = m.quote | (m.delim & ~m.in_string);
-            ent |= S & ~((S << 1) | prevS);
+            e = m.quote | (m.delim & ~m.in_string);
+            e |= S & ~((S << 1) | prevS);
             prevS = S >> 63;
             lim64 = n - (i << 6);
-            if (lim64 < 64) ent &= (1ULL << lim64) - 1ULL;
-            k = leanllvm_json_entry_b8(&ent, i, 1, ep, k);
+            if (lim64 < 64) e &= (1ULL << lim64) - 1ULL;
+            k = leanllvm_json_entry_b8(&e, i, 1, ep, k);
+#if !FLAT_ABLATE_ESCLIST
+#if FLAT_ESCLIST_GATE
+            /* A block with neither a control byte nor a backslash cannot add
+               a position, and the list's carries fall to zero on the same
+               condition; the call is then pure overhead. */
+            if ((m.backslash | m.ctl) != 0) {
+                leanllvm_json_escape_list(m.backslash, m.ctl, m.in_string, i,
+                                          xp, &nxp, xcarry);
+            } else {
+                xcarry[0] = 0;
+                xcarry[1] = 0;
+            }
+#else
             leanllvm_json_escape_list(m.backslash, m.ctl, m.in_string, i, xp,
                                       &nxp, xcarry);
+#endif
+#endif
         }
+        (void)ent;
+#endif
 
-        if (leanllvm_json_utf8(win, n, 0) != 0 ||
-            !tape_utf8_tail_complete(win, n)) {
-            free(mem);
-            out->status = TAPE_STATUS_INVALID;
-            out->reason = TAPE_REJECT_BAD_UTF8;
-            out->offset = n;
-            return out->status;
+#if FLAT_ASCII_UTF8_SKIP
+        ascii_doc = _mm256_testz_si256(ascii_acc,
+                                       _mm256_set1_epi8((char)0x80)) ? 1 : 0;
+#endif
+#if !FLAT_ABLATE_UTF8
+#if FLAT_ASCII_UTF8_SKIP
+        if (!ascii_doc) {
+#endif
+            if (leanllvm_json_utf8(win, n, 0) != 0 ||
+                !tape_utf8_tail_complete(win, n)) {
+                free(mem);
+                out->status = TAPE_STATUS_INVALID;
+                out->reason = TAPE_REJECT_BAD_UTF8;
+                out->offset = n;
+                return out->status;
+            }
+#if FLAT_ASCII_UTF8_SKIP
         }
+#endif
+#endif
     }
 
     /* The stream's end is a byte, not an empty array: every slot the walk can
@@ -242,7 +354,13 @@ uint64_t FLAT_ENTRY_NAME(const uint8_t *data, uint64_t n,
     lim.max_depth = max_depth;
     lim.max_tokens = max_tokens;
 
+#if FLAT_ASCII_UTF8_SKIP && FLAT_INLINE_S1
+    /* 0xB7 and 0xBF are high bytes, so an all-ASCII document cannot hold one
+       and the document scan is not needed. */
+    any_hi = !ascii_doc && tw_has_nonchar_byte(data, n);
+#else
     any_hi = nquote != 0 && tw_has_nonchar_byte(data, n);
+#endif
 
 #ifdef FLAT_STAGE1_ONLY
     /* Diagnostic: the call stops after staging, stage 1, UTF-8 and the

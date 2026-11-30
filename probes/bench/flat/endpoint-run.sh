@@ -45,8 +45,12 @@ rows=$work/rows.tsv
   printf 'reps=%s rounds=%s\n' "$reps" "$rounds"
   printf 'manifest_sha256=%s\n' "$(sha256sum "$manifest" | cut -d' ' -f1)"
   printf 'pair_sha256=%s\n' "$(sha256sum "$pair" | cut -d' ' -f1)"
-  printf 'archive_sha256=%s\n' \
-      "$(sha256sum "$repo/.lake/build/native-tape/libnative_tape.a" | cut -d' ' -f1)"
+  have_archive=$(sha256sum "$repo/.lake/build/native-tape/libnative_tape.a" | cut -d' ' -f1)
+  if [ -n "${FLAT_EXPECT_ARCHIVE_SHA:-}" ] && [ "$have_archive" != "$FLAT_EXPECT_ARCHIVE_SHA" ]; then
+    echo "endpoint-run: installed archive $have_archive is not the one this build made (${FLAT_EXPECT_ARCHIVE_SHA})" >&2
+    exit 2
+  fi
+  printf 'archive_sha256=%s\n' "${FLAT_EXPECT_ARCHIVE_SHA:-$have_archive}"
   printf 'cc=%s\n' "$(clang --version 2>/dev/null | head -1 || echo n/a)"
 } | tee "$work/meta.txt"
 

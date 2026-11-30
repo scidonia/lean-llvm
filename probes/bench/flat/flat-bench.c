@@ -78,12 +78,60 @@ uint64_t leanllvm_json_tape_flat_o(const uint8_t *data, uint64_t n,
                                    uint64_t max_input, uint64_t max_depth,
                                    uint64_t max_tokens, uint64_t *rec,
                                    uint64_t cap, tape_outcome *out);
+uint64_t leanllvm_json_tape_flat_vu(const uint8_t *data, uint64_t n,
+                                   uint64_t max_input, uint64_t max_depth,
+                                   uint64_t max_tokens, uint64_t *rec,
+                                   uint64_t cap, tape_outcome *out);
+uint64_t leanllvm_json_tape_flat_vb(const uint8_t *data, uint64_t n,
+                                   uint64_t max_input, uint64_t max_depth,
+                                   uint64_t max_tokens, uint64_t *rec,
+                                   uint64_t cap, tape_outcome *out);
+uint64_t leanllvm_json_tape_flat_ve(const uint8_t *data, uint64_t n,
+                                   uint64_t max_input, uint64_t max_depth,
+                                   uint64_t max_tokens, uint64_t *rec,
+                                   uint64_t cap, tape_outcome *out);
+uint64_t leanllvm_json_tape_flat_vns(const uint8_t *data, uint64_t n,
+                                   uint64_t max_input, uint64_t max_depth,
+                                   uint64_t max_tokens, uint64_t *rec,
+                                   uint64_t cap, tape_outcome *out);
+uint64_t leanllvm_json_tape_flat_vg(const uint8_t *data, uint64_t n,
+                                   uint64_t max_input, uint64_t max_depth,
+                                   uint64_t max_tokens, uint64_t *rec,
+                                   uint64_t cap, tape_outcome *out);
+uint64_t leanllvm_json_tape_flat_vi(const uint8_t *data, uint64_t n,
+                                   uint64_t max_input, uint64_t max_depth,
+                                   uint64_t max_tokens, uint64_t *rec,
+                                   uint64_t cap, tape_outcome *out);
+uint64_t leanllvm_json_tape_flat_viu(const uint8_t *data, uint64_t n,
+                                   uint64_t max_input, uint64_t max_depth,
+                                   uint64_t max_tokens, uint64_t *rec,
+                                   uint64_t cap, tape_outcome *out);
+uint64_t leanllvm_json_tape_flat_vib(const uint8_t *data, uint64_t n,
+                                   uint64_t max_input, uint64_t max_depth,
+                                   uint64_t max_tokens, uint64_t *rec,
+                                   uint64_t cap, tape_outcome *out);
+uint64_t leanllvm_json_tape_flat_vie(const uint8_t *data, uint64_t n,
+                                   uint64_t max_input, uint64_t max_depth,
+                                   uint64_t max_tokens, uint64_t *rec,
+                                   uint64_t cap, tape_outcome *out);
+uint64_t leanllvm_json_tape_flat_vins(const uint8_t *data, uint64_t n,
+                                   uint64_t max_input, uint64_t max_depth,
+                                   uint64_t max_tokens, uint64_t *rec,
+                                   uint64_t cap, tape_outcome *out);
+uint64_t leanllvm_json_tape_flat_vt(const uint8_t *data, uint64_t n,
+                                   uint64_t max_input, uint64_t max_depth,
+                                   uint64_t max_tokens, uint64_t *rec,
+                                   uint64_t cap, tape_outcome *out);
+uint64_t leanllvm_json_tape_flat_va(const uint8_t *data, uint64_t n,
+                                   uint64_t max_input, uint64_t max_depth,
+                                   uint64_t max_tokens, uint64_t *rec,
+                                   uint64_t cap, tape_outcome *out);
 
 typedef uint64_t (*producer_fn)(const uint8_t *, uint64_t, uint64_t, uint64_t,
                                 uint64_t, uint64_t *, uint64_t,
                                 tape_outcome *);
 
-#define MAX_ARMS 10
+#define MAX_ARMS 36
 #define MAX_DOCS 8
 
 typedef struct {
@@ -103,6 +151,18 @@ static const Arm arms[] = {
     {"S1", leanllvm_json_tape_flat_s1, 0},
     {"V",  leanllvm_json_tape_flat_v,  1},
     {"O",  leanllvm_json_tape_flat_o,  1},
+    {"VU", leanllvm_json_tape_flat_vu, 1},
+    {"VB", leanllvm_json_tape_flat_vb, 1},
+    {"VE", leanllvm_json_tape_flat_ve, 1},
+    {"VNS",leanllvm_json_tape_flat_vns,0},
+    {"VG", leanllvm_json_tape_flat_vg, 1},
+    {"VI", leanllvm_json_tape_flat_vi, 1},
+    {"VIU",leanllvm_json_tape_flat_viu,1},
+    {"VIB",leanllvm_json_tape_flat_vib,1},
+    {"VIE",leanllvm_json_tape_flat_vie,1},
+    {"VINS",leanllvm_json_tape_flat_vins,0},
+    {"VT", leanllvm_json_tape_flat_vt, 1},
+    {"VA", leanllvm_json_tape_flat_va, 1},
 };
 #define NARMS ((int)(sizeof arms / sizeof arms[0]))
 _Static_assert(NARMS <= MAX_ARMS, "arm table overflows the per-document arrays");

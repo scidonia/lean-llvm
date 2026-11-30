@@ -54,6 +54,12 @@
 #ifndef FLAT_OUTLINE_EXPAND
 #define FLAT_OUTLINE_EXPAND 0
 #endif
+#ifndef FLAT_ABLATE_BODYVALID
+#define FLAT_ABLATE_BODYVALID 0
+#endif
+#ifndef FLAT_BODYVAL_TABLE
+#define FLAT_BODYVAL_TABLE 0
+#endif
 
 /* The stage-2 unit's entry is renamed so the inclusion does not collide with
    the standalone `stage2.o`, exactly as `tape_walk.c` does. */
@@ -287,7 +293,32 @@ static inline loads_result walk_sink(Walk *w, loads_sink_status st,
    names every byte that is not an ordinary body byte, so the walk visits those
    and skips the rest without copying.  This mirrors `us_dec_x` followed by the
    decoded-body scan of the same bytes. */
+#if FLAT_BODYVAL_TABLE
+/* One load per digit instead of three range tests: an invalid digit is 0xFF,
+   and the OR of four valid nibbles is at most 0x0F. */
+static const uint8_t flat_hexv[256] = {
+    [0 ... 255] = 0xFF,
+    ['0'] = 0, ['1'] = 1, ['2'] = 2, ['3'] = 3, ['4'] = 4,
+    ['5'] = 5, ['6'] = 6, ['7'] = 7, ['8'] = 8, ['9'] = 9,
+    ['a'] = 10, ['b'] = 11, ['c'] = 12, ['d'] = 13, ['e'] = 14, ['f'] = 15,
+    ['A'] = 10, ['B'] = 11, ['C'] = 12, ['D'] = 13, ['E'] = 14, ['F'] = 15,
+};
+/* The eight one-character escapes, by the escaped byte. */
+static const uint8_t flat_simplev[256] = {
+    [0 ... 255] = 0,
+    ['"'] = 1, ['\\'] = 1, ['/'] = 1, ['b'] = 1,
+    ['f'] = 1, ['n'] = 1, ['r'] = 1, ['t'] = 1,
+};
+#endif
+
 static int flat_hex4(const uint8_t *q, uint32_t *out) {
+#if FLAT_BODYVAL_TABLE
+    uint32_t a = flat_hexv[q[0]], b = flat_hexv[q[1]];
+    uint32_t c = flat_hexv[q[2]], d = flat_hexv[q[3]];
+    if ((a | b | c | d) > 15) return 0;
+    *out = (a << 12) | (b << 8) | (c << 4) | d;
+    return 1;
+#else
     uint32_t v = 0;
     for (int t = 0; t < 4; t++) {
         uint8_t ch = q[t];
@@ -300,6 +331,7 @@ static int flat_hex4(const uint8_t *q, uint32_t *out) {
     }
     *out = v;
     return 1;
+#endif
 }
 
 __attribute__((noinline)) static int
@@ -329,9 +361,13 @@ flat_validate_body(const uint8_t *p, uint64_t len,
             }
             {
                 unsigned c1 = p[b + 1];
+#if FLAT_BODYVAL_TABLE
+                int simple = flat_simplev[c1] != 0;
+#else
                 int simple = (c1 == '"' || c1 == '\\' || c1 == '/' ||
                               c1 == 'b' || c1 == 'f' || c1 == 'n' ||
                               c1 == 'r' || c1 == 't');
+#endif
                 if (simple) continue;
                 if (c1 != 'u' || b + 6 > len) {
                     *reason = LOADS_REASON_BAD_ESCAPE;
@@ -431,6 +467,11 @@ static loads_result walk_body(Walk *w, OdCur *c, const uint8_t *win,
     {
         uint64_t pos0 = (uint64_t)quote + 1;
         while (*xj < nxp && (uint64_t)xp[*xj] < pos0) (*xj)++;
+#if FLAT_ABLATE_BODYVALID
+        /* Diagnostic: price the escape-list body validation against a walk
+           that only advances the list cursor. */
+        while (*xj < nxp && (uint64_t)xp[*xj] < pos0 + len) (*xj)++;
+#else
         if (*xj < nxp && (uint64_t)xp[*xj] < pos0 + len) {
             loads_reason reason;
             uint64_t off;
@@ -440,6 +481,7 @@ static loads_result walk_body(Walk *w, OdCur *c, const uint8_t *win,
                 return walk_invalid(w, reason, off);
             }
         }
+#endif
         form = 1;
         outn = (size_t)len;
     }

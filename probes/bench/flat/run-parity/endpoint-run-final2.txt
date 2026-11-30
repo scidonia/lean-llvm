@@ -1,0 +1,18 @@
+host=nixos
+kernel=Linux 6.18.64 x86_64
+cpu_model=AMD EPYC 9B45
+nproc=8
+affinity_cpu=0
+reps=21 rounds=6
+manifest_sha256=768dd0081f6219ecf95304c0e54164d441c276de3dba21f4529c01be3b6469ae
+pair_sha256=573831ab34a3ba40e985ed7067926003d4e5be252ae3a83fb466adc846462dae
+archive_sha256=a70d5f011d442b873d5f8fa3f1a7c0b1a1ea568b5080c30244baa7aba5b05018
+cc=n/a
+ROUND round=1 order=ab load0=0.70 steal_all=0 steal_cpu0=0 loadavg=0.73 0.42 0.26 2/240 8220
+ROUND round=2 order=ba load0=0.73 steal_all=0 steal_cpu0=0 loadavg=0.73 0.42 0.26 1/240 8234
+ROUND round=3 order=ab load0=0.73 steal_all=0 steal_cpu0=0 loadavg=0.75 0.43 0.26 2/240 8248
+ROUND round=4 order=ba load0=0.75 steal_all=0 steal_cpu0=0 loadavg=0.75 0.43 0.26 1/240 8262
+ROUND round=5 order=ab load0=0.75 steal_all=0 steal_cpu0=0 loadavg=0.75 0.43 0.26 2/239 8276
+ROUND round=6 order=ba load0=0.75 steal_all=0 steal_cpu0=0 loadavg=0.77 0.44 0.26 2/239 8290
+
+rows: /home/sa_109093299163291667573/strs/endpoint-final2/rows.tsv

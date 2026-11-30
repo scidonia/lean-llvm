@@ -40,11 +40,12 @@ kernel_set() {
   done
 }
 
-# build_flat <archive> <entry-name> <nopol-walk> <pol-walk>
+# build_flat <archive> <entry-name> <nopol-walk> <pol-walk> [extra-flags]
 build_flat() {
   local dir=$1 entry=$2 nopol=$3 pol=$4
   local -a extra=()
   [ "$dir" = "s1" ] && extra=(-DFLAT_STAGE1_ONLY=1)
+  [ $# -ge 5 ] && extra+=($5)
   kernel_set "$dir"
   "$cc" "${kflags[@]}" "${extra[@]}" \
       -DFLAT_ENTRY_NAME="$entry" -DFLAT_WALK_NOPOL="$nopol" \
@@ -110,7 +111,79 @@ build_walk v llvm_flat_walk_vnopol -DFLAT_SEP=1 -DFLAT_SKIP_EXPANDER=1 -DFLAT_PO
 build_walk v llvm_flat_walk_vpol -DFLAT_SEP=1 -DFLAT_SKIP_EXPANDER=1 -DFLAT_POLICY=1 \
     -DFLAT_VALIDATE_ONLY=1
 
-for d in measured h r e f ne ns s1 v o; do
+# VU: V without the whole-document UTF-8 call (the stage-1 masks and the
+# escape list still run).
+build_flat vu leanllvm_json_tape_flat_vu llvm_flat_walk_vu llvm_flat_walk_vu \
+    "-DFLAT_ABLATE_UTF8=1"
+build_walk vu llvm_flat_walk_vu -DFLAT_SEP=1 -DFLAT_SKIP_EXPANDER=1 -DFLAT_POLICY=0 \
+    -DFLAT_VALIDATE_ONLY=1
+
+# VB: V with the escape-list body validation skipped and the cursor advanced.
+build_flat vb leanllvm_json_tape_flat_vb llvm_flat_walk_vb llvm_flat_walk_vb
+build_walk vb llvm_flat_walk_vb -DFLAT_SEP=1 -DFLAT_SKIP_EXPANDER=1 -DFLAT_POLICY=0 \
+    -DFLAT_VALIDATE_ONLY=1 -DFLAT_ABLATE_BODYVALID=1
+
+# VE: VB with the escape list not built.  VB - VE prices the list's build.
+build_flat ve leanllvm_json_tape_flat_ve llvm_flat_walk_ve llvm_flat_walk_ve \
+    "-DFLAT_ABLATE_ESCLIST=1"
+build_walk ve llvm_flat_walk_ve -DFLAT_SEP=1 -DFLAT_SKIP_EXPANDER=1 -DFLAT_POLICY=0 \
+    -DFLAT_VALIDATE_ONLY=1 -DFLAT_ABLATE_BODYVALID=1
+
+# VI: VG with the classifier inlined and the entry words staged for one
+# emitter call.
+build_flat vi leanllvm_json_tape_flat_vi llvm_flat_walk_vi llvm_flat_walk_vi \
+    "-DFLAT_ESCLIST_GATE=1 -DFLAT_INLINE_S1=1"
+build_walk vi llvm_flat_walk_vi -DFLAT_SEP=1 -DFLAT_SKIP_EXPANDER=1 -DFLAT_POLICY=0 \
+    -DFLAT_VALIDATE_ONLY=1
+
+# VT/VTI: VI with the body validator's simple-escape test and hex conversion
+# driven by tables; VTI additionally lets the walk inline the validator.
+build_flat vt leanllvm_json_tape_flat_vt llvm_flat_walk_vt llvm_flat_walk_vt \
+    "-DFLAT_ESCLIST_GATE=1 -DFLAT_INLINE_S1=1"
+build_walk vt llvm_flat_walk_vt -DFLAT_SEP=1 -DFLAT_SKIP_EXPANDER=1 -DFLAT_POLICY=0 \
+    -DFLAT_VALIDATE_ONLY=1 -DFLAT_BODYVAL_TABLE=1
+
+# VA: VT plus the all-ASCII document skipping the UTF-8 call.
+build_flat va leanllvm_json_tape_flat_va llvm_flat_walk_va llvm_flat_walk_va \
+    "-DFLAT_ESCLIST_GATE=1 -DFLAT_INLINE_S1=1 -DFLAT_ASCII_UTF8_SKIP=1"
+build_walk va llvm_flat_walk_va -DFLAT_SEP=1 -DFLAT_SKIP_EXPANDER=1 -DFLAT_POLICY=0 \
+    -DFLAT_VALIDATE_ONLY=1 -DFLAT_BODYVAL_TABLE=1
+
+# VIU/VIB/VIE/VINS: the VI entry with one stage removed each, to price the
+# escaped document's remaining terms on the candidate build.
+build_flat viu leanllvm_json_tape_flat_viu llvm_flat_walk_viu llvm_flat_walk_viu \
+    "-DFLAT_ESCLIST_GATE=1 -DFLAT_INLINE_S1=1 -DFLAT_ABLATE_UTF8=1"
+build_walk viu llvm_flat_walk_viu -DFLAT_SEP=1 -DFLAT_SKIP_EXPANDER=1 -DFLAT_POLICY=0 \
+    -DFLAT_VALIDATE_ONLY=1
+
+build_flat vib leanllvm_json_tape_flat_vib llvm_flat_walk_vib llvm_flat_walk_vib \
+    "-DFLAT_ESCLIST_GATE=1 -DFLAT_INLINE_S1=1"
+build_walk vib llvm_flat_walk_vib -DFLAT_SEP=1 -DFLAT_SKIP_EXPANDER=1 -DFLAT_POLICY=0 \
+    -DFLAT_VALIDATE_ONLY=1 -DFLAT_ABLATE_BODYVALID=1
+
+build_flat vie leanllvm_json_tape_flat_vie llvm_flat_walk_vie llvm_flat_walk_vie \
+    "-DFLAT_ESCLIST_GATE=1 -DFLAT_INLINE_S1=1 -DFLAT_ABLATE_ESCLIST=1"
+build_walk vie llvm_flat_walk_vie -DFLAT_SEP=1 -DFLAT_SKIP_EXPANDER=1 -DFLAT_POLICY=0 \
+    -DFLAT_VALIDATE_ONLY=1 -DFLAT_ABLATE_BODYVALID=1
+
+build_flat vins leanllvm_json_tape_flat_vins llvm_flat_walk_vins llvm_flat_walk_vins \
+    "-DFLAT_ESCLIST_GATE=1 -DFLAT_INLINE_S1=1"
+build_walk vins llvm_flat_walk_vins -DFLAT_SEP=1 -DFLAT_SKIP_EXPANDER=1 -DFLAT_POLICY=0 \
+    -DFLAT_VALIDATE_ONLY=1 -DFLAT_ABLATE_STORE=1
+
+# VG: V with a block's escape-list call skipped when the block has no control
+# or backslash byte (the list would not change).
+build_flat vg leanllvm_json_tape_flat_vg llvm_flat_walk_vg llvm_flat_walk_vg \
+    "-DFLAT_ESCLIST_GATE=1"
+build_walk vg llvm_flat_walk_vg -DFLAT_SEP=1 -DFLAT_SKIP_EXPANDER=1 -DFLAT_POLICY=0 \
+    -DFLAT_VALIDATE_ONLY=1
+
+# VNS: V with no record stored (string spans, separators and containers).
+build_flat vns leanllvm_json_tape_flat_vns llvm_flat_walk_vns llvm_flat_walk_vns
+build_walk vns llvm_flat_walk_vns -DFLAT_SEP=1 -DFLAT_SKIP_EXPANDER=1 -DFLAT_POLICY=0 \
+    -DFLAT_VALIDATE_ONLY=1 -DFLAT_ABLATE_STORE=1
+
+for d in measured h r e f ne ns s1 v o vu vb ve vns vg vi viu vib vie vins vt va; do
   ar rcs "$work/$d/libflat.a" "$work/$d"/*.o
 done
 
@@ -122,7 +195,11 @@ rm -f "$bin" "$work/flat-accept"
     "$work/measured/libflat.a" "$work/h/libflat.a" "$work/r/libflat.a" \
     "$work/e/libflat.a" "$work/f/libflat.a" "$work/ne/libflat.a" \
     "$work/ns/libflat.a" "$work/s1/libflat.a" "$work/v/libflat.a" \
-    "$work/o/libflat.a"
+    "$work/o/libflat.a" "$work/vu/libflat.a" "$work/vb/libflat.a" \
+    "$work/ve/libflat.a" "$work/vns/libflat.a" "$work/vg/libflat.a" \
+    "$work/vi/libflat.a" "$work/viu/libflat.a" "$work/vib/libflat.a" \
+    "$work/vie/libflat.a" "$work/vins/libflat.a" "$work/vt/libflat.a" \
+    "$work/va/libflat.a"
 "$cc" -o "$work/flat-accept" "$work/accept.o" \
     "$work/measured/libflat.a" "$work/f/libflat.a" "$work/v/libflat.a"
 
@@ -133,12 +210,12 @@ printf 'bench_flags: %s\n' "${bflags[*]}"
 printf 'exe=%s sha256=%s\n' "$bin" "$(sha256sum "$bin" | cut -d' ' -f1)"
 printf 'accept_exe=%s sha256=%s\n' "$work/flat-accept" \
     "$(sha256sum "$work/flat-accept" | cut -d' ' -f1)"
-for d in measured h r e f ne ns s1 v o; do
-  printf '%s_archive sha256=%s\n' "$d" \
-      "$(sha256sum "$work/$d/libflat.a" | cut -d' ' -f1)"
+for d in measured h r e f ne ns s1 v o vu vb ve vns vg vi viu vib vie vins vt va; do
+  sha256sum "$work/$d/libflat.a" | cut -d' ' -f1 > "$work/$d/archive.sha256"
+  printf '%s_archive sha256=%s\n' "$d" "$(cat "$work/$d/archive.sha256")"
 done
 printf '\n== objects ==\n'
-sha256sum "$work"/{measured,h,r,e,f,ne,ns,s1,v,o}/*.o
+sha256sum "$work"/{measured,h,r,e,f,ne,ns,s1,v,o,vu,vb,ve,vns,vg,vi,viu,vib,vie,vins,vt,va}/*.o
 printf '\n== sources ==\n'
 sha256sum "$repo/kernel/json/tape_native.c" "$repo/kernel/json/tape_walk.c" \
     "$repo/kernel/json/tape_flat.c" "$repo/kernel/json/tape_flat_walk.c" \
