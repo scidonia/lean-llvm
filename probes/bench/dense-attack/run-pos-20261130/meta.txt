@@ -1,0 +1,17 @@
+host cpu=AMD EPYC 9B45 nproc=8 affinity_cpu=0
+kernel=Linux 6.18.64 x86_64
+cc=clang 21.1.8 (KERNEL_CC=clang under nix develop; the dev shell's CC=leanc is overridden)
+corpus=probes/bench/flat/corpus manifest_sha256=890bda80e88f40e3b916591b31191e68978c7be3f804360042b406668163c3a2
+documents=api-64k config-16k escaped-32k geo-64k log-64k unicode-32k (held-out), dense-1m escaped-1m nested-1m numeric-1m (shape)
+reps=21 rounds=6 arm_order=ab/ba alternating, baseline and candidate alternate order each round
+baseline_archive_sha256=a70d5f011d442b873d5f8fa3f1a7c0b1a1ea568b5080c30244baa7aba5b05018
+baseline_source=46e2a2c pristine, FLAT_VALIDATE=1
+candidate_archive_sha256=3d309021a668e0ab2781ad5694a80cea2dd29f0822d693f66d136060b0bc749e
+candidate_flags=FLAT_VALIDATE=1 FLAT_EMIT_POS8=1 FLAT_EMPTY_WALK=1 FLAT_PADDED_BASE=1 FLAT_FAST_NUM=0
+candidate_empty_walk=own translation unit tape_flat_walk_empty.c, section .text.flat_walk_empty, aligned 4096, policy-free, dispatched on nxp==0 && !any_hi
+baseline_exe_sha256=7572e965d63c179cd8ba8f5ea22337c25c4b28f0c92417829fb3dfcb433ccac0
+candidate_exe_sha256=66bc0c9db0c6803184c9856a1eaff2b000d5f7fceb4dfdaa86a18d4083eaafe1
+rows-paired.tsv=6 rounds x 2 builds x 10 documents x 3 arms x 2 modes = 720 rows
+digest_check=candidate --mode check on the ten-document manifest: agree=60 mismatch=0
+refusal_check=candidate and baseline native-tape-check --list over 103 refusal/corpus documents: identical rows, 103 agree
+corpus_check=candidate native-tape-check --list over 221 corpus documents: 221 agree, rows identical to the baseline; --suite exits 0

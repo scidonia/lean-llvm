@@ -88,6 +88,42 @@
 #define FLAT_ESCLIST_GATE 0
 #endif
 
+/* Diagnostics of the staging tail.  `ABLATE_ENTRY` stops before the mask
+   words become positions, so `S1` minus it prices the emitter; `EMIT_POS8`
+   selects the entry unit's table emitter, whose stream is the b8 emitter's
+   (entry.h's contract) and which writes eight lanes per mask byte. */
+#ifndef FLAT_ABLATE_ENTRY
+#define FLAT_ABLATE_ENTRY 0
+#endif
+#ifndef FLAT_EMIT_POS8
+#define FLAT_EMIT_POS8 0
+#endif
+#if FLAT_ABLATE_ENTRY && FLAT_EMIT_POS8
+#error "pick one emission diagnostic"
+#endif
+
+/* The walk instance chosen when the call's escape list is empty.  No body can
+   hold a byte the expander would treat specially, so the walk needs no list
+   cursor and no body validation; the grammar, the records and the refusals are
+   otherwise the other instances'.  It is its own translation unit and its own
+   page-aligned section (`tape_flat_walk_empty.c`), so it stays where it was
+   built no matter what else the link contains. */
+#ifndef FLAT_EMPTY_WALK
+#define FLAT_EMPTY_WALK 0
+#endif
+#ifndef FLAT_WALK_EMPTY
+#define FLAT_WALK_EMPTY leanllvm_json_walk_flat_empty
+#endif
+
+#ifdef FLAT_PROBE_ANCHOR
+/* A function the producer never calls, so it changes only where the link
+   places the surrounding code.  It exists to ask whether the empty walk's
+   timing survives an unrelated layout change. */
+__attribute__((noinline)) uint64_t flat_probe_anchor(uint64_t x) {
+    return x * 0x9E3779B97F4A7C15ULL + 1;
+}
+#endif
+
 /* The two walk variants.  The policy-free one is chosen only when the document
    has no 0xB7 or 0xBF byte, which is the condition under which the source-body
    noncharacter scan cannot fire. */
@@ -101,6 +137,13 @@ loads_result FLAT_WALK_POL(
     const uint32_t *xp, uint64_t nxp, int any_hi, uint8_t *scratch,
     const loads_limits *lim, uint64_t *rec, uint64_t *count,
     uint64_t *refuse_reason, uint64_t *refuse_offset, loads_error *err);
+#if FLAT_EMPTY_WALK
+loads_result FLAT_WALK_EMPTY(
+    const uint8_t *doc, const uint8_t *win, uint64_t n, const uint32_t *ep,
+    const uint32_t *xp, uint64_t nxp, int any_hi, uint8_t *scratch,
+    const loads_limits *lim, uint64_t *rec, uint64_t *count,
+    uint64_t *refuse_reason, uint64_t *refuse_offset, loads_error *err);
+#endif
 
 /* The document's final character is complete; the block scan accepted, so the
    bytes before the final lead are valid.  `tape_native.c`'s check. */
@@ -162,6 +205,35 @@ static uint64_t tape_literal_of(const uint8_t *b, uint64_t n, uint64_t off) {
     return 0;
 }
 
+#if FLAT_EMIT_POS8
+/* pos8 reads the entry unit's static table, which only `entry_table` fills;
+   fill a caller buffer once so the wrapper's ready check passes. */
+static uint32_t flat_pos8_tab[256 * 8];
+static int flat_pos8_ready;
+
+static inline uint64_t flat_emit_pos8(const uint64_t *ent, uint64_t blk0,
+                                      uint64_t nblk, uint32_t *ep,
+                                      uint64_t k) {
+    if (!__atomic_load_n(&flat_pos8_ready, __ATOMIC_ACQUIRE)) {
+        leanllvm_json_entry_table(flat_pos8_tab);
+        __atomic_store_n(&flat_pos8_ready, 1, __ATOMIC_RELEASE);
+    }
+    return leanllvm_json_entry_pos8(ent, blk0, nblk, ep, k);
+}
+#define FLAT_EMIT_BATCH(ent, nblk, ep, k)                                     \
+    flat_emit_pos8((const uint64_t *)(ent), 0, (nblk), (ep), (k))
+#define FLAT_EMIT_ONE(e, blk, ep, k)                                          \
+    flat_emit_pos8((const uint64_t *)(e), (blk), 1, (ep), (k))
+#elif FLAT_ABLATE_ENTRY
+#define FLAT_EMIT_BATCH(ent, nblk, ep, k) (k)
+#define FLAT_EMIT_ONE(e, blk, ep, k) (k)
+#else
+#define FLAT_EMIT_BATCH(ent, nblk, ep, k)                                     \
+    leanllvm_json_entry_b8((const uint64_t *)(ent), 0, (nblk), (ep), (k))
+#define FLAT_EMIT_ONE(e, blk, ep, k)                                          \
+    leanllvm_json_entry_b8((const uint64_t *)(e), (blk), 1, (ep), (k))
+#endif
+
 uint64_t FLAT_ENTRY_NAME(const uint8_t *data, uint64_t n,
                                  uint64_t max_input, uint64_t max_depth,
                                  uint64_t max_tokens, uint64_t *rec,
@@ -192,22 +264,10 @@ uint64_t FLAT_ENTRY_NAME(const uint8_t *data, uint64_t n,
     out->offset = 0;
     out->count = 0;
 
-#ifdef FLAT_DELIVER
-    /* The delivery entry has no committed fallback.  Its records are a
-       different shape, so returning the committed entry's would silently
-       deliver the wrong tape; a caller that cannot stage the whole tape is a
-       contract violation instead. */
-    if (cap < n || max_tokens < n) {
-        out->status = TAPE_STATUS_OUT_OF_CAPACITY;
-        out->offset = 0;
-        return out->status;
-    }
-#else
     /* The general ABI stays the committed entry's. */
     if (cap < n || max_tokens < n)
         return leanllvm_json_tape(data, n, max_input, max_depth, max_tokens,
                                   rec, cap, out);
-#endif
 
     if (n > max_input || n > TAPE_INPUT_BOUND) {
         out->status = TAPE_STATUS_INPUT_TOO_LONG;
@@ -300,7 +360,7 @@ uint64_t FLAT_ENTRY_NAME(const uint8_t *data, uint64_t n,
             }
 #endif
         }
-        k = leanllvm_json_entry_b8(ent, 0, nblk, ep, 0);
+        k = FLAT_EMIT_BATCH(ent, nblk, ep, 0);
 #else
         for (i = 0; i < nblk; i++) {
             const uint8_t *p = win + (i << 6);
@@ -313,7 +373,7 @@ uint64_t FLAT_ENTRY_NAME(const uint8_t *data, uint64_t n,
             prevS = S >> 63;
             lim64 = n - (i << 6);
             if (lim64 < 64) e &= (1ULL << lim64) - 1ULL;
-            k = leanllvm_json_entry_b8(&e, i, 1, ep, k);
+            k = FLAT_EMIT_ONE(&e, i, ep, k);
 #if !FLAT_ABLATE_ESCLIST
 #if FLAT_ESCLIST_GATE
             /* A block with neither a control byte nor a backslash cannot add
@@ -357,8 +417,8 @@ uint64_t FLAT_ENTRY_NAME(const uint8_t *data, uint64_t n,
 #endif
     }
 
-    /* The stream's end is a byte, not an empty array: every slot the walk can
-       still read past the last entry names the document's zero padding. */
+/* The stream's end is a byte, not an empty array: every slot the walk can
+   still read past the last entry names the document's zero padding. */
     for (i = 0; i < TAPE_FLAT_SENTINELS; i++)
         ep[k + i] = (uint32_t)n;
 
@@ -383,6 +443,18 @@ uint64_t FLAT_ENTRY_NAME(const uint8_t *data, uint64_t n,
     return out->status;
 #endif
 
+#if FLAT_EMPTY_WALK
+    /* The empty list is the whole condition for the body work: when stage 1
+       added no position, no body holds a byte the expander treats specially,
+       so the instance built for that case is the same grammar with that work
+       folded out.  It is built policy-free, so a document that holds a byte
+       the noncharacter scan must see (`any_hi`) takes the guarding walk. */
+    if (nxp == 0 && !any_hi)
+        r = FLAT_WALK_EMPTY(data, win, n, ep, xp, nxp, any_hi, scratch,
+                            &lim, rec, &count, &refuse_reason,
+                            &refuse_offset, &err);
+    else
+#endif
     if (any_hi)
         r = FLAT_WALK_POL(data, win, n, ep, xp, nxp, any_hi, scratch,
                                         &lim, rec, &count, &refuse_reason,

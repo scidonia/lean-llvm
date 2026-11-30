@@ -1,0 +1,62 @@
+Position-stable empty-escape-list walk: paired ten-document result
+===================================================================
+Six interleaved rounds; each round runs the baseline executable and the
+candidate in alternating order, arm order alternates ab/ba. Ratio is the
+median of the six per-round candidate/baseline ratios (roundmed) and the
+ratio of the per-document medians (ratio). Times are parse-plus-fold ns.
+
+document            baseline   candidate    ratio  roundmed
+api-64k.json           52244       46064   0.8817    0.8820
+config-16k.json        12690       11422   0.9001    0.9015
+dense-1m.json        1406746     1253646   0.8912    0.8921
+escaped-1m.json       872670      842114   0.9650    0.9623
+escaped-32k.json       15759       16144   1.0245    1.0242
+geo-64k.json           81782       79654   0.9740    0.9717
+log-64k.json           34181       31437   0.9197    0.9201
+nested-1m.json       2520598     2347238   0.9312    0.9275
+numeric-1m.json      1916922     1737919   0.9066    0.9045
+unicode-32k.json       20135       19238   0.9555    0.9580
+
+Parse-only, the three documents the bar names:
+dense-1m       916152 -> 754130   0.823
+geo-64k         65220 ->  62554   0.959
+escaped-32k     13764 ->  14130   1.027
+
+Bar: dense <= 0.90, geo <= 1.01, escaped-32k <= 1.01.
+dense met (0.891); geo met (0.972); escaped-32k missed (1.024).
+
+The empty-list walk is dispatched only when nxp == 0 and any_hi == 0.  The
+documents that take it are dense, geo, and the no-string shapes; geo's parse
+regression is gone.  escaped-32k has a non-empty escape list, so it does not
+take the empty walk; its residual +2.4% is the pos8 entry emitter, measured
+as such by the switch frontier below.
+
+Switch frontier (same method, round-median ratios):
+                    dense    geo    escaped-32k
+pos8 + padded      0.8837  0.9689      1.0184   (adopted)
+padded only        0.9556  0.9947      0.9990
+pos8 only          0.9222  0.9579      1.0219
+Both pos8 and padded are required for the dense bar; pos8 is the escaped-32k
+cost; no combination of the two clears all three bars.
+
+Position stability (parse-only, ns; one build differs from its twin only by an
+uncalled function in the entry translation unit):
+                          dense            nested           geo          escaped-32k
+empty walk unpinned       750539 -> 753939 1216227 -> 1288031  62860 -> 62582  14018 -> 13978
+  nested +5.9%; dense +0.45%
+.text.flat_walk_empty, aligned 4096:
+                          755002 -> 753326 1218969 -> 1222123  62654 -> 62763  14008 -> 14018
+  nested +0.26%; dense -0.22%
+.text.flat_walk_empty, aligned 65536:
+                          751354 -> 750077 1213712 -> 1215287  62806 -> 62768  13993 -> 13989
+  nested +0.13%; dense -0.17%
+The unpinned empty walk moves by 5.9% on nested between two builds differing
+only in dead code; the dedicated page-aligned section holds every document
+within 0.3%.
+
+Correctness: candidate --mode check over the ten-document manifest, 60/60
+arms agree, 0 disagree, digests equal the manifest.  native-tape-check over
+221 corpus documents: 221 agree, rows identical to the baseline; the one-MiB
+suite exits 0; over 103 corpus and refusal documents: 103 agree, rows
+identical to the baseline.  The certified tape and the record encoding are
+untouched.
