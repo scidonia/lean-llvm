@@ -33,6 +33,9 @@
 #include "tape_bodyscan.h"
 #include "tape_native.h"
 #include "tape_sink.h"
+#if FLAT_DELIVER
+#include "tape_deliver.h"
+#endif
 
 #include <immintrin.h>
 #include <string.h>
@@ -138,6 +141,14 @@
 #define FLAT_DELIVER 0
 #endif
 
+/* Diagnostic builds of the carried delivery entry: 0 carries values, 1 keeps
+   the scalar allocation but not the conversion, 2 delivers every number as
+   null (no conversion and no allocation).  Grammar and refusals are unchanged
+   in both, so an ablated run still compares verdicts. */
+#ifndef FLAT_ABLATE_CARRY
+#define FLAT_ABLATE_CARRY 0
+#endif
+
 /* The stage-2 unit's entry is renamed so the inclusion does not collide with
    the standalone `stage2.o`, exactly as `tape_walk.c` does. */
 #ifndef FLAT_STAGE2_NAME
@@ -158,6 +169,10 @@ typedef struct {
     int any_hi;
     uint64_t refuse_reason;
     uint64_t refuse_offset;
+#if FLAT_DELIVER
+    uint8_t *arena;       /* the caller's decoded-body arena */
+    uint64_t arena_used;  /* bytes written so far */
+#endif
 } FlatWriter;
 
 /* One record, `TapePacked.enc tag start stop` as one word. */
@@ -175,6 +190,14 @@ static inline void tw_push(FlatWriter *t, uint64_t w) {
 #endif
     t->count++;
 }
+
+#if FLAT_DELIVER
+/* A two-word record: `cap >= 2 * n` guarantees room. */
+static inline void tw_push2(FlatWriter *t, uint64_t a, uint64_t b) {
+    t->rec[t->count++] = a;
+    t->rec[t->count++] = b;
+}
+#endif
 
 #if !FLAT_SEP && !FLAT_DELIVER
 /* The committed sink's separator recovery, kept for the ablation that prices
@@ -236,6 +259,14 @@ static inline loads_sink_status tw_body(FlatWriter *t, uint64_t o,
     (void)n;
     (void)span;
 #endif
+#if FLAT_DELIVER
+    /* An unescaped body stays a source span; a decoded one names the arena
+       bytes the walk wrote.  `p` is the arena cursor in the second case. */
+    if (span == LOADS_SPAN_SCRATCH) {
+        uint64_t off = (uint64_t)(p - t->arena);
+        return tw_rec(t, TAPE_DELIVER_STRING_ARENA, off, off + (uint64_t)n);
+    }
+#endif
     return tw_rec(t, 10, o - 1, close + 1);
 }
 
@@ -267,13 +298,141 @@ static inline loads_sink_status tw_number(void *ctx, uint64_t o,
     return tw_rec((FlatWriter *)ctx, 9, o, o + (uint64_t)n);
 }
 #if FLAT_DELIVER
-/* The delivery number record: the caller passes the type the grammar found,
-   so the record carries it in tag bit 2 and the builder never rescans. */
-static inline loads_sink_status tw_number_typed(FlatWriter *t, uint64_t o,
-                                                const uint8_t *p, size_t n,
-                                                int is_float) {
-    (void)p;
-    return tw_rec(t, is_float ? (9u | 4u) : 9u, o, o + (uint64_t)n);
+/* The carried number record.  An integer that fits int64 or a decimal travels
+   as two words: the 64-bit payload split across the tag word and the next
+   word, whose remaining bits keep the source start for a builder refusal.
+   An integer wider than int64 keeps its span and tag, so the builder's
+   arbitrary-precision fallback preserves acceptance. */
+static inline loads_sink_status tw_number_carried(FlatWriter *t, uint64_t o,
+                                                  const uint8_t *p, size_t n,
+                                                  int is_float, int bigint,
+                                                  uint64_t payload) {
+#if FLAT_ABLATE_CARRY == 2
+    (void)p; (void)is_float; (void)bigint; (void)payload;
+    return tw_rec(t, 6, o, o + 1);
+#endif
+    if (bigint) {
+        (void)p;
+        return tw_rec(t, TAPE_DELIVER_NUMBER_BIGINT, o, o + (uint64_t)n);
+    }
+    tw_push2(t, (is_float ? TAPE_DELIVER_NUMBER_FLOAT
+                          : TAPE_DELIVER_NUMBER_INT) | (payload << 4),
+             ((payload >> 60) & 0xFu) | (o << 4));
+    return LOADS_SINK_OK;
+}
+
+/* Validate one number lexeme and carry its value in one pass.  The grammar,
+   the type rule and the refusal index are `num_grammar`'s.  An integer that
+   does not fit int64 sets `*bigint`; a decimal uses the certified tier-1
+   exact-power conversion when at most 19 digits and an in-range exponent make
+   it applicable, and the exact general conversion otherwise. */
+static int num_carried(const uint8_t *p, uint64_t n, size_t *err,
+                       int *is_float, int *bigint, uint64_t *payload) {
+    uint64_t i = 0, ip = 0, idig = 0, fr = 0, fdig = 0;
+    int neg = 0, isf = 0, iover = 0, fover = 0, eover = 0;
+    int64_t exp10 = 0;
+
+    *is_float = 0;
+    *bigint = 0;
+    *payload = 0;
+    if (i < n && p[i] == '-') { neg = 1; i++; }
+    if (i >= n) { *err = (size_t)i; return 0; }
+    if (p[i] == '0') {
+        idig = 1;
+        i++;
+    } else if (p[i] >= '1' && p[i] <= '9') {
+        ip = (uint64_t)(p[i] - '0');
+        idig = 1;
+        i++;
+        while (i < n && p[i] >= '0' && p[i] <= '9') {
+            unsigned d = (unsigned)(p[i] - '0');
+            if (!iover) {
+                if (ip > (UINT64_MAX - d) / 10) iover = 1;
+                else ip = ip * 10 + d;
+            }
+            idig++;
+            i++;
+        }
+    } else {
+        *err = (size_t)i;
+        return 0;
+    }
+    if (i < n && p[i] == '.') {
+        isf = 1;
+        i++;
+        if (i >= n || p[i] < '0' || p[i] > '9') { *err = (size_t)i; return 0; }
+        while (i < n && p[i] >= '0' && p[i] <= '9') {
+            unsigned d = (unsigned)(p[i] - '0');
+            if (fover || fdig >= 19) fover = 1;
+            else fr = fr * 10 + d;
+            fdig++;
+            i++;
+        }
+    }
+    if (i < n && (p[i] == 'e' || p[i] == 'E')) {
+        int eneg = 0;
+        isf = 1;
+        i++;
+        if (i < n && (p[i] == '+' || p[i] == '-')) { eneg = p[i] == '-'; i++; }
+        if (i >= n || p[i] < '0' || p[i] > '9') { *err = (size_t)i; return 0; }
+        while (i < n && p[i] >= '0' && p[i] <= '9') {
+            if (exp10 < 100000) exp10 = exp10 * 10 + (int64_t)(p[i] - '0');
+            else eover = 1;
+            i++;
+        }
+        if (eneg) exp10 = -exp10;
+    }
+    if (i != n) { *err = (size_t)i; return 0; }
+    *is_float = isf;
+
+#if FLAT_ABLATE_CARRY
+    /* The diagnostic skips the conversion only; the grammar above is the
+       certified walk's and its refusals are unchanged. */
+    *bigint = 0;
+    *payload = 0;
+    return 1;
+#else
+    if (!isf) {
+        if (iover || idig > 19) {
+            *bigint = 1;
+        } else if (!neg && ip <= (uint64_t)INT64_MAX) {
+            *payload = ip;
+        } else if (neg && ip <= (uint64_t)INT64_MAX + 1) {
+            *payload = (ip == (uint64_t)INT64_MAX + 1)
+                           ? (uint64_t)INT64_MIN
+                           : (uint64_t)(-(int64_t)ip);
+        } else {
+            *bigint = 1;
+        }
+        return 1;
+    }
+
+    {
+        int64_t eff = exp10 - (int64_t)fdig;
+        uint64_t mant = 0;
+        double d;
+        if (!iover && !fover && !eover && idig + fdig <= 19 &&
+            eff >= EPOW_MIN && eff <= EPOW_MAX) {
+            mant = ip * NUMF_EL1_P10[fdig] + fr;
+            if (idig + fdig <= 15 && eff >= -22 && eff <= 22) {
+                d = (eff >= 0) ? (double)mant * NUMF_EL1_POW10[eff]
+                               : (double)mant / NUMF_EL1_POW10[-eff];
+                d = neg ? -d : d;
+                memcpy(payload, &d, sizeof d);
+                return 1;
+            }
+            if (num_el_el1(mant, eff, &d)) {
+                d = neg ? -d : d;
+                memcpy(payload, &d, sizeof d);
+                return 1;
+            }
+        }
+        /* `to_double` reads the sign itself. */
+        d = to_double(p, n);
+        memcpy(payload, &d, sizeof d);
+    }
+    return 1;
+#endif
 }
 #endif
 static inline loads_sink_status tw_boolean(void *ctx, uint64_t o, int value) {
@@ -350,42 +509,6 @@ static int num_grammar(const uint8_t *p, uint64_t n, size_t *err) {
     return 1;
 }
 
-#if FLAT_DELIVER
-/* The certified grammar's text, also reporting the type rule in the same
-   pass: a lexeme that holds '.', 'e' or 'E' is a decimal, every other one an
-   integer.  Keeping the decision here costs one store per number and avoids
-   a second scan of the lexeme. */
-static int num_grammar_typed(const uint8_t *p, uint64_t n, size_t *err,
-                             int *is_float) {
-    uint64_t i = 0;
-    *is_float = 0;
-    if (i < n && p[i] == '-') i++;
-    if (i >= n) { *err = (size_t)i; return 0; }
-    if (p[i] == '0') {
-        i++;
-    } else if (p[i] >= '1' && p[i] <= '9') {
-        while (i < n && p[i] >= '0' && p[i] <= '9') i++;
-    } else {
-        *err = (size_t)i;
-        return 0;
-    }
-    if (i < n && p[i] == '.') {
-        *is_float = 1;
-        i++;
-        if (i >= n || p[i] < '0' || p[i] > '9') { *err = (size_t)i; return 0; }
-        while (i < n && p[i] >= '0' && p[i] <= '9') i++;
-    }
-    if (i < n && (p[i] == 'e' || p[i] == 'E')) {
-        *is_float = 1;
-        i++;
-        if (i < n && (p[i] == '+' || p[i] == '-')) i++;
-        if (i >= n || p[i] < '0' || p[i] > '9') { *err = (size_t)i; return 0; }
-        while (i < n && p[i] >= '0' && p[i] <= '9') i++;
-    }
-    if (i != n) { *err = (size_t)i; return 0; }
-    return 1;
-}
-#endif
 
 /* The sink call sites.  The writer above is this translation unit's, so every
    event is a direct call the compiler inlines and folds. */
@@ -645,6 +768,24 @@ static loads_result walk_body(Walk *w, OdCur *c, const uint8_t *win,
         outn = (size_t)len;
     }
 #endif
+#elif FLAT_DELIVER
+    /* Carried strings: an escaped body is decoded once into the caller's
+       arena at the current cursor; an unescaped body stays a source span. */
+    {
+        uint64_t pos0 = (uint64_t)quote + 1;
+        while (*xj < nxp && (uint64_t)xp[*xj] < pos0) (*xj)++;
+        if (*xj < nxp && (uint64_t)xp[*xj] < pos0 + len) {
+            uint64_t off = w->tw->arena_used;
+            uint8_t *dst = w->tw->arena + off;
+            form = s2_string_body(c, body, len, dst, &outn, xp, xj, nxp,
+                                  NULL, NULL);
+            if (form == 2) w->tw->arena_used = off + outn;
+            scratch = dst;
+        } else {
+            form = 1;
+            outn = (size_t)len;
+        }
+    }
 #elif FLAT_ABLATE_EXPAND
     /* Diagnostic: every body is delivered as source bytes and decoded none. */
     form = 1;
@@ -713,7 +854,11 @@ loads_result FLAT_WALK_NAME(const uint8_t *doc, const uint8_t *win, uint64_t n,
                             uint64_t nxp, int any_hi, uint8_t *scratch,
                             const loads_limits *lim, uint64_t *rec,
                             uint64_t *count, uint64_t *refuse_reason,
-                            uint64_t *refuse_offset, loads_error *err) {
+                            uint64_t *refuse_offset, loads_error *err
+#if FLAT_DELIVER
+                            , uint64_t *arena_used
+#endif
+                            ) {
     uint64_t k = 0, xj = 0;
     uint8_t stk[MAXD];
     uint32_t sp = 0;
@@ -738,6 +883,10 @@ loads_result FLAT_WALK_NAME(const uint8_t *doc, const uint8_t *win, uint64_t n,
     tw.any_hi = any_hi;
     tw.refuse_reason = 0;
     tw.refuse_offset = 0;
+#if FLAT_DELIVER
+    tw.arena = scratch;
+    tw.arena_used = 0;
+#endif
 
     w.err = err;
     w.tw = &tw;
@@ -899,8 +1048,10 @@ scalar:
                 size_t ei = 0;
 #if !FLAT_ABLATE_NUMVAL
 #if FLAT_DELIVER
-                int is_float = 0;
-                if (!num_grammar_typed(b + p, ee - p, &ei, &is_float)) {
+                int is_float = 0, bigint = 0;
+                uint64_t payload = 0;
+                if (!num_carried(b + p, ee - p, &ei, &is_float, &bigint,
+                                 &payload)) {
 #else
                 if (!num_grammar(b + p, ee - p, &ei)) {
 #endif
@@ -914,8 +1065,9 @@ scalar:
                 {
 #if FLAT_DELIVER
                     loads_result r = walk_sink(
-                        &w, tw_number_typed(&tw, p, b + p, (size_t)(ee - p),
-                                            is_float), p);
+                        &w, tw_number_carried(&tw, p, b + p,
+                                              (size_t)(ee - p), is_float,
+                                              bigint, payload), p);
 #else
                     loads_result r = walk_sink(
                         &w, WALK_NUMBER(&w, p, b + p, (size_t)(ee - p)), p);
@@ -963,6 +1115,9 @@ scalar:
     goto after_value;
 
 accept:
+#if FLAT_DELIVER
+    *arena_used = tw.arena_used;
+#endif
     *count = tw.count;
     *refuse_reason = tw.refuse_reason;
     *refuse_offset = tw.refuse_offset;

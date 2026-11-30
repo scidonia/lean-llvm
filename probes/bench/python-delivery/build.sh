@@ -50,13 +50,13 @@ check_sum() {
   }
 }
 check_sum 892775bd5ddd5695ad34396968487da1347ba30c03519323a3908c9c42c3ef88 "$kdir/s1_block.c"
-check_sum b28bc639385273fe14f61af6d5e0c1a19205a9f48e390893b23a53396213b49b "$kdir/entry.c"
+check_sum 91cf17437c104a52d310067afd62ffa71a28848cb2370be304e6cded6af6e2d0 "$kdir/entry.c"
 check_sum 3dda2c9f5b926681a93ca135c11b3f7f584c52a9ad69dd37b41b7793a4820834 "$kdir/escape.c"
 check_sum 382a933422f19c36e54f24f260af6ce9a347cea8763639d95e99d75b15221793 "$kdir/utf8.c"
 check_sum b27ca8229b437ad85569f39312b993c85b789efd55264a42b1cdd9318083cb8a "$kdir/tape_native.c"
-check_sum 7f27f13aca2d5eb8c126d56cde0057496e4a9e5ca20028c49e1eaa68613e01ae "$kdir/tape_flat.c"
-check_sum 8cbbcbbdca7972c860c84cf4f85b887b03dc1d92427193a0e2b38848ced2f221 "$kdir/tape_flat_walk.c"
-check_sum b988ffa1769fb2ea29e85c519a1f8cf938b3df38900c46bdf682e4f793c1f216 "$kdir/tape_deliver.h"
+check_sum d45f16d0064f728cd0aa650a0e3cadf2b86568c31f847f9b7eeecb324e0f591d "$kdir/tape_flat.c"
+check_sum 6027439b99247d99f6a02acf101e6e1961db9c23d99cacc783faf621a1a9c76b "$kdir/tape_flat_walk.c"
+check_sum 02cb5f76a362ed0e8cf279d136d595fbf191620767a09c10a3a4c1e49a689aa6 "$kdir/tape_deliver.h"
 check_sum d2d58ef0a3b2267862dc363832c4f3185fd375aea933d5d3419d1a940d6ece2e "$ydir/yyjson.c"
 check_sum ef803cda5c06b8962face6dfa39c3284b3bcf3e73f4d7317664690cc779679ca "$ydir/yyjson.h"
 
@@ -121,11 +121,15 @@ fi
   -DFLAT_WALK_POL=leanllvm_json_walk_deliver_pol \
   -c "$kdir/tape_flat.c" -o "$out/tape_deliver.o"
 dobjs=("$out/tape_deliver.o")
-"$cc" "${kflags[@]}" "${walkflags[@]}" -DFLAT_DELIVER=1 \
+# The delivery walk materialises escaped bodies into the caller's arena and
+# carries converted numbers; it is not the validate-only walk.
+dwalkflags=(-DFLAT_SEP=1 -DFLAT_SKIP_EXPANDER=1
+            -DFLAT_VALIDATE_ONLY=0 -DFLAT_BODYVAL_TABLE=0)
+"$cc" "${kflags[@]}" "${dwalkflags[@]}" -DFLAT_DELIVER=1 \
   -DFLAT_WALK_NAME=leanllvm_json_walk_deliver_nopol \
   -DFLAT_STAGE2_NAME=stage2_deliver_nopol -DFLAT_POLICY=0 \
   -c "$kdir/tape_flat_walk.c" -o "$out/tape_deliver_walk_nopol.o"
-"$cc" "${kflags[@]}" "${walkflags[@]}" -DFLAT_DELIVER=1 \
+"$cc" "${kflags[@]}" "${dwalkflags[@]}" -DFLAT_DELIVER=1 \
   -DFLAT_WALK_NAME=leanllvm_json_walk_deliver_pol \
   -DFLAT_STAGE2_NAME=stage2_deliver_pol -DFLAT_POLICY=1 \
   -c "$kdir/tape_flat_walk.c" -o "$out/tape_deliver_walk_pol.o"
@@ -155,23 +159,44 @@ if ! "$cc" "${extflags[@]}" -flto "$here/pdjson.c" "$out/yyjson.o" \
       -o "$out/pdjson$ext"
 fi
 
-# Optional diagnostic module: price the delivery number converter by building
-# the same extension with PDJSON_ABLATE_NUMBERS set.  It goes to its own
+# Optional diagnostic module: rebuild the delivery entry with
+# FLAT_ABLATE_CARRY set, so a run prices the conversion separately from the
+# allocation.  1 carries a constant scalar (allocation kept), 2 delivers null
+# for every number (no conversion, no allocation).  It goes to its own
 # directory because the module name stays `pdjson`; runs against it must be
 # labelled with driver.py's --ablate-label.
-if [ -n "${PDJSON_ABLATE_NUMBERS:-}" ]; then
-  aout="$out-ablate-$PDJSON_ABLATE_NUMBERS"
+if [ -n "${TAPE_CARRY_ABLATE:-}" ]; then
+  av=$TAPE_CARRY_ABLATE
+  aout="$out-ablate-$av"
   mkdir -p "$aout"
+  aflags=(-DFLAT_DELIVER=1 -DFLAT_ABLATE_CARRY="$av")
+  "$cc" "${kflags[@]}" "${aflags[@]}" -DFLAT_INLINE_S1="$flat_validate" \
+    -DFLAT_ESCLIST_GATE="$flat_validate" \
+    -DFLAT_ASCII_UTF8_SKIP="$flat_validate" \
+    -DFLAT_ENTRY_NAME=leanllvm_json_tape_deliver \
+    -DFLAT_WALK_NOPOL=leanllvm_json_walk_deliver_nopol \
+    -DFLAT_WALK_POL=leanllvm_json_walk_deliver_pol \
+    -c "$kdir/tape_flat.c" -o "$aout/tape_deliver.o"
+  "$cc" "${kflags[@]}" "${dwalkflags[@]}" "${aflags[@]}" \
+    -DFLAT_WALK_NAME=leanllvm_json_walk_deliver_nopol \
+    -DFLAT_STAGE2_NAME=stage2_deliver_nopol -DFLAT_POLICY=0 \
+    -c "$kdir/tape_flat_walk.c" -o "$aout/tape_deliver_walk_nopol.o"
+  "$cc" "${kflags[@]}" "${dwalkflags[@]}" "${aflags[@]}" \
+    -DFLAT_WALK_NAME=leanllvm_json_walk_deliver_pol \
+    -DFLAT_STAGE2_NAME=stage2_deliver_pol -DFLAT_POLICY=1 \
+    -c "$kdir/tape_flat_walk.c" -o "$aout/tape_deliver_walk_pol.o"
+  ar rcs "$aout/libdeliver_tape.a" "$aout/tape_deliver.o" \
+    "$aout/tape_deliver_walk_nopol.o" "$aout/tape_deliver_walk_pol.o"
   if [ "$link_mode" = lto ]; then
-    "$cc" "${extflags[@]}" -DPDJSON_ABLATE_NUMBERS="$PDJSON_ABLATE_NUMBERS" \
-      -flto "$here/pdjson.c" "$out/yyjson.o" "$out/libnative_tape.a" \
-      "$out/libdeliver_tape.a" -lm -o "$aout/pdjson$ext"
+    "$cc" "${extflags[@]}" -flto "$here/pdjson.c" "$out/yyjson.o" \
+      "$out/libnative_tape.a" "$aout/libdeliver_tape.a" -lm \
+      -o "$aout/pdjson$ext"
   else
-    "$cc" "${extflags[@]}" -DPDJSON_ABLATE_NUMBERS="$PDJSON_ABLATE_NUMBERS" \
-      "$here/pdjson.c" "$out/yyjson.o" "$out/libnative_tape.a" \
-      "$out/libdeliver_tape.a" -lm -o "$aout/pdjson$ext"
+    "$cc" "${extflags[@]}" "$here/pdjson.c" "$out/yyjson.o" \
+      "$out/libnative_tape.a" "$aout/libdeliver_tape.a" -lm \
+      -o "$aout/pdjson$ext"
   fi
-  echo "ablate: $aout/pdjson$ext (PDJSON_ABLATE_NUMBERS=$PDJSON_ABLATE_NUMBERS)"
+  echo "ablate: $aout/pdjson$ext (TAPE_CARRY_ABLATE=$av)"
 fi
 
 {
@@ -195,12 +220,17 @@ fi
   echo "deliver_archive_sha256=$(sha256sum "$out/libdeliver_tape.a" | cut -d' ' -f1)"
   echo "deliver_number_int_tag=9"
   echo "deliver_number_float_tag=13"
+  echo "deliver_number_bigint_tag=11"
+  echo "deliver_string_source_tag=10"
+  echo "deliver_string_arena_tag=12"
+  echo "deliver_number_record_words=2"
+  echo "deliver_arena_bytes=n+64"
   echo "deliver_separator_records=0"
   echo "yyjson_o_sha256=$(sha256sum "$out/yyjson.o" | cut -d' ' -f1)"
   echo "module_sha256=$(sha256sum "$out/pdjson$ext" | cut -d' ' -f1)"
-  echo "pdjson_ablate_numbers=${PDJSON_ABLATE_NUMBERS:-0}"
-  if [ -n "${PDJSON_ABLATE_NUMBERS:-}" ]; then
-    echo "ablate_module_sha256=$(sha256sum "$out-ablate-$PDJSON_ABLATE_NUMBERS/pdjson$ext" | cut -d' ' -f1)"
+  echo "tape_carry_ablate=${TAPE_CARRY_ABLATE:-0}"
+  if [ -n "${TAPE_CARRY_ABLATE:-}" ]; then
+    echo "ablate_module_sha256=$(sha256sum "$out-ablate-$TAPE_CARRY_ABLATE/pdjson$ext" | cut -d' ' -f1)"
   fi
   echo "built_utc=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   echo "host=$(uname -srm)"

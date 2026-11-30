@@ -135,22 +135,32 @@ __attribute__((noinline)) uint64_t flat_probe_anchor(uint64_t x) {
 /* The two walk variants.  The policy-free one is chosen only when the document
    has no 0xB7 or 0xBF byte, which is the condition under which the source-body
    noncharacter scan cannot fire. */
+#if FLAT_DELIVER
+#define FLAT_WALK_EXTRA_PARAM , uint64_t *arena_used
+#define FLAT_WALK_EXTRA_ARG , arena_used
+#else
+#define FLAT_WALK_EXTRA_PARAM
+#define FLAT_WALK_EXTRA_ARG
+#endif
 loads_result FLAT_WALK_NOPOL(
     const uint8_t *doc, const uint8_t *win, uint64_t n, const uint32_t *ep,
     const uint32_t *xp, uint64_t nxp, int any_hi, uint8_t *scratch,
     const loads_limits *lim, uint64_t *rec, uint64_t *count,
-    uint64_t *refuse_reason, uint64_t *refuse_offset, loads_error *err);
+    uint64_t *refuse_reason, uint64_t *refuse_offset, loads_error *err
+    FLAT_WALK_EXTRA_PARAM);
 loads_result FLAT_WALK_POL(
     const uint8_t *doc, const uint8_t *win, uint64_t n, const uint32_t *ep,
     const uint32_t *xp, uint64_t nxp, int any_hi, uint8_t *scratch,
     const loads_limits *lim, uint64_t *rec, uint64_t *count,
-    uint64_t *refuse_reason, uint64_t *refuse_offset, loads_error *err);
+    uint64_t *refuse_reason, uint64_t *refuse_offset, loads_error *err
+    FLAT_WALK_EXTRA_PARAM);
 #if FLAT_EMPTY_WALK
 loads_result FLAT_WALK_EMPTY(
     const uint8_t *doc, const uint8_t *win, uint64_t n, const uint32_t *ep,
     const uint32_t *xp, uint64_t nxp, int any_hi, uint8_t *scratch,
     const loads_limits *lim, uint64_t *rec, uint64_t *count,
-    uint64_t *refuse_reason, uint64_t *refuse_offset, loads_error *err);
+    uint64_t *refuse_reason, uint64_t *refuse_offset, loads_error *err
+    FLAT_WALK_EXTRA_PARAM);
 #endif
 
 /* The document's final character is complete; the block scan accepted, so the
@@ -260,10 +270,19 @@ static inline uint64_t flat_emit_auto(const uint64_t *ent, uint64_t blk0,
     leanllvm_json_entry_b8((const uint64_t *)(e), (blk), 1, (ep), (k))
 #endif
 
+#if FLAT_DELIVER
+uint64_t FLAT_ENTRY_NAME(const uint8_t *data, uint64_t n,
+                                 uint64_t max_input, uint64_t max_depth,
+                                 uint64_t max_tokens, uint64_t *rec,
+                                 uint64_t cap, uint8_t *arena,
+                                 uint64_t arena_cap, uint64_t *arena_used,
+                                 tape_outcome *out) {
+#else
 uint64_t FLAT_ENTRY_NAME(const uint8_t *data, uint64_t n,
                                  uint64_t max_input, uint64_t max_depth,
                                  uint64_t max_tokens, uint64_t *rec,
                                  uint64_t cap, tape_outcome *out) {
+#endif
     uint64_t nblk, ep_words, xp_words, ent_words, scratch_bytes, window_bytes;
     uint64_t bytes, i;
     uint64_t k = 0, nxp = 0;
@@ -290,6 +309,23 @@ uint64_t FLAT_ENTRY_NAME(const uint8_t *data, uint64_t n,
     out->offset = 0;
     out->count = 0;
 
+#ifdef FLAT_DELIVER
+    /* The delivery entry has no committed fallback: its records are a
+       different shape, so returning the committed entry's would silently
+       deliver the wrong tape.  A caller that cannot stage the whole tape, or
+       whose arena is too small, is a contract violation instead. */
+    if (n > max_input || n > TAPE_INPUT_BOUND) {
+        out->status = TAPE_STATUS_INPUT_TOO_LONG;
+        out->offset = n;
+        return out->status;
+    }
+    *arena_used = 0;
+    if (cap / 2 < n || max_tokens < n || arena_cap < n + TAPE_US_SLACK) {
+        out->status = TAPE_STATUS_OUT_OF_CAPACITY;
+        out->offset = 0;
+        return out->status;
+    }
+#else
     /* The general ABI stays the committed entry's. */
     if (cap < n || max_tokens < n)
         return leanllvm_json_tape(data, n, max_input, max_depth, max_tokens,
@@ -300,6 +336,7 @@ uint64_t FLAT_ENTRY_NAME(const uint8_t *data, uint64_t n,
         out->offset = n;
         return out->status;
     }
+#endif
     if (n >= 3 && data[0] == 0xEF && data[1] == 0xBB && data[2] == 0xBF) {
         out->status = TAPE_STATUS_INVALID;
         out->reason = TAPE_REJECT_BYTE_ORDER_MARK;
@@ -314,7 +351,13 @@ uint64_t FLAT_ENTRY_NAME(const uint8_t *data, uint64_t n,
 #else
     ent_words = 0;
 #endif
+#ifdef FLAT_DELIVER
+    /* The caller's arena holds every decoded body; this entry allocates no
+       per-body scratch of its own. */
+    scratch_bytes = 0;
+#else
     scratch_bytes = n + TAPE_US_SLACK;
+#endif
     window_bytes = TAPE_PAD_BEFORE + n + TAPE_PAD_AFTER;
     bytes = (ep_words + xp_words) * 4 + ent_words * 8 + scratch_bytes +
             window_bytes + 32;
@@ -338,8 +381,12 @@ uint64_t FLAT_ENTRY_NAME(const uint8_t *data, uint64_t n,
     at = (at + 15) & ~(uintptr_t)15;
     xp = (uint32_t *)at;
     at += (uintptr_t)xp_words * sizeof(uint32_t);
+#ifdef FLAT_DELIVER
+    scratch = arena;
+#else
     scratch = (uint8_t *)at;
     at += (uintptr_t)scratch_bytes;
+#endif
     window = (uint8_t *)at;
     win = window + TAPE_PAD_BEFORE;
 
@@ -478,17 +525,19 @@ uint64_t FLAT_ENTRY_NAME(const uint8_t *data, uint64_t n,
     if (nxp == 0 && !any_hi)
         r = FLAT_WALK_EMPTY(data, win, n, ep, xp, nxp, any_hi, scratch,
                             &lim, rec, &count, &refuse_reason,
-                            &refuse_offset, &err);
+                            &refuse_offset, &err FLAT_WALK_EXTRA_ARG);
     else
 #endif
     if (any_hi)
         r = FLAT_WALK_POL(data, win, n, ep, xp, nxp, any_hi, scratch,
                                         &lim, rec, &count, &refuse_reason,
-                                        &refuse_offset, &err);
+                                        &refuse_offset, &err
+                                        FLAT_WALK_EXTRA_ARG);
     else
         r = FLAT_WALK_NOPOL(data, win, n, ep, xp, nxp, any_hi, scratch,
                                           &lim, rec, &count, &refuse_reason,
-                                          &refuse_offset, &err);
+                                          &refuse_offset, &err
+                                          FLAT_WALK_EXTRA_ARG);
 
     if (r == LOADS_OK) {
         out->status = TAPE_STATUS_OK;

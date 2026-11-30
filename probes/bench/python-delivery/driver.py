@@ -5,9 +5,13 @@ and yyjson.
 All arms are one CPython extension (``pdjson``): the same C API, the same
 object-construction helpers, the same number rule.  The only difference inside
 the clock is the parser, the record shape it emits, and the traversal that
-shape dictates.  The certified tape arm is the reference; the delivery tape
-arm differs only in withholding separator records and typing number records in
-the producer, so the pair prices those two record-shape terms.
+shape dictates.  The certified tape arm is the reference.  The delivery tape
+arm withholds separator records, carries each number's converted int64 or
+binary64 and each escaped string's decoded bytes, so the pair prices moving
+value conversion and escape expansion into the producer.  That delivery entry
+gives up lexeme fidelity by design: its numbers are the Python `int`/`float`
+values yyjson delivers, not their source spelling.  The certified tape and the
+Lean paths keep their lexemes, and this harness never changes them.
 
 Protocol
 --------

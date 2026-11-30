@@ -116,3 +116,43 @@ decoded in the producer), which the span contract excludes.
 converter is. The remaining routes are both producer changes: convert numbers and decode strings
 during the parse (moving the 10.6 points into work yyjson also does), and beat yyjson's parse term
 by the 4 points we are behind. That is a different tape contract, not a tuning round.
+
+## Fourth iteration: carried values, and the question is closed
+
+A carried-value delivery entry gives Python what a tree builder gives it — converted numbers and
+decoded strings — with the trade stated at the entry: **`int`/`float` values, not lexemes**; the
+certified tape and the Lean paths keep theirs. Integer lexemes outside int64 keep a span, so
+acceptance is unchanged; escaped strings are decoded once into an arena; the entry requires
+`cap >= 2n` and refuses rather than falling back.
+
+| | certified | carried | carried / yyjson |
+|---|---:|---:|---:|
+| full, all ten | 1.2443 | **1.2114** | **1.2114** |
+| full, held-out six | 1.2615 | **1.2396** | 1.2396 |
+| full, shapes | 1.2191 | **1.1703** | 1.1703 |
+| parse | 1.254 | 1.882 | — |
+| build | 1.289 | **1.053** | — |
+
+The work moved from build to parse and the total barely changed: the **same** conversion and decode
+are done, just in the producer. The floor says why that was always going to be true:
+
+| delivery build | full / yyjson |
+|---|---:|
+| carried values | 1.2114 |
+| conversion free, allocation kept | **1.1154** |
+| every number as `None` | 1.0665 |
+
+**With conversion free and the same `PyLong`/`PyFloat` allocation the entry is 1.1154**, and the
+non-number delivery path is already 6.7 points behind yyjson. So:
+
+> **Python delivery parity is not reachable by carrying values, converting faster, or any change to
+> the converter. It needs the non-number path — parse, escape decode and object construction — to
+> fall by ~10%, which is the producer/CPython pair, not the carrier.**
+
+The requirement is therefore **not met**, with its cause measured rather than argued: **1.2114** on
+all ten, **1.2396** held-out. The carried entry is nevertheless the best Python arm we have
+(1.2114 against 1.2443 certified and 1.216 for the span contract) and is adopted as such.
+
+Verification: object digest equal across stdlib, certified tape, carried delivery and yyjson on all
+ten; all 16 refusal documents match the certified reason and offset; the certified archive is
+byte-identical to a pristine rebuild (`766222930…`).
