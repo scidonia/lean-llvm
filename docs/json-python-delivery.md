@@ -503,3 +503,41 @@ Bit-exactness was gated three ways: against the scalar converter (167,744 corpus
 adversarial + 200,572 fresh lexemes, **0 mismatches**), against CPython's binary64 (333,106 + 164,954
 delivered numbers, `-0.0` included, **0 mismatches**), and on the overflow-refusal class
 (24,096/24,525 as contracted). Certified archive byte-identical; 10/10 digests; 16/16 refusals.
+
+## Seventh-plus iteration: key memoisation and the direct body record — 0.898
+
+Three delivery-only changes, and one of them answers a question the bracket had left open:
+
+1. **Object-key memoisation.** The builder reuses one string object per *distinct* member name in a
+   64-slot per-call table, the same shape CPython's own `_json` scanner uses. The corpus's three
+   target documents have **3 distinct keys behind 666 / 20,994 / 97,815 members**, so nearly every key
+   allocation disappears. This is what `dense`'s 2.55 ns/entry actually was: **repeated-key
+   construction**, not decode.
+2. **Direct record for an unescaped body** in the no-policy walk: one store, no form/span/sink
+   bookkeeping. Records byte-identical.
+3. **Vector tail for the decoded-body policy scan**, for short bodies, in the delivery walk only. No
+   check removed.
+
+| document | baseline | final | |
+|---|---:|---:|---|
+| escaped-1m | 1.1587 | **0.8683** | 13% faster than yyjson |
+| dense-1m | 1.1873 | **0.9641** | 4% faster |
+| escaped-32k | 1.2090 | **0.9894** | 1% faster |
+| api-64k | 1.0425 | 0.8122 | |
+| config-16k | 1.0257 | 0.8021 | |
+| log-64k | 1.0323 | 0.7837 | |
+| unicode-32k | 1.0366 | 0.7118 | |
+| nested-1m | 0.8673 | 0.8855 | |
+| numeric-1m | 0.9968 | 0.9951 | |
+| geo-64k | 1.2427 | 1.2805 | session noise |
+| **all ten** | **1.0741** | **0.8976 / 0.8974** | string change alone |
+
+**The average is under 1.0 with this change alone**, before the converter is added. Gates: certified
+archive byte-identical, digests across all actors twice, 16/16 refusals, the C record/arena comparator
+over 270,000 grammar-aimed mutations plus 110,000 under AddressSanitizer with no report, and 8,000
+Python-side mutations.
+
+The escaped documents' *total* string path falls 65-70%, not half: the remainder is the **certified
+escape expander** (572 µs on `escaped-1m`) and CPython's per-object floor for distinct value strings.
+Inlining the expander and an LTO-merged variant both measured neutral-to-worse, so the expander is
+left alone — rewriting it would be a new decoder with its own refusal-offset obligation.

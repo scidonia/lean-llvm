@@ -55,7 +55,7 @@ check_sum 3dda2c9f5b926681a93ca135c11b3f7f584c52a9ad69dd37b41b7793a4820834 "$kdi
 check_sum 382a933422f19c36e54f24f260af6ce9a347cea8763639d95e99d75b15221793 "$kdir/utf8.c"
 check_sum b27ca8229b437ad85569f39312b993c85b789efd55264a42b1cdd9318083cb8a "$kdir/tape_native.c"
 check_sum d45f16d0064f728cd0aa650a0e3cadf2b86568c31f847f9b7eeecb324e0f591d "$kdir/tape_flat.c"
-check_sum 0c223c9ffd59edb9f90417d645166b205e8c84814cf8a548689fbf8f7d77bc99 "$kdir/tape_flat_walk.c"
+check_sum 67375b89f5bffb1998c8f7c3095b92b1af3a93798b493a24c4c9c1de47d58601 "$kdir/tape_flat_walk.c"
 check_sum 02cb5f76a362ed0e8cf279d136d595fbf191620767a09c10a3a4c1e49a689aa6 "$kdir/tape_deliver.h"
 check_sum d2d58ef0a3b2267862dc363832c4f3185fd375aea933d5d3419d1a940d6ece2e "$ydir/yyjson.c"
 check_sum ef803cda5c06b8962face6dfa39c3284b3bcf3e73f4d7317664690cc779679ca "$ydir/yyjson.h"
@@ -124,14 +124,14 @@ dobjs=("$out/tape_deliver.o")
 # The delivery walk materialises escaped bodies into the caller's arena and
 # carries converted numbers; it is not the validate-only walk.
 dwalkflags=(-DFLAT_SEP=1 -DFLAT_SKIP_EXPANDER=1
-            -DFLAT_VALIDATE_ONLY=0 -DFLAT_BODYVAL_TABLE=0)
+            -DFLAT_VALIDATE_ONLY=0 -DFLAT_BODYVAL_TABLE=0 -DTW_BODY_VECTOR_TAIL=1)
 if [ "${FAST_CARRY:-1}" != 1 ]; then
   dwalkflags+=(-DFLAT_FAST_CARRY="${FAST_CARRY}")
   echo "build: carried-number word path FAST_CARRY=${FAST_CARRY} (diagnostic)"
 fi
-if [ "${NUM_EL:-1}" != 1 ]; then
-  dwalkflags+=(-DFLAT_NUM_EL="${NUM_EL}")
-  echo "build: decimal tier NUM_EL=${NUM_EL} (diagnostic)"
+if [ "${NUM_EL:-0}" = 1 ]; then
+  dwalkflags+=(-DFLAT_NUM_EL=1)
+  echo "build: Eisel-Lemire decimal tier enabled (diagnostic)"
 fi
 if [ "${NUMVAL_ABLATE:-0}" = 1 ]; then
   dwalkflags+=(-DFLAT_ABLATE_NUMVAL=1)

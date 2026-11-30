@@ -61,6 +61,16 @@ static inline int tw_has_nonchar_byte(const uint8_t *p, uint64_t n) {
 #define TW_BODY_NONCHARACTER 1u
 #define TW_BODY_SURROGATE    2u
 
+/* Diagnostic/optimisation switch for the arm that scans decoded bodies: a
+   body shorter than 32 bytes is the common case, and the scalar tail below
+   costs a branch per byte.  With this set, the last partial block is one
+   masked vector load instead.  The caller guarantees 31 readable bytes past
+   the body (the padded window for a source span, the arena's slack for a
+   decoded one), and the default keeps the certified text unchanged. */
+#ifndef TW_BODY_VECTOR_TAIL
+#define TW_BODY_VECTOR_TAIL 0
+#endif
+
 /* One pass over a body for both policies.  `*nc` is the first noncharacter's
    lead byte and `*sur` the first surrogate's, when the corresponding bit is
    set.  A surrogate ends the scan because it is the decisive refusal wherever
@@ -78,8 +88,22 @@ static inline unsigned tw_body_scan(const uint8_t *p, size_t n, size_t *nc,
             if (m) { i += (size_t)__builtin_ctz(m); goto candidate; }
             i += 32;
         }
+#if TW_BODY_VECTOR_TAIL
+        if (i < n) {
+            __m256i v = _mm256_loadu_si256((const __m256i *)(p + i));
+            uint32_t m = tw_ge_ed_mask(v);
+            unsigned rem = (unsigned)(n - i);
+            if (rem < 32) m &= (1u << rem) - 1u;
+            if (m) {
+                i += (size_t)__builtin_ctz(m);
+                goto candidate;
+            }
+        }
+        break;
+#else
         while (i < n && p[i] < 0xED) i++;
         if (i >= n) break;
+#endif
 candidate:
         {
             uint8_t c = p[i];

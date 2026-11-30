@@ -77,6 +77,16 @@
 
 static PyObject *DecodeError;
 
+/* Diagnostic knobs for pricing the builder's string path.  The ablated
+   builds deliver different objects, so only a labelled timing run may use
+   them; the product build leaves both at their default. */
+#ifndef PD_ABLATE_STR
+#define PD_ABLATE_STR 0
+#endif
+#ifndef PD_ABLATE_ASCAN
+#define PD_ABLATE_ASCAN 0
+#endif
+
 #ifdef PDJSON_STATS
 static unsigned long long pd_stat_fast_int, pd_stat_slow_int;
 static unsigned long long pd_stat_fast_float, pd_stat_slow_float;
@@ -157,22 +167,110 @@ static int pd_ascii(const uint8_t *p, size_t n) {
     return 1;
 }
 
+/* A non-ASCII body the producer validated as UTF-8: decode it once into a
+   small stack buffer while the maximum scalar is tracked, then allocate the
+   string at its final kind and widen from the buffer.  CPython's generic
+   constructor repeats the whole validation and can widen as it goes; here the
+   kind is known before the object exists.  A malformed sequence, or a body
+   longer than the buffer, falls back to the generic constructor, so the
+   refusal is still CPython's. */
+#define PD_UTF8_STACK 256
+
+static PyObject *pd_unicode_from_utf8(const uint8_t *s, Py_ssize_t n) {
+    Py_UCS4 buf[PD_UTF8_STACK];
+    Py_UCS4 max = 0;
+    Py_ssize_t i = 0, chars = 0;
+    PyObject *u;
+    void *data;
+    int kind;
+
+    if (n > PD_UTF8_STACK)
+        return PyUnicode_FromStringAndSize((const char *)s, n);
+    while (i < n) {
+        uint8_t c = s[i];
+        Py_UCS4 cp;
+        if (c < 0x80) {
+            cp = c;
+            i += 1;
+        } else if ((c & 0xE0) == 0xC0) {
+            if (i + 1 >= n || (s[i + 1] & 0xC0) != 0x80) goto generic;
+            cp = ((Py_UCS4)(c & 0x1F) << 6) | (Py_UCS4)(s[i + 1] & 0x3F);
+            if (cp < 0x80) goto generic;
+            i += 2;
+        } else if ((c & 0xF0) == 0xE0) {
+            if (i + 2 >= n || (s[i + 1] & 0xC0) != 0x80 ||
+                (s[i + 2] & 0xC0) != 0x80)
+                goto generic;
+            cp = ((Py_UCS4)(c & 0x0F) << 12) |
+                 ((Py_UCS4)(s[i + 1] & 0x3F) << 6) | (Py_UCS4)(s[i + 2] & 0x3F);
+            if (cp < 0x800 || (cp >= 0xD800 && cp <= 0xDFFF)) goto generic;
+            i += 3;
+        } else if ((c & 0xF8) == 0xF0) {
+            if (i + 3 >= n || (s[i + 1] & 0xC0) != 0x80 ||
+                (s[i + 2] & 0xC0) != 0x80 || (s[i + 3] & 0xC0) != 0x80)
+                goto generic;
+            cp = ((Py_UCS4)(c & 0x07) << 18) |
+                 ((Py_UCS4)(s[i + 1] & 0x3F) << 12) |
+                 ((Py_UCS4)(s[i + 2] & 0x3F) << 6) |
+                 (Py_UCS4)(s[i + 3] & 0x3F);
+            if (cp < 0x10000 || cp > 0x10FFFF) goto generic;
+            i += 4;
+        } else {
+            goto generic;
+        }
+        buf[chars++] = cp;
+        if (cp > max) max = cp;
+    }
+    u = PyUnicode_New(chars, max);
+    if (!u) return NULL;
+    kind = PyUnicode_KIND(u);
+    data = PyUnicode_DATA(u);
+    if (kind == PyUnicode_1BYTE_KIND) {
+        Py_UCS1 *d = (Py_UCS1 *)data;
+        Py_ssize_t k;
+        for (k = 0; k < chars; k++) d[k] = (Py_UCS1)buf[k];
+    } else if (kind == PyUnicode_2BYTE_KIND) {
+        Py_UCS2 *d = (Py_UCS2 *)data;
+        Py_ssize_t k;
+        for (k = 0; k < chars; k++) d[k] = (Py_UCS2)buf[k];
+    } else {
+        memcpy(data, buf, (size_t)chars * sizeof(Py_UCS4));
+    }
+    return u;
+generic:
+    return PyUnicode_FromStringAndSize((const char *)s, n);
+}
+
 /* A validated UTF-8 body as a Python string.  A one-character body is a
    cached object in CPython, so the generic constructor returns it without
    allocating; that is the common case for the dense comparison's `n` key.
-   Longer ASCII bodies become a one-byte string with one copy, and anything
-   else goes through the decoder. */
+   Longer ASCII bodies become a one-byte string with one copy, and a
+   non-ASCII body is decoded from bytes the producer already validated,
+   without CPython's second validation pass. */
 static PyObject *new_unicode_utf8(const uint8_t *s, Py_ssize_t n) {
     PyObject *u;
+#if PD_ABLATE_STR
+    /* Diagnostic: every string is CPython's cached one-character object, so
+       no string is allocated, scanned or decoded. */
+    (void)s;
+    (void)n;
+    return PyUnicode_FromStringAndSize("x", 1);
+#endif
     if (n == 1)
         return PyUnicode_FromStringAndSize((const char *)s, 1);
+#if PD_ABLATE_ASCAN
+    u = PyUnicode_New(n, 127);
+    if (!u) return NULL;
+    if (n) memcpy(PyUnicode_1BYTE_DATA(u), s, (size_t)n);
+    return u;
+#endif
     if (n >= 0 && pd_ascii(s, (size_t)n)) {
         u = PyUnicode_New(n, 127);
         if (!u) return NULL;
         if (n) memcpy(PyUnicode_1BYTE_DATA(u), s, (size_t)n);
         return u;
     }
-    return PyUnicode_FromStringAndSize((const char *)s, n);
+    return pd_unicode_from_utf8(s, n);
 }
 
 /* The source span of a delivery string that the producer proved had no
@@ -805,6 +903,20 @@ static PyObject *deliver_int(const uint8_t *p, size_t len, const uint8_t *end) {
 
 /* ------------------------------------------------------------- tape build - */
 
+/* Object member names repeat heavily: the corpus's dense document has three
+   distinct keys behind 97,815 members.  The builder memoises a key by its
+   bytes and reuses the object, which is what CPython's own `_json` scanner
+   does with `scanner->memo`; a memoised key is ordinary and immutable, and
+   only its identity is shared.  The table lives for one build call. */
+#define PD_KEY_MEMO 64
+
+typedef struct {
+    PyObject *obj;
+    const uint8_t *p;
+    uint32_t len;
+    uint32_t hash;
+} PdKeyMemo;
+
 typedef struct {
     const uint8_t *doc;
     uint64_t n;
@@ -813,7 +925,49 @@ typedef struct {
     uint64_t ip;
     const uint8_t *arena;
     uint64_t arena_used;
+    PdKeyMemo *memo;
 } TapeCursor;
+
+static uint32_t pd_key_hash(const uint8_t *p, size_t n) {
+    uint32_t h = 2166136261u;
+    size_t i;
+    for (i = 0; i < n; i++) h = (h ^ p[i]) * 16777619u;
+    return h;
+}
+
+/* The memoised object for a member name, or a newly built one that is then
+   held by the table.  A one-character body is CPython's cached object and
+   needs no table. */
+static PyObject *pd_memo_key(TapeCursor *c, const uint8_t *p, size_t n) {
+    PdKeyMemo *m = c->memo;
+    uint32_t h, i, probes = 0;
+    if (!m || n <= 1) return new_unicode_utf8(p, (Py_ssize_t)n);
+    h = pd_key_hash(p, n);
+    i = h & (PD_KEY_MEMO - 1);
+    for (;;) {
+        if (!m[i].obj) {
+            PyObject *u = new_unicode_utf8(p, (Py_ssize_t)n);
+            if (!u) return NULL;
+            m[i].obj = u;
+            m[i].p = p;
+            m[i].len = (uint32_t)n;
+            m[i].hash = h;
+            Py_INCREF(u);
+            return u;
+        }
+        if (m[i].hash == h && m[i].len == (uint32_t)n &&
+            memcmp(m[i].p, p, n) == 0) {
+            Py_INCREF(m[i].obj);
+            return m[i].obj;
+        }
+        i = (i + 1) & (PD_KEY_MEMO - 1);
+        if (++probes == PD_KEY_MEMO)
+            /* The table is full of other names: build this one without
+               memoising it, so a document with many distinct keys still
+               terminates and only loses the sharing. */
+            return new_unicode_utf8(p, (Py_ssize_t)n);
+    }
+}
 
 static PyObject *tape_value(TapeCursor *c, unsigned depth);
 
@@ -1211,10 +1365,16 @@ static PyObject *deliver_value_fast(TapeCursor *c, unsigned depth) {
             if (REC_KIND(wk) == 12) {
                 uint64_t ks = REC_START(wk), ke = REC_STOP(wk);
                 if (ks > ke || ke > c->arena_used) goto bad_arena_key;
-                key = new_unicode_utf8(c->arena + ks, (Py_ssize_t)(ke - ks));
+                key = pd_memo_key(c, c->arena + ks, (size_t)(ke - ks));
             } else {
-                key = deliver_source_string(c->doc, c->n, REC_START(wk),
-                                            REC_STOP(wk));
+                uint64_t ks = REC_START(wk), ke = REC_STOP(wk);
+                if (ke < ks + 2 || ke > c->n) {
+                    PyErr_SetString(PyExc_SystemError,
+                                    "string record has an invalid span");
+                    goto fail_kv;
+                }
+                key = pd_memo_key(c, c->doc + ks + 1,
+                                  (size_t)(ke - ks - 2));
             }
             if (!key) goto fail_kv;
             v = deliver_value_fast(c, depth + 1);
@@ -1349,7 +1509,16 @@ static PyObject *deliver_value_fast(TapeCursor *c, unsigned depth) {
 static int pd_deliver_legacy;
 
 static PyObject *deliver_build(TapeCursor *c) {
-    return pd_deliver_legacy ? deliver_value(c, 0) : deliver_value_fast(c, 0);
+    PdKeyMemo memo[PD_KEY_MEMO];
+    PyObject *v;
+    unsigned i;
+    if (pd_deliver_legacy) return deliver_value(c, 0);
+    memset(memo, 0, sizeof memo);
+    c->memo = memo;
+    v = deliver_value_fast(c, 0);
+    c->memo = NULL;
+    for (i = 0; i < PD_KEY_MEMO; i++) Py_CLEAR(memo[i].obj);
+    return v;
 }
 
 /* ----------------------------------------------------------- yyjson build - */

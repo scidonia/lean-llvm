@@ -61,6 +61,23 @@
 #ifndef FLAT_ABLATE_BODYVALID
 #define FLAT_ABLATE_BODYVALID 0
 #endif
+/* Diagnostic: deliver every key and string as a fixed one-character source
+   span, skipping the whole body path (classification, expansion, policy).
+   The records differ, so only a labelled timing run may use it; it prices the
+   per-body work the walk does for a document whose bodies need none. */
+#ifndef FLAT_ABLATE_BODY
+#define FLAT_ABLATE_BODY 0
+#endif
+/* Diagnostic: skip the arena expansion of an escaped body (deliver its source
+   bytes instead) or the decoded-body policy scan.  Both change the delivered
+   records or the policy verdicts, so only a labelled timing run may use
+   them. */
+#ifndef FLAT_ABLATE_DECODE
+#define FLAT_ABLATE_DECODE 0
+#endif
+#ifndef FLAT_ABLATE_DECODEDSCAN
+#define FLAT_ABLATE_DECODEDSCAN 0
+#endif
 #ifndef FLAT_BODYVAL_TABLE
 #define FLAT_BODYVAL_TABLE 0
 #endif
@@ -1033,7 +1050,11 @@ static loads_result walk_body(Walk *w, OdCur *c, const uint8_t *win,
     {
         uint64_t pos0 = (uint64_t)quote + 1;
         while (*xj < nxp && (uint64_t)xp[*xj] < pos0) (*xj)++;
+#if FLAT_ABLATE_DECODE
+        if (0) {
+#else
         if (*xj < nxp && (uint64_t)xp[*xj] < pos0 + len) {
+#endif
             uint64_t off = w->tw->arena_used;
             uint8_t *dst = w->tw->arena + off;
             form = s2_string_body(c, body, len, dst, &outn, xp, xj, nxp,
@@ -1041,6 +1062,15 @@ static loads_result walk_body(Walk *w, OdCur *c, const uint8_t *win,
             if (form == 2) w->tw->arena_used = off + outn;
             scratch = dst;
         } else {
+#if !FLAT_POLICY
+            /* No policy instance is compiled for a document the prefilter
+               did not flag, and an unescaped body writes exactly the record
+               the general path would: the source span, tag 10.  Return it
+               here instead of walking the form/span/sink bookkeeping. */
+            c->b = saved;
+            tw_rec(w->tw, 10, quote, (uint64_t)close + 1);
+            return LOADS_OK;
+#endif
             form = 1;
             outn = (size_t)len;
         }
@@ -1083,7 +1113,10 @@ static loads_result walk_body(Walk *w, OdCur *c, const uint8_t *win,
         span = LOADS_SPAN_INPUT;
     } else {
         size_t nc = 0, sur = 0;
-        unsigned pol = tw_body_scan(scratch, outn, &nc, &sur);
+        unsigned pol = 0;
+#if !FLAT_ABLATE_DECODEDSCAN
+        pol = tw_body_scan(scratch, outn, &nc, &sur);
+#endif
         if (pol & TW_BODY_SURROGATE)
             return walk_invalid(w, LOADS_REASON_UNPAIRED_SURROGATE,
                                 (uint64_t)quote + 1 + (uint64_t)sur);
@@ -1217,7 +1250,12 @@ key_body:
         close = ep[k++];
         if (close >= n)
             return walk_invalid(&w, LOADS_REASON_UNEXPECTED_END, p);
+#if FLAT_ABLATE_BODY
+        r = tw_rec(&tw, 10, p, (uint64_t)close + 1);
+        (void)walk_body;
+#else
         r = walk_body(&w, &c, win, scratch, xp, &xj, nxp, p, close, 1);
+#endif
         if (r != LOADS_OK) return r;
     }
     goto expect_colon;
@@ -1229,7 +1267,12 @@ string_value:
         close = ep[k++];
         if (close >= n)
             return walk_invalid(&w, LOADS_REASON_UNEXPECTED_END, p);
+#if FLAT_ABLATE_BODY
+        r = tw_rec(&tw, 10, p, (uint64_t)close + 1);
+        (void)walk_body;
+#else
         r = walk_body(&w, &c, win, scratch, xp, &xj, nxp, p, close, 0);
+#endif
         if (r != LOADS_OK) return r;
     }
     goto after_value;
