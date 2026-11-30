@@ -205,10 +205,15 @@ grammar of `tape_delivery.h`. -/
 opaque nativeTapeRunDelivery (input : ByteArray)
     (maxInput maxDepth maxTokens : UInt64) : ByteArray
 
-/-- **The delivery entry.**  The producer's tape, or the reference parser's
-refusal of the same bytes.  Its records are the same; what differs is that a
-body's decoded bytes are not produced (only its verdict), and a number's
-grammar is checked by the bitmap form in the walk. -/
+/-- **The delivery entry.**  The producer's tape, or the reference parser's refusal of the
+same bytes.  Its records are the same, and a body's decoded bytes are not produced (only its
+verdict).
+
+**It does not check number lexemes.**  That check belongs to the consumer on this path: the
+materialiser refuses a malformed lexeme through `numberOfRecord` and replays the reference for the
+certified error.  The certified `parseBytesNativeTape` keeps its own check, so acceptance of this
+entry on its own is wider than the reference on malformed numbers - by design, and stated at the
+declaration rather than discovered later. -/
 def parseBytesNativeTapeDelivery (l : Limits) (input : ByteArray) :
     Except ParseError NativeTape :=
   decodeNativeOut l input

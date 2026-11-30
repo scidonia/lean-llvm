@@ -106,10 +106,18 @@ if [ "$build" = 1 ]; then
     -o "$repo/.lake/build/value-pair/ll_simdjson_value.o" ||
     die "ll_simdjson_value.cc did not build"
 
+  "$cc" "$opt" -march=x86-64-v3 -std=gnu11 \
+    -falign-loops=64 -falign-functions=64 -Wall -Wextra \
+    -I"$lean_prefix/include" -I"$repo/kernel/json" \
+    -c "$here/simdjson-adapter/ll_num_lexeme.c" \
+    -o "$repo/.lake/build/value-pair/ll_num_lexeme.o" ||
+    die "ll_num_lexeme.c did not build"
+
   ar rcs "$vlib" \
     "$repo/.lake/build/simdjson-adapter/ll_simdjson_summary.o" \
     "$repo/.lake/build/simdjson-adapter/ll_simdjson_lean.o" \
-    "$repo/.lake/build/value-pair/ll_simdjson_value.o" ||
+    "$repo/.lake/build/value-pair/ll_simdjson_value.o" \
+    "$repo/.lake/build/value-pair/ll_num_lexeme.o" ||
     die "ar failed"
 
   rm -f "$bin"

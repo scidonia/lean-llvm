@@ -4,14 +4,23 @@ tape and for simdjson.
 
 ## What both arms deliver
 
-One `LeanLLVM.JSON.Value`.  Our arm parses with `parseBytesNativeTape` and
-materialises the packed records directly.  simdjson's arm runs the ondemand
-parser in the adapter and emits the same packed record stream, whose spans
-index the input the two arms share; the same Lean materialiser then runs over
-it.  The conversion on simdjson's side is the DOM walk that emits those
-records; on our side the native producer has already emitted them.  The
-materialiser is one function, so the difference between the arms is the parser
-and that walk, not the builder.
+One `LeanLLVM.JSON.Value`.  Our arm parses with the delivery entry
+(`parseBytesNativeTapeDelivery`) and materialises the packed records directly.
+simdjson's arm runs the ondemand parser in the adapter and emits the same
+packed record stream, whose spans index the input the two arms share; the same
+Lean materialiser then runs over it.  The conversion on simdjson's side is the
+DOM walk that emits those records; on our side the native producer has already
+emitted them.  The materialiser is one function, so the difference between the
+arms is the parser and that walk, not the builder.
+
+The materialiser also owns the number grammar: it validates each lexeme from
+its span with `tape_delivery.h`'s bitmap form in the same read that copies the
+lexeme into the value.  Both arms pay it once, so a comparator that skips
+number validation (the ondemand raw-token path does) is no longer cheaper for
+that reason.  A malformed lexeme abandons the walk and the pair replays
+`parseBytes` for the refusal, so the reason and position are the certified
+parser's.  The delivery producer validates no lexeme; the certified producer
+keeps its own check and its records.
 
 The packed record is `LeanLLVM.JSON.ParseNative`'s: bits 0..3 kind, 4..33
 start, 34..63 stop.  A string record's span covers the quoted source text and
@@ -71,10 +80,36 @@ materialiser stays total. -/
   | .ok (cs, _) => cs
   | .error _ => []
 
+/-- The materialiser's number read: the lexeme's span copied into the value and
+validated against the RFC 8259 grammar in the same read.  The check is the
+bitmap grammar of `kernel/json/tape_delivery.h`, the form the certified
+producer uses, so the lexeme is read once and no second pass over the source is
+added.  A number record's span is non-empty, so the empty result is the invalid
+marker.
+
+This is the shared materialiser's only number work: both arms pay it where they
+already read the lexeme, which is what makes the pair like-for-like on number
+grammar.  The delivery producer no longer checks it; the certified producer
+keeps its own check and its records. -/
+@[extern "leanllvm_json_num_lexeme"]
+opaque numLexemeRun (arena : @& ByteArray) (start stop : UInt64) : ByteArray
+
 /-- The lexeme of a number record: the exact source bytes between its span's
-bounds, copied once into the value. -/
+bounds, copied once into the value, or empty when the lexeme is not a number. -/
 @[inline] def numberOfRecord (arena : ByteArray) (w : UInt64) : Bytes :=
-  arena.extract (recStart w) (recStop w)
+  numLexemeRun arena (recStart w).toUInt64 (recStop w).toUInt64
+
+/-- The refused index.  A successful walk never returns record `0` as the next
+index: the root starts at `0` and every value consumes at least one record, so
+the index it returns is at least `1`.  The number case returns `0` for a
+malformed lexeme and each container returns `0` instead of continuing; the walk
+is then abandoned and the pair replays the certified parser for the refusal.
+`0` is used rather than a high bit because a large `Nat` literal is a
+`lean_cstr_to_nat` parse in the generated code, which would cost once per
+record in the hot loop. -/
+@[inline] def refused (j : Nat) : Bool := j == 0
+
+@[inline] def markRefused (_j : Nat) : Nat := 0
 
 /-! ### The materialiser
 
@@ -104,7 +139,12 @@ def buildValue (arena buffer : ByteArray) (base i : Nat) : Nat → Value × Nat
       | 6 => (.null, i + 1)
       | 7 => (.bool true, i + 1)
       | 8 => (.bool false, i + 1)
-      | 9 => (.number (numberOfRecord arena w), i + 1)
+      | 9 =>
+          let lex := numberOfRecord arena w
+          if lex.size == 0 then
+            (.number lex, markRefused (i + 1))
+          else
+            (.number lex, i + 1)
       | 10 => (.string (stringOfRecord arena w), i + 1)
       | _ => (.null, i + 1)
 
@@ -121,7 +161,8 @@ def buildArray (arena buffer : ByteArray) (base i : Nat) :
         buildArray arena buffer base (i + 1) fuel acc
       else
         let (v, j) := buildValue arena buffer base i fuel
-        buildArray arena buffer base j fuel (v :: acc)
+        if refused j then (acc.reverse, j)
+        else buildArray arena buffer base j fuel (v :: acc)
 
 /-- The members of an object whose first record is at `i`, until its closing
 brace.  A key is a string record, then a colon, then the value. -/
@@ -137,19 +178,23 @@ def buildObject (arena buffer : ByteArray) (base i : Nat) :
       else
         let key := stringOfRecord arena (recWord buffer base i)
         let (v, j) := buildValue arena buffer base (i + 2) fuel
-        buildObject arena buffer base j fuel ((key, v) :: acc)
+        if refused j then (acc.reverse, j)
+        else buildObject arena buffer base j fuel ((key, v) :: acc)
 
 end
 
-/-- The value a packed record buffer denotes.  `base` is 16 for the native
-producer's object (a two-word header) and 32 for the adapter's (a four-word
-header). -/
-def materialise (arena buffer : ByteArray) (base count : Nat) : Value :=
-  let (v, _) := buildValue arena buffer base 0 count
-  v
+/-- The value a packed record buffer denotes, or `none` when it holds a number
+lexeme the RFC 8259 grammar refuses.  `base` is 16 for the native producer's
+object (a two-word header) and 32 for the adapter's (a four-word header). -/
+def materialise (arena buffer : ByteArray) (base count : Nat) : Option Value :=
+  if count == 0 then
+    some .null
+  else
+    let (v, j) := buildValue arena buffer base 0 count
+    if refused j then none else some v
 
 /-- Our arm's materialiser: the native entry's records over the caller's bytes. -/
-def materialiseNative (t : NativeTape) : Value :=
+def materialiseNative (t : NativeTape) : Option Value :=
   materialise t.input t.buffer 16 t.count
 
 /-! ### The adapter's stream -/
@@ -192,12 +237,6 @@ def decodeStream (out : ByteArray) : Except String Stream :=
     | 3 => .error s!"depthExceeded offset={offset}"
     | 4 => .error s!"outOfCapacity offset={offset}"
     | s => .error s!"unknown status {s} offset={offset}"
-
-/-- simdjson's value: the stream's records over the caller's input. -/
-def materialiseStream (input out : ByteArray) : Except String Value :=
-  match decodeStream out with
-  | .ok st => .ok (materialise input st.buffer st.base st.count)
-  | .error e => .error e
 
 /-! ### The digest over the delivered value
 
@@ -304,19 +343,55 @@ def referenceValue (doc : ByteArray) : Except String (Value × Nat) :=
       | none => .error "decodeTape refused the reference tape"
   | .error e => .error (repr e).pretty
 
+/-- The certified parser's refusal of the same bytes.  The materialiser's
+number grammar is the reference's (`numLexB`'s, in `tape_delivery.h`'s bitmap
+form), so a lexeme it refuses is a document `parseBytes` refuses; the pair
+returns that `ParseError` itself.  The fallback is unreachable while the two
+grammars agree and exists so the function is total. -/
+def certifiedError (doc : ByteArray) : Except String ParseError :=
+  match parseBytes Limits.default doc with
+  | .error e => .ok e
+  | .ok _ => .error "materialiser refused a number the reference accepts"
+
+def refusalText (doc : ByteArray) : String :=
+  match certifiedError doc with
+  | .ok e => (repr e).pretty
+  | .error s => s
+
+/-- Our arm's refusal, as a `ParseError`: the entry's own replay on a producer
+refusal, or the certified parser's on a lexeme the materialiser refuses. -/
+def nativeArmError (doc : ByteArray) : Except ParseError (Value × Nat) :=
+  match parseBytesNativeTapeDelivery Limits.default doc with
+  | .ok t =>
+      match materialiseNative t with
+      | some v => .ok (v, t.count)
+      | none =>
+          match certifiedError doc with
+          | .ok e => .error e
+          | .error _ => .error (.invalid (.badNumber 0))
+  | .error e => .error e
+
+/-- simdjson's arm: its stream and the shared materialiser.  A lexeme the
+materialiser refuses reports the certified parser's text. -/
+def simdjsonArm (doc : ByteArray) : Except String (Value × Nat) :=
+  match decodeStream (simdjsonStreamRun doc) with
+  | .ok st =>
+      match materialise doc st.buffer st.base st.count with
+      | some v => .ok (v, st.count)
+      | none => .error (refusalText doc)
+  | .error e => .error e
+
 /-- Our value and the record count of the native tape: the delivery producer
 over the shared materialiser, so the delivered `Value` is built by the same
 function as simdjson's. -/
 def nativeValue (doc : ByteArray) : Except String (Value × Nat) :=
-  match parseBytesNativeTapeDelivery Limits.default doc with
-  | .ok t => .ok (materialiseNative t, t.count)
+  match nativeArmError doc with
+  | .ok p => .ok p
   | .error e => .error (repr e).pretty
 
 /-- simdjson's value and the emitted record count. -/
 def simdjsonValue (doc : ByteArray) : Except String (Value × Nat) :=
-  match decodeStream (simdjsonStreamRun doc) with
-  | .ok st => .ok (materialise doc st.buffer st.base st.count, st.count)
-  | .error e => .error e
+  simdjsonArm doc
 
 /-- Build all three values and require their digests to agree.  A mismatch is a
 failure the caller stops the run on; the row is printed either way. -/
@@ -398,7 +473,10 @@ def ourParseCore (doc : ByteArray) : IO (Except String Nat) := do
 
 def ourValueCore (doc : ByteArray) : IO (Except String Value) := do
   match parseBytesNativeTapeDelivery Limits.default doc with
-  | .ok t => pure (.ok (materialiseNative t))
+  | .ok t =>
+      match materialiseNative t with
+      | some v => pure (.ok v)
+      | none => pure (.error (refusalText doc))
   | .error e => pure (.error (repr e).pretty)
 
 def simdjsonIterateCore (doc : ByteArray) : IO (Except String Nat) := do
@@ -417,8 +495,8 @@ def simdjsonEmitCore (doc : ByteArray) : IO (Except String Nat) := do
   | .error e => pure (.error e)
 
 def simdjsonValueCore (doc : ByteArray) : IO (Except String Value) := do
-  match simdjsonStream doc with
-  | .ok st => pure (.ok (materialise doc st.buffer st.base st.count))
+  match simdjsonArm doc with
+  | .ok (v, _) => pure (.ok v)
   | .error e => pure (.error e)
 
 def refTapeCore (doc : ByteArray) : IO (Except String Nat) := do
@@ -494,15 +572,20 @@ they must agree on the whole `ParseError` (constructor, position, payload).
 On acceptance the delivered value must carry the reference's digest.  One line
 per document; a disagreement is a `DIVERGE` row and a nonzero exit. -/
 
-def diffOne (name : String) (doc : ByteArray) : IO Bool := do
+def diffOne (strictSim : Bool) (name : String) (doc : ByteArray) : IO Bool := do
   let refr : Except ParseError Nat :=
     match parseBytes Limits.default doc with
     | .ok t => .ok t.tokens.length
     | .error e => .error e
-  let natr : Except ParseError (Value × Nat) :=
-    match parseBytesNativeTapeDelivery Limits.default doc with
-    | .ok t => .ok (materialiseNative t, t.count)
-    | .error e => .error e
+  let natr := nativeArmError doc
+  let simr := simdjsonArm doc
+  let refv : Except String (Option (Value × Nat)) :=
+    match refr with
+    | .ok _ =>
+        match referenceValue doc with
+        | .ok p => .ok (some p)
+        | .error e => .error e
+    | .error _ => .ok none
   let same :=
     match refr, natr with
     | .ok _, .ok (vn, _) =>
@@ -511,17 +594,31 @@ def diffOne (name : String) (doc : ByteArray) : IO Bool := do
         | .error _ => false
     | .error e, .error e' => decide (e = e')
     | _, _ => false
+  -- The simdjson arm must accept exactly what the reference accepts.  On a
+  -- refusal its own parser or the shared materialiser reports it; the
+  -- materialiser reports the certified parser's text by construction.  Only
+  -- the malformed-lexeme set requires this of the comparator; on the general
+  -- corpus its acceptance is printed but the verdict is the delivery entry's.
+  let simOk :=
+    match refv, simr with
+    | .ok none, .error _ => true
+    | .ok (some (vr, _)), .ok (vs, _) => valueDigest vr == valueDigest vs
+    | .ok none, .ok _ => false
+    | .ok (some _), .error _ => false
+    | .error _, _ => false
   let rv := match refr with | .ok _ => "accept" | .error e => (repr e).pretty
   let nv := match natr with | .ok _ => "accept" | .error e => (repr e).pretty
-  IO.println s!"DIFF doc={name} ref={rv} native={nv} result={if same then "agree" else "DIVERGE"}"
-  pure same
+  let sv := match simr with | .ok _ => "accept" | .error e => e
+  let result := if same && (simOk || !strictSim) then "agree" else "DIVERGE"
+  IO.println s!"DIFF doc={name} ref={rv} native={nv} simdjson={sv} result={result}"
+  pure (same && (simOk || !strictSim))
 
-def diffAll : List String → IO UInt32
+def diffAll (strictSim : Bool) : List String → IO UInt32
   | [] => pure 0
   | name :: rest => do
       let doc ← IO.FS.readBinFile name
-      let ok ← diffOne name doc
-      let bad ← diffAll rest
+      let ok ← diffOne strictSim name doc
+      let bad ← diffAll strictSim rest
       pure (if ok then bad else bad + 1)
 
 def loadFileList (path : String) : IO (List String) := do
@@ -559,13 +656,14 @@ def parseArgs : List String → Opts
 
 def runMain (args : List String) : IO UInt32 := do
   let o := parseArgs args
-  if o.mode == "diff" then
+  if o.mode == "diff" || o.mode == "numbers" then
     if o.files.isEmpty then
-      IO.eprintln "usage: value-pair --mode diff --files LIST (one path per line)"
+      IO.eprintln "usage: value-pair --mode diff|numbers --files LIST (one path per line)"
       return 2
+    let strictSim := o.mode == "numbers"
     let names ← loadFileList o.files
-    let bad ← diffAll names
-    IO.println s!"DIFFSUM docs={names.length} result={if bad == 0 then "agree" else "mismatch"} divergences={bad}"
+    let bad ← diffAll strictSim names
+    IO.println s!"DIFFSUM mode={o.mode} docs={names.length} result={if bad == 0 then "agree" else "mismatch"} divergences={bad}"
     return (if bad == 0 then 0 else 1)
   if o.corpus.isEmpty || o.manifest.isEmpty then
     IO.eprintln "usage: value-pair --mode check|bench --corpus DIR --manifest TSV [--set heldout|shape] [--run LABEL] [--round N] [--order ab|ba]"

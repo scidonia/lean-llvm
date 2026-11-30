@@ -27,4 +27,14 @@ uint64_t leanllvm_json_tape_flat(const uint8_t *data, uint64_t n,
                                  uint64_t max_tokens, uint64_t *rec,
                                  uint64_t cap, tape_outcome *out);
 
+/* The delivery variant: the same staging and records, over a walk that
+   delivers a body as its source span after validating it from the escape list
+   (the materialiser's decode is then the only one).  The number grammar is the
+   materialiser's: this producer emits the span and checks no lexeme. */
+uint64_t leanllvm_json_tape_flat_delivery(const uint8_t *data, uint64_t n,
+                                          uint64_t max_input,
+                                          uint64_t max_depth,
+                                          uint64_t max_tokens, uint64_t *rec,
+                                          uint64_t cap, tape_outcome *out);
+
 #endif /* LEANLLVM_KERNEL_JSON_TAPE_FLAT_H */

@@ -110,3 +110,45 @@ value. The version that ships validates once, where the work already is.
 
 So the requirement "faster at delivery in Lean than simdjson" is met on the held-out six and the
 shape geomean, and on eight of ten documents; two shapes carry a documented, measured floor.
+
+## The comparison corrected: number grammar validated on both arms
+
+The delivered pair compared our validating producer against simdjson's **ondemand raw-token** arm,
+which validates no number lexeme (`docs/json-correctness-advantages.md`). The check now lives in the
+**shared materialiser**, where both arms already read the lexeme, and the delivery producer no longer
+performs it — so the pair is like-for-like on number grammar.
+
+| population | delivered | **corrected** |
+|---|---:|---:|
+| held-out six | 0.9757 | **0.9646** (0.9598 / 0.9646 / 0.9648) |
+| four shapes | 0.9703 | **0.9424** (0.9428 / 0.9424 / 0.9404) |
+| `numeric-1m` | 1.095 | **0.939** (0.940 / 0.939 / 0.937) |
+
+Per document (median of three sessions): api 0.961, config 0.956, escaped-32k 1.007, geo 0.905,
+log 0.975, unicode 0.982, dense 0.949, escaped-1m 1.043, nested **0.845**, numeric **0.939**.
+Same-machine control at the base commit: held-out 0.9734, shapes 0.9925, numeric 1.178.
+
+**Two documents still above 1.0**: `escaped-1m` 1.043 and `escaped-32k` 1.007 — string work, not
+numbers.
+
+## What the move costs, measured
+
+Ablating only the lexeme check: **972 µs for 117,004 lexemes (8.3 ns each)**; the bitmap producer
+check it replaces was 861 µs, so the materialiser check is **+13%** — and cheaper than the base's
+scalar form (1,270 µs). The refusal sentinel costs ~3.6 ns per record, visible on number-sparse
+`nested` (build 16.6 → 20.4 ms) but paid equally by both arms. If delivery time rather than the
+comparison is the goal, the per-record test should become a direct failure channel.
+
+## A defect the lane found in our own committed tree
+
+`tape_flat.h` at `a18c13e` did **not declare** `leanllvm_json_tape_flat_delivery`, so `tape_abi.c`
+did not compile: the committed C build was broken from `f1c9eec` until this fix. The archive now
+builds — 12 objects, `2aa700ef…` — and the certified objects hash identically to the base, so the
+break was in the delivery declaration only.
+
+`parseBytesNativeTapeDelivery`'s docstring now states the contract it actually has: **it does not
+check number lexemes**; the consumer does, and replays the reference for the certified error. Its
+acceptance alone is wider than the reference on malformed numbers, by design.
+
+Verification: 282-document differential, **0 divergences**; the malformed set (26 + 7 extra + a valid
+exponent document), **0 divergences**, whole-`ParseError` equality on every refusal.
