@@ -1,0 +1,17 @@
+# doc	certified_outcome	deliver_outcome	visit_outcome	agree
+bom-utf8.json	refuse:byte_order_mark:0	refuse:byte_order_mark:0	refuse:byte_order_mark:0	yes
+escape-lone-high.json	refuse:unpaired_surrogate:2	refuse:unpaired_surrogate:2	refuse:unpaired_surrogate:2	yes
+escape-lone-low.json	refuse:unpaired_surrogate:2	refuse:unpaired_surrogate:2	refuse:unpaired_surrogate:2	yes
+escape-noncharacter-fdd0.json	refuse:noncharacter:2	refuse:noncharacter:2	refuse:noncharacter:2	yes
+escape-noncharacter-ffff.json	refuse:noncharacter:2	refuse:noncharacter:2	refuse:noncharacter:2	yes
+escape-surrogate-pair.json	accept	accept	accept	yes
+utf8-cesu8-pair.json	refuse:bad_utf8:10	refuse:bad_utf8:10	refuse:bad_utf8:10	yes
+utf8-lead-f5.json	refuse:bad_utf8:8	refuse:bad_utf8:8	refuse:bad_utf8:8	yes
+utf8-lead-ff.json	refuse:bad_utf8:5	refuse:bad_utf8:5	refuse:bad_utf8:5	yes
+utf8-noncharacter-fdd0.json	refuse:noncharacter:2	refuse:noncharacter:2	refuse:noncharacter:2	yes
+utf8-noncharacter-ffff.json	refuse:noncharacter:2	refuse:noncharacter:2	refuse:noncharacter:2	yes
+utf8-overlong-2byte.json	refuse:bad_utf8:6	refuse:bad_utf8:6	refuse:bad_utf8:6	yes
+utf8-overlong-3byte.json	refuse:bad_utf8:7	refuse:bad_utf8:7	refuse:bad_utf8:7	yes
+utf8-raw-surrogate.json	refuse:bad_utf8:7	refuse:bad_utf8:7	refuse:bad_utf8:7	yes
+utf8-truncated-2byte.json	refuse:bad_utf8:3	refuse:bad_utf8:3	refuse:bad_utf8:3	yes
+utf8-truncated-4byte.json	refuse:bad_utf8:5	refuse:bad_utf8:5	refuse:bad_utf8:5	yes

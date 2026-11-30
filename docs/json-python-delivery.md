@@ -156,3 +156,40 @@ all ten, **1.2396** held-out. The carried entry is nevertheless the best Python 
 Verification: object digest equal across stdlib, certified tape, carried delivery and yyjson on all
 ten; all 16 refusal documents match the certified reason and offset; the certified archive is
 byte-identical to a pristine rebuild (`766222930…`).
+
+## Fifth iteration: the visitor, rejected — removing the tape raises the floor
+
+The thesis said "if the tape is read once, do not build it". Built as a visitor that constructs the
+Python objects during the walk, with the certified tape untouched and the object digest and all
+refusals verified equal:
+
+| | all ten | held-out six | shapes |
+|---|---:|---:|---:|
+| **visitor** total | **1.2150** | — | — |
+| carried total | 1.2112 | 1.2396 | 1.1703 |
+| visitor, numbers `None` | 1.0898 | 1.1571 | 0.9961 |
+| **carried, numbers `None`** | **1.0650** | 1.1237 | 0.9826 |
+| visitor, conversion free, allocation kept | 1.1368 | 1.2094 | 1.0360 |
+| **carried, conversion free, allocation kept** | **1.1064** | 1.1645 | 1.0247 |
+
+**The visitor is slightly worse at every level, including its floor.** Removing the tape *raises*
+the floor from 1.0650 to 1.0898 (numbers `None`): the callback/stack machinery a one-pass
+construction needs costs more than the records it saves. That is a clean refutation of the lever,
+not a failed tuning attempt.
+
+(An earlier draft of this table had two cells from the wrong arm; the numbers above are read from
+`meta.txt` of `run-visit-4`, `run-visit-ablate-1`, `run-visit-ablate-2`.)
+
+### The answer to "can Python delivery reach parity"
+
+**No, on this evidence, and the binding term is now named**: the non-number path — structure walk,
+escape decode, and string/primitive construction — is ~6.6 points behind yyjson before any number is
+touched. Conversion is worth 7.8–10.5 points and Python's scalar allocation 4.1–4.7; neither is the
+binding constraint, and the tape was never the cost.
+
+So the published position is the carried entry at **1.2112** (all ten), 1.2396 held-out, 1.1703
+shapes, with the floor at **1.1064** when conversion is free. Reaching 1.0 needs the producer's parse
+and construction path to beat yyjson's by ~10%, which is a parser-programme, not a delivery one.
+
+The visitor's sources are kept as evidence at `probes/bench/python-delivery/visitor-evidence/`; they
+are not in the kernel and not built.
