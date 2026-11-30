@@ -1,0 +1,35 @@
+rounds=6 rows_agree=180 rows_disagree=0
+
+== parse plus fold, median over rounds (ns) ==
+set     document                       shipped        fast  fast/shipped  parse-only  fold shipped   fold fast
+heldout heldout/api-64k.json            84,694      87,278         1.031      64,163        20,531      23,115
+heldout heldout/config-16k.json         19,104      20,156         1.055      14,838         4,266       5,318
+heldout heldout/escaped-32k.json        34,112      35,464         1.040      29,638         4,474       5,826
+heldout heldout/geo-64k.json           127,934     130,579         1.021     112,158        15,776      18,421
+heldout heldout/log-64k.json            70,773      74,118         1.047      58,945        11,828      15,173
+heldout heldout/unicode-32k.json        31,153      33,230         1.067      25,216         5,937       8,014
+shape   shape/dense-1m               1,874,530   1,984,076         1.058   1,438,507       436,023     545,569
+shape   shape/escaped-1m             1,342,876   1,372,982         1.022   1,260,910        81,967     112,073
+shape   shape/nested-1m              3,715,333   3,710,821         0.999   2,347,198     1,368,135   1,363,623
+shape   shape/numeric-1m               950,034     956,249         1.007     861,955        88,080      94,294
+
+== arm B context: shipped endpoint over simdjson ==
+set     document                       A/B  fast/B
+heldout heldout/api-64k.json         1.183   1.219
+heldout heldout/config-16k.json      1.149   1.212
+heldout heldout/escaped-32k.json     1.515   1.575
+heldout heldout/geo-64k.json         1.264   1.291
+heldout heldout/log-64k.json         1.210   1.267
+heldout heldout/unicode-32k.json     1.407   1.501
+shape   shape/dense-1m               1.510   1.598
+shape   shape/escaped-1m             1.004   1.027
+shape   shape/nested-1m              0.819   0.818
+shape   shape/numeric-1m             0.303   0.304
+
+== round boundaries ==
+ROUND round=1 order=ab load0=0.16 steal_all=0 steal_cpu0=0 loadavg=0.16 0.12 0.10 2/239 15298
+ROUND round=2 order=ba load0=0.16 steal_all=0 steal_cpu0=0 loadavg=0.16 0.12 0.10 2/239 15312
+ROUND round=3 order=ab load0=0.16 steal_all=0 steal_cpu0=0 loadavg=0.23 0.14 0.10 1/239 15326
+ROUND round=4 order=ba load0=0.23 steal_all=0 steal_cpu0=0 loadavg=0.23 0.14 0.10 2/239 15340
+ROUND round=5 order=ab load0=0.23 steal_all=0 steal_cpu0=0 loadavg=0.29 0.15 0.10 1/239 15354
+ROUND round=6 order=ba load0=0.29 steal_all=0 steal_cpu0=0 loadavg=0.29 0.15 0.10 2/239 15368

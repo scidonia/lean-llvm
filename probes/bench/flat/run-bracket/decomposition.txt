@@ -1,0 +1,11 @@
+flat V endpoint adapter bracket, ns per call, six rounds, CPU 0
+nop = the extern crossing and an empty return; alloc = allocation of 16+8n; hdr = +header;
+copy = alloc + copy of the real tape bytes; A = the adapter call (alloc + header + producer);
+wrapper = endpoint parse-only - A.
+doc                         n         8n   nop  alloc  hdr     copy         A parse-only  wrapper
+api-64k.json            67047     536376  40.0  305.5  0.0   1812.5    51,528     64,138   12,609
+config-16k.json         17302     138416  40.0   10.0  0.0    466.0    12,374     14,808    2,434
+escaped-32k.json        32845     262760  40.0   10.0  0.0    601.0    28,213     29,630    1,417
+geo-64k.json            65797     526376  40.0  315.0  0.5   1638.0    83,136    111,945   28,808
+log-64k.json            65618     524944  40.0  315.0  1.0   1498.0    50,762     58,960    8,198
+unicode-32k.json        33454     267632  40.0   10.0  0.0    806.5    21,107     25,178    4,072
