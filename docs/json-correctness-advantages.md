@@ -65,11 +65,13 @@ depth (128 everywhere as benchmarked), lone surrogates, BOM, UTF-8 validity, mem
 duplicate keys, and speed (which is a performance claim, recorded in
 `docs/json-cross-library-result.md`).
 
-## A build defect found while measuring
+## A build error that was not a defect
 
-`lake exe leanllvm-json` **does not build at `f994f8e`**: the root `JsonMain.lean` imports the
-`LeanLLVM` umbrella and the import fails with `'LeanLLVM.Value.intToNat.eq_5' already declared`
-(observed from `LeanLLVM.Transform.ConstantFold` against the chain through
-`LeanLLVM.Refinement.JsonS1MasksIR`). The probe used `Parse`/`Render` directly, which are
-unaffected, so the measurements stand — but the executable target is broken and is recorded as a
-defect, not a caveat.
+The fidelity lane could not run `lake exe leanllvm-json`: the umbrella import failed with
+`'LeanLLVM.Value.intToNat.eq_5' already declared`. That is **not reproducible** — a clean build of
+the same target at `66e4cdf` completes, **2,654 jobs, exit 0** — and `Value.intToNat` has exactly one
+definition (`LeanLLVM/Semantics.lean:255`). The earlier failure is recorded as stale or partial build
+state on that machine, corrected here rather than carried as an open defect.
+
+The probe used `Parse`/`Render` directly, so nothing in the measurements depends on the executable
+target either way.
