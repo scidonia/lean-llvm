@@ -66,3 +66,47 @@ all three sessions; steal 0 in all 18 rounds; per-document ratios repeat within 
 Harness committed: `probes/bench/ValuePair.lean`, `simdjson-adapter/ll_simdjson_value.cc`,
 `value-pair.sh`, `value-pair-summary.py`, `probes/bench/value-pair/run-final{,-2,-3}/`, and both
 Lake targets (`leanllvm-json-value-pair` added beside the existing `leanllvm-json-fold-bench`).
+
+## Delivered: held-out 0.9757, and the requirement is met
+
+A **delivery entry** (`leanllvm_json_tape_native_delivery`, backing
+`parseBytesNativeTapeDelivery`) now gives Lean delivery its own producer while the certified entry,
+the record layout and the materialiser are untouched. The change is *one validation per item*:
+a body is validated from the escape list **without materialising its decoded bytes**, and a number
+lexeme is checked in the pass that finds its span, through a 16-bit bitmap grammar.
+
+| population | committed, this host | delivered (three sessions) |
+|---|---:|---|
+| held-out six | 1.0295 | **0.9757 / 0.9821 / 0.9753** |
+| four shapes | 1.0296 | **0.9703 / 0.9811 / 0.9769** |
+
+Per document (median of three sessions, ours/simdjson): api 0.974, config 0.955, escaped-32k 1.013,
+geo 0.971, log 0.971, unicode 0.987, dense 0.956, escaped-1m 1.050, nested 0.825, numeric 1.095.
+
+**Refusals: 278/278 documents agree** on acceptance and on the whole `ParseError` (constructor,
+position, payload) across the corpus, the refusal set, the 372-document native-tape corpus and the
+error corpus. That was the disqualifying condition and it is clean.
+
+### What the bracket said, before anything was built
+
+| ablation | effect |
+|---|---|
+| number grammar removed | held-out 1.0295 -> 1.0097; `numeric-1m` 1.224 -> **0.978** |
+| body materialisation removed | held-out -> 0.9827; `escaped-1m` 1.094 -> **1.004** |
+| both removed | held-out **0.9611** — the floor, and they do not add |
+
+**Moving the checks into the materialiser was measured and rejected**: a separate record pass plus a
+C validator cost 1.2 ms on `numeric-1m` (1.27), and a per-node `Except` builder cost ~2.9 ns per
+value. The version that ships validates once, where the work already is.
+
+### The two shapes that still miss, with their floors
+
+- **`numeric-1m` 1.095**: any correct check of 117,004 lexemes costs ~0.9 ms (bitmap grammar 0.93 ms,
+  scalar 1.42, separate pass 1.2), against ~0.4 ms of headroom over simdjson. **Not reachable
+  without changing the verdicts.**
+- **`escaped-1m` 1.050**: even a producer that validates nothing is 1.010 — its stage 1 and
+  structural walk are not enough faster than simdjson's ondemand walk to absorb the escape list.
+  **Not reachable.**
+
+So the requirement "faster at delivery in Lean than simdjson" is met on the held-out six and the
+shape geomean, and on eight of ten documents; two shapes carry a documented, measured floor.

@@ -304,9 +304,11 @@ def referenceValue (doc : ByteArray) : Except String (Value × Nat) :=
       | none => .error "decodeTape refused the reference tape"
   | .error e => .error (repr e).pretty
 
-/-- Our value and the record count of the native tape. -/
+/-- Our value and the record count of the native tape: the delivery producer
+over the shared materialiser, so the delivered `Value` is built by the same
+function as simdjson's. -/
 def nativeValue (doc : ByteArray) : Except String (Value × Nat) :=
-  match parseBytesNativeTape Limits.default doc with
+  match parseBytesNativeTapeDelivery Limits.default doc with
   | .ok t => .ok (materialiseNative t, t.count)
   | .error e => .error (repr e).pretty
 
@@ -390,12 +392,12 @@ def checkAll : List (DocRow × ByteArray) → IO UInt32
 /-! ### The cores -/
 
 def ourParseCore (doc : ByteArray) : IO (Except String Nat) := do
-  match parseBytesNativeTape Limits.default doc with
+  match parseBytesNativeTapeDelivery Limits.default doc with
   | .ok t => pure (.ok t.count)
   | .error e => pure (.error (repr e).pretty)
 
 def ourValueCore (doc : ByteArray) : IO (Except String Value) := do
-  match parseBytesNativeTape Limits.default doc with
+  match parseBytesNativeTapeDelivery Limits.default doc with
   | .ok t => pure (.ok (materialiseNative t))
   | .error e => pure (.error (repr e).pretty)
 
@@ -485,12 +487,54 @@ def benchDoc (run : String) (k reps refReps : Nat) (order : Bool)
     timeNatRow run k set name doc "R-reference" "ref-tape" refTapeCore refReps
     let _ ← timeValueRow run k set name doc "R-reference" refValueCore refReps
 
+/-! ### The delivery differential
+
+`parseBytes` and the delivery entry must agree on acceptance, and on a refusal
+they must agree on the whole `ParseError` (constructor, position, payload).
+On acceptance the delivered value must carry the reference's digest.  One line
+per document; a disagreement is a `DIVERGE` row and a nonzero exit. -/
+
+def diffOne (name : String) (doc : ByteArray) : IO Bool := do
+  let refr : Except ParseError Nat :=
+    match parseBytes Limits.default doc with
+    | .ok t => .ok t.tokens.length
+    | .error e => .error e
+  let natr : Except ParseError (Value × Nat) :=
+    match parseBytesNativeTapeDelivery Limits.default doc with
+    | .ok t => .ok (materialiseNative t, t.count)
+    | .error e => .error e
+  let same :=
+    match refr, natr with
+    | .ok _, .ok (vn, _) =>
+        match referenceValue doc with
+        | .ok (vr, _) => valueDigest vr == valueDigest vn
+        | .error _ => false
+    | .error e, .error e' => decide (e = e')
+    | _, _ => false
+  let rv := match refr with | .ok _ => "accept" | .error e => (repr e).pretty
+  let nv := match natr with | .ok _ => "accept" | .error e => (repr e).pretty
+  IO.println s!"DIFF doc={name} ref={rv} native={nv} result={if same then "agree" else "DIVERGE"}"
+  pure same
+
+def diffAll : List String → IO UInt32
+  | [] => pure 0
+  | name :: rest => do
+      let doc ← IO.FS.readBinFile name
+      let ok ← diffOne name doc
+      let bad ← diffAll rest
+      pure (if ok then bad else bad + 1)
+
+def loadFileList (path : String) : IO (List String) := do
+  let text ← IO.FS.readFile path
+  pure ((text.splitOn "\n").filter (fun s => !s.isEmpty))
+
 /-! ### Command line -/
 
 structure Opts where
   mode : String := "check"
   corpus : String := ""
   manifest : String := ""
+  files : String := ""
   set : Option Bool := none
   run : String := "value-pair"
   round : Nat := 1
@@ -503,6 +547,7 @@ def parseArgs : List String → Opts
   | "--mode" :: v :: rest => { parseArgs rest with mode := v }
   | "--corpus" :: v :: rest => { parseArgs rest with corpus := v }
   | "--manifest" :: v :: rest => { parseArgs rest with manifest := v }
+  | "--files" :: v :: rest => { parseArgs rest with files := v }
   | "--set" :: v :: rest =>
       { parseArgs rest with set := some (v == "shape") }
   | "--run" :: v :: rest => { parseArgs rest with run := v }
@@ -514,6 +559,14 @@ def parseArgs : List String → Opts
 
 def runMain (args : List String) : IO UInt32 := do
   let o := parseArgs args
+  if o.mode == "diff" then
+    if o.files.isEmpty then
+      IO.eprintln "usage: value-pair --mode diff --files LIST (one path per line)"
+      return 2
+    let names ← loadFileList o.files
+    let bad ← diffAll names
+    IO.println s!"DIFFSUM docs={names.length} result={if bad == 0 then "agree" else "mismatch"} divergences={bad}"
+    return (if bad == 0 then 0 else 1)
   if o.corpus.isEmpty || o.manifest.isEmpty then
     IO.eprintln "usage: value-pair --mode check|bench --corpus DIR --manifest TSV [--set heldout|shape] [--run LABEL] [--round N] [--order ab|ba]"
     return 2

@@ -1,0 +1,50 @@
+document set        bytes   A:parse A:deliver  B:iterate B:stream B:deliver  A:builder B:builder  ratio A/B
+api-64k.json        heldout   65536    36.474   638.288      4.942    56.545   654.352    601.813   597.808   0.975
+config-16k.json     heldout   16384     9.434   158.137      1.287    15.378   165.534    148.703   150.155   0.955
+escaped-32k.json    heldout   32768    14.672   345.995      2.704    10.691   341.548    331.322   330.857   1.013
+geo-64k.json        heldout   65536    65.558   399.034      5.202    78.683   410.041    333.476   331.357   0.973
+log-64k.json        heldout   65536    25.018   613.707      4.812    37.401   637.637    588.688   600.236   0.962
+unicode-32k.json    heldout   32768    16.935   275.634      2.869    20.280   282.824    258.699   262.543   0.975
+dense-1m.json       shape   1048576   971.379  8293.563     93.035  1185.414  8678.946   7322.185  7493.532   0.956
+escaped-1m.json     shape   1048576   861.783 12736.206     94.477   356.661 12127.147  11874.423 11770.486   1.050
+nested-1m.json      shape   1048576  1434.969 19285.981     95.308  5312.639 23236.970  17851.012 17924.332   0.830
+numeric-1m.json     shape   1048576  1427.327  5916.220     84.367   885.980  5412.408   4488.893  4526.428   1.093
+
+geomean held-out (6): 0.9755  (ours/simdjson; <1.0 is ours faster)
+geomean shapes (4): 0.9768  (ours/simdjson; <1.0 is ours faster)
+
+delivery ratio by round (ours/simdjson), per document
+  api-64k.json        r1=0.980  r2=0.973  r3=0.951  r4=0.983  r5=0.969  r6=0.979
+  config-16k.json     r1=0.970  r2=0.955  r3=0.959  r4=0.961  r5=0.960  r6=0.955
+  escaped-32k.json    r1=1.010  r2=1.026  r3=1.015  r4=0.997  r5=1.018  r6=1.021
+  geo-64k.json        r1=0.953  r2=0.964  r3=0.975  r4=0.980  r5=0.964  r6=0.971
+  log-64k.json        r1=0.964  r2=0.962  r3=0.968  r4=0.984  r5=0.951  r6=0.973
+  unicode-32k.json    r1=1.007  r2=0.987  r3=0.973  r4=0.971  r5=0.958  r6=0.969
+  dense-1m.json       r1=0.963  r2=0.952  r3=0.943  r4=0.960  r5=0.955  r6=0.973
+  escaped-1m.json     r1=1.058  r2=1.057  r3=1.063  r4=1.041  r5=1.059  r6=1.034
+  nested-1m.json      r1=0.832  r2=0.834  r3=0.807  r4=0.828  r5=0.816  r6=0.826
+  numeric-1m.json     r1=1.096  r2=1.111  r3=1.104  r4=1.085  r5=1.090  r6=1.066
+
+decomposition (medians over rounds; us)
+  api-64k.json        A parse=36.474 build=601.813 delivery=638.288; B iterate=4.942 walk+emit=51.602 build=597.808 delivery=654.352; B dom-parse=32.303
+  config-16k.json     A parse=9.434 build=148.703 delivery=158.137; B iterate=1.287 walk+emit=14.091 build=150.155 delivery=165.534; B dom-parse=8.698
+  escaped-32k.json    A parse=14.672 build=331.322 delivery=345.995; B iterate=2.704 walk+emit=7.987 build=330.857 delivery=341.548; B dom-parse=13.720
+  geo-64k.json        A parse=65.558 build=333.476 delivery=399.034; B iterate=5.202 walk+emit=73.481 build=331.357 delivery=410.041; B dom-parse=68.213
+  log-64k.json        A parse=25.018 build=588.688 delivery=613.707; B iterate=4.812 walk+emit=32.589 build=600.236 delivery=637.637; B dom-parse=24.547
+  unicode-32k.json    A parse=16.935 build=258.699 delivery=275.634; B iterate=2.869 walk+emit=17.412 build=262.543 delivery=282.824; B dom-parse=12.559
+  dense-1m.json       A parse=971.379 build=7322.185 delivery=8293.563; B iterate=93.035 walk+emit=1092.379 build=7493.532 delivery=8678.946; B dom-parse=755.073
+  escaped-1m.json     A parse=861.783 build=11874.423 delivery=12736.206; B iterate=94.477 walk+emit=262.183 build=11770.486 delivery=12127.147; B dom-parse=818.229
+  nested-1m.json      A parse=1434.969 build=17851.012 delivery=19285.981; B iterate=95.308 walk+emit=5217.331 build=17924.332 delivery=23236.970; B dom-parse=1691.198
+  numeric-1m.json     A parse=1427.327 build=4488.893 delivery=5916.220; B iterate=84.367 walk+emit=801.614 build=4526.428 delivery=5412.408; B dom-parse=1963.497
+
+reference stack, round 1 (median; us)
+  api-64k.json        parseBytes=1202.385 parseBytes+decodeTape=2677.488
+  config-16k.json     parseBytes=302.234 parseBytes+decodeTape=686.030
+  escaped-32k.json    parseBytes=473.581 parseBytes+decodeTape=913.310
+  geo-64k.json        parseBytes=1246.331 parseBytes+decodeTape=3906.083
+  log-64k.json        parseBytes=1112.910 parseBytes+decodeTape=2399.681
+  unicode-32k.json    parseBytes=476.635 parseBytes+decodeTape=1056.756
+  dense-1m.json       parseBytes=24490.236 parseBytes+decodeTape=58003.795
+  escaped-1m.json     parseBytes=16475.477 parseBytes+decodeTape=31349.811
+  nested-1m.json      parseBytes=44625.666 parseBytes+decodeTape=97028.035
+  numeric-1m.json     parseBytes=17241.838 parseBytes+decodeTape=53777.693

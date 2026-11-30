@@ -88,6 +88,15 @@ for f in s1_block entry escape utf8 tape_native tape_flat; do
   "$cc" "${kflags[@]}" "${extra[@]}" -c "$repo/kernel/json/$f.c" -o "$work/$f.o" || die "kernel/json/$f.c did not build"
   objs+=("$work/$f.o")
 done
+# The delivery entry: the same staging, with the inline classifier and the
+# escape-list gate it already relies on, over its own walk instances.
+"$cc" "${kflags[@]}" -DFLAT_ENTRY_NAME=leanllvm_json_tape_flat_delivery \
+  -DFLAT_WALK_NOPOL=leanllvm_json_walk_flat_delivery_nopol \
+  -DFLAT_WALK_POL=leanllvm_json_walk_flat_delivery_pol \
+  -DFLAT_INLINE_S1=1 -DFLAT_ESCLIST_GATE=1 -DFLAT_ASCII_UTF8_SKIP=1 \
+  -c "$repo/kernel/json/tape_flat.c" -o "$work/tape_flat_delivery.o" ||
+  die "tape_flat.c (delivery) did not build"
+objs+=("$work/tape_flat_delivery.o")
 # The flat entry's two walk instances: policy-free (the common call) and
 # policy-guarding (documents with a 0xB7 or 0xBF byte).  Each carries its own
 # renamed stage-2 entry, so both can live in one archive.
@@ -103,6 +112,20 @@ walkflags=(-DFLAT_SEP=1 -DFLAT_SKIP_EXPANDER=1
   -c "$repo/kernel/json/tape_flat_walk.c" \
   -o "$work/tape_flat_walk_pol.o" || die "tape_flat_walk.c (pol) did not build"
 objs+=("$work/tape_flat_walk_nopol.o" "$work/tape_flat_walk_pol.o")
+# The delivery walk instances: a body is delivered as its source span after
+# its list-driven validation, and a number's grammar is checked in the same
+# pass that finds its span, by the bitmap form of `tape_delivery.h`.
+delwalk=(-DFLAT_SEP=1 -DFLAT_SKIP_EXPANDER=1 -DFLAT_VALIDATE_ONLY=1
+         -DFLAT_BODYVAL_TABLE=1 -DFLAT_NUM_FAST=1)
+"$cc" "${kflags[@]}" "${delwalk[@]}" -DFLAT_WALK_NAME=leanllvm_json_walk_flat_delivery_nopol \
+  -DFLAT_STAGE2_NAME=stage2_flat_delivery_nopol -DFLAT_POLICY=0 \
+  -c "$repo/kernel/json/tape_flat_walk.c" \
+  -o "$work/tape_flat_walk_delivery_nopol.o" || die "tape_flat_walk.c (delivery nopol) did not build"
+"$cc" "${kflags[@]}" "${delwalk[@]}" -DFLAT_WALK_NAME=leanllvm_json_walk_flat_delivery_pol \
+  -DFLAT_STAGE2_NAME=stage2_flat_delivery_pol -DFLAT_POLICY=1 \
+  -c "$repo/kernel/json/tape_flat_walk.c" \
+  -o "$work/tape_flat_walk_delivery_pol.o" || die "tape_flat_walk.c (delivery pol) did not build"
+objs+=("$work/tape_flat_walk_delivery_nopol.o" "$work/tape_flat_walk_delivery_pol.o")
 "$cc" -O2 -march=x86-64-v3 -mpclmul -std=gnu11 $leanflags \
   -c "$repo/kernel/json/tape_abi.c" -o "$work/tape_abi.o" ||
   die "kernel/json/tape_abi.c did not build"

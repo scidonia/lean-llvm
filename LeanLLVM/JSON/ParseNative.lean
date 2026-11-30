@@ -192,4 +192,27 @@ def parseBytesNativeTape (l : Limits) (input : ByteArray) : Except ParseError Na
     (nativeTapeRun input l.maxInput.toUInt64 l.maxDepth.toUInt64
       l.maxTokens.toUInt64)
 
+/-! ### The delivery entry
+
+The same object and the same refusal channel, over a producer that validates a
+string body from its escape list without materialising the decoded bytes.  The
+materialiser's decode is then the only one in the call; the number grammar is
+checked in the walk, in the same pass that finds the span, by the bitmap
+grammar of `tape_delivery.h`. -/
+
+/-- The delivery producer: same ABI and record layout. -/
+@[extern "leanllvm_json_tape_native_delivery"]
+opaque nativeTapeRunDelivery (input : ByteArray)
+    (maxInput maxDepth maxTokens : UInt64) : ByteArray
+
+/-- **The delivery entry.**  The producer's tape, or the reference parser's
+refusal of the same bytes.  Its records are the same; what differs is that a
+body's decoded bytes are not produced (only its verdict), and a number's
+grammar is checked by the bitmap form in the walk. -/
+def parseBytesNativeTapeDelivery (l : Limits) (input : ByteArray) :
+    Except ParseError NativeTape :=
+  decodeNativeOut l input
+    (nativeTapeRunDelivery input l.maxInput.toUInt64 l.maxDepth.toUInt64
+      l.maxTokens.toUInt64)
+
 end LeanLLVM.JSON

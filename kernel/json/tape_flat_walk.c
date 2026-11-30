@@ -31,6 +31,7 @@
                            document has no 0xB7 or 0xBF byte)
    Each variant is a separate translation unit with its own FLAT_WALK_NAME. */
 #include "tape_bodyscan.h"
+#include "tape_delivery.h"
 #include "tape_native.h"
 #include "tape_sink.h"
 
@@ -59,6 +60,17 @@
 #endif
 #ifndef FLAT_BODYVAL_TABLE
 #define FLAT_BODYVAL_TABLE 0
+#endif
+/* Diagnostics that price the delivery path's two producer-side checks: the
+   number grammar and the body validation.  Neither changes the record stream
+   on a document both paths accept. */
+#ifndef FLAT_ABLATE_NUMVAL
+#define FLAT_ABLATE_NUMVAL 0
+#endif
+/* The delivery walk's number check: the bitmap grammar of `tape_delivery.h`
+   instead of `num_grammar`'s per-byte scan.  Same language, one pass. */
+#ifndef FLAT_NUM_FAST
+#define FLAT_NUM_FAST 0
 #endif
 
 /* The stage-2 unit's entry is renamed so the inclusion does not collide with
@@ -423,6 +435,7 @@ flat_validate_body(const uint8_t *p, uint64_t len,
     *xj = k;
     return 1;
 }
+
 #endif
 
 #if FLAT_OUTLINE_EXPAND
@@ -736,11 +749,25 @@ scalar:
             uint8_t c0 = b[p];
             if (c0 == '-' || (c0 >= '0' && c0 <= '9')) {
                 size_t ei = 0;
-                if (!num_grammar(b + p, ee - p, &ei)) {
+#if FLAT_NUM_FAST
+                /* The bitmap grammar over the padded window: the offset is
+                   `p` on a refusal because the entry replays the reference,
+                   whose error is returned instead. */
+                if (!FLAT_ABLATE_NUMVAL &&
+                    !tape_num_ok(win + p, ee - p)) {
+                    (void)ei;
+                    e.off = p;
+                    od_gap_recover(&c, &tok);
+                    return walk_invalid(&w, LOADS_REASON_BAD_NUMBER, e.off);
+                }
+#else
+                if (!FLAT_ABLATE_NUMVAL &&
+                    !num_grammar(b + p, ee - p, &ei)) {
                     e.off = p + ei;
                     od_gap_recover(&c, &tok);
                     return walk_invalid(&w, LOADS_REASON_BAD_NUMBER, e.off);
                 }
+#endif
                 {
                     loads_result r = walk_sink(
                         &w, WALK_NUMBER(&w, p, b + p, (size_t)(ee - p)), p);

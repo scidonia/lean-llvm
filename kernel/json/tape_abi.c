@@ -28,10 +28,13 @@
 #include "tape_flat.h"
 #include "tape_native.h"
 
-LEAN_EXPORT lean_obj_res leanllvm_json_tape_native(lean_obj_arg input,
-                                                   uint64_t max_input,
-                                                   uint64_t max_depth,
-                                                   uint64_t max_tokens) {
+typedef uint64_t (*tape_entry_fn)(const uint8_t *, uint64_t, uint64_t,
+                                  uint64_t, uint64_t, uint64_t *, uint64_t,
+                                  tape_outcome *);
+
+static lean_obj_res run_tape_entry(lean_obj_arg input, uint64_t max_input,
+                                   uint64_t max_depth, uint64_t max_tokens,
+                                   tape_entry_fn run) {
     size_t n = lean_sarray_size(input);
     const uint8_t *data = lean_sarray_cptr(input);
     size_t cap = n;
@@ -45,11 +48,8 @@ LEAN_EXPORT lean_obj_res leanllvm_json_tape_native(lean_obj_arg input,
     dst = lean_sarray_cptr(out);
     rec = (uint64_t *)(void *)(dst + 16);
 
-    /* The flat entry takes its whole-document fast path when the caller stages
-       `n` records and at least `n` events, and delegates to the committed entry
-       otherwise; the ABI, the records and the outcome words are unchanged. */
-    leanllvm_json_tape_flat(data, (uint64_t)n, max_input, max_depth,
-                            max_tokens, rec, (uint64_t)cap, &o);
+    run(data, (uint64_t)n, max_input, max_depth, max_tokens, rec,
+        (uint64_t)cap, &o);
 
     lean_dec(input);
 
@@ -61,4 +61,22 @@ LEAN_EXPORT lean_obj_res leanllvm_json_tape_native(lean_obj_arg input,
     ((uint64_t *)(void *)dst)[1] = o.offset;
     lean_sarray_set_size(out, 16 + 8 * (size_t)o.count);
     return out;
+}
+
+LEAN_EXPORT lean_obj_res leanllvm_json_tape_native(lean_obj_arg input,
+                                                   uint64_t max_input,
+                                                   uint64_t max_depth,
+                                                   uint64_t max_tokens) {
+    return run_tape_entry(input, max_input, max_depth, max_tokens,
+                          leanllvm_json_tape_flat);
+}
+
+/* The delivery entry: the same object, the same outcome words and the same
+   refusal channel, over the walk that validates a body from its escape list
+   without materialising it. */
+LEAN_EXPORT lean_obj_res leanllvm_json_tape_native_delivery(
+    lean_obj_arg input, uint64_t max_input, uint64_t max_depth,
+    uint64_t max_tokens) {
+    return run_tape_entry(input, max_input, max_depth, max_tokens,
+                          leanllvm_json_tape_flat_delivery);
 }
