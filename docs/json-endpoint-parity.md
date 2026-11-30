@@ -52,8 +52,13 @@ The endpoint is the **validate-only** build. Inside the proved or certified frag
 `validatePositions_ok_iff` (`f8d9098`). The skips are identities on those words, and the table
 validator is the same decision procedure.
 
-Still owed, unchanged: `tape_flat.c`'s staging and allocation loop (never proved) and the C
-refinement of `flat_validate_body` (`flatValidateBody_refines`, with R1, R2 and `BodyObligation`).
+**Updated 30 November, after the proof lane.** R1, R2 and the body-level sentence are now
+proved in `JsonTapeValidate` under a **corrected premise**: the original statement premised on
+`RawBodyClean` is false, with the counterexample `[0x22, 0xFF]` (the masked scan stops at a raw
+quote and leaves escape payload bytes in the masked text), so the sentence now stands at
+`RawSegmentsClean`. Still owed: that the pipeline **establishes** `RawSegmentsClean`, the C
+refinement `flatValidateBody_refines` over a pinned fixture, and `tape_flat.c`'s staging loop,
+which has never been proved.
 The materialising build selects none of these macros and remains the certified default at 1.88.
 
 **So parity is measured, on a build whose escape unit is proved and whose body-level assembly is
