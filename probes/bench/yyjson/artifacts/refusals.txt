@@ -1,0 +1,19 @@
+# yyjson-arm version=0.13.0 tarball_sha256=34e0f62a2bc11ab20d601e8ca1cc2b2079503aa45119a19133d89d19b94a0fae
+# contract tags: '{'=7B '}'=7D '['=5B ']'=5D 'k'=6B '"'=22 '#'=23 't'=74 'f'=66 'n'=6E fnv1a64 seed=cbf29ce484222325 prime=100000001b3
+# depth_limit=128 reuse=none timed=no reps=21 warmup=5 free=parse:outside,digest:outside,full:inside
+REFUSAL utf8-overlong-2byte.json expected=refuse observed=refuse class=bad UTF-8 agree=true
+REFUSAL utf8-overlong-3byte.json expected=refuse observed=refuse class=bad UTF-8 agree=true
+REFUSAL utf8-cesu8-pair.json expected=refuse observed=refuse class=bad UTF-8 agree=true
+REFUSAL utf8-raw-surrogate.json expected=refuse observed=refuse class=bad UTF-8 agree=true
+REFUSAL utf8-truncated-2byte.json expected=refuse observed=refuse class=truncated agree=true
+REFUSAL utf8-truncated-4byte.json expected=refuse observed=refuse class=truncated agree=true
+REFUSAL utf8-lead-f5.json expected=refuse observed=refuse class=bad UTF-8 agree=true
+REFUSAL utf8-lead-ff.json expected=refuse observed=refuse class=bad UTF-8 agree=true
+REFUSAL utf8-noncharacter-fdd0.json expected=refuse observed=accept class=noncharacter agree=false
+REFUSAL utf8-noncharacter-ffff.json expected=refuse observed=accept class=noncharacter agree=false
+REFUSAL escape-noncharacter-fdd0.json expected=refuse observed=accept class=noncharacter agree=false
+REFUSAL escape-noncharacter-ffff.json expected=refuse observed=accept class=noncharacter agree=false
+REFUSAL escape-lone-high.json expected=refuse observed=refuse class=lone surrogate agree=true
+REFUSAL escape-lone-low.json expected=refuse observed=refuse class=lone surrogate agree=true
+REFUSAL escape-surrogate-pair.json expected=accept observed=accept class=- agree=true
+REFUSAL bom-utf8.json expected=record observed=refuse class=other agree=true

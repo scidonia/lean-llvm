@@ -1,0 +1,19 @@
+yyjson_version=0.13.0
+tarball=yyjson-0.13.0.tar.gz
+tarball_url=https://github.com/ibireme/yyjson/archive/refs/tags/0.13.0.tar.gz
+tarball_sha256=34e0f62a2bc11ab20d601e8ca1cc2b2079503aa45119a19133d89d19b94a0fae
+compiler=clang version 21.1.8
+compiler_path=/nix/store/ddqfr1sm2fgnxim39a3fcjray13x8vw1-clang-wrapper-21.1.8/bin/clang
+flags=-O3 -DNDEBUG -Wall -Wextra -Werror -flto
+link_mode=lto
+cmd_yyjson_o=clang -std=c11 -O3 -DNDEBUG -Wall -Wextra -Werror -flto -I/home/sa_109093299163291667573/yjson/build/yyjson-0.13.0/src -c /home/sa_109093299163291667573/yjson/build/yyjson-0.13.0/src/yyjson.c -o /home/sa_109093299163291667573/yjson/build/yyjson.o
+cmd_arm_o=clang -std=c11 -O3 -DNDEBUG -Wall -Wextra -Werror -flto -I/home/sa_109093299163291667573/yjson/build/yyjson-0.13.0/src -DYYJSON_ARM_TARBALL_SHA256="34e0f62a2bc11ab20d601e8ca1cc2b2079503aa45119a19133d89d19b94a0fae" -c /home/sa_109093299163291667573/yjson/bench/yyjson_arm.c -o /home/sa_109093299163291667573/yjson/build/yyjson_arm.o
+cmd_link=clang -std=c11 -O3 -DNDEBUG -Wall -Wextra -Werror -flto /home/sa_109093299163291667573/yjson/build/yyjson_arm.o /home/sa_109093299163291667573/yjson/build/yyjson.o -o /home/sa_109093299163291667573/yjson/build/yyjson-arm
+source_yyjson_c_sha256=d2d58ef0a3b2267862dc363832c4f3185fd375aea933d5d3419d1a940d6ece2e
+source_yyjson_h_sha256=ef803cda5c06b8962face6dfa39c3284b3bcf3e73f4d7317664690cc779679ca
+source_arm_c_sha256=60ecd96c26d03f0be670205720afadc61633413c909d3c24d02eb6fdb6a8386b
+object_yyjson_sha256=5f01579df7fa51f9277c1a0d2e108fa2d1a49ad27e332378db6ed07d2a518682
+object_arm_sha256=c3934c7b8282059457a65d27f5291d23def85ff7253bd3e3a5490279a19b00c2
+exe_sha256=9c6dc17427e3b1e9e6d87245ad34e5bbd66e00e23b52b6429f1c4ce82f369f7f
+built_utc=2026-11-30T13:19:52Z
+host=Linux 6.18.64 x86_64
