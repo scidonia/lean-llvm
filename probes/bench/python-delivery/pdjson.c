@@ -1,4 +1,4 @@
-/* pdjson.c -- bytes to ordinary Python objects, two arms in one CPython
+/* pdjson.c -- bytes to ordinary Python objects, three arms in one CPython
    extension.
 
    The question this module exists to answer is delivery: at equal input, how
@@ -6,8 +6,8 @@
    hands back, and how much of that is the parse and how much the object
    construction?
 
-   Both arms are the same binding technology -- the CPython C API, one shared
-   object, one GIL -- and both construct with the same helpers:
+   All three arms are the same binding technology -- the CPython C API, one
+   shared object, one GIL -- and all construct with the same helpers:
 
        new_unicode()   PyUnicode_FromStringAndSize
        new_list()      PyList_New(0), then list_add() == PyList_Append
@@ -20,6 +20,14 @@
    dict/list/int/float/str/None.  Strings arrive as source spans, so the build
    decodes JSON escapes there (the producer validates them but does not keep
    the decoded body).
+
+   Delivery (``loads_deliver``): `leanllvm_json_tape_deliver` has the same
+   staging, grammar and verdicts but writes the records a builder wants -- no
+   comma/colon records, and a number record whose tag already says int or
+   float.  The build is the same recursive descent with the separator skips
+   and the number-type decision removed, so the two tape arms deliver the same
+   objects from differently shaped record streams and the harness checks that
+   they do.
 
    yyjson (``loads_yyjson``): `yyjson_read_opts(..., YYJSON_READ_NOFLAG, ...)`
    builds yyjson's immutable DOM; the same helpers walk it and build the same
@@ -45,11 +53,22 @@
 #include <string.h>
 
 #include "yyjson.h"
+#include "tape_deliver.h"
 #include "tape_flat.h"
 
 #define TAPE_MAX_INPUT  1048576ULL
 #define TAPE_MAX_DEPTH  128ULL
 #define TAPE_MAX_TOKENS 1048576ULL
+
+/* Diagnostic builds of the delivery arm that price the number converter.
+   A value of 1 builds a placeholder scalar of the right kind without reading
+   the lexeme (the allocation stays); 2 delivers None for every number (no
+   allocation either).  The certified arm is untouched, so the comparison
+   against it and yyjson still means what it says; the delivered objects are
+   not the corpus's, which is why a run must be labelled with --ablate-label. */
+#ifndef PDJSON_ABLATE_NUMBERS
+#define PDJSON_ABLATE_NUMBERS 0
+#endif
 
 #define REC_KIND(w)  ((unsigned)((w) & 0xFULL))
 #define REC_START(w) ((uint64_t)(((w) >> 4) & 0x3FFFFFFFULL))
@@ -64,6 +83,7 @@ static unsigned long long pd_stat_word;
 #endif
 
 #define CAP_TAPE "pdjson.tape"
+#define CAP_TAPE_DELIVER "pdjson.tape.deliver"
 #define CAP_YYDOC "pdjson.yydoc"
 
 /* ------------------------------------------------------------- helpers --- */
@@ -652,6 +672,142 @@ static PyObject *tape_number(const uint8_t *doc, uint64_t start, uint64_t stop,
     return v;
 }
 
+/* ------------------------------------------------- delivery conversion -- */
+
+/* A delivery integer record.  The producer's tag already says the lexeme has
+   no '.', 'e' or 'E', so this accumulates digits; it never asks what type the
+   text looks like. */
+static PyObject *deliver_int(const uint8_t *p, size_t len, const uint8_t *end) {
+    PyObject *v;
+    size_t i = 0;
+    int neg = 0, mant_ok = 1;
+    uint64_t mant = 0;
+
+#if PDJSON_ABLATE_NUMBERS == 1
+    (void)len;
+    (void)end;
+    return PyLong_FromLongLong(1000000007LL);
+#elif PDJSON_ABLATE_NUMBERS == 2
+    (void)len;
+    (void)end;
+    Py_RETURN_NONE;
+#endif
+    if (len == 0) {
+        PyErr_SetString(PyExc_SystemError, "integer record has an empty span");
+        return NULL;
+    }
+    if (number_fast(p, len, end, &v)) return v;
+    if (p[0] == '-') {
+        neg = 1;
+        i = 1;
+    }
+    for (; i < len; i++) {
+        uint8_t c = p[i];
+        unsigned dig;
+        if (c < '0' || c > '9') {
+            PyErr_SetString(PyExc_SystemError,
+                            "integer record is not a decimal lexeme");
+            return NULL;
+        }
+        dig = (unsigned)(c - '0');
+        if (mant_ok) {
+            if (mant > (UINT64_MAX - dig) / 10) mant_ok = 0;
+            else mant = mant * 10 + dig;
+        }
+    }
+    if (mant_ok) {
+        if (!neg && mant <= (uint64_t)LLONG_MAX)
+            return PyLong_FromLongLong((long long)mant);
+        if (neg && mant <= (uint64_t)LLONG_MAX + 1)
+            return (mant == (uint64_t)LLONG_MAX + 1)
+                       ? PyLong_FromLongLong(LLONG_MIN)
+                       : PyLong_FromLongLong(-(long long)mant);
+    }
+    return int_from_lexeme_slow(p, len);
+}
+
+/* A delivery decimal record.  The producer's tag already says the lexeme
+   holds '.' or an exponent, so this parses the mantissa and exponent without
+   deciding the type again. */
+static PyObject *deliver_float(const uint8_t *p, size_t len,
+                               const uint8_t *end, uint64_t pos) {
+    PyObject *v;
+    size_t i = 0;
+    int neg = 0, mant_ok = 1, after_point = 0, exp_sat = 0;
+    uint64_t mant = 0;
+    long frac = 0, exp10 = 0;
+
+#if PDJSON_ABLATE_NUMBERS == 1
+    (void)len;
+    (void)end;
+    (void)pos;
+    return PyFloat_FromDouble(0.0);
+#elif PDJSON_ABLATE_NUMBERS == 2
+    (void)len;
+    (void)end;
+    (void)pos;
+    Py_RETURN_NONE;
+#endif
+    if (len == 0) {
+        PyErr_SetString(PyExc_SystemError, "decimal record has an empty span");
+        return NULL;
+    }
+    if (number_fast(p, len, end, &v)) return v;
+    if (p[0] == '-') {
+        neg = 1;
+        i = 1;
+    }
+    for (; i < len; i++) {
+        uint8_t c = p[i];
+        if (c >= '0' && c <= '9') {
+            unsigned dig = (unsigned)(c - '0');
+            if (mant_ok) {
+                if (mant > (UINT64_MAX - dig) / 10) mant_ok = 0;
+                else mant = mant * 10 + dig;
+            }
+            if (after_point) frac++;
+        } else if (c == '.') {
+            after_point = 1;
+        } else if (c == 'e' || c == 'E') {
+            int eneg = 0;
+            long ev = 0;
+            i++;
+            if (i < len && (p[i] == '+' || p[i] == '-')) {
+                eneg = p[i] == '-';
+                i++;
+            }
+            for (; i < len; i++) {
+                uint8_t e = p[i];
+                if (e < '0' || e > '9') {
+                    PyErr_SetString(PyExc_SystemError,
+                                    "decimal record is not a decimal lexeme");
+                    return NULL;
+                }
+                if (ev < 1000000L) ev = ev * 10 + (long)(e - '0');
+                else exp_sat = 1;
+            }
+            exp10 = eneg ? -ev : ev;
+            break;
+        } else {
+            PyErr_SetString(PyExc_SystemError,
+                            "decimal record is not a decimal lexeme");
+            return NULL;
+        }
+    }
+    if (mant_ok && !exp_sat) {
+        long e = exp10 - frac;
+        if (mant <= (1ULL << 53) && e >= -22 && e <= 22) {
+            double d;
+            if (e >= 0) d = (double)mant * pd_pow10[e];
+            else d = (double)mant / pd_pow10[-e];
+            return PyFloat_FromDouble(neg ? -d : d);
+        }
+        if (mant == 0)
+            return PyFloat_FromDouble(neg ? -0.0 : 0.0);
+    }
+    return float_from_lexeme(p, len, pos);
+}
+
 /* ------------------------------------------------------------- tape build - */
 
 typedef struct {
@@ -770,6 +926,125 @@ static PyObject *tape_value(TapeCursor *c, unsigned depth) {
     }
 }
 
+/* --------------------------------------------------- delivery tape build - */
+
+/* A delivery tape has no separator records: an array's members follow one
+   another until `]`, and an object's members are a string key immediately
+   followed by its value until `}`.  The number tags say int or decimal, so
+   the builder dispatches on the tag and never re-reads the lexeme. */
+static PyObject *deliver_value(TapeCursor *c, unsigned depth) {
+    uint64_t w, start, stop;
+    unsigned kind;
+
+    if (c->ip >= c->count) {
+        PyErr_SetString(PyExc_SystemError, "delivery tape ended before a value");
+        return NULL;
+    }
+    w = c->rec[c->ip++];
+    kind = REC_KIND(w);
+    start = REC_START(w);
+    stop = REC_STOP(w);
+    if (start > stop || stop > c->n) {
+        PyErr_SetString(PyExc_SystemError, "record has an invalid span");
+        return NULL;
+    }
+    switch (kind) {
+    case 0: { /* '[' */
+        PyObject *list;
+        if (depth >= TAPE_MAX_DEPTH) {
+            PyErr_SetString(PyExc_SystemError,
+                            "delivery tape nests past the depth limit");
+            return NULL;
+        }
+        list = new_list();
+        if (!list) return NULL;
+        for (;;) {
+            PyObject *v;
+            if (c->ip >= c->count) goto short_array;
+            if (REC_KIND(c->rec[c->ip]) == 1) { /* ']' */
+                c->ip++;
+                return list;
+            }
+            v = deliver_value(c, depth + 1);
+            if (!v) goto fail_list;
+            if (list_add(list, v) < 0) {
+                Py_DECREF(v);
+                goto fail_list;
+            }
+            Py_DECREF(v);
+        }
+    short_array:
+        PyErr_SetString(PyExc_SystemError,
+                        "delivery array has no closing record");
+    fail_list:
+        Py_DECREF(list);
+        return NULL;
+    }
+    case 2: { /* '{' */
+        PyObject *dict;
+        if (depth >= TAPE_MAX_DEPTH) {
+            PyErr_SetString(PyExc_SystemError,
+                            "delivery tape nests past the depth limit");
+            return NULL;
+        }
+        dict = new_dict();
+        if (!dict) return NULL;
+        for (;;) {
+            uint64_t wk;
+            PyObject *key, *v;
+            int rc;
+            if (c->ip >= c->count) goto short_object;
+            wk = c->rec[c->ip];
+            if (REC_KIND(wk) == 3) { /* '}' */
+                c->ip++;
+                return dict;
+            }
+            if (REC_KIND(wk) != 10) {
+                PyErr_SetString(PyExc_SystemError,
+                                "delivery object member has no string key");
+                goto fail_dict;
+            }
+            c->ip++;
+            key = tape_string(c->doc, REC_START(wk), REC_STOP(wk), c->n);
+            if (!key) goto fail_dict;
+            v = deliver_value(c, depth + 1);
+            if (!v) {
+                Py_DECREF(key);
+                goto fail_dict;
+            }
+            rc = dict_add(dict, key, v);
+            Py_DECREF(key);
+            Py_DECREF(v);
+            if (rc < 0) goto fail_dict;
+        }
+    short_object:
+        PyErr_SetString(PyExc_SystemError,
+                        "delivery object has no closing record");
+    fail_dict:
+        Py_DECREF(dict);
+        return NULL;
+    }
+    case 6:
+        Py_RETURN_NONE;
+    case 7:
+        Py_RETURN_TRUE;
+    case 8:
+        Py_RETURN_FALSE;
+    case TAPE_DELIVER_NUMBER_INT:
+        return deliver_int(c->doc + start, (size_t)(stop - start),
+                           c->doc + c->n);
+    case TAPE_DELIVER_NUMBER_FLOAT:
+        return deliver_float(c->doc + start, (size_t)(stop - start),
+                             c->doc + c->n, start);
+    case 10:
+        return tape_string(c->doc, start, stop, c->n);
+    default:
+        PyErr_Format(PyExc_SystemError,
+                     "record kind %u is not a delivery value", kind);
+        return NULL;
+    }
+}
+
 /* ----------------------------------------------------------- yyjson build - */
 
 static PyObject *yy_value(const yyjson_val *v) {
@@ -841,7 +1116,7 @@ static PyObject *yy_value(const yyjson_val *v) {
 /* -------------------------------------------------------------- records -- */
 
 static int tape_records(const uint8_t *doc, size_t n, uint64_t **out,
-                        uint64_t *count) {
+                        uint64_t *count, int delivery) {
     tape_outcome o;
     uint64_t *rec;
 
@@ -854,8 +1129,14 @@ static int tape_records(const uint8_t *doc, size_t n, uint64_t **out,
         PyErr_NoMemory();
         return -1;
     }
-    leanllvm_json_tape_flat(doc, (uint64_t)n, TAPE_MAX_INPUT, TAPE_MAX_DEPTH,
-                            TAPE_MAX_TOKENS, rec, (uint64_t)n, &o);
+    if (delivery)
+        leanllvm_json_tape_deliver(doc, (uint64_t)n, TAPE_MAX_INPUT,
+                                   TAPE_MAX_DEPTH, TAPE_MAX_TOKENS, rec,
+                                   (uint64_t)n, &o);
+    else
+        leanllvm_json_tape_flat(doc, (uint64_t)n, TAPE_MAX_INPUT,
+                                TAPE_MAX_DEPTH, TAPE_MAX_TOKENS, rec,
+                                (uint64_t)n, &o);
     if (o.status != TAPE_STATUS_OK) {
         PyMem_Free(rec);
         raise_tape(&o);
@@ -873,6 +1154,16 @@ typedef struct {
 
 static void tape_cap_free(PyObject *caps) {
     TapeCap *t = (TapeCap *)PyCapsule_GetPointer(caps, CAP_TAPE);
+    if (t) {
+        PyMem_Free(t->rec);
+        PyMem_Free(t);
+    } else {
+        PyErr_Clear();
+    }
+}
+
+static void tape_deliver_cap_free(PyObject *caps) {
+    TapeCap *t = (TapeCap *)PyCapsule_GetPointer(caps, CAP_TAPE_DELIVER);
     if (t) {
         PyMem_Free(t->rec);
         PyMem_Free(t);
@@ -935,7 +1226,7 @@ static PyObject *py_loads_ours(PyObject *self, PyObject *arg) {
     }
     n = PyBytes_GET_SIZE(arg);
     doc = (const uint8_t *)PyBytes_AS_STRING(arg);
-    if (tape_records(doc, (size_t)n, &rec, &count) < 0) return NULL;
+    if (tape_records(doc, (size_t)n, &rec, &count, 0) < 0) return NULL;
     c.doc = doc;
     c.n = (uint64_t)n;
     c.rec = rec;
@@ -965,7 +1256,7 @@ static PyObject *py_parse_ours(PyObject *self, PyObject *arg) {
     }
     n = PyBytes_GET_SIZE(arg);
     if (tape_records((const uint8_t *)PyBytes_AS_STRING(arg), (size_t)n, &rec,
-                     &count) < 0)
+                     &count, 0) < 0)
         return NULL;
     t = (TapeCap *)PyMem_Malloc(sizeof *t);
     if (!t) {
@@ -1007,6 +1298,102 @@ static PyObject *py_build_ours(PyObject *self, PyObject *args) {
         Py_DECREF(v);
         v = NULL;
         PyErr_SetString(PyExc_SystemError, "tape has records past the root");
+    }
+    return v;
+}
+
+/* The delivery arm: the same builder surface over the delivery-shaped
+   records, so parse, build and full are measurable as separate terms. */
+static PyObject *py_loads_deliver(PyObject *self, PyObject *arg) {
+    Py_ssize_t n;
+    const uint8_t *doc;
+    uint64_t *rec, count;
+    TapeCursor c;
+    PyObject *v;
+    (void)self;
+
+    if (!PyBytes_Check(arg)) {
+        PyErr_Format(PyExc_TypeError, "argument must be bytes, not %.200s",
+                     Py_TYPE(arg)->tp_name);
+        return NULL;
+    }
+    n = PyBytes_GET_SIZE(arg);
+    doc = (const uint8_t *)PyBytes_AS_STRING(arg);
+    if (tape_records(doc, (size_t)n, &rec, &count, 1) < 0) return NULL;
+    c.doc = doc;
+    c.n = (uint64_t)n;
+    c.rec = rec;
+    c.count = count;
+    c.ip = 0;
+    v = deliver_value(&c, 0);
+    if (v && c.ip != c.count) {
+        Py_DECREF(v);
+        v = NULL;
+        PyErr_SetString(PyExc_SystemError,
+                        "delivery tape has records past the root");
+    }
+    PyMem_Free(rec);
+    return v;
+}
+
+static PyObject *py_parse_deliver(PyObject *self, PyObject *arg) {
+    Py_ssize_t n;
+    uint64_t *rec, count;
+    TapeCap *t;
+    PyObject *caps;
+    (void)self;
+
+    if (!PyBytes_Check(arg)) {
+        PyErr_Format(PyExc_TypeError, "argument must be bytes, not %.200s",
+                     Py_TYPE(arg)->tp_name);
+        return NULL;
+    }
+    n = PyBytes_GET_SIZE(arg);
+    if (tape_records((const uint8_t *)PyBytes_AS_STRING(arg), (size_t)n, &rec,
+                     &count, 1) < 0)
+        return NULL;
+    t = (TapeCap *)PyMem_Malloc(sizeof *t);
+    if (!t) {
+        PyMem_Free(rec);
+        return PyErr_NoMemory();
+    }
+    t->rec = rec;
+    t->count = count;
+    caps = PyCapsule_New(t, CAP_TAPE_DELIVER, tape_deliver_cap_free);
+    if (!caps) {
+        PyMem_Free(rec);
+        PyMem_Free(t);
+        return NULL;
+    }
+    return caps;
+}
+
+static PyObject *py_build_deliver(PyObject *self, PyObject *args) {
+    PyObject *data, *caps;
+    TapeCap *t;
+    TapeCursor c;
+    PyObject *v;
+    (void)self;
+
+    if (!PyArg_ParseTuple(args, "OO:build_deliver", &data, &caps)) return NULL;
+    if (!PyBytes_Check(data)) {
+        PyErr_SetString(PyExc_TypeError,
+                        "build_deliver() takes bytes as data");
+        return NULL;
+    }
+    t = (TapeCap *)PyCapsule_GetPointer(caps, CAP_TAPE_DELIVER);
+    if (!t) return NULL;
+    c.doc = (const uint8_t *)PyBytes_AS_STRING(data);
+    c.n = (uint64_t)PyBytes_GET_SIZE(data);
+    c.rec = t->rec;
+    c.count = t->count;
+    c.ip = 0;
+    v = deliver_value(&c, 0);
+    if (v && c.ip != c.count) {
+        Py_DECREF(v);
+        v = NULL;
+        PyErr_SetString(PyExc_SystemError,
+                        "delivery tape has records past the root");
     }
     return v;
 }
@@ -1081,6 +1468,15 @@ PyDoc_STRVAR(parse_ours_doc,
 PyDoc_STRVAR(build_ours_doc,
              "build_ours(data, tape, /)\n--\n\n"
              "Construct the Python value from a prepared record tape.");
+PyDoc_STRVAR(loads_deliver_doc,
+             "loads_deliver(data, /)\n--\n\n"
+             "Bytes to an ordinary Python value over the delivery tape.");
+PyDoc_STRVAR(parse_deliver_doc,
+             "parse_deliver(data, /)\n--\n\n"
+             "Bytes to a prepared delivery record tape (parse only).");
+PyDoc_STRVAR(build_deliver_doc,
+             "build_deliver(data, tape, /)\n--\n\n"
+             "Construct the Python value from a prepared delivery tape.");
 PyDoc_STRVAR(loads_yyjson_doc,
              "loads_yyjson(data, /)\n--\n\n"
              "Bytes to an ordinary Python value through yyjson's DOM.");
@@ -1095,6 +1491,9 @@ static PyMethodDef methods[] = {
     {"loads_ours", py_loads_ours, METH_O, loads_ours_doc},
     {"parse_ours", py_parse_ours, METH_O, parse_ours_doc},
     {"build_ours", py_build_ours, METH_VARARGS, build_ours_doc},
+    {"loads_deliver", py_loads_deliver, METH_O, loads_deliver_doc},
+    {"parse_deliver", py_parse_deliver, METH_O, parse_deliver_doc},
+    {"build_deliver", py_build_deliver, METH_VARARGS, build_deliver_doc},
     {"loads_yyjson", py_loads_yyjson, METH_O, loads_yyjson_doc},
     {"parse_yyjson", py_parse_yyjson, METH_O, parse_yyjson_doc},
     {"build_yyjson", py_build_yyjson, METH_O, build_yyjson_doc},
@@ -1108,7 +1507,8 @@ static PyMethodDef methods[] = {
 static struct PyModuleDef moduledef = {
     PyModuleDef_HEAD_INIT,
     "pdjson",
-    "Two-arm bytes-to-Python-object delivery harness: native tape and yyjson.",
+    "Bytes-to-Python-object delivery harness: certified tape, delivery-shaped "
+    "tape, and yyjson.",
     -1,
     methods,
     NULL,

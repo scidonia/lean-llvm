@@ -192,10 +192,22 @@ uint64_t FLAT_ENTRY_NAME(const uint8_t *data, uint64_t n,
     out->offset = 0;
     out->count = 0;
 
+#ifdef FLAT_DELIVER
+    /* The delivery entry has no committed fallback.  Its records are a
+       different shape, so returning the committed entry's would silently
+       deliver the wrong tape; a caller that cannot stage the whole tape is a
+       contract violation instead. */
+    if (cap < n || max_tokens < n) {
+        out->status = TAPE_STATUS_OUT_OF_CAPACITY;
+        out->offset = 0;
+        return out->status;
+    }
+#else
     /* The general ABI stays the committed entry's. */
     if (cap < n || max_tokens < n)
         return leanllvm_json_tape(data, n, max_input, max_depth, max_tokens,
                                   rec, cap, out);
+#endif
 
     if (n > max_input || n > TAPE_INPUT_BOUND) {
         out->status = TAPE_STATUS_INPUT_TOO_LONG;

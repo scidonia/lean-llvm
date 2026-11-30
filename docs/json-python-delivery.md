@@ -74,3 +74,45 @@ What remains is structural to the producer's output:
 So Python delivery cannot reach 1.0 by converter work alone; the next step is a **delivery-shaped
 producer** (no punctuation records, numbers already typed), which is a new tape contract rather than
 a tuning change.
+
+## Third iteration: the delivery record shape, and the irreducible floor
+
+A separate delivery entry (`leanllvm_json_tape_deliver`) emits the same records minus `,`/`:` and
+with number tag `9`/`13` (a type bit), decided in the producer's grammar pass. Same verdicts, same
+reason and offset on all 16 refusal documents; the certified archive is gated **byte-identical** to
+the previous run (`f004b8f3…`), so the experiment cannot have changed the product path.
+
+| | certified | delivery | ratio |
+|---|---:|---:|---:|
+| **full, all ten** | 1.2442 / 1.2398 | **1.2161 / 1.2194** | **0.977 / 0.984** |
+| parse | 1.2365 | 1.1778 | −4.7% |
+| build | 1.2793 | 1.2644 | −1.2% |
+| dense | 1.2607 | **1.1885** | 0.943 |
+| geo | 1.7015 | 1.6798 | 0.987 |
+| numeric | 1.3826 | 1.3767 | 0.996 |
+
+So the record shape is worth **2.8 of the 24.4 points** — it lands in **parse**, not in the builder,
+and the type bit lands nowhere (the builder's decision was already one branch). **The bar is missed**
+(1.216 against 1.0; geo 1.680 against 1.2).
+
+### Where the 24.4 points are, by ablation
+
+| component | points |
+|---|---:|
+| number lexeme conversion, in the builder | **10.6** |
+| Python scalar allocation (`PyLong`/`PyFloat`), unavoidable | **7.1** |
+| producer parse + escape decode | **4.0** |
+| record shape | 2.8 (removed here) |
+
+With numbers replaced by placeholders the full call is **1.1102**; with numbers erased entirely
+(`None`) it is **1.0395** — and `nested`, almost pure object construction, is **1.003**. The
+irreducible floor under a **span contract** is therefore **1.040**, and reaching 1.0 requires either
+a faster producer parse/escape path or **producer-carried values** (numbers converted and strings
+decoded in the producer), which the span contract excludes.
+
+### What that means for the requirement
+
+**Python delivery parity is not reachable by converting text in the builder**, however fast that
+converter is. The remaining routes are both producer changes: convert numbers and decode strings
+during the parse (moving the 10.6 points into work yyjson also does), and beat yyjson's parse term
+by the 4 points we are behind. That is a different tape contract, not a tuning round.

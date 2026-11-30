@@ -1,17 +1,22 @@
 #!/usr/bin/env bash
-# build.sh -- build the two-arm delivery extension.
+# build.sh -- build the three-arm delivery extension.
 #
 #   nix develop -c bash probes/bench/python-delivery/build.sh
 #
 # Environment: CC (clang), PYTHON (python3), SRC (repository checkout),
 # OUT (build directory, default: this directory's build/).
+# Optional: CERTIFIED_ARCHIVE_SHA256, the archived certified tape's expected
+# sha256; when set, a mismatch stops the build (it proves the delivery guard
+# did not alter the certified objects).
 #
-# The native tape archive is rebuilt here from `kernel/json` at the pinned
+# The native tape archives are rebuilt here from `kernel/json` at the pinned
 # commit's sources -- the same objects and flags as probes/bench/native-tape.sh
-# -- so the measurement does not depend on another lane's .lake directory.  The
-# yyjson object is rebuilt from the pinned 0.13.0 source tree the yyjson arm
-# already verified, with the arm's flags plus -fPIC; LTO is attempted and its
-# absence is recorded.
+# -- so the measurement does not depend on another lane's .lake directory.  Two
+# archives come out: `libnative_tape.a` holds the certified flat producer and
+# its walks, and `libdeliver_tape.a` holds the delivery entry compiled from the
+# same text with FLAT_DELIVER set.  The yyjson object is rebuilt from the
+# pinned 0.13.0 source tree the yyjson arm already verified, with the arm's
+# flags plus -fPIC; LTO is attempted and its absence is recorded.
 set -euo pipefail
 export LC_ALL=C
 
@@ -22,6 +27,7 @@ cc=${CC:-clang}
 py=${PYTHON:-python3}
 
 [ -f "$src/kernel/json/tape_flat.h" ] || { echo "build: no $src/kernel/json/tape_flat.h" >&2; exit 3; }
+[ -f "$src/kernel/json/tape_deliver.h" ] || { echo "build: no $src/kernel/json/tape_deliver.h" >&2; exit 3; }
 [ -d "$src/probes/bench/yyjson/build/yyjson-0.13.0/src" ] || {
   echo "build: no yyjson 0.13.0 source tree under $src/probes/bench/yyjson/build" >&2
   exit 3
@@ -48,8 +54,9 @@ check_sum b28bc639385273fe14f61af6d5e0c1a19205a9f48e390893b23a53396213b49b "$kdi
 check_sum 3dda2c9f5b926681a93ca135c11b3f7f584c52a9ad69dd37b41b7793a4820834 "$kdir/escape.c"
 check_sum 382a933422f19c36e54f24f260af6ce9a347cea8763639d95e99d75b15221793 "$kdir/utf8.c"
 check_sum b27ca8229b437ad85569f39312b993c85b789efd55264a42b1cdd9318083cb8a "$kdir/tape_native.c"
-check_sum 04495d3f58eb7fc79c9bd8b8c9edb661633b912580fc9c9fcadd2eea21cc61c3 "$kdir/tape_flat.c"
-check_sum 0fa8b34b1c6c9a36dd0e7c68c775f0c9cc7721a244e3179099b8440361687d0d "$kdir/tape_flat_walk.c"
+check_sum 7f27f13aca2d5eb8c126d56cde0057496e4a9e5ca20028c49e1eaa68613e01ae "$kdir/tape_flat.c"
+check_sum 8cbbcbbdca7972c860c84cf4f85b887b03dc1d92427193a0e2b38848ced2f221 "$kdir/tape_flat_walk.c"
+check_sum b988ffa1769fb2ea29e85c519a1f8cf938b3df38900c46bdf682e4f793c1f216 "$kdir/tape_deliver.h"
 check_sum d2d58ef0a3b2267862dc363832c4f3185fd375aea933d5d3419d1a940d6ece2e "$ydir/yyjson.c"
 check_sum ef803cda5c06b8962face6dfa39c3284b3bcf3e73f4d7317664690cc779679ca "$ydir/yyjson.h"
 
@@ -93,6 +100,38 @@ walkflags=(-DFLAT_SEP=1 -DFLAT_SKIP_EXPANDER=1
 objs+=("$out/tape_flat_walk_nopol.o" "$out/tape_flat_walk_pol.o")
 ar rcs "$out/libnative_tape.a" "${objs[@]}"
 
+if [ -n "${CERTIFIED_ARCHIVE_SHA256:-}" ]; then
+  have=$(sha256sum "$out/libnative_tape.a" | cut -d' ' -f1)
+  [ "$have" = "$CERTIFIED_ARCHIVE_SHA256" ] || {
+    echo "build: certified archive $have != $CERTIFIED_ARCHIVE_SHA256;" \
+         "the delivery guard changed the certified objects" >&2
+    exit 3
+  }
+  echo "certified archive matches $CERTIFIED_ARCHIVE_SHA256"
+fi
+
+# The delivery entry: the same staging and walk text with FLAT_DELIVER set, so
+# the records withhold separators and tag numbers by type.  It is a separate
+# entry and a separate archive; the certified one above is untouched.
+"$cc" "${kflags[@]}" -DFLAT_DELIVER=1 -DFLAT_INLINE_S1="$flat_validate" \
+  -DFLAT_ESCLIST_GATE="$flat_validate" \
+  -DFLAT_ASCII_UTF8_SKIP="$flat_validate" \
+  -DFLAT_ENTRY_NAME=leanllvm_json_tape_deliver \
+  -DFLAT_WALK_NOPOL=leanllvm_json_walk_deliver_nopol \
+  -DFLAT_WALK_POL=leanllvm_json_walk_deliver_pol \
+  -c "$kdir/tape_flat.c" -o "$out/tape_deliver.o"
+dobjs=("$out/tape_deliver.o")
+"$cc" "${kflags[@]}" "${walkflags[@]}" -DFLAT_DELIVER=1 \
+  -DFLAT_WALK_NAME=leanllvm_json_walk_deliver_nopol \
+  -DFLAT_STAGE2_NAME=stage2_deliver_nopol -DFLAT_POLICY=0 \
+  -c "$kdir/tape_flat_walk.c" -o "$out/tape_deliver_walk_nopol.o"
+"$cc" "${kflags[@]}" "${walkflags[@]}" -DFLAT_DELIVER=1 \
+  -DFLAT_WALK_NAME=leanllvm_json_walk_deliver_pol \
+  -DFLAT_STAGE2_NAME=stage2_deliver_pol -DFLAT_POLICY=1 \
+  -c "$kdir/tape_flat_walk.c" -o "$out/tape_deliver_walk_pol.o"
+dobjs+=("$out/tape_deliver_walk_nopol.o" "$out/tape_deliver_walk_pol.o")
+ar rcs "$out/libdeliver_tape.a" "${dobjs[@]}"
+
 # yyjson at the arm's flags.  -flto mirrors probes/bench/yyjson/build.sh; the
 # extension links with it too, and a failure is recorded as a rebuild without.
 yflags=(-std=c11 -O3 -DNDEBUG -Wall -Wextra -Werror -fPIC -I "$ydir")
@@ -105,13 +144,34 @@ link_mode=lto
 extflags=(-O3 -march=x86-64-v3 -mpclmul -std=gnu11 -fPIC -shared
           -I "$pinc" -I "$kdir" -I "$ydir")
 if ! "$cc" "${extflags[@]}" -flto "$here/pdjson.c" "$out/yyjson.o" \
-      "$out/libnative_tape.a" -lm -o "$out/pdjson$ext" 2>"$out/link-lto.log"; then
+      "$out/libnative_tape.a" "$out/libdeliver_tape.a" -lm \
+      -o "$out/pdjson$ext" 2>"$out/link-lto.log"; then
   echo "build: -flto link failed; rebuilding yyjson and the extension without LTO" >&2
   link_mode=no-lto
   yflags=(-std=c11 -O3 -DNDEBUG -Wall -Wextra -Werror -fPIC -I "$ydir")
   "$cc" "${yflags[@]}" -c "$ydir/yyjson.c" -o "$out/yyjson.o"
   "$cc" "${extflags[@]}" "$here/pdjson.c" "$out/yyjson.o" \
-      "$out/libnative_tape.a" -lm -o "$out/pdjson$ext"
+      "$out/libnative_tape.a" "$out/libdeliver_tape.a" -lm \
+      -o "$out/pdjson$ext"
+fi
+
+# Optional diagnostic module: price the delivery number converter by building
+# the same extension with PDJSON_ABLATE_NUMBERS set.  It goes to its own
+# directory because the module name stays `pdjson`; runs against it must be
+# labelled with driver.py's --ablate-label.
+if [ -n "${PDJSON_ABLATE_NUMBERS:-}" ]; then
+  aout="$out-ablate-$PDJSON_ABLATE_NUMBERS"
+  mkdir -p "$aout"
+  if [ "$link_mode" = lto ]; then
+    "$cc" "${extflags[@]}" -DPDJSON_ABLATE_NUMBERS="$PDJSON_ABLATE_NUMBERS" \
+      -flto "$here/pdjson.c" "$out/yyjson.o" "$out/libnative_tape.a" \
+      "$out/libdeliver_tape.a" -lm -o "$aout/pdjson$ext"
+  else
+    "$cc" "${extflags[@]}" -DPDJSON_ABLATE_NUMBERS="$PDJSON_ABLATE_NUMBERS" \
+      "$here/pdjson.c" "$out/yyjson.o" "$out/libnative_tape.a" \
+      "$out/libdeliver_tape.a" -lm -o "$aout/pdjson$ext"
+  fi
+  echo "ablate: $aout/pdjson$ext (PDJSON_ABLATE_NUMBERS=$PDJSON_ABLATE_NUMBERS)"
 fi
 
 {
@@ -128,9 +188,20 @@ fi
   echo "source_yyjson_c_sha256=$(sha256sum "$ydir/yyjson.c" | cut -d' ' -f1)"
   echo "source_yyjson_h_sha256=$(sha256sum "$ydir/yyjson.h" | cut -d' ' -f1)"
   echo "source_pdjson_c_sha256=$(sha256sum "$here/pdjson.c" | cut -d' ' -f1)"
+  echo "source_tape_flat_c_sha256=$(sha256sum "$kdir/tape_flat.c" | cut -d' ' -f1)"
+  echo "source_tape_flat_walk_c_sha256=$(sha256sum "$kdir/tape_flat_walk.c" | cut -d' ' -f1)"
+  echo "source_tape_deliver_h_sha256=$(sha256sum "$kdir/tape_deliver.h" | cut -d' ' -f1)"
   echo "archive_sha256=$(sha256sum "$out/libnative_tape.a" | cut -d' ' -f1)"
+  echo "deliver_archive_sha256=$(sha256sum "$out/libdeliver_tape.a" | cut -d' ' -f1)"
+  echo "deliver_number_int_tag=9"
+  echo "deliver_number_float_tag=13"
+  echo "deliver_separator_records=0"
   echo "yyjson_o_sha256=$(sha256sum "$out/yyjson.o" | cut -d' ' -f1)"
   echo "module_sha256=$(sha256sum "$out/pdjson$ext" | cut -d' ' -f1)"
+  echo "pdjson_ablate_numbers=${PDJSON_ABLATE_NUMBERS:-0}"
+  if [ -n "${PDJSON_ABLATE_NUMBERS:-}" ]; then
+    echo "ablate_module_sha256=$(sha256sum "$out-ablate-$PDJSON_ABLATE_NUMBERS/pdjson$ext" | cut -d' ' -f1)"
+  fi
   echo "built_utc=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   echo "host=$(uname -srm)"
 } | tee "$out/build-info.txt"

@@ -1,15 +1,19 @@
 #!/usr/bin/env python3
-"""Paired bytes-to-Python-object benchmark: native tape versus yyjson.
+"""Paired bytes-to-Python-object benchmark: certified tape, delivery tape,
+and yyjson.
 
-Both arms are one CPython extension (``pdjson``): the same C API, the same
+All arms are one CPython extension (``pdjson``): the same C API, the same
 object-construction helpers, the same number rule.  The only difference inside
-the clock is the parser and the traversal it dictates.
+the clock is the parser, the record shape it emits, and the traversal that
+shape dictates.  The certified tape arm is the reference; the delivery tape
+arm differs only in withholding separator records and typing number records in
+the producer, so the pair prices those two record-shape terms.
 
 Protocol
 --------
 
-Six rounds, arms alternating the order in which they run, documents rotated
-through each round.  Every timed call is one decode of one document; the value
+Six rounds, arm order rotated so each arm takes each position twice, documents
+rotated through each round.  Every timed call is one decode of one document; the value
 is constructed inside the clock and destroyed outside it.  A round's figure is
 the median of ``--reps`` calls; a document's figure is the median of its round
 figures.
@@ -26,10 +30,14 @@ Rows per document per round:
 ``json`` (the standard library) is timed as a control, not as a ratio arm.
 
 Every delivered value is checked before any clock runs: the type-strict digest
-of the Python object graph must agree between the stdlib, the tape arm and the
-yyjson arm on every document, or the run is void.  The digest walks in document
-order and includes each string's bytes and each number's exact value (an int's
-decimal text, a float's binary64 bits), so a different object shape cannot pass.
+of the Python object graph must agree between the stdlib, the certified tape
+arm, the delivery tape arm and the yyjson arm on every document, and every
+arm's structural digest must equal the corpus manifest's tag count and digest,
+or the run is void.  The digest walks in document order and includes each
+string's bytes and each number's exact value (an int's decimal text, a float's
+binary64 bits), so a different object shape cannot pass.  When ``--refusals``
+is given, both tape arms must also reach the same refusal reason and offset on
+every document in the refusal corpus.
 """
 from __future__ import annotations
 
@@ -212,6 +220,13 @@ def main(argv=None):
     ap.add_argument("--reps", type=int, default=11)
     ap.add_argument("--rounds", type=int, default=6)
     ap.add_argument("--verify-only", action="store_true")
+    ap.add_argument("--refusals", default=None,
+                    help="directory of adversarial documents; both tape arms "
+                         "must reach the same verdict on each")
+    ap.add_argument("--ablate-label", default=None,
+                    help="label a diagnostic build whose delivery arm does "
+                         "not deliver the corpus's numbers; the delivery "
+                         "digest is then recorded but not gated")
     args = ap.parse_args(argv)
 
     out = Path(args.out)
@@ -258,25 +273,45 @@ def main(argv=None):
         f"clock=time.perf_counter_ns",
         f"gc=disabled-during-timing",
     ]
+    if args.ablate_label:
+        meta.append(f"ablate_label={args.ablate_label}")
+        print(
+            f"ABLATION {args.ablate_label}: delivery digests are recorded "
+            "but not gated",
+            file=sys.stderr,
+        )
     for name in DOCS:
         meta.append(f"doc_sha256={want[name][2]} {name}")
 
-    # Verification: three actors must deliver the same object graph.
+    # Verification: four actors must deliver the same object graph, and every
+    # arm's structural digest must equal the manifest's tag count and digest.
     verify_rows = []
     ok = True
     for name in DOCS:
         d = data[name]
         v_std = json.loads(d)
         v_ours = mod.loads_ours(d)
+        v_del = mod.loads_deliver(d)
         v_yy = mod.loads_yyjson(d)
         h_std = digest(v_std)
         h_ours = digest(v_ours)
+        h_del = digest(v_del)
         h_yy = digest(v_yy)
         c_ours, s_ours = structural_digest(v_ours)
+        c_del, s_del = structural_digest(v_del)
         c_std, s_std = structural_digest(v_std)
         c_yy, s_yy = structural_digest(v_yy)
-        agree = h_std == h_ours == h_yy
-        tags_ok = (c_ours, s_ours) == (c_std, s_std) == (c_yy, s_yy)
+        if args.ablate_label:
+            # The ablation deliberately changes what the delivery arm
+            # delivers; the other three actors still have to agree.
+            agree = h_std == h_ours == h_yy
+            tags_ok = (c_ours, s_ours) == (c_std, s_std) == (c_yy, s_yy)
+        else:
+            agree = h_std == h_ours == h_del == h_yy
+            tags_ok = (c_ours, s_ours) == (c_del, s_del) == (c_std, s_std) == (
+                c_yy,
+                s_yy,
+            )
         manifest_ok = (c_ours, s_ours) == (want[name][3], want[name][4])
         ok = ok and agree and tags_ok and manifest_ok
         verify_rows.append(
@@ -286,6 +321,7 @@ def main(argv=None):
                     "yes" if agree else "NO",
                     h_std,
                     h_ours,
+                    h_del,
                     h_yy,
                     f"{c_ours}:{s_ours}",
                     "yes" if manifest_ok else "NO",
@@ -293,28 +329,83 @@ def main(argv=None):
                 ]
             )
         )
-        del v_std, v_ours, v_yy
+        del v_std, v_ours, v_del, v_yy
     (out / "verify.tsv").write_text(
-        "# doc\tobjects_agree\tdigest_stdlib\tdigest_ours\tdigest_yyjson"
+        "# doc\tobjects_agree\tdigest_stdlib\tdigest_certified"
+        "\tdigest_deliver\tdigest_yyjson"
         "\tstructural_count:digest\tmanifest_tags\tstructural_agree\n"
         + "\n".join(verify_rows)
         + "\n"
     )
+
+    # The two producer shapes share a grammar, so a document one refuses the
+    # other must refuse at the same reason and offset (and an accepted one
+    # must be accepted by both).
+    if args.refusals:
+        refdir = Path(args.refusals)
+
+        def outcome(fn, d):
+            try:
+                v = fn(d)
+            except mod.DecodeError as e:
+                return f"refuse:{e.reason}:{e.pos}"
+            del v
+            return "accept"
+
+        ref_rows = []
+        ref_ok = True
+        for path in sorted(refdir.glob("*.json")):
+            d = path.read_bytes()
+            a = outcome(mod.loads_ours, d)
+            b = outcome(mod.loads_deliver, d)
+            same = a == b
+            ref_ok = ref_ok and same
+            ref_rows.append(
+                "\t".join([path.name, a, b, "yes" if same else "NO"])
+            )
+        (out / "refusals.tsv").write_text(
+            "# doc\tcertified_outcome\tdeliver_outcome\tagree\n"
+            + "\n".join(ref_rows)
+            + "\n"
+        )
+        ok = ok and ref_ok
+        print(f"refusals: {len(ref_rows)} documents, verdicts agree", flush=True)
+
     if not ok:
         (out / "meta.txt").write_text("\n".join(meta) + "\n")
-        print("VERIFY FAILED; see verify.tsv", file=sys.stderr)
+        print("VERIFY FAILED; see verify.tsv / refusals.tsv", file=sys.stderr)
         return 3
     print(f"verify: {len(verify_rows)} documents, object digests agree", flush=True)
     if args.verify_only:
         (out / "meta.txt").write_text("\n".join(meta) + "\n")
         return 0
 
+    load_fn = {
+        "ours": mod.loads_ours,
+        "deliver": mod.loads_deliver,
+        "yyjson": mod.loads_yyjson,
+    }
+    parse_fn = {
+        "ours": mod.parse_ours,
+        "deliver": mod.parse_deliver,
+        "yyjson": mod.parse_yyjson,
+    }
+    build_fn = {
+        "ours": mod.build_ours,
+        "deliver": mod.build_deliver,
+        "yyjson": mod.build_yyjson,
+    }
+
     gc.disable()
     rounds = []
     round_rows = []
     t_start = time.time()
     for r in range(1, args.rounds + 1):
-        order = ["ours", "yyjson"] if r % 2 == 1 else ["yyjson", "ours"]
+        # Rotate so each arm occupies each of the three positions twice over
+        # six rounds: a fixed middle position would bias one arm.
+        arms = ["ours", "deliver", "yyjson"]
+        q = (r - 1) % 3
+        order = arms[q:] + arms[:q]
         docs = [DOCS[(i + r - 1) % len(DOCS)] for i in range(len(DOCS))]
         total0, steal0 = cpu_totals()
         load0 = load1()
@@ -325,8 +416,7 @@ def main(argv=None):
 
             full = {}
             for arm in order:
-                fn = mod.loads_ours if arm == "ours" else mod.loads_yyjson
-                med, mn = summarise(timed_reps(fn, (d,), args.reps))
+                med, mn = summarise(timed_reps(load_fn[arm], (d,), args.reps))
                 full[arm] = med
                 round_rows.append(
                     f"{r}\t{name}\t{arm}\tfull\t{med}\t{mn}\t{args.reps}"
@@ -340,14 +430,15 @@ def main(argv=None):
 
             prepared = {
                 "ours": mod.parse_ours(d),
+                "deliver": mod.parse_deliver(d),
                 "yyjson": mod.parse_yyjson(d),
             }
             parse = {}
             build = {}
             for arm in order:
-                pfn = mod.parse_ours if arm == "ours" else mod.parse_yyjson
-                bfn = mod.build_ours if arm == "ours" else mod.build_yyjson
-                barg = (d, prepared[arm]) if arm == "ours" else (prepared[arm],)
+                pfn = parse_fn[arm]
+                bfn = build_fn[arm]
+                barg = (d, prepared[arm]) if arm != "yyjson" else (prepared[arm],)
                 med, mn = summarise(timed_reps(pfn, (d,), args.reps))
                 parse[arm] = med
                 round_rows.append(
@@ -391,58 +482,86 @@ def main(argv=None):
         return statistics.median(vals)
 
     summary = []
-    ratio_full = []
-    ratio_parse = []
-    ratio_build = []
-    ratio_sum = []
+    ratio_full = {"ours": [], "deliver": []}
+    ratio_parse = {"ours": [], "deliver": []}
+    ratio_build = {"ours": [], "deliver": []}
+    ratio_sum = {"ours": [], "deliver": []}
+    ratio_shape = []
     lines = []
     header = (
-        "doc\tbytes\tfull_ours_ns\tfull_yyjson_ns\tfull_ratio"
-        "\tparse_ours_ns\tparse_yyjson_ns\tparse_ratio"
-        "\tbuild_ours_ns\tbuild_yyjson_ns\tbuild_ratio"
-        "\tsum_ours_ns\tsum_yyjson_ns\tsum_ratio\tdigest"
+        "doc\tbytes"
+        "\tfull_ours_ns\tfull_deliver_ns\tfull_yyjson_ns"
+        "\tfull_ratio_ours\tfull_ratio_deliver"
+        "\tparse_ours_ns\tparse_deliver_ns\tparse_yyjson_ns"
+        "\tparse_ratio_ours\tparse_ratio_deliver"
+        "\tbuild_ours_ns\tbuild_deliver_ns\tbuild_yyjson_ns"
+        "\tbuild_ratio_ours\tbuild_ratio_deliver"
+        "\tsum_ours_ns\tsum_deliver_ns\tsum_yyjson_ns"
+        "\tsum_ratio_ours\tsum_ratio_deliver"
+        "\tdeliver_vs_ours_full\tdigest"
     )
     lines.append(header)
     digests = {r.split("\t")[0]: r.split("\t")[3] for r in verify_rows}
     for name in DOCS:
         f_o = med_of(name, "ours", "full")
+        f_d = med_of(name, "deliver", "full")
         f_y = med_of(name, "yyjson", "full")
         p_o = med_of(name, "ours", "parse")
+        p_d = med_of(name, "deliver", "parse")
         p_y = med_of(name, "yyjson", "parse")
         b_o = med_of(name, "ours", "build")
+        b_d = med_of(name, "deliver", "build")
         b_y = med_of(name, "yyjson", "build")
-        rr = f_o / f_y
-        pr = p_o / p_y
-        br = b_o / b_y
-        sr = (p_o + b_o) / (p_y + b_y)
-        ratio_full.append(rr)
-        ratio_parse.append(pr)
-        ratio_build.append(br)
-        ratio_sum.append(sr)
+        rr_o = f_o / f_y
+        rr_d = f_d / f_y
+        pr_o = p_o / p_y
+        pr_d = p_d / p_y
+        br_o = b_o / b_y
+        br_d = b_d / b_y
+        sr_o = (p_o + b_o) / (p_y + b_y)
+        sr_d = (p_d + b_d) / (p_y + b_y)
+        for arm, rr, pr, br, sr in (
+            ("ours", rr_o, pr_o, br_o, sr_o),
+            ("deliver", rr_d, pr_d, br_d, sr_d),
+        ):
+            ratio_full[arm].append(rr)
+            ratio_parse[arm].append(pr)
+            ratio_build[arm].append(br)
+            ratio_sum[arm].append(sr)
+        ratio_shape.append(f_d / f_o)
         summary.append(
             "\t".join(
                 [
                     name,
                     str(len(data[name])),
                     f"{f_o:.0f}",
+                    f"{f_d:.0f}",
                     f"{f_y:.0f}",
-                    f"{rr:.4f}",
+                    f"{rr_o:.4f}",
+                    f"{rr_d:.4f}",
                     f"{p_o:.0f}",
+                    f"{p_d:.0f}",
                     f"{p_y:.0f}",
-                    f"{pr:.4f}",
+                    f"{pr_o:.4f}",
+                    f"{pr_d:.4f}",
                     f"{b_o:.0f}",
+                    f"{b_d:.0f}",
                     f"{b_y:.0f}",
-                    f"{br:.4f}",
+                    f"{br_o:.4f}",
+                    f"{br_d:.4f}",
                     f"{p_o + b_o:.0f}",
+                    f"{p_d + b_d:.0f}",
                     f"{p_y + b_y:.0f}",
-                    f"{sr:.4f}",
+                    f"{sr_o:.4f}",
+                    f"{sr_d:.4f}",
+                    f"{f_d / f_o:.4f}",
                     digests[name],
                 ]
             )
         )
     (out / "summary.tsv").write_text(
-        "# ours/yyjson ratios are ours divided by yyjson's nanoseconds; "
-        ">1 means ours is slower\n"
+        "# ratios are ours/deliver divided by yyjson's nanoseconds; "
+        ">1 means that arm is slower\n"
         + "\n".join(lines + summary)
         + "\n"
     )
@@ -452,26 +571,38 @@ def main(argv=None):
 
     def block(names, label):
         idx = [DOCS.index(n) for n in names]
-        print(
-            f"{label}: full {gm([ratio_full[i] for i in idx]):.3f}x  "
-            f"parse {gm([ratio_parse[i] for i in idx]):.3f}x  "
-            f"build {gm([ratio_build[i] for i in idx]):.3f}x  "
-            f"parse+build {gm([ratio_sum[i] for i in idx]):.3f}x"
-        )
+        for arm in ("ours", "deliver"):
+            print(
+                f"{label} [{arm}]: full "
+                f"{gm([ratio_full[arm][i] for i in idx]):.3f}x  "
+                f"parse {gm([ratio_parse[arm][i] for i in idx]):.3f}x  "
+                f"build {gm([ratio_build[arm][i] for i in idx]):.3f}x  "
+                f"parse+build {gm([ratio_sum[arm][i] for i in idx]):.3f}x"
+            )
 
     print("")
-    print("ours/yyjson, >1 means ours is slower:")
+    print("ratio to yyjson, >1 means slower:")
     block(DOCS, "all ten")
     block(HELDOUT, "held-out six")
     block(SHAPES, "shapes four")
+    print(
+        f"deliver/full over certified, all ten: {gm(ratio_shape):.3f}x"
+    )
 
     meta += [
-        f"ratio_full_geomean={gm(ratio_full):.6f}",
-        f"ratio_parse_geomean={gm(ratio_parse):.6f}",
-        f"ratio_build_geomean={gm(ratio_build):.6f}",
-        f"ratio_parse_plus_build_geomean={gm(ratio_sum):.6f}",
-        f"ratio_full_geomean_heldout={gm([ratio_full[DOCS.index(n)] for n in HELDOUT]):.6f}",
-        f"ratio_full_geomean_shapes={gm([ratio_full[DOCS.index(n)] for n in SHAPES]):.6f}",
+        f"ratio_full_geomean_ours={gm(ratio_full['ours']):.6f}",
+        f"ratio_full_geomean_deliver={gm(ratio_full['deliver']):.6f}",
+        f"ratio_parse_geomean_ours={gm(ratio_parse['ours']):.6f}",
+        f"ratio_parse_geomean_deliver={gm(ratio_parse['deliver']):.6f}",
+        f"ratio_build_geomean_ours={gm(ratio_build['ours']):.6f}",
+        f"ratio_build_geomean_deliver={gm(ratio_build['deliver']):.6f}",
+        f"ratio_parse_plus_build_geomean_ours={gm(ratio_sum['ours']):.6f}",
+        f"ratio_parse_plus_build_geomean_deliver={gm(ratio_sum['deliver']):.6f}",
+        f"ratio_full_geomean_ours_heldout={gm([ratio_full['ours'][DOCS.index(n)] for n in HELDOUT]):.6f}",
+        f"ratio_full_geomean_deliver_heldout={gm([ratio_full['deliver'][DOCS.index(n)] for n in HELDOUT]):.6f}",
+        f"ratio_full_geomean_ours_shapes={gm([ratio_full['ours'][DOCS.index(n)] for n in SHAPES]):.6f}",
+        f"ratio_full_geomean_deliver_shapes={gm([ratio_full['deliver'][DOCS.index(n)] for n in SHAPES]):.6f}",
+        f"deliver_vs_ours_full_geomean={gm(ratio_shape):.6f}",
         f"wall_seconds={time.time() - t_start:.3f}",
     ]
     (out / "meta.txt").write_text("\n".join(meta) + "\n")

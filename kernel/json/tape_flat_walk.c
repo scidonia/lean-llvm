@@ -31,7 +31,6 @@
                            document has no 0xB7 or 0xBF byte)
    Each variant is a separate translation unit with its own FLAT_WALK_NAME. */
 #include "tape_bodyscan.h"
-#include "tape_delivery.h"
 #include "tape_native.h"
 #include "tape_sink.h"
 
@@ -61,16 +60,13 @@
 #ifndef FLAT_BODYVAL_TABLE
 #define FLAT_BODYVAL_TABLE 0
 #endif
-/* Diagnostics that price the delivery path's two producer-side checks: the
-   number grammar and the body validation.  Neither changes the record stream
-   on a document both paths accept. */
-#ifndef FLAT_ABLATE_NUMVAL
-#define FLAT_ABLATE_NUMVAL 0
-#endif
-/* The delivery walk's number check: the bitmap grammar of `tape_delivery.h`
-   instead of `num_grammar`'s per-byte scan.  Same language, one pass. */
-#ifndef FLAT_NUM_FAST
-#define FLAT_NUM_FAST 0
+/* The delivery shape: the same grammar and the same verdicts, but separator
+   records are withheld (the builder reads the grammar's structure from the
+   container and member tags) and a number record carries its type in tag bit
+   2, so the builder never re-reads the lexeme to decide int or float.  The
+   default keeps the certified records byte for byte. */
+#ifndef FLAT_DELIVER
+#define FLAT_DELIVER 0
 #endif
 
 /* The stage-2 unit's entry is renamed so the inclusion does not collide with
@@ -111,7 +107,7 @@ static inline void tw_push(FlatWriter *t, uint64_t w) {
     t->count++;
 }
 
-#if !FLAT_SEP
+#if !FLAT_SEP && !FLAT_DELIVER
 /* The committed sink's separator recovery, kept for the ablation that prices
    it.  The grammar also names every separator, but this arm withholds that and
    recovers them from the gaps as `tape_native.c` does. */
@@ -133,19 +129,20 @@ static inline void tw_gap(FlatWriter *t, uint64_t start) {
 
 static inline loads_sink_status tw_rec(FlatWriter *t, uint64_t tag,
                                        uint64_t start, uint64_t stop) {
-#if !FLAT_SEP
+#if !FLAT_SEP && !FLAT_DELIVER
     tw_gap(t, start);
 #endif
     tw_push(t, TW_REC(tag, start, stop));
-#if !FLAT_SEP
+#if !FLAT_SEP && !FLAT_DELIVER
     t->prev_stop = stop;
 #endif
     return LOADS_SINK_OK;
 }
 
 /* A separator the grammar consumed.  It is emitted at the point of
-   consumption, which is the document order the gap recovery reconstructs. */
-#if FLAT_SEP
+   consumption, which is the document order the gap recovery reconstructs.
+   The delivery shape writes no separator record at all. */
+#if FLAT_SEP && !FLAT_DELIVER
 static inline void tw_sep(FlatWriter *t, uint64_t tag, uint64_t p) {
     tw_push(t, TW_REC(tag, p, p + 1));
 }
@@ -200,6 +197,16 @@ static inline loads_sink_status tw_number(void *ctx, uint64_t o,
     (void)p;
     return tw_rec((FlatWriter *)ctx, 9, o, o + (uint64_t)n);
 }
+#if FLAT_DELIVER
+/* The delivery number record: the caller passes the type the grammar found,
+   so the record carries it in tag bit 2 and the builder never rescans. */
+static inline loads_sink_status tw_number_typed(FlatWriter *t, uint64_t o,
+                                                const uint8_t *p, size_t n,
+                                                int is_float) {
+    (void)p;
+    return tw_rec(t, is_float ? (9u | 4u) : 9u, o, o + (uint64_t)n);
+}
+#endif
 static inline loads_sink_status tw_boolean(void *ctx, uint64_t o, int value) {
     return tw_rec((FlatWriter *)ctx, value ? 7 : 8, o,
                   o + (value ? 4 : 5));
@@ -250,6 +257,43 @@ static int num_grammar(const uint8_t *p, uint64_t n, size_t *err) {
     if (i != n) { *err = (size_t)i; return 0; }
     return 1;
 }
+
+#if FLAT_DELIVER
+/* The certified grammar's text, also reporting the type rule in the same
+   pass: a lexeme that holds '.', 'e' or 'E' is a decimal, every other one an
+   integer.  Keeping the decision here costs one store per number and avoids
+   a second scan of the lexeme. */
+static int num_grammar_typed(const uint8_t *p, uint64_t n, size_t *err,
+                             int *is_float) {
+    uint64_t i = 0;
+    *is_float = 0;
+    if (i < n && p[i] == '-') i++;
+    if (i >= n) { *err = (size_t)i; return 0; }
+    if (p[i] == '0') {
+        i++;
+    } else if (p[i] >= '1' && p[i] <= '9') {
+        while (i < n && p[i] >= '0' && p[i] <= '9') i++;
+    } else {
+        *err = (size_t)i;
+        return 0;
+    }
+    if (i < n && p[i] == '.') {
+        *is_float = 1;
+        i++;
+        if (i >= n || p[i] < '0' || p[i] > '9') { *err = (size_t)i; return 0; }
+        while (i < n && p[i] >= '0' && p[i] <= '9') i++;
+    }
+    if (i < n && (p[i] == 'e' || p[i] == 'E')) {
+        *is_float = 1;
+        i++;
+        if (i < n && (p[i] == '+' || p[i] == '-')) i++;
+        if (i >= n || p[i] < '0' || p[i] > '9') { *err = (size_t)i; return 0; }
+        while (i < n && p[i] >= '0' && p[i] <= '9') i++;
+    }
+    if (i != n) { *err = (size_t)i; return 0; }
+    return 1;
+}
+#endif
 
 /* The sink call sites.  The writer above is this translation unit's, so every
    event is a direct call the compiler inlines and folds. */
@@ -435,7 +479,6 @@ flat_validate_body(const uint8_t *p, uint64_t len,
     *xj = k;
     return 1;
 }
-
 #endif
 
 #if FLAT_OUTLINE_EXPAND
@@ -749,28 +792,25 @@ scalar:
             uint8_t c0 = b[p];
             if (c0 == '-' || (c0 >= '0' && c0 <= '9')) {
                 size_t ei = 0;
-#if FLAT_NUM_FAST
-                /* The bitmap grammar over the padded window: the offset is
-                   `p` on a refusal because the entry replays the reference,
-                   whose error is returned instead. */
-                if (!FLAT_ABLATE_NUMVAL &&
-                    !tape_num_ok(win + p, ee - p)) {
-                    (void)ei;
-                    e.off = p;
-                    od_gap_recover(&c, &tok);
-                    return walk_invalid(&w, LOADS_REASON_BAD_NUMBER, e.off);
-                }
+#if FLAT_DELIVER
+                int is_float = 0;
+                if (!num_grammar_typed(b + p, ee - p, &ei, &is_float)) {
 #else
-                if (!FLAT_ABLATE_NUMVAL &&
-                    !num_grammar(b + p, ee - p, &ei)) {
+                if (!num_grammar(b + p, ee - p, &ei)) {
+#endif
                     e.off = p + ei;
                     od_gap_recover(&c, &tok);
                     return walk_invalid(&w, LOADS_REASON_BAD_NUMBER, e.off);
                 }
-#endif
                 {
+#if FLAT_DELIVER
+                    loads_result r = walk_sink(
+                        &w, tw_number_typed(&tw, p, b + p, (size_t)(ee - p),
+                                            is_float), p);
+#else
                     loads_result r = walk_sink(
                         &w, WALK_NUMBER(&w, p, b + p, (size_t)(ee - p)), p);
+#endif
                     if (r != LOADS_OK) return r;
                 }
             } else {
