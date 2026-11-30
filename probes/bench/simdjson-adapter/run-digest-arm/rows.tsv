@@ -1,0 +1,22 @@
+simdjson	5.0.5
+kernel	simdjson	icelake	Intel/AMD AVX512	required_instruction_sets=0x1e374
+row	doc=api-64k.json	mode=parse-only	bytes=65536	tape_bytes=91672	n=21	min_ns=33479	median_ns=33720
+row	doc=api-64k.json	mode=parse-plus-digest	bytes=65536	count=10038	digest=0x08fe4ed9bbb1064b	n=21	min_ns=61410	median_ns=62041
+row	doc=config-16k.json	mode=parse-only	bytes=16384	tape_bytes=27504	n=21	min_ns=8823	median_ns=9144
+row	doc=config-16k.json	mode=parse-plus-digest	bytes=16384	count=2947	digest=0xcfa600577225eb38	n=21	min_ns=16544	median_ns=16964
+row	doc=escaped-32k.json	mode=parse-only	bytes=32768	tape_bytes=14240	n=21	min_ns=13760	median_ns=13850
+row	doc=escaped-32k.json	mode=parse-plus-digest	bytes=32768	count=1778	digest=0xf9bafe6111cf33b9	n=21	min_ns=17215	median_ns=17335
+row	doc=geo-64k.json	mode=parse-only	bytes=65536	tape_bytes=165296	n=21	min_ns=70133	median_ns=72836
+row	doc=geo-64k.json	mode=parse-plus-digest	bytes=65536	count=13774	digest=0x035b04ecef35d073	n=21	min_ns=102600	median_ns=103242
+row	doc=log-64k.json	mode=parse-only	bytes=65536	tape_bytes=64064	n=21	min_ns=24756	median_ns=25017
+row	doc=log-64k.json	mode=parse-plus-digest	bytes=65536	count=6962	digest=0xf558b3db53b9453f	n=21	min_ns=37145	median_ns=37375
+row	doc=unicode-32k.json	mode=parse-only	bytes=32768	tape_bytes=31584	n=21	min_ns=12679	median_ns=12779
+row	doc=unicode-32k.json	mode=parse-plus-digest	bytes=32768	count=3714	digest=0xbe283a4c98d045c5	n=21	min_ns=19068	median_ns=19268
+row	doc=dense-1m.json	mode=parse-only	bytes=1048576	tape_bytes=2347592	n=21	min_ns=794445	median_ns=807614
+row	doc=dense-1m.json	mode=parse-plus-digest	bytes=1048576	count=260842	digest=0x3ab8c970bf5cd9ef	n=21	min_ns=1446772	median_ns=1462245
+row	doc=escaped-1m.json	mode=parse-only	bytes=1048576	tape_bytes=447904	n=21	min_ns=832771	median_ns=843457
+row	doc=escaped-1m.json	mode=parse-plus-digest	bytes=1048576	count=55986	digest=0x944d75e0aa13f349	n=21	min_ns=942602	median_ns=950935
+row	doc=nested-1m.json	mode=parse-only	bytes=1048576	tape_bytes=8387632	n=21	min_ns=1367245	median_ns=1389117
+row	doc=nested-1m.json	mode=parse-plus-digest	bytes=1048576	count=1040387	digest=0x97f174703cc30d32	n=21	min_ns=4307708	median_ns=4478148
+row	doc=numeric-1m.json	mode=parse-only	bytes=1048576	tape_bytes=1872096	n=21	min_ns=1955117	median_ns=1976830
+row	doc=numeric-1m.json	mode=parse-plus-digest	bytes=1048576	count=117006	digest=0x2d8475a9f50a1fc9	n=21	min_ns=2248007	median_ns=2264070

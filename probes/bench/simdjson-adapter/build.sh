@@ -47,6 +47,14 @@ ar rcs "$out/libll_simdjson_summary.a" "$out/ll_simdjson_summary.o"
   "$out/ll_simdjson_summary.o" -L"$lib/lib" -lsimdjson \
   -Wl,-rpath,"$lib/lib"
 
+# The two timed modes and the runtime implementation name.  Same flags as the
+# object the Lean shim links, so a row's cost is the archive's cost plus the
+# driver's eigen-time only.
+"$cxx" "${flags[@]}" -I"$dev/include" -I"$here" \
+  -o "$out/digest-bench" "$here/digest-bench.cc" \
+  "$out/ll_simdjson_summary.o" -L"$lib/lib" -lsimdjson \
+  -Wl,-rpath,"$lib/lib"
+
 # The Lean shim needs only lean.h; LEAN_INCLUDE names the Lean prefix's
 # include directory (the directory containing lean/lean.h).
 if [ -n "${LEAN_INCLUDE:-}" ]; then
@@ -58,7 +66,7 @@ fi
 
 printf '\nartifacts\n'
 sha256sum "$out/ll_simdjson_summary.o" "$out/libll_simdjson_summary.a" \
-  "$out/summary-check"
+  "$out/summary-check" "$out/digest-bench"
 if [ -f "$out/ll_simdjson_lean.o" ]; then
   sha256sum "$out/ll_simdjson_lean.o" "$out/libll_simdjson_lean.a"
 fi

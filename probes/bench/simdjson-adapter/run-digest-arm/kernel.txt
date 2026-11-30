@@ -1,0 +1,2 @@
+simdjson	5.0.5
+kernel	simdjson	icelake	Intel/AMD AVX512	required_instruction_sets=0x1e374

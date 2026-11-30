@@ -1,0 +1,6 @@
+lean-llvm: Lean (version 4.35.0, Release)
+compiler: clang version 21.1.8
+lean: Lean (version 4.35.0, Release)
+lake: Lake version 5.0.0-src (Lean version 4.35.0)
+python: Python 3.14.10
+simdjson_header: 5.0.5

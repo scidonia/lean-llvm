@@ -1,0 +1,10 @@
+api-64k.json	/home/sa_109093299163291667573/sdjson/flatcorpus/api-64k.json	ok	10038	0x08fe4ed9bbb1064b
+config-16k.json	/home/sa_109093299163291667573/sdjson/flatcorpus/config-16k.json	ok	2947	0xcfa600577225eb38
+escaped-32k.json	/home/sa_109093299163291667573/sdjson/flatcorpus/escaped-32k.json	ok	1778	0xf9bafe6111cf33b9
+geo-64k.json	/home/sa_109093299163291667573/sdjson/flatcorpus/geo-64k.json	ok	13774	0x035b04ecef35d073
+log-64k.json	/home/sa_109093299163291667573/sdjson/flatcorpus/log-64k.json	ok	6962	0xf558b3db53b9453f
+unicode-32k.json	/home/sa_109093299163291667573/sdjson/flatcorpus/unicode-32k.json	ok	3714	0xbe283a4c98d045c5
+dense-1m.json	/home/sa_109093299163291667573/sdjson/flatcorpus/dense-1m.json	ok	260842	0x3ab8c970bf5cd9ef
+escaped-1m.json	/home/sa_109093299163291667573/sdjson/flatcorpus/escaped-1m.json	ok	55986	0x944d75e0aa13f349
+nested-1m.json	/home/sa_109093299163291667573/sdjson/flatcorpus/nested-1m.json	ok	1040387	0x97f174703cc30d32
+numeric-1m.json	/home/sa_109093299163291667573/sdjson/flatcorpus/numeric-1m.json	ok	117006	0x2d8475a9f50a1fc9
