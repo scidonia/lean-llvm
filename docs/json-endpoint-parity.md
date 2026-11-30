@@ -65,3 +65,27 @@ number does not settle it.
 `endpoint-run.sh` recorded the archive hash found on disk, so a later `--check-only` rebuild could
 re-lab a run with an archive it did not time. It now refuses (`FLAT_EXPECT_ARCHIVE_SHA`) rather
 than record a mismatch, and `build.sh` writes a per-archive sidecar.
+
+## Evidence status: what a reader can and cannot check
+
+**Can check.** The per-document table, per-round geomeans and shapes are in this page. The phase
+brackets that justified the last changes are in `probes/bench/flat/run-parity/phases5.tsv`. The
+build recipe is `probes/bench/flat/endpoint-build.sh` and `build.sh`, and both now pin clang.
+
+**Cannot check, and should know it.**
+
+- **The per-round rows of the two parity runs are not in the tree.** They lived on the worker at
+  `~/strs/endpoint-final/rows.tsv` and were not copied before the machine was released. The
+  committed run headers carry the round boundaries, not the rows.
+- **The committed run headers state `archive_sha256=814fa940…`, which is the mislabelled value**
+  from the recording defect described below; the correct anchor for those runs is
+  `pair_sha256=9e917274…`.
+- **The held-out corpus is not in the repository and no generator for it is tracked.** The six
+  documents (`api-64k`, `config-16k`, `escaped-32k`, `geo-64k`, `log-64k`, `unicode-32k`) and the
+  manifest `768dd008…` were produced on a worker path. This is not new: the earlier gate result at
+  3.65 was measured on the same absent corpus. **Every ratio in this record, including this
+  page's, is therefore readable but not re-runnable from the tree.**
+
+To close it: commit the corpus (deterministic, with the manifest) or its generator, then re-run
+this measurement from a clean checkout and store `rows.tsv` beside the page. Until that exists,
+the honest status of these numbers is *measured once, recorded, not independently reproducible*.
