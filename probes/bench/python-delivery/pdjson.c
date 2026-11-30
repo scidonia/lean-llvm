@@ -57,6 +57,12 @@
 
 static PyObject *DecodeError;
 
+#ifdef PDJSON_STATS
+static unsigned long long pd_stat_fast_int, pd_stat_slow_int;
+static unsigned long long pd_stat_fast_float, pd_stat_slow_float;
+static unsigned long long pd_stat_word;
+#endif
+
 #define CAP_TAPE "pdjson.tape"
 #define CAP_YYDOC "pdjson.yydoc"
 
@@ -206,13 +212,34 @@ static size_t utf8_put(uint8_t *o, uint32_t cp) {
     return 4;
 }
 
+/* Word-at-a-time backslash search: eight source bytes per iteration, and the
+   word's literal prefix is stored with one eight-byte move that the escape's
+   decoded bytes then overwrite.  Backslash-dense bodies -- the ones that pay
+   the expansion at all -- therefore cost a word test per eight bytes and a
+   switch per escape, not a branch per byte. */
+#define PD_BS8 0x5C5C5C5C5C5C5C5CULL
+#define PD_ONES 0x0101010101010101ULL
+#define PD_HIGHS 0x8080808080808080ULL
+
+static int has_backslash(const uint8_t *p, size_t n) {
+    size_t i = 0;
+    /* Keys and short values are common, and a call to memchr costs more than
+       the few byte comparisons they need. */
+    if (n <= 16) {
+        for (; i < n; i++)
+            if (p[i] == '\\') return 1;
+        return 0;
+    }
+    return memchr(p, '\\', n) != NULL;
+}
+
 /* Decode a string record's body.  `start` is the opening quote's source
    offset, `stop` one past the closing quote. */
 static PyObject *tape_string(const uint8_t *doc, uint64_t start, uint64_t stop,
                              uint64_t n) {
     const uint8_t *body;
     size_t blen;
-    uint8_t stack[512];
+    uint8_t stack[512 + 8];
     uint8_t *buf;
     size_t i, o;
     PyObject *v;
@@ -224,23 +251,49 @@ static PyObject *tape_string(const uint8_t *doc, uint64_t start, uint64_t stop,
     body = doc + start + 1;
     blen = (size_t)(stop - start - 2);
 
-    if (memchr(body, '\\', blen) == NULL)
+    if (!has_backslash(body, blen))
         return new_unicode(body, (Py_ssize_t)blen);
 
     buf = stack;
-    if (blen > sizeof stack) {
-        buf = (uint8_t *)PyMem_Malloc(blen ? blen : 1);
+    if (blen + 8 > sizeof stack) {
+        buf = (uint8_t *)PyMem_Malloc((blen ? blen : 1) + 8);
         if (!buf) return PyErr_NoMemory();
     }
     i = 0;
     o = 0;
-    while (i < blen) {
-        uint8_t c = body[i];
-        if (c != '\\') {
-            buf[o++] = c;
-            i++;
-            continue;
+    for (;;) {
+        size_t j = i;
+        int found = 0;
+
+        while (j + 8 <= blen) {
+            uint64_t w, x, m;
+            unsigned k;
+            memcpy(&w, body + j, 8);
+            x = w ^ PD_BS8;
+            m = (x - PD_ONES) & ~x & PD_HIGHS;
+            memcpy(buf + o, &w, 8);
+            if (m) {
+                k = (unsigned)(__builtin_ctzll(m) >> 3);
+                o += k;
+                j += k;
+                found = 1;
+                break;
+            }
+            o += 8;
+            j += 8;
         }
+        if (!found) {
+            while (j < blen) {
+                if (body[j] == '\\') {
+                    found = 1;
+                    break;
+                }
+                buf[o++] = body[j++];
+            }
+        }
+        i = j;
+        if (!found) break;
+
         if (i + 1 >= blen) goto bad_escape;
         switch (body[i + 1]) {
         case '"': buf[o++] = '"'; i += 2; break;
@@ -286,68 +339,19 @@ bad_surrogate:
                     start + 1 + i);
 }
 
-static int is_float_lexeme(const uint8_t *p, size_t n) {
-    size_t i;
-    for (i = 0; i < n; i++)
-        if (p[i] == '.' || p[i] == 'e' || p[i] == 'E') return 1;
-    return 0;
-}
+/* Powers of ten that binary64 holds exactly.  A dividend and divisor drawn
+   from this table let one correctly rounded multiply or divide deliver the
+   decimal's value, so a decimal with at most 53 significant bits and a
+   decimal exponent in [-22, 22] needs no general parser. */
+static const double pd_pow10[23] = {
+    1e0,  1e1,  1e2,  1e3,  1e4,  1e5,  1e6,  1e7,  1e8,
+    1e9,  1e10, 1e11, 1e12, 1e13, 1e14, 1e15, 1e16, 1e17,
+    1e18, 1e19, 1e20, 1e21, 1e22,
+};
 
-/* An integral lexeme.  The common case is a uint64 that fits; the overflow
-   path copies the lexeme and lets Python parse arbitrary precision. */
-static PyObject *int_from_lexeme(const uint8_t *p, size_t n, uint64_t pos) {
-    size_t i = 0;
-    int neg = 0, overflow = 0;
-    uint64_t mag = 0;
-
-    if (n == 0) {
-        PyErr_SetString(PyExc_SystemError, "number record has an empty span");
-        return NULL;
-    }
-    if (p[0] == '-') {
-        neg = 1;
-        i = 1;
-    }
-    for (; i < n; i++) {
-        unsigned d;
-        if (p[i] < '0' || p[i] > '9') {
-            PyErr_SetString(PyExc_SystemError,
-                            "number record is not a decimal lexeme");
-            return NULL;
-        }
-        d = (unsigned)(p[i] - '0');
-        if (mag > (UINT64_MAX - d) / 10) {
-            overflow = 1;
-            break;
-        }
-        mag = mag * 10 + d;
-    }
-    if (!overflow) {
-        if (!neg && mag <= (uint64_t)LLONG_MAX)
-            return PyLong_FromLongLong((long long)mag);
-        if (neg && mag <= (uint64_t)LLONG_MAX + 1) {
-            if (mag == (uint64_t)LLONG_MAX + 1)
-                return PyLong_FromLongLong(LLONG_MIN);
-            return PyLong_FromLongLong(-(long long)mag);
-        }
-    }
-    {
-        char stack[64];
-        char *buf = stack;
-        PyObject *v;
-        if (n + 1 > sizeof stack) {
-            buf = (char *)PyMem_Malloc(n + 1);
-            if (!buf) return PyErr_NoMemory();
-        }
-        memcpy(buf, p, n);
-        buf[n] = '\0';
-        v = PyLong_FromString(buf, NULL, 10);
-        if (buf != stack) PyMem_Free(buf);
-        (void)pos;
-        return v;
-    }
-}
-
+/* The general parser, for a lexeme the fast path will not take: more
+   significant digits than binary64 admits exactly, an exponent outside the
+   exact-power range, or an integer wider than u64. */
 static PyObject *float_from_lexeme(const uint8_t *p, size_t n, uint64_t pos) {
     char stack[64];
     char *buf = stack;
@@ -375,18 +379,277 @@ static PyObject *float_from_lexeme(const uint8_t *p, size_t n, uint64_t pos) {
     return v;
 }
 
+/* ---- word-at-a-time number lexeme parsing ------------------------------ */
+
+static const uint64_t pd_pow10u[17] = {
+    1ULL, 10ULL, 100ULL, 1000ULL, 10000ULL, 100000ULL, 1000000ULL,
+    10000000ULL, 100000000ULL, 1000000000ULL, 10000000000ULL,
+    100000000000ULL, 1000000000000ULL, 10000000000000ULL,
+    100000000000000ULL, 1000000000000000ULL, 10000000000000000ULL,
+};
+
+static inline uint64_t pd_load8(const uint8_t *p) {
+    uint64_t w;
+    memcpy(&w, p, 8);
+    return w;
+}
+
+/* One high bit per byte that is an ASCII digit.  Bytes at or above 0x80 are
+   excluded before the range test so a UTF-8 continuation byte in the
+   document cannot carry into a neighbour's test. */
+static inline uint64_t pd_digit_high(uint64_t w) {
+    uint64_t lo = w & 0x7F7F7F7F7F7F7F7FULL;
+    uint64_t ge = lo + 0x5050505050505050ULL;
+    uint64_t lt = lo + 0x4646464646464646ULL;
+    return ge & ~lt & 0x8080808080808080ULL &
+           ~(w & 0x8080808080808080ULL);
+}
+
+static inline unsigned pd_leading_digits(uint64_t w) {
+    uint64_t dh = pd_digit_high(w);
+    if (dh == 0x8080808080808080ULL) return 8;
+    return (unsigned)(__builtin_ctzll(~dh & 0x8080808080808080ULL) >> 3);
+}
+
+/* The value of the eight bytes as decimal digits, byte 0 most significant.
+   Bytes that are not digits may be anything; lanes are masked so they cannot
+   carry into a neighbour on the way. */
+static inline uint64_t pd_digits8(uint64_t w) {
+    uint64_t x = w & 0x0F0F0F0F0F0F0F0FULL;
+    uint64_t t = (x * 10 + (x >> 8)) & 0x00FF00FF00FF00FFULL;
+    uint64_t a = (t & 0xFFULL) * 100ULL + ((t >> 16) & 0xFFULL);
+    uint64_t b = ((t >> 32) & 0xFFULL) * 100ULL + ((t >> 48) & 0xFFULL);
+    return a * 10000ULL + b;
+}
+
+/* Parse `-?digits(.digits)?`, no exponent, no more than 16 digits on either
+   side.  Returns 1 and sets *out when the whole lexeme was consumed; 0 sends
+   the lexeme to the general one-pass parser. */
+static int number_fast(const uint8_t *p, size_t len, const uint8_t *end,
+                       PyObject **out) {
+    size_t i = 0;
+    int neg = 0, is_float = 0;
+    unsigned n1, n2, nf;
+    uint64_t mant, w1, w2, wf;
+    long frac = 0;
+
+    if (len == 0) return 0;
+    if (p[0] == '-') {
+        neg = 1;
+        i = 1;
+    }
+    if ((size_t)(end - (p + i)) < 8) return 0;
+    w1 = pd_load8(p + i);
+    n1 = pd_leading_digits(w1);
+    if (n1 == 0) return 0;
+    if (n1 < 8) {
+        mant = pd_digits8(w1 << (8 * (8 - n1)));
+        i += n1;
+    } else {
+        if ((size_t)(end - (p + i + 8)) < 8) return 0;
+        w2 = pd_load8(p + i + 8);
+        n2 = pd_leading_digits(w2);
+        if (n2 == 8) {
+            /* Exactly sixteen digits, and only as an integer. */
+            if (i + 16 != len) return 0;
+            mant = pd_digits8(w1) * 100000000ULL + pd_digits8(w2);
+            i += 16;
+            goto have_digits;
+        }
+        mant = pd_digits8(w1) * pd_pow10u[n2];
+        if (n2) mant += pd_digits8(w2 << (8 * (8 - n2)));
+        i += 8 + n2;
+    }
+
+have_digits:
+    if (i < len && p[i] == '.') {
+        i++;
+        is_float = 1;
+        if ((size_t)(end - (p + i)) < 8) return 0;
+        wf = pd_load8(p + i);
+        nf = pd_leading_digits(wf);
+        if (nf == 0 || nf == 8) return 0;
+        if (mant > UINT64_MAX / pd_pow10u[nf]) return 0;
+        mant = mant * pd_pow10u[nf] + pd_digits8(wf << (8 * (8 - nf)));
+        frac = (long)nf;
+        i += nf;
+    }
+    if (i != len) return 0;
+
+    if (!is_float) {
+        if (!neg && mant <= (uint64_t)LLONG_MAX) {
+#ifdef PDJSON_STATS
+            pd_stat_fast_int++;
+            pd_stat_word++;
+#endif
+            *out = PyLong_FromLongLong((long long)mant);
+            return 1;
+        }
+        if (neg && mant <= (uint64_t)LLONG_MAX + 1) {
+#ifdef PDJSON_STATS
+            pd_stat_fast_int++;
+            pd_stat_word++;
+#endif
+            *out = (mant == (uint64_t)LLONG_MAX + 1)
+                       ? PyLong_FromLongLong(LLONG_MIN)
+                       : PyLong_FromLongLong(-(long long)mant);
+            return 1;
+        }
+        return 0;
+    }
+    if (mant <= (1ULL << 53)) {
+        double d = (double)mant / pd_pow10[frac];
+#ifdef PDJSON_STATS
+        pd_stat_fast_float++;
+        pd_stat_word++;
+#endif
+        *out = PyFloat_FromDouble(neg ? -d : d);
+        return 1;
+    }
+    return 0;
+}
+
+/* An integer wider than u64 (or with more digits than one accumulates):
+   copy the lexeme and let Python parse arbitrary precision. */
+static PyObject *int_from_lexeme_slow(const uint8_t *p, size_t n) {
+    char stack[64];
+    char *buf = stack;
+    PyObject *v;
+    if (n + 1 > sizeof stack) {
+        buf = (char *)PyMem_Malloc(n + 1);
+        if (!buf) return PyErr_NoMemory();
+    }
+    memcpy(buf, p, n);
+    buf[n] = '\0';
+    v = PyLong_FromString(buf, NULL, 10);
+    if (buf != stack) PyMem_Free(buf);
+    return v;
+}
+
+/* A number record: the word-at-a-time parser for the shapes that dominate
+   documents, then, for a lexeme it will not take (an exponent, more than
+   sixteen digits, a fraction wider than eight), one pass that classifies the
+   lexeme, accumulates its significant digits into a u64, and counts the
+   digits after the radix point.  An integer needs only a sign test, and a
+   decimal whose mantissa fits binary64 exactly needs one exact power-of-ten
+   divide. */
 static PyObject *tape_number(const uint8_t *doc, uint64_t start, uint64_t stop,
                              uint64_t n) {
     const uint8_t *p;
-    size_t len;
+    size_t len, i;
+    int neg = 0, is_float = 0, mant_ok = 1, after_point = 0, exp_sat = 0;
+    uint64_t mant = 0;
+    long frac = 0, exp10 = 0;
+    PyObject *v;
+
     if (stop < start || stop > n) {
         PyErr_SetString(PyExc_SystemError, "number record has an invalid span");
         return NULL;
     }
     p = doc + start;
     len = (size_t)(stop - start);
-    if (is_float_lexeme(p, len)) return float_from_lexeme(p, len, start);
-    return int_from_lexeme(p, len, start);
+    if (len == 0) {
+        PyErr_SetString(PyExc_SystemError, "number record has an empty span");
+        return NULL;
+    }
+
+    if (number_fast(p, len, doc + n, &v)) return v;
+
+    i = 0;
+    if (p[0] == '-') {
+        neg = 1;
+        i = 1;
+    }
+    for (; i < len; i++) {
+        uint8_t c = p[i];
+        if (c >= '0' && c <= '9') {
+            unsigned dig = (unsigned)(c - '0');
+            if (mant_ok) {
+                if (mant > (UINT64_MAX - dig) / 10) mant_ok = 0;
+                else mant = mant * 10 + dig;
+            }
+            if (after_point) frac++;
+        } else if (c == '.') {
+            is_float = 1;
+            after_point = 1;
+        } else if (c == 'e' || c == 'E') {
+            int eneg = 0;
+            long ev = 0;
+            is_float = 1;
+            i++;
+            if (i < len && (p[i] == '+' || p[i] == '-')) {
+                eneg = p[i] == '-';
+                i++;
+            }
+            for (; i < len; i++) {
+                uint8_t e = p[i];
+                if (e < '0' || e > '9') {
+                    PyErr_SetString(PyExc_SystemError,
+                                    "number record is not a decimal lexeme");
+                    return NULL;
+                }
+                if (ev < 1000000L)
+                    ev = ev * 10 + (long)(e - '0');
+                else
+                    exp_sat = 1;
+            }
+            exp10 = eneg ? -ev : ev;
+            break;
+        } else {
+            PyErr_SetString(PyExc_SystemError,
+                            "number record is not a decimal lexeme");
+            return NULL;
+        }
+    }
+
+    if (!is_float) {
+        if (mant_ok) {
+            if (!neg && mant <= (uint64_t)LLONG_MAX) {
+#ifdef PDJSON_STATS
+                pd_stat_fast_int++;
+#endif
+                return PyLong_FromLongLong((long long)mant);
+            }
+            if (neg && mant <= (uint64_t)LLONG_MAX + 1) {
+#ifdef PDJSON_STATS
+                pd_stat_fast_int++;
+#endif
+                if (mant == (uint64_t)LLONG_MAX + 1)
+                    return PyLong_FromLongLong(LLONG_MIN);
+                return PyLong_FromLongLong(-(long long)mant);
+            }
+        }
+#ifdef PDJSON_STATS
+        pd_stat_slow_int++;
+#endif
+        return int_from_lexeme_slow(p, len);
+    }
+
+    if (mant_ok && !exp_sat) {
+        long e = exp10 - frac;
+        if (mant <= (1ULL << 53) && e >= -22 && e <= 22) {
+            double d;
+            if (e >= 0) d = (double)mant * pd_pow10[e];
+            else d = (double)mant / pd_pow10[-e];
+#ifdef PDJSON_STATS
+            pd_stat_fast_float++;
+#endif
+            return PyFloat_FromDouble(neg ? -d : d);
+        }
+        if (mant == 0) {
+            /* A zero mantissa is zero however large the exponent; the
+               general parser would only spend time discovering that. */
+#ifdef PDJSON_STATS
+            pd_stat_fast_float++;
+#endif
+            return PyFloat_FromDouble(neg ? -0.0 : 0.0);
+        }
+    }
+#ifdef PDJSON_STATS
+    pd_stat_slow_float++;
+#endif
+    v = float_from_lexeme(p, len, start);
+    return v;
 }
 
 /* ------------------------------------------------------------- tape build - */
@@ -792,6 +1055,23 @@ static PyObject *py_build_yyjson(PyObject *self, PyObject *arg) {
     return yy_value(yyjson_doc_get_root(doc));
 }
 
+#ifdef PDJSON_STATS
+/* Read and clear the number-path counters: fast/slow for int and float. */
+static PyObject *py_number_stats(PyObject *self, PyObject *ignored) {
+    PyObject *v = Py_BuildValue("(KKKKK)", pd_stat_fast_int, pd_stat_slow_int,
+                                pd_stat_fast_float, pd_stat_slow_float,
+                                pd_stat_word);
+    (void)self;
+    (void)ignored;
+    if (v) {
+        pd_stat_fast_int = pd_stat_slow_int = 0;
+        pd_stat_fast_float = pd_stat_slow_float = 0;
+        pd_stat_word = 0;
+    }
+    return v;
+}
+#endif
+
 PyDoc_STRVAR(loads_ours_doc,
              "loads_ours(data, /)\n--\n\n"
              "Bytes to an ordinary Python value over the native tape.");
@@ -818,6 +1098,10 @@ static PyMethodDef methods[] = {
     {"loads_yyjson", py_loads_yyjson, METH_O, loads_yyjson_doc},
     {"parse_yyjson", py_parse_yyjson, METH_O, parse_yyjson_doc},
     {"build_yyjson", py_build_yyjson, METH_O, build_yyjson_doc},
+#ifdef PDJSON_STATS
+    {"number_stats", py_number_stats, METH_NOARGS,
+     "number_stats() -> (fast_int, slow_int, fast_float, slow_float, word)"},
+#endif
     {NULL, NULL, 0, NULL},
 };
 

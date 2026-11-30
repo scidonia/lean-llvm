@@ -47,3 +47,30 @@ three-actor archive at `5679958`; digest of delivered objects equal across stdli
 on all ten; steal 0 in every round; two sessions reproduce the geomean to 0.3%.
 
 Harness committed at `probes/bench/python-delivery/` (`pdjson.c`, `build.sh`, `driver.py`, results).
+
+## Second iteration: 1.335 -> 1.2318, and the measured floor
+
+The fast number path (8-byte word parse, Clinger's exact-power rule for decimals, general fallback) has
+**fallback rate 0** on the corpus — 117,004 numbers on `numeric-1m`, 6,886 on `geo`, 32,605 on
+`dense`, all fast — and 41/41 adversarial vectors agree with the stdlib. Word-at-a-time escape
+expansion is honest but **neutral** (−3% to +1.6%, within the spread of the other shapes tried).
+
+Full call **1.2318** (run `run-e`; 1.2328 confirmation), build 1.2587, parse 1.2601, digests equal on
+all ten. The bar (≤1.0) is missed.
+
+**The floor is measured, not argued.** With every number lexeme short-circuited, our `geo` build is
+120 µs against yyjson's 139 µs in the same process; restoring the 6,886 unavoidable `PyFloat`
+allocations gives ~181 µs, and with our 80 µs parse that is **~1.25x yyjson's 209 µs before a single
+lexeme is read**. `numeric`'s equivalent floor is ~1.10. Object construction itself is at parity where
+it dominates (`nested` build 0.993).
+
+What remains is structural to the producer's output:
+
+1. **the parse term** — slower than yyjson's on nine of ten documents (`+354k` dense, `+354k` numeric);
+2. **punctuation records** — the walk visits a comma/colon record per separator that a DOM never
+   materialises (~599k on `dense`, ~35k on `api`);
+3. **escape decode** on the two escaped documents (~1.03 ms on `escaped-1m`).
+
+So Python delivery cannot reach 1.0 by converter work alone; the next step is a **delivery-shaped
+producer** (no punctuation records, numbers already typed), which is a new tape contract rather than
+a tuning change.
