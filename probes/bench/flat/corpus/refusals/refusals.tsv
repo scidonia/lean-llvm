@@ -1,0 +1,17 @@
+name	expected	class
+utf8-overlong-2byte.json	refuse	bad UTF-8
+utf8-overlong-3byte.json	refuse	bad UTF-8
+utf8-cesu8-pair.json	refuse	bad UTF-8
+utf8-raw-surrogate.json	refuse	bad UTF-8
+utf8-truncated-2byte.json	refuse	truncated
+utf8-truncated-4byte.json	refuse	truncated
+utf8-lead-f5.json	refuse	bad UTF-8
+utf8-lead-ff.json	refuse	bad UTF-8
+utf8-noncharacter-fdd0.json	refuse	noncharacter
+utf8-noncharacter-ffff.json	refuse	noncharacter
+escape-noncharacter-fdd0.json	refuse	noncharacter
+escape-noncharacter-ffff.json	refuse	noncharacter
+escape-lone-high.json	refuse	lone surrogate
+escape-lone-low.json	refuse	lone surrogate
+escape-surrogate-pair.json	accept	-
+bom-utf8.json	record	other
