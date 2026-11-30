@@ -1,0 +1,14 @@
+compiler=clang version 21.1.8
+compiler_path=/nix/store/xjvnndnlp58385j5wvb55xzfyvh8zdmp-clang-wrapper-21.1.8/bin/clang
+python=Python 3.14.10 (main, Oct 25 2026, 17:12:00) [GCC 16.2.0] 
+ext_suffix=.cpython-314-x86_64-linux-gnu.so
+kernel_flags=-O3 -march=x86-64-v3 -mpclmul -std=gnu11 -falign-loops=64 -falign-functions=64 -I /home/sa_109093299163291667573/pvprof/kernel/json
+yyjson_flags=-std=c11 -O3 -DNDEBUG -Wall -Wextra -fPIC -I /home/sa_109093299163291667573/pvprof/probes/bench/yyjson/build/yyjson-0.13.0/src
+source_tape_flat_c_sha256=d45f16d0064f728cd0aa650a0e3cadf2b86568c31f847f9b7eeecb324e0f591d
+source_walk_diag_c_sha256=d56e8e5ddf38e962850a2e23557b75b0f8685e243ae6a4f040de28708f0330c5
+source_yyjson_diag_c_sha256=1c51d501146b847d1ecfa2aaba54c5d29d5c1ca42c2defe3708e146c4b048114
+source_yyjson_c_sha256=d2d58ef0a3b2267862dc363832c4f3185fd375aea933d5d3419d1a940d6ece2e
+walk_identity=equal
+yyjson_identity=equal
+module_sha256=36befeaf2eaf92f2ac9a60d944dd463c0737c77aedec245e91327e32d635ce75
+built_utc=2026-11-30T19:25:02Z

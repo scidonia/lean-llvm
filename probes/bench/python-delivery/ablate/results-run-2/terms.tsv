@@ -1,0 +1,33 @@
+# doc	term	ours_ns	yyjson_ns	gap_ns
+geo-64k.json	setup/copy	862	816	45
+geo-64k.json	stage1	11232	0	11232
+geo-64k.json	walk/scan	52058	42974	9084
+geo-64k.json	record/DOM stores	20210	8222	11988
+geo-64k.json	string decode	-6210	5628	-11838
+geo-64k.json	number conversion	57040	14882	42158
+geo-64k.json	residual	-16794	-14440	-2353
+geo-64k.json	PARSE TOTAL	118396	58081	60315
+numeric-1m.json	setup/copy	18758	18498	260
+numeric-1m.json	stage1	231630	0	231630
+numeric-1m.json	walk/scan	1530942	1452650	78292
+numeric-1m.json	record/DOM stores	105708	-27761	133468
+numeric-1m.json	string decode	-132968	-48372	-84596
+numeric-1m.json	number conversion	738516	49284	689232
+numeric-1m.json	residual	-113826	61070	-174896
+numeric-1m.json	PARSE TOTAL	2378760	1505369	873391
+dense-1m.json	setup/copy	18753	18848	-95
+dense-1m.json	stage1	233578	0	233578
+dense-1m.json	walk/scan	548387	582358	-33971
+dense-1m.json	record/DOM stores	100634	-2138	102772
+dense-1m.json	string decode	231810	15032	216778
+dense-1m.json	number conversion	177694	1402	176292
+dense-1m.json	residual	-82236	-38998	-43238
+dense-1m.json	PARSE TOTAL	1228621	576504	652116
+escaped-1m.json	setup/copy	18693	18548	145
+escaped-1m.json	stage1	269406	0	269406
+escaped-1m.json	walk/scan	171932	661350	-489418
+escaped-1m.json	record/DOM stores	33324	13430	19894
+escaped-1m.json	string decode	767133	256748	510386
+escaped-1m.json	number conversion	27822	3695	24126
+escaped-1m.json	residual	-50010	-45447	-4562
+escaped-1m.json	PARSE TOTAL	1238300	908324	329977

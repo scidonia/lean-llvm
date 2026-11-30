@@ -1,0 +1,25 @@
+# doc	term	gap_ns	new_parse_ns	new_parse_ratio
+geo-64k.json	setup/copy	45	118351	2.0377
+geo-64k.json	stage1	11232	107164	1.8451
+geo-64k.json	walk/scan	9084	109312	1.8821
+geo-64k.json	record/DOM stores	11988	106408	1.8321
+geo-64k.json	string decode	-11838	118396	2.0385
+geo-64k.json	number conversion	42158	76238	1.3126
+numeric-1m.json	setup/copy	260	2378500	1.5800
+numeric-1m.json	stage1	231630	2147130	1.4263
+numeric-1m.json	walk/scan	78292	2300468	1.5282
+numeric-1m.json	record/DOM stores	133468	2245292	1.4915
+numeric-1m.json	string decode	-84596	2378760	1.5802
+numeric-1m.json	number conversion	689232	1689528	1.1223
+dense-1m.json	setup/copy	-95	1228621	2.1312
+dense-1m.json	stage1	233578	995043	1.7260
+dense-1m.json	walk/scan	-33971	1228621	2.1312
+dense-1m.json	record/DOM stores	102772	1125849	1.9529
+dense-1m.json	string decode	216778	1011843	1.7551
+dense-1m.json	number conversion	176292	1052328	1.8254
+escaped-1m.json	setup/copy	145	1238156	1.3631
+escaped-1m.json	stage1	269406	968894	1.0667
+escaped-1m.json	walk/scan	-489418	1238300	1.3633
+escaped-1m.json	record/DOM stores	19894	1218406	1.3414
+escaped-1m.json	string decode	510386	727915	0.8014
+escaped-1m.json	number conversion	24126	1214174	1.3367

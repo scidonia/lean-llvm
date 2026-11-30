@@ -193,3 +193,44 @@ and construction path to beat yyjson's by ~10%, which is a parser-programme, not
 
 The visitor's sources are kept as evidence at `probes/bench/python-delivery/visitor-evidence/`; they
 are not in the kernel and not built.
+
+## The profile: what the remaining gap is made of
+
+Decomposed in one session, one extension, with the diagnostic walk image byte-equal to the product
+walk and the yyjson copy byte-equal to its pinned source; product parse reproduced to 0–2%.
+
+| doc | gap (µs) | stage 1 | number conv. | stores | walk | decode |
+|---|---:|---:|---:|---:|---:|---:|
+| geo-64k | 60.3 | 19% | **70%** | 20% | 15% | noise |
+| numeric-1m | 873.4 | 27% | **79%** | 15% | 9% | noise |
+| dense-1m | 652.1 | **36%** | 27% | 16% | −5% | artifact* |
+| escaped-1m | 330.0 | **82%** | 7% | 6% | split | split |
+
+\* `dense` has no backslashes, so its "decode" term is the ablation's layout shift.
+On `escaped`, the combined walk+decode is **939 vs 918 µs — a 21 µs gap**; the escape *list*
+precomputation alone costs **143 µs**, more than the decode difference.
+
+Stage 1 itself: **masks ~79 µs/MB, entry emission ~150 µs/MB**, escape list 0-143 µs. The event
+stream costs more than the SIMD classification.
+
+### One-term arithmetic: none reaches the gate
+
+| doc | largest term | gap | parse after | full after |
+|---|---|---:|---:|---:|
+| numeric-1m | number conv. | 689 µs | 1.18 | **1.08** |
+| escaped-1m | stage 1 | 269 µs | 1.14 | 1.10 |
+| dense-1m | stage 1 | 234 µs | 1.72 | 1.18 |
+| geo-64k | number conv. | 42 µs | 1.66 | 1.20 |
+
+Even the two largest together leave full at ~1.01 on `numeric`; parity there also needs the record
+stores (~0.97). **There is no single-term path to Python parity.**
+
+### What that means for the next round
+
+- **number conversion** is the largest *bounded* term: 5-6 ns per number against yyjson's 0.4-2.2,
+  addressable with a word-at-a-time digit run in the delivery walk, **no tape-contract change**,
+  upper bound 1.08-1.20 on the full call — a real improvement, not parity;
+- **stage 1 is the architectural remainder**: fusing the classifier and event emission into the walk
+  and dropping the `ep` stream is ~1-2 k lines, a **new tape contract**, and it gives up the proved
+  stage-1 boundary. On this evidence it is *required* for parity and it is not a tuning change;
+- **decode is not the target**, and the record shape alone moves `dense` from 2.13 to 1.95.
