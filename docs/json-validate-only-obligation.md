@@ -44,11 +44,17 @@ the pipeline's gates deliver, and two counterexamples show which gates are load-
 | `EF B7 90` (U+FDD0) is valid UTF-8, has no raw quote/backslash/control, and is **not** `BodyRawClean` | **counterexample** (`utf8Chars_not_rawBodyClean`) - the source scan is load-bearing |
 | `é\n` reads cleanly, but at the non-lane list `[1]` the raw copy `[C3]` does not read | **counterexample** (`segmentsNeedPositions`) - the position list carries the segment step |
 
-So the **whole-body half** is dischargeable from the two gates. What is left is named:
+**And the segment half is proved too** (`JsonTapeSegment`, `85f8d812…`, 597 lines): a successful
+`decodeHead` read of 2+ bytes consumes only continuation bytes (`0x80..0xBF`), so an ASCII lane byte
+cannot lie inside a character; with the escape's source bytes shown ASCII and the raw copies of the
+walk reading in order, `segmentPremise` follows, and `bodySentence_of_gates` is the assembled form —
+the two stage hypotheses and nothing else.
+
+So what is left is named:
 
 | gap | what it needs |
 |---|---|
-| `SegmentPremise` (`RawSegmentsClean bs 0 [] -> BodyRawClean bs`) | the `decodeHead` character-boundary lemma: a multi-byte head consumes only continuation bytes, so an ASCII lane byte cannot lie inside a character |
+| `SegmentPremise` | **proved** (`segmentPremise`, `JsonTapeSegment`) |
 | `tw_body_scan` | a Lean statement relating its verdict to `IsNoncharacter` on the body's raw code points; `hnonchar` stands in as a hypothesis today |
 | document -> body transfer | a statement carrying `ValidDocument`'s per-character facts into the body slice |
 | `flatValidateBody_refines` | the pinned IR fixture and steps theorem, under the kernel pattern |

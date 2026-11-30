@@ -1619,16 +1619,17 @@ points.  `rawSegmentsClean_nil_of_gates` takes that verdict as the hypothesis it
 would produce; stating the scan would be the missing link, not a gap in the
 argument below.
 
-*What remains.*  `rawSegmentsClean_nil_of_gates` settles the premise at the whole
-body (`ps = []`).  The body sentence consumes it at `bodyPositions bs`, and the
-step from the whole body to those segments is the one statement this section does
-not prove; `SegmentPremise` names it.  Its proof is a character-boundary lemma
-about `decodeHead` (a raw copy that ends just before a lane byte ends on a
-character boundary, because that byte is ASCII and no multi-byte form consumes
-one), and `segmentsNeedPositions` shows the position list carries that fact, not
-the body's text.  Neither gate supplies it by itself, so the exact missing piece
-is either that boundary lemma or a producer fact that every raw copy already
-reads. -/
+*The step to the segments is proved.*  `rawSegmentsClean_nil_of_gates` settles the
+premise at the whole body (`ps = []`), and `segmentPremise` in
+`JsonTapeSegment.lean` carries it to the body's own positions: a position is a lane
+byte — a control byte or a backslash — both ASCII, and a `decodeHead` step of two
+or more bytes consumes only continuation bytes, so no ASCII byte sits inside a
+character and every raw copy ends on a character boundary.  `segmentsNeedPositions`
+shows the position list carries that fact and not the body's text.  What the stage
+facts still owe is named in `JsonTapeSegment.lean` and in
+`docs/json-validate-only-obligation.md`: a Lean statement and refinement of the
+source-body scan (`tw_body_scan`), and the document-level UTF-8 gate's transfer to
+a string body's span. -/
 
 /-- **A UTF-8 character is one `decodeHead` step.**  RFC 3629's `Utf8Char` reads
 back through the body decoder as the same code point, leaving the same bytes.
@@ -2019,14 +2020,14 @@ theorem utf8Chars_not_rawBodyClean :
     rw [htrue] at hnc
     exact Bool.false_ne_true hnc.2.symm
 
-/-- **The one step this section does not prove.**  From the body's whole raw text
+/-- **The segment half of the body sentence.**  From the body's whole raw text
 reading policy-cleanly, every raw segment the decode copies at the body's own
-escape positions reads policy-cleanly.  It is true of a producer body: its
-positions are lane bytes — a control byte or a backslash — both ASCII, so each raw
-copy ends on a character boundary.  The proof needs that boundary argument
-(`decodeHead`'s multi-byte forms consume only continuation bytes, so an ASCII byte
-cannot sit inside a character); `segmentsNeedPositions` shows the position list,
-not the text, is the fact that carries it. -/
+escape positions reads policy-cleanly.  Proved for every byte list in
+`JsonTapeSegment.lean` (`segmentPremise`): a position is a lane byte — a control
+byte or a backslash — both ASCII, and a multi-byte `decodeHead` step consumes only
+continuation bytes, so an ASCII byte is always a character boundary and each raw
+copy reads.  `segmentsNeedPositions` shows the position list, not the body's text,
+is the fact that carries it. -/
 def SegmentPremise (bs : List UInt8) : Prop :=
   RawSegmentsClean bs 0 [] → BodyRawClean bs
 
