@@ -279,3 +279,28 @@ improvement), and the parity comparison is this session's yyjson arm.
 Integrity: certified archive byte-identical (`766222930…`), deliver archive `974dd0a7…`, digests equal
 across stdlib/certified/deliver/yyjson on all ten, 16/16 refusals matching reason and offset. The
 extension builds here (CPython 3.14).
+
+## Seventh iteration: the number converter, and the two wins have not yet met
+
+A word-at-a-time carry path replaces the scalar digit scan in the delivery walk, with the scalar form
+retained for every shape outside 16-digit integers and ≤15-digit decimals. Fallback rate **0 of
+167,744 corpus numbers**; 200,572 adversarial lexemes agree on acceptance, type, bigint flag and
+payload bits; the certified archive is byte-identical.
+
+| doc | before | after | conversion-free floor |
+|---|---:|---:|---:|
+| numeric-1m | 1.2340 | **1.0222** | 0.8335 |
+| geo-64k | 1.4275 | **1.3714** | 1.1329 |
+| dense-1m | 1.2482 | **1.2155** | 1.1596 |
+| all ten | 1.2111 | **1.1749** | **1.1131** |
+
+`numeric` meets its bar; the full bar does not, and the **floor with conversion removed is 1.1131** —
+above 1.10. On `geo` the gain is only 1.8 ns/lexeme because short floats are dominated by the
+correctly-rounded division (3.25 ns), which is the same operation yyjson performs.
+
+**The important caveat:** this lane ran on a tree **without** the builder fast paths (build 1.05
+there), and the builder lane ran **without** the converter (parse 1.89 there). The two wins —
+1.161 → 1.063 from call shapes, 1.211 → 1.175 from the converter, the latter with parse 1.907 →
+1.763 — have **never been measured together**. A merged tree is committed here and the combined
+measurement is dispatched; until it reports, the current combined number is unknown and no claim
+about Python ≤1.0 should be made from either figure alone.

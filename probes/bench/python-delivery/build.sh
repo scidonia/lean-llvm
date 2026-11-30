@@ -55,7 +55,7 @@ check_sum 3dda2c9f5b926681a93ca135c11b3f7f584c52a9ad69dd37b41b7793a4820834 "$kdi
 check_sum 382a933422f19c36e54f24f260af6ce9a347cea8763639d95e99d75b15221793 "$kdir/utf8.c"
 check_sum b27ca8229b437ad85569f39312b993c85b789efd55264a42b1cdd9318083cb8a "$kdir/tape_native.c"
 check_sum d45f16d0064f728cd0aa650a0e3cadf2b86568c31f847f9b7eeecb324e0f591d "$kdir/tape_flat.c"
-check_sum 6027439b99247d99f6a02acf101e6e1961db9c23d99cacc783faf621a1a9c76b "$kdir/tape_flat_walk.c"
+check_sum c6064300b008c52ebecf5aad61f048189aebf00fff45bf3d4c74f8b2775aba93 "$kdir/tape_flat_walk.c"
 check_sum 02cb5f76a362ed0e8cf279d136d595fbf191620767a09c10a3a4c1e49a689aa6 "$kdir/tape_deliver.h"
 check_sum d2d58ef0a3b2267862dc363832c4f3185fd375aea933d5d3419d1a940d6ece2e "$ydir/yyjson.c"
 check_sum ef803cda5c06b8962face6dfa39c3284b3bcf3e73f4d7317664690cc779679ca "$ydir/yyjson.h"
@@ -125,6 +125,20 @@ dobjs=("$out/tape_deliver.o")
 # carries converted numbers; it is not the validate-only walk.
 dwalkflags=(-DFLAT_SEP=1 -DFLAT_SKIP_EXPANDER=1
             -DFLAT_VALIDATE_ONLY=0 -DFLAT_BODYVAL_TABLE=0)
+if [ "${FAST_CARRY:-1}" != 1 ]; then
+  dwalkflags+=(-DFLAT_FAST_CARRY="${FAST_CARRY}")
+  echo "build: carried-number word path FAST_CARRY=${FAST_CARRY} (diagnostic)"
+fi
+if [ "${NUMVAL_ABLATE:-0}" = 1 ]; then
+  dwalkflags+=(-DFLAT_ABLATE_NUMVAL=1)
+  echo "build: number lexemes not validated or converted (diagnostic)"
+fi
+numstats=()
+if [ "${NUM_STATS:-0}" = 1 ]; then
+  dwalkflags+=(-DFLAT_NUM_STATS=1)
+  numstats=(-DPDJSON_NUM_STATS=1)
+  echo "build: carried-number counters enabled (diagnostic)"
+fi
 "$cc" "${kflags[@]}" "${dwalkflags[@]}" -DFLAT_DELIVER=1 \
   -DFLAT_WALK_NAME=leanllvm_json_walk_deliver_nopol \
   -DFLAT_STAGE2_NAME=stage2_deliver_nopol -DFLAT_POLICY=0 \
@@ -146,22 +160,15 @@ link_mode=lto
 }
 
 extflags=(-O3 -march=x86-64-v3 -mpclmul -std=gnu11 -fPIC -shared
-          -I "$pinc" -I "$kdir" -I "$ydir")
-statsflags=()
-# PDJSON_STATS builds a diagnostic module: construction counters, the isolated
-# call bracket, and the original builder as its own entry.  The delivery module
-# keeps no counters and no selector cost.
-if [ -n "${PDJSON_STATS:-}" ]; then
-  statsflags+=(-DPDJSON_STATS)
-fi
-if ! "$cc" "${extflags[@]}" "${statsflags[@]}" -flto "$here/pdjson.c" "$out/yyjson.o" \
+          -I "$pinc" -I "$kdir" -I "$ydir" "${numstats[@]}")
+if ! "$cc" "${extflags[@]}" -flto "$here/pdjson.c" "$out/yyjson.o" \
       "$out/libnative_tape.a" "$out/libdeliver_tape.a" -lm \
       -o "$out/pdjson$ext" 2>"$out/link-lto.log"; then
   echo "build: -flto link failed; rebuilding yyjson and the extension without LTO" >&2
   link_mode=no-lto
   yflags=(-std=c11 -O3 -DNDEBUG -Wall -Wextra -Werror -fPIC -I "$ydir")
   "$cc" "${yflags[@]}" -c "$ydir/yyjson.c" -o "$out/yyjson.o"
-  "$cc" "${extflags[@]}" "${statsflags[@]}" "$here/pdjson.c" "$out/yyjson.o" \
+  "$cc" "${extflags[@]}" "$here/pdjson.c" "$out/yyjson.o" \
       "$out/libnative_tape.a" "$out/libdeliver_tape.a" -lm \
       -o "$out/pdjson$ext"
 fi
@@ -176,7 +183,7 @@ if [ -n "${TAPE_CARRY_ABLATE:-}" ]; then
   av=$TAPE_CARRY_ABLATE
   aout="$out-ablate-$av"
   mkdir -p "$aout"
-  aflags=(-DFLAT_DELIVER=1 -DFLAT_ABLATE_CARRY="$av")
+  aflags=(-DFLAT_DELIVER=1 -DFLAT_ABLATE_CARRY="$av" -DFLAT_FAST_CARRY=0)
   "$cc" "${kflags[@]}" "${aflags[@]}" -DFLAT_INLINE_S1="$flat_validate" \
     -DFLAT_ESCLIST_GATE="$flat_validate" \
     -DFLAT_ASCII_UTF8_SKIP="$flat_validate" \
@@ -195,11 +202,11 @@ if [ -n "${TAPE_CARRY_ABLATE:-}" ]; then
   ar rcs "$aout/libdeliver_tape.a" "$aout/tape_deliver.o" \
     "$aout/tape_deliver_walk_nopol.o" "$aout/tape_deliver_walk_pol.o"
   if [ "$link_mode" = lto ]; then
-    "$cc" "${extflags[@]}" "${statsflags[@]}" -flto "$here/pdjson.c" "$out/yyjson.o" \
+    "$cc" "${extflags[@]}" -flto "$here/pdjson.c" "$out/yyjson.o" \
       "$out/libnative_tape.a" "$aout/libdeliver_tape.a" -lm \
       -o "$aout/pdjson$ext"
   else
-    "$cc" "${extflags[@]}" "${statsflags[@]}" "$here/pdjson.c" "$out/yyjson.o" \
+    "$cc" "${extflags[@]}" "$here/pdjson.c" "$out/yyjson.o" \
       "$out/libnative_tape.a" "$aout/libdeliver_tape.a" -lm \
       -o "$aout/pdjson$ext"
   fi

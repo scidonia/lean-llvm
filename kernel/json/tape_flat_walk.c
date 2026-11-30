@@ -321,6 +321,170 @@ static inline loads_sink_status tw_number_carried(FlatWriter *t, uint64_t o,
     return LOADS_SINK_OK;
 }
 
+/* The word-at-a-time carry, for the shapes that dominate documents: an
+   integer of at most sixteen digits, or a decimal whose integer and fraction
+   runs each end inside a single eight-byte load.  The digit runs come from a
+   byte-wise range test and `ctz`, their values from the packed-digit multiply,
+   and the mantissa is the same `ip * 10^fdig + fr` the scalar form builds, so
+   a decimal takes the same `(double)mant / 10^fdig` division and cannot carry
+   a different binary64.  Every shape this form does not fully decide -- an
+   exponent, a wider run, a leading zero, an integer past sixteen digits --
+   returns 0 and the scalar form below answers, with its grammar, its payload
+   and its refusal index.  The caller's padded window makes the loads safe:
+   `TAPE_PAD_AFTER` is 128 bytes. */
+#ifndef FLAT_FAST_CARRY
+#define FLAT_FAST_CARRY 1
+#endif
+#ifndef FLAT_NUM_STATS
+#define FLAT_NUM_STATS 0
+#endif
+
+#if FLAT_NUM_STATS
+/* Diagnostic counters, defined weak in both walk instances so the link keeps
+   one object and the entry's chosen instance adds to it.  The product build
+   defines none of them. */
+__attribute__((weak)) unsigned long long leanllvm_num_fast_total;
+__attribute__((weak)) unsigned long long leanllvm_num_slow_total;
+__attribute__((weak)) unsigned long long leanllvm_num_pow_total;
+__attribute__((weak)) unsigned long long leanllvm_num_el1_total;
+__attribute__((weak)) unsigned long long leanllvm_num_todouble_total;
+__attribute__((weak)) unsigned long long leanllvm_num_bigint_total;
+#endif
+
+#if FLAT_FAST_CARRY
+static inline uint64_t numf_load8(const uint8_t *p) {
+    uint64_t w;
+    __builtin_memcpy(&w, p, sizeof w);
+    return w;
+}
+
+/* One high bit per byte holding an ASCII digit.  A byte at or above 0x80 is
+   excluded before the range test so it cannot carry into a neighbour's
+   test. */
+static inline uint64_t numf_digit_high(uint64_t w) {
+    uint64_t lo = w & 0x7F7F7F7F7F7F7F7FULL;
+    return (lo + 0x5050505050505050ULL) &
+           ~(lo + 0x4646464646464646ULL) & 0x8080808080808080ULL &
+           ~(w & 0x8080808080808080ULL);
+}
+
+static inline unsigned numf_leading_digits(uint64_t w) {
+    uint64_t dh = numf_digit_high(w);
+    if (dh == 0x8080808080808080ULL) return 8;
+    return (unsigned)(__builtin_ctzll(~dh & 0x8080808080808080ULL) >> 3);
+}
+
+/* The eight bytes read as decimal digits, byte 0 most significant.  A lane
+   that is not a digit contributes its low nibble, which the masks keep from
+   carrying into a neighbour. */
+static inline uint64_t numf_digits8(uint64_t w) {
+    uint64_t x = w & 0x0F0F0F0F0F0F0F0FULL;
+    uint64_t t = (x * 10 + (x >> 8)) & 0x00FF00FF00FF00FFULL;
+    uint64_t a = (t & 0xFFULL) * 100ULL + ((t >> 16) & 0xFFULL);
+    uint64_t b = ((t >> 32) & 0xFFULL) * 100ULL + ((t >> 48) & 0xFFULL);
+    return a * 10000ULL + b;
+}
+
+/* 1 and a complete payload for a lexeme this form decides, 0 otherwise.  A 0
+   leaves every output untouched; the scalar form resets them anyway. */
+static int num_carried_fast(const uint8_t *p, uint64_t n,
+                            int *is_float, int *bigint, uint64_t *payload) {
+    uint64_t i = 0, mant, idig;
+    unsigned n1, n2, nf;
+    uint64_t w1, w2;
+    int neg = 0, neg_frac = 0;
+
+    if (n == 0 || n > 18) return 0;
+    if (p[0] == '-') {
+        neg = 1;
+        i = 1;
+        if (i == n) return 0;
+    }
+    w1 = numf_load8(p + i);
+    n1 = numf_leading_digits(w1);
+    if (n1 == 0) return 0;
+    /* `0` is the whole integer part, or the lexeme is not this form's. */
+    if (p[i] == '0' && n1 != 1) return 0;
+    if (n1 < 8) {
+        mant = numf_digits8(w1 << (8u * (8u - n1)));
+        idig = n1;
+        i += n1;
+    } else {
+        w2 = numf_load8(p + i + 8);
+        n2 = numf_leading_digits(w2);
+        if (n2 == 8) {
+            /* Exactly sixteen digits; only an integer takes them all. */
+            if (i + 16 != n) return 0;
+            mant = numf_digits8(w1) * 100000000ULL + numf_digits8(w2);
+            idig = 16;
+            i += 16;
+            goto have_digits;
+        }
+        mant = numf_digits8(w1) * NUMF_EL1_P10[n2];
+        if (n2) mant += numf_digits8(w2 << (8u * (8u - n2)));
+        idig = 8 + n2;
+        i += 8 + (uint64_t)n2;
+    }
+
+have_digits:
+    if (i < n && p[i] == '.') {
+        i++;
+        nf = 0;
+        if (i >= n) return 0;
+        {
+            uint64_t wf = numf_load8(p + i);
+            nf = numf_leading_digits(wf);
+            if (nf == 0 || nf == 8) return 0;
+            if (mant > UINT64_MAX / NUMF_EL1_P10[nf]) return 0;
+            mant = mant * NUMF_EL1_P10[nf] +
+                   numf_digits8(wf << (8u * (8u - nf)));
+            neg_frac = (int)nf;
+            i += (uint64_t)nf;
+        }
+    } else if (i != n) {
+        return 0;
+    }
+    if (i != n) return 0;
+
+    if (neg_frac == 0) {
+        /* At most sixteen digits, so no `u64` overflow and no integer past
+           int64: the scalar form's two sign branches only. */
+        if (!neg) {
+            *payload = mant;
+        } else {
+            *payload = (uint64_t)(-(int64_t)mant);
+        }
+        *is_float = 0;
+        *bigint = 0;
+#if FLAT_NUM_STATS
+        leanllvm_num_fast_total++;
+#endif
+        return 1;
+    }
+    /* The scalar form's exact-power tier, and only the tier: a mantissa the
+       division cannot round exactly is the scalar form's to convert. */
+    if (idig + (uint64_t)neg_frac > 15 || neg_frac > 22) return 0;
+#if FLAT_FAST_CARRY == 2
+    /* Diagnostic: the word path's scan without the exact-power division, so a
+       run prices the conversion tier separately from the digit extraction. */
+    *payload = 0;
+#else
+    {
+        double d = (double)mant / NUMF_EL1_POW10[neg_frac];
+        if (neg) d = -d;
+        __builtin_memcpy(payload, &d, sizeof d);
+    }
+#endif
+    *is_float = 1;
+    *bigint = 0;
+#if FLAT_NUM_STATS
+    leanllvm_num_fast_total++;
+    leanllvm_num_pow_total++;
+#endif
+    return 1;
+}
+#endif
+
 /* Validate one number lexeme and carry its value in one pass.  The grammar,
    the type rule and the refusal index are `num_grammar`'s.  An integer that
    does not fit int64 sets `*bigint`; a decimal uses the certified tier-1
@@ -335,6 +499,12 @@ static int num_carried(const uint8_t *p, uint64_t n, size_t *err,
     *is_float = 0;
     *bigint = 0;
     *payload = 0;
+#if FLAT_FAST_CARRY
+    if (num_carried_fast(p, n, is_float, bigint, payload)) return 1;
+#endif
+#if FLAT_NUM_STATS
+    leanllvm_num_slow_total++;
+#endif
     if (i < n && p[i] == '-') { neg = 1; i++; }
     if (i >= n) { *err = (size_t)i; return 0; }
     if (p[i] == '0') {
@@ -395,6 +565,9 @@ static int num_carried(const uint8_t *p, uint64_t n, size_t *err,
     if (!isf) {
         if (iover || idig > 19) {
             *bigint = 1;
+#if FLAT_NUM_STATS
+            leanllvm_num_bigint_total++;
+#endif
         } else if (!neg && ip <= (uint64_t)INT64_MAX) {
             *payload = ip;
         } else if (neg && ip <= (uint64_t)INT64_MAX + 1) {
@@ -403,6 +576,9 @@ static int num_carried(const uint8_t *p, uint64_t n, size_t *err,
                            : (uint64_t)(-(int64_t)ip);
         } else {
             *bigint = 1;
+#if FLAT_NUM_STATS
+            leanllvm_num_bigint_total++;
+#endif
         }
         return 1;
     }
@@ -419,21 +595,44 @@ static int num_carried(const uint8_t *p, uint64_t n, size_t *err,
                                : (double)mant / NUMF_EL1_POW10[-eff];
                 d = neg ? -d : d;
                 memcpy(payload, &d, sizeof d);
+#if FLAT_NUM_STATS
+                leanllvm_num_pow_total++;
+#endif
                 return 1;
             }
             if (num_el_el1(mant, eff, &d)) {
                 d = neg ? -d : d;
                 memcpy(payload, &d, sizeof d);
+#if FLAT_NUM_STATS
+                leanllvm_num_el1_total++;
+#endif
                 return 1;
             }
         }
         /* `to_double` reads the sign itself. */
         d = to_double(p, n);
         memcpy(payload, &d, sizeof d);
+#if FLAT_NUM_STATS
+        leanllvm_num_todouble_total++;
+#endif
     }
     return 1;
 #endif
 }
+/* A diagnostic callable for the isolated number benchmark: the same function
+   the walk calls, with the same arguments. */
+#ifdef FLAT_NUM_EXPORT
+int FLAT_NUM_EXPORT(const uint8_t *p, uint64_t n, size_t *err, int *is_float,
+                    int *bigint, uint64_t *payload) {
+    return num_carried(p, n, err, is_float, bigint, payload);
+}
+#endif
+#if FLAT_FAST_CARRY && defined(FLAT_NUM_TRY_EXPORT)
+int FLAT_NUM_TRY_EXPORT(const uint8_t *p, uint64_t n, int *is_float,
+                        int *bigint, uint64_t *payload) {
+    return num_carried_fast(p, n, is_float, bigint, payload);
+}
+#endif
 #endif
 static inline loads_sink_status tw_boolean(void *ctx, uint64_t o, int value) {
     return tw_rec((FlatWriter *)ctx, value ? 7 : 8, o,
@@ -1046,10 +1245,14 @@ scalar:
             uint8_t c0 = b[p];
             if (c0 == '-' || (c0 >= '0' && c0 <= '9')) {
                 size_t ei = 0;
-#if !FLAT_ABLATE_NUMVAL
 #if FLAT_DELIVER
+                /* Declared outside the ablation so a diagnostic build that
+                   skips the number work still emits a well-formed record. */
                 int is_float = 0, bigint = 0;
                 uint64_t payload = 0;
+#endif
+#if !FLAT_ABLATE_NUMVAL
+#if FLAT_DELIVER
                 if (!num_carried(b + p, ee - p, &ei, &is_float, &bigint,
                                  &payload)) {
 #else
