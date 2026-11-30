@@ -78,3 +78,22 @@ The consumer term is **closable by craft**: 5.4-8.5x measured, with the residual
 known dependency and the next step named. It does not by itself clear the gate - the producer
 still carries ~1.85-2.0x - and it is worth landing on its own terms, because a tape a Lean
 program may keep is a product, and its consumer should not cost seven times C's.
+
+## Landed, and measured on the endpoint
+
+`5231c45` ships the fast fold with `summaryOfTapeFast_eq : summaryOfTapeFast t = summaryOfTape t`
+proved for every `NativeTape` (footprint `[propext, Classical.choice, Quot.sound]`, no `unsafe`,
+no `sorry`), and the linked object contains `summaryOfTapeFast` and no `summaryOfTape`.
+
+Endpoint on `fold-landing-01a21253`, six rounds, digests 96/0 and 16/0: **held-out summary
+geomean 2.372x** (was 3.675x), parse-only 3.296x, shapes 1.208x.
+
+The attribution is the fold's own share, which fell from about **half** the call to **12.6%**:
+api-64k parse 136,962 ns, fold 140,000 -> 19,676 ns, summary ~277,000 -> 156,638 ns.
+
+**Caveat, and it changes how any ratio here must be read.** The same committed producer measures
+parse-only 2.494x on one host and 3.296x on another, because the comparator's baseline moves:
+simdjson's parse is ~39 us/MiB on the second host and ~55 on the first, while our parse is
+unchanged. simdjson dispatches its kernel at runtime, so a ratio is only meaningful beside the
+host, the kernel it selected, and a same-session baseline. Cross-host ratios are not
+comparisons, even on the same machine type.
