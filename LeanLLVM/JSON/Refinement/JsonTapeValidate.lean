@@ -1572,4 +1572,517 @@ each of these bodies must produce the verdict and body-relative offset below. -/
 #guard_msgs in
 #print axioms surrogateTail_le
 
+/-! ### What the pipeline's gates supply at the body
+
+`bodyObligation_of_rawSegments` rests on `BodyRawClean`: every raw segment the
+decode copies is a valid text with policy-clean code points.  This section asks
+what the *other stages* guarantee at the body and what that premise needs from
+them.
+
+The UTF-8 gate is `Utf8Chars` — RFC 3629's `UTF8-octets`, the relation
+`JsonUtf8Spec` refines and `StringAt`/`StrChar` carry per character.  The sink's
+source scan is the noncharacter refusal `tw_body_scan` performs on the source
+span.  The bridge between the gate and the body sentence's vocabulary is
+`escapeCodePoints_of_utf8Chars`: a UTF-8-valid byte list reads through
+`escapeCodePoints`, and every code point it yields is a scalar.  Together with
+the source scan's noncharacter refusal that makes the body's *whole* raw text
+`RawSegmentsClean` (`rawSegmentsClean_nil_of_gates`), which is the form the
+segment induction of the body sentence starts from.
+
+The three producer facts, and exactly where each is used:
+
+* **UTF-8 validity** is used: `escapeCodePoints_of_utf8Chars` turns the gate's
+  `Utf8Chars` into a code-point reading, and every code point it yields is a
+  scalar (`utf8_scalar`).  It is the *body's* validity the theorem consumes; the
+  transfer from the document to the body slice (a quote-delimited span of
+  `StrChars`) is not stated in the Lean vocabulary.
+* **No raw quote or backslash** is used only by the segment step, and it is used
+  as the stronger "the position list is the body's lanes": a body that reads
+  cleanly can still fail `RawSegmentsClean` at a list whose head is not a lane,
+  because the first raw copy then ends inside a character
+  (`segmentsNeedPositions`).  The whole-body step does not use it.
+* **The control-character refusal is not used.**  A control byte is a scalar and
+  not a noncharacter, so it is policy-clean as a code point; and a control byte is
+  a lane, at which `rawSegments` returns no segment at all, so the premise is
+  vacuous there.  The refusal belongs to the validator's arm, not to this
+  premise.
+
+The counterexample shows why one fact is not redundant: `[0xEF, 0xB7, 0x90]` is
+U+FDD0, a valid RFC 3629 text with no raw quote, backslash or control byte, whose
+reading is not policy-clean, so the UTF-8 gate (and the quote/backslash/control
+facts) alone do not reach the premise (`utf8Chars_not_rawBodyClean`).  The sink's
+source scan is what refuses it.
+
+The source scan itself is not in the Lean vocabulary: `tw_body_scan` is kernel
+C, and no theorem relates its verdict to `IsNoncharacter` on the body's raw code
+points.  `rawSegmentsClean_nil_of_gates` takes that verdict as the hypothesis it
+would produce; stating the scan would be the missing link, not a gap in the
+argument below.
+
+*What remains.*  `rawSegmentsClean_nil_of_gates` settles the premise at the whole
+body (`ps = []`).  The body sentence consumes it at `bodyPositions bs`, and the
+step from the whole body to those segments is the one statement this section does
+not prove; `SegmentPremise` names it.  Its proof is a character-boundary lemma
+about `decodeHead` (a raw copy that ends just before a lane byte ends on a
+character boundary, because that byte is ASCII and no multi-byte form consumes
+one), and `segmentsNeedPositions` shows the position list carries that fact, not
+the body's text.  Neither gate supplies it by itself, so the exact missing piece
+is either that boundary lemma or a producer fact that every raw copy already
+reads. -/
+
+/-- **A UTF-8 character is one `decodeHead` step.**  RFC 3629's `Utf8Char` reads
+back through the body decoder as the same code point, leaving the same bytes.
+The decoder is permissive (it also accepts an overlong or an encoded surrogate),
+so this direction is the one the gate needs. -/
+theorem decodeHead_of_utf8Char {b : Bytes} {c : Nat} {rest : Bytes}
+    (h : Utf8Char b c rest) : decodeHead b.data.toList = some (c, rest.data.toList) := by
+  induction h with
+  | @one b0 rest hb =>
+      rw [ByteString.data_toList_cons]
+      unfold decodeHead
+      simp [hb]
+  | @two b0 b1 rest h0 h0' h1 h1' =>
+      rw [ByteString.data_toList_cons, ByteString.data_toList_cons]
+      unfold decodeHead
+      have hn0 : ¬ b0 < 0x80 := by
+        intro hlt
+        have h0n := h0
+        simp only [UInt8.lt_iff_toNat_lt, UInt8.le_iff_toNat_le, UInt8.toNat_ofNat]
+          at hlt h0n
+        omega
+      have hn02 : ¬ b0 < 0xC2 := by
+        intro hlt
+        have h0n := h0
+        simp only [UInt8.lt_iff_toNat_lt, UInt8.le_iff_toNat_le, UInt8.toNat_ofNat]
+          at hlt h0n
+        omega
+      have he : b0 < 0xE0 := by
+        have hle := h0'
+        simp only [UInt8.le_iff_toNat_le, UInt8.toNat_ofNat] at hle
+        simp only [UInt8.lt_iff_toNat_lt, UInt8.toNat_ofNat]
+        omega
+      have ht : IsUtf8Tail b1 = true := by
+        rw [isUtf8Tail_iff]
+        have a := h1
+        have c := h1'
+        simp only [UInt8.le_iff_toNat_le, UInt8.toNat_ofNat] at a c
+        exact ⟨by omega, by omega⟩
+      simp [hn0, hn02, he, ht]
+  | @three₀ b1 b2 rest h1 h1' h2 h2' =>
+      rw [ByteString.data_toList_cons, ByteString.data_toList_cons,
+        ByteString.data_toList_cons]
+      unfold decodeHead
+      have hn0 : ¬ (0xE0 : UInt8) < 0x80 := by decide
+      have hn02 : ¬ (0xE0 : UInt8) < 0xC2 := by decide
+      have hn0e : ¬ (0xE0 : UInt8) < 0xE0 := by decide
+      have he : (0xE0 : UInt8) < 0xF0 := by decide
+      have ht1 : IsUtf8Tail b1 = true := by
+        rw [isUtf8Tail_iff]
+        have a := h1
+        have c := h1'
+        simp only [UInt8.le_iff_toNat_le, UInt8.toNat_ofNat] at a c
+        exact ⟨by omega, by omega⟩
+      have ht2 : IsUtf8Tail b2 = true := by
+        rw [isUtf8Tail_iff]
+        have a := h2
+        have c := h2'
+        simp only [UInt8.le_iff_toNat_le, UInt8.toNat_ofNat] at a c
+        exact ⟨by omega, by omega⟩
+      simp [hn0, hn02, hn0e, he, ht1, ht2]
+  | @three₁ b0 b1 b2 rest h0 h0' h1 h1' h2 h2' =>
+      rw [ByteString.data_toList_cons, ByteString.data_toList_cons,
+        ByteString.data_toList_cons]
+      unfold decodeHead
+      have hn0 : ¬ b0 < 0x80 := by
+        intro hlt
+        have h0n := h0
+        simp only [UInt8.lt_iff_toNat_lt, UInt8.le_iff_toNat_le, UInt8.toNat_ofNat]
+          at hlt h0n
+        omega
+      have hn02 : ¬ b0 < 0xC2 := by
+        intro hlt
+        have h0n := h0
+        simp only [UInt8.lt_iff_toNat_lt, UInt8.le_iff_toNat_le, UInt8.toNat_ofNat]
+          at hlt h0n
+        omega
+      have hn0e : ¬ b0 < 0xE0 := by
+        intro hlt
+        have h0n := h0
+        simp only [UInt8.lt_iff_toNat_lt, UInt8.le_iff_toNat_le, UInt8.toNat_ofNat]
+          at hlt h0n
+        omega
+      have he : b0 < 0xF0 := by
+        have hle := h0'
+        simp only [UInt8.le_iff_toNat_le, UInt8.toNat_ofNat] at hle
+        simp only [UInt8.lt_iff_toNat_lt, UInt8.toNat_ofNat]
+        omega
+      have ht1 : IsUtf8Tail b1 = true := by
+        rw [isUtf8Tail_iff]
+        have a := h1
+        have c := h1'
+        simp only [UInt8.le_iff_toNat_le, UInt8.toNat_ofNat] at a c
+        exact ⟨by omega, by omega⟩
+      have ht2 : IsUtf8Tail b2 = true := by
+        rw [isUtf8Tail_iff]
+        have a := h2
+        have c := h2'
+        simp only [UInt8.le_iff_toNat_le, UInt8.toNat_ofNat] at a c
+        exact ⟨by omega, by omega⟩
+      simp [hn0, hn02, hn0e, he, ht1, ht2]
+  | @three₂ b1 b2 rest h1 h1' h2 h2' =>
+      rw [ByteString.data_toList_cons, ByteString.data_toList_cons,
+        ByteString.data_toList_cons]
+      unfold decodeHead
+      have hn0 : ¬ (0xED : UInt8) < 0x80 := by decide
+      have hn02 : ¬ (0xED : UInt8) < 0xC2 := by decide
+      have hn0e : ¬ (0xED : UInt8) < 0xE0 := by decide
+      have he : (0xED : UInt8) < 0xF0 := by decide
+      have ht1 : IsUtf8Tail b1 = true := by
+        rw [isUtf8Tail_iff]
+        have a := h1
+        have c := h1'
+        simp only [UInt8.le_iff_toNat_le, UInt8.toNat_ofNat] at a c
+        exact ⟨by omega, by omega⟩
+      have ht2 : IsUtf8Tail b2 = true := by
+        rw [isUtf8Tail_iff]
+        have a := h2
+        have c := h2'
+        simp only [UInt8.le_iff_toNat_le, UInt8.toNat_ofNat] at a c
+        exact ⟨by omega, by omega⟩
+      simp [hn0, hn02, hn0e, he, ht1, ht2]
+  | @three₃ b0 b1 b2 rest h0 h0' h1 h1' h2 h2' =>
+      rw [ByteString.data_toList_cons, ByteString.data_toList_cons,
+        ByteString.data_toList_cons]
+      unfold decodeHead
+      have hn0 : ¬ b0 < 0x80 := by
+        intro hlt
+        have h0n := h0
+        simp only [UInt8.lt_iff_toNat_lt, UInt8.le_iff_toNat_le, UInt8.toNat_ofNat]
+          at hlt h0n
+        omega
+      have hn02 : ¬ b0 < 0xC2 := by
+        intro hlt
+        have h0n := h0
+        simp only [UInt8.lt_iff_toNat_lt, UInt8.le_iff_toNat_le, UInt8.toNat_ofNat]
+          at hlt h0n
+        omega
+      have hn0e : ¬ b0 < 0xE0 := by
+        intro hlt
+        have h0n := h0
+        simp only [UInt8.lt_iff_toNat_lt, UInt8.le_iff_toNat_le, UInt8.toNat_ofNat]
+          at hlt h0n
+        omega
+      have he : b0 < 0xF0 := by
+        have hle := h0'
+        simp only [UInt8.le_iff_toNat_le, UInt8.toNat_ofNat] at hle
+        simp only [UInt8.lt_iff_toNat_lt, UInt8.toNat_ofNat]
+        omega
+      have ht1 : IsUtf8Tail b1 = true := by
+        rw [isUtf8Tail_iff]
+        have a := h1
+        have c := h1'
+        simp only [UInt8.le_iff_toNat_le, UInt8.toNat_ofNat] at a c
+        exact ⟨by omega, by omega⟩
+      have ht2 : IsUtf8Tail b2 = true := by
+        rw [isUtf8Tail_iff]
+        have a := h2
+        have c := h2'
+        simp only [UInt8.le_iff_toNat_le, UInt8.toNat_ofNat] at a c
+        exact ⟨by omega, by omega⟩
+      simp [hn0, hn02, hn0e, he, ht1, ht2]
+  | @four₀ b1 b2 b3 rest h1 h1' h2 h2' h3 h3' =>
+      rw [ByteString.data_toList_cons, ByteString.data_toList_cons,
+        ByteString.data_toList_cons, ByteString.data_toList_cons]
+      unfold decodeHead
+      have hn0 : ¬ (0xF0 : UInt8) < 0x80 := by decide
+      have hn02 : ¬ (0xF0 : UInt8) < 0xC2 := by decide
+      have hn0e : ¬ (0xF0 : UInt8) < 0xE0 := by decide
+      have hn0f : ¬ (0xF0 : UInt8) < 0xF0 := by decide
+      have he : (0xF0 : UInt8) < 0xF5 := by decide
+      have ht1 : IsUtf8Tail b1 = true := by
+        rw [isUtf8Tail_iff]
+        have a := h1
+        have c := h1'
+        simp only [UInt8.le_iff_toNat_le, UInt8.toNat_ofNat] at a c
+        exact ⟨by omega, by omega⟩
+      have ht2 : IsUtf8Tail b2 = true := by
+        rw [isUtf8Tail_iff]
+        have a := h2
+        have c := h2'
+        simp only [UInt8.le_iff_toNat_le, UInt8.toNat_ofNat] at a c
+        exact ⟨by omega, by omega⟩
+      have ht3 : IsUtf8Tail b3 = true := by
+        rw [isUtf8Tail_iff]
+        have a := h3
+        have c := h3'
+        simp only [UInt8.le_iff_toNat_le, UInt8.toNat_ofNat] at a c
+        exact ⟨by omega, by omega⟩
+      simp [hn0, hn02, hn0e, hn0f, he, ht1, ht2, ht3]
+  | @four₁ b0 b1 b2 b3 rest h0 h0' h1 h1' h2 h2' h3 h3' =>
+      rw [ByteString.data_toList_cons, ByteString.data_toList_cons,
+        ByteString.data_toList_cons, ByteString.data_toList_cons]
+      unfold decodeHead
+      have hn0 : ¬ b0 < 0x80 := by
+        intro hlt
+        have h0n := h0
+        simp only [UInt8.lt_iff_toNat_lt, UInt8.le_iff_toNat_le, UInt8.toNat_ofNat]
+          at hlt h0n
+        omega
+      have hn02 : ¬ b0 < 0xC2 := by
+        intro hlt
+        have h0n := h0
+        simp only [UInt8.lt_iff_toNat_lt, UInt8.le_iff_toNat_le, UInt8.toNat_ofNat]
+          at hlt h0n
+        omega
+      have hn0e : ¬ b0 < 0xE0 := by
+        intro hlt
+        have h0n := h0
+        simp only [UInt8.lt_iff_toNat_lt, UInt8.le_iff_toNat_le, UInt8.toNat_ofNat]
+          at hlt h0n
+        omega
+      have hn0f : ¬ b0 < 0xF0 := by
+        intro hlt
+        have h0n := h0
+        simp only [UInt8.lt_iff_toNat_lt, UInt8.le_iff_toNat_le, UInt8.toNat_ofNat]
+          at hlt h0n
+        omega
+      have he : b0 < 0xF5 := by
+        have hle := h0'
+        simp only [UInt8.le_iff_toNat_le, UInt8.toNat_ofNat] at hle
+        simp only [UInt8.lt_iff_toNat_lt, UInt8.toNat_ofNat]
+        omega
+      have ht1 : IsUtf8Tail b1 = true := by
+        rw [isUtf8Tail_iff]
+        have a := h1
+        have c := h1'
+        simp only [UInt8.le_iff_toNat_le, UInt8.toNat_ofNat] at a c
+        exact ⟨by omega, by omega⟩
+      have ht2 : IsUtf8Tail b2 = true := by
+        rw [isUtf8Tail_iff]
+        have a := h2
+        have c := h2'
+        simp only [UInt8.le_iff_toNat_le, UInt8.toNat_ofNat] at a c
+        exact ⟨by omega, by omega⟩
+      have ht3 : IsUtf8Tail b3 = true := by
+        rw [isUtf8Tail_iff]
+        have a := h3
+        have c := h3'
+        simp only [UInt8.le_iff_toNat_le, UInt8.toNat_ofNat] at a c
+        exact ⟨by omega, by omega⟩
+      simp [hn0, hn02, hn0e, hn0f, he, ht1, ht2, ht3]
+  | @four₂ b1 b2 b3 rest h1 h1' h2 h2' h3 h3' =>
+      rw [ByteString.data_toList_cons, ByteString.data_toList_cons,
+        ByteString.data_toList_cons, ByteString.data_toList_cons]
+      unfold decodeHead
+      have hn0 : ¬ (0xF4 : UInt8) < 0x80 := by decide
+      have hn02 : ¬ (0xF4 : UInt8) < 0xC2 := by decide
+      have hn0e : ¬ (0xF4 : UInt8) < 0xE0 := by decide
+      have hn0f : ¬ (0xF4 : UInt8) < 0xF0 := by decide
+      have he : (0xF4 : UInt8) < 0xF5 := by decide
+      have ht1 : IsUtf8Tail b1 = true := by
+        rw [isUtf8Tail_iff]
+        have a := h1
+        have c := h1'
+        simp only [UInt8.le_iff_toNat_le, UInt8.toNat_ofNat] at a c
+        exact ⟨by omega, by omega⟩
+      have ht2 : IsUtf8Tail b2 = true := by
+        rw [isUtf8Tail_iff]
+        have a := h2
+        have c := h2'
+        simp only [UInt8.le_iff_toNat_le, UInt8.toNat_ofNat] at a c
+        exact ⟨by omega, by omega⟩
+      have ht3 : IsUtf8Tail b3 = true := by
+        rw [isUtf8Tail_iff]
+        have a := h3
+        have c := h3'
+        simp only [UInt8.le_iff_toNat_le, UInt8.toNat_ofNat] at a c
+        exact ⟨by omega, by omega⟩
+      simp [hn0, hn02, hn0e, hn0f, he, ht1, ht2, ht3]
+
+/-- **A successful head read unrolls the reading.**  The decoder's first step
+consumes one character; the reading of the rest, prefixed with it. -/
+theorem escapeCodePoints_eq_map_of_decodeHead {bs : List UInt8} {c : Nat}
+    {rest : List UInt8} (h : decodeHead bs = some (c, rest)) :
+    escapeCodePoints bs = (escapeCodePoints rest).map (fun cps => c :: cps) := by
+  cases bs with
+  | nil => simp [decodeHead] at h
+  | cons b bs' =>
+      have hlen : rest.length ≤ bs'.length := by
+        have hlt := decodeHead_length_lt h
+        simp only [List.length_cons] at hlt
+        omega
+      unfold escapeCodePoints
+      rw [show (b :: bs').length + 1 = (bs'.length + 1) + 1 from by simp]
+      rw [escapeCodePointsGo_cons, h]
+      dsimp only
+      rw [escapeCodePointsGo_seed]
+      rw [show bs'.length + 1 = (rest.length + 1) + (bs'.length - rest.length) from by omega]
+      rw [escapeCodePointsGo_mono_ge (bs := rest) (acc := []) (k := rest.length + 1)
+        (by omega) (bs'.length - rest.length)]
+      cases hrec : escapeCodePoints rest with
+      | none => simp
+      | some cps => simp [List.reverse_singleton]
+
+/-- The reading of a UTF-8 document, with the scalars the gate guarantees. -/
+theorem escapeCodePoints_of_utf8Chars_aux :
+    ∀ (n : Nat) (b : Bytes), b.data.toList.length ≤ n → Utf8Chars b →
+      ∃ cps, escapeCodePoints b.data.toList = some cps ∧ ∀ c ∈ cps, IsScalar c := by
+  intro n
+  induction n with
+  | zero =>
+      intro b hlen h
+      have hnil : b.data.toList = [] := List.eq_nil_of_length_eq_zero (by omega)
+      have hb : b = ByteString.empty := ByteString.eq_empty_of_data_toList hnil
+      subst hb
+      refine ⟨[], ?_, ?_⟩
+      · simp [ByteString.data_toList_empty, escapeCodePoints, escapeCodePointsGo]
+      · intro c hc; simp at hc
+  | succ n ih =>
+      intro b hlen h
+      rcases utf8Spans_cases h with hb | ⟨b', c, hchar, hsp⟩
+      · have hb0 : b = ByteString.empty := hb.symm
+        subst hb0
+        refine ⟨[], ?_, ?_⟩
+        · simp [ByteString.data_toList_empty, escapeCodePoints, escapeCodePointsGo]
+        · intro c hc; simp at hc
+      · have hread := decodeHead_of_utf8Char hchar
+        have hlt : b'.data.toList.length < b.data.toList.length := by
+          have := decodeHead_length_lt hread
+          simpa using this
+        obtain ⟨cps', hread', hscalar'⟩ := ih b' (by omega) hsp
+        refine ⟨c :: cps', ?_, ?_⟩
+        · rw [escapeCodePoints_eq_map_of_decodeHead hread, hread']
+          rfl
+        · intro x hx
+          rcases List.mem_cons.mp hx with rfl | hx
+          · exact utf8_scalar hchar
+          · exact hscalar' x hx
+
+/-- **The UTF-8 gate reads as a code-point list.**  Every code point of a valid
+RFC 3629 text is a scalar, so the gate's document does not carry a raw surrogate
+and the reading is `AllClean` up to the noncharacters the source scan refuses. -/
+theorem escapeCodePoints_of_utf8Chars {b : Bytes} (h : Utf8Chars b) :
+    ∃ cps, escapeCodePoints b.data.toList = some cps ∧ ∀ c ∈ cps, IsScalar c :=
+  escapeCodePoints_of_utf8Chars_aux b.data.toList.length b (Nat.le_refl _) h
+
+/-- The whole body reads as policy-clean code points, given the UTF-8 gate at the
+body and the source scan's noncharacter refusal.  This is `RawSegmentsClean bs 0
+[]` — the premise the body sentence's induction starts from. -/
+theorem rawSegmentsClean_nil_of_gates (bs : List UInt8)
+    (hutf8 : Utf8Chars (ByteString.literal bs))
+    (hnonchar : ∀ cps, escapeCodePoints bs = some cps →
+      ∀ c ∈ cps, IsNoncharacter c = false) :
+    RawSegmentsClean bs 0 [] := by
+  obtain ⟨cps, hread, hscalar⟩ := escapeCodePoints_of_utf8Chars hutf8
+  rw [ByteString.data_toList_literal] at hread
+  have hseg : rawSegments bs 0 [] = [bs] := by simp [rawSegments]
+  unfold RawSegmentsClean
+  rw [hseg]
+  intro s hs
+  simp only [List.mem_singleton] at hs
+  subst hs
+  refine ⟨cps, hread, ?_⟩
+  intro c hc
+  refine ⟨?_, hnonchar cps hread c hc⟩
+  have hs := hscalar c hc
+  by_cases h1 : 0xD800 ≤ c
+  · have h2 : ¬ c ≤ 0xDFFF := by
+      intro h2
+      exact hs.2 ⟨h1, h2⟩
+    simp [IsSurrogateCp, h1, h2]
+  · simp [IsSurrogateCp, h1]
+
+/-- **The UTF-8 gate alone is not the premise.**  `[0xEF, 0xB7, 0x90]` is U+FDD0,
+a valid RFC 3629 text with no raw quote, backslash or control byte, so the gate
+and the quote/backslash/control facts accept it; its reading is a noncharacter, so
+`BodyRawClean` fails.  The sink's source scan is what rules this body out. -/
+theorem utf8Chars_not_rawBodyClean :
+    Utf8Chars (0xEF +: 0xB7 +: 0x90 +: (ByteString.empty : Bytes)) ∧
+      ¬ BodyRawClean [0xEF, 0xB7, 0x90] := by
+  constructor
+  · exact Utf8Spans.char
+      (Utf8Char.three₃ (b0 := 0xEF) (b1 := 0xB7) (b2 := 0x90) (rest := ByteString.empty)
+        (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+      (Utf8Spans.nil ByteString.empty)
+  · unfold BodyRawClean RawSegmentsClean
+    have hpos : bodyPositions [0xEF, 0xB7, 0x90] = [] := by decide
+    rw [hpos]
+    simp only [rawSegments, List.drop_zero]
+    intro h
+    obtain ⟨cps, hread, hclean⟩ := h [0xEF, 0xB7, 0x90] (by simp)
+    have hread' : escapeCodePoints [0xEF, 0xB7, 0x90] = some [0xFDD0] := by decide
+    rw [hread'] at hread
+    injection hread with hcps
+    have hnc := hclean 0xFDD0 (by rw [← hcps]; simp)
+    have htrue : IsNoncharacter 0xFDD0 = true := by decide
+    unfold CleanCp at hnc
+    rw [htrue] at hnc
+    exact Bool.false_ne_true hnc.2.symm
+
+/-- **The one step this section does not prove.**  From the body's whole raw text
+reading policy-cleanly, every raw segment the decode copies at the body's own
+escape positions reads policy-cleanly.  It is true of a producer body: its
+positions are lane bytes — a control byte or a backslash — both ASCII, so each raw
+copy ends on a character boundary.  The proof needs that boundary argument
+(`decodeHead`'s multi-byte forms consume only continuation bytes, so an ASCII byte
+cannot sit inside a character); `segmentsNeedPositions` shows the position list,
+not the text, is the fact that carries it. -/
+def SegmentPremise (bs : List UInt8) : Prop :=
+  RawSegmentsClean bs 0 [] → BodyRawClean bs
+
+/-- **The premise needs the body's escape positions, not only its reading.**  The
+four bytes read cleanly as `é\n`, so `RawSegmentsClean` holds at the empty list;
+at the non-lane list `[1]` the first raw copy is `[0xC3]`, a lone lead that is not
+a code point, so the segment form fails.  A producer fact that the list is the
+body's escape lanes is therefore used, not just the body's text. -/
+theorem segmentsNeedPositions :
+    RawSegmentsClean [0xC3, 0xA9, 0x5C, 0x6E] 0 [] ∧
+      ¬ RawSegmentsClean [0xC3, 0xA9, 0x5C, 0x6E] 0 [1] := by
+  constructor
+  · unfold RawSegmentsClean
+    simp only [rawSegments, List.drop_zero]
+    intro s hs
+    simp only [List.mem_singleton] at hs
+    subst hs
+    refine ⟨[0xE9, 0x5C, 0x6E], by decide, ?_⟩
+    intro c hc
+    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hc
+    rcases hc with rfl | rfl | rfl <;> (unfold CleanCp; exact ⟨by decide, by decide⟩)
+  · unfold RawSegmentsClean
+    intro h
+    have hlen : ¬ (List.length [0xC3, 0xA9, 0x5C, 0x6E] ≤ 1) := by decide
+    have hb1 : ([0xC3, 0xA9, 0x5C, 0x6E] : List UInt8)[1]? = some 0xA9 := by decide
+    have hctl : IsControlB 0xA9 = false := by decide
+    have hesc : escapeAt [0xC3, 0xA9, 0x5C, 0x6E] 1 = some ([0x5C], 2) := by decide
+    have hmem : [0xC3] ∈ rawSegments [0xC3, 0xA9, 0x5C, 0x6E] 0 [1] := by
+      simp [rawSegments, hlen, hb1, hctl, hesc]
+    obtain ⟨cps, hread, _⟩ := h [0xC3] hmem
+    have hnone : escapeCodePoints [0xC3] = none := by decide
+    rw [hnone] at hread
+    exact absurd hread (by simp)
+
+/-- info: 'LeanLLVM.Refinement.decodeHead_of_utf8Char' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms decodeHead_of_utf8Char
+
+/-- info: 'LeanLLVM.Refinement.escapeCodePoints_eq_map_of_decodeHead' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms escapeCodePoints_eq_map_of_decodeHead
+
+/-- info: 'LeanLLVM.Refinement.escapeCodePoints_of_utf8Chars' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms escapeCodePoints_of_utf8Chars
+
+/-- info: 'LeanLLVM.Refinement.rawSegmentsClean_nil_of_gates' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms rawSegmentsClean_nil_of_gates
+
+/-- info: 'LeanLLVM.Refinement.utf8Chars_not_rawBodyClean' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms utf8Chars_not_rawBodyClean
+
+/-- info: 'LeanLLVM.Refinement.segmentsNeedPositions' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms segmentsNeedPositions
+
 end LeanLLVM.Refinement

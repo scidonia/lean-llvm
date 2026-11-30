@@ -32,15 +32,29 @@ Nothing in the statement requires `ps` to be sorted or to *be* the body's positi
 walk the list they are given. That the list is the body's escape positions is a caller's premiss,
 and it is where the rule excludes a position that is not a backslash.
 
-## Still owed
+## What the gates can and cannot deliver (verified bytes `e3532cd…`, 2,088 lines)
 
-| item | state |
+The premise the body sentence rests on is `RawSegmentsClean`. Two things are now proved about what
+the pipeline's gates deliver, and two counterexamples show which gates are load-bearing:
+
+| fact | status |
 |---|---|
-| **R1** `escapeDecodeGo_output_decompose` | named, not proved |
-| **R2** `escapeCodePoints_append_raw_encode` | named, not proved |
-| `BodyObligation` (`RawBodyClean` -> `DecodedBodyClean`) | stated as a `Prop`, not claimed |
-| C refinement `flatValidateBody_refines` over a pinned fixture | owed under the kernel pattern |
-| the dead `p[b] != '\\'` arm, `flat_hex4`/`hex4`, `IsNoncharacter`, the `*xj` cursor | named in the module's own docstrings |
+| `Utf8Chars -> escapeCodePoints = some cps`, every code point a scalar | **proved** (`escapeCodePoints_of_utf8Chars`) |
+| body-level UTF-8 validity **+** the source scan's noncharacter refusal **=> `RawSegmentsClean bs 0 []`** | **proved** (`rawSegmentsClean_nil_of_gates`) |
+| `EF B7 90` (U+FDD0) is valid UTF-8, has no raw quote/backslash/control, and is **not** `BodyRawClean` | **counterexample** (`utf8Chars_not_rawBodyClean`) - the source scan is load-bearing |
+| `é\n` reads cleanly, but at the non-lane list `[1]` the raw copy `[C3]` does not read | **counterexample** (`segmentsNeedPositions`) - the position list carries the segment step |
+
+So the **whole-body half** is dischargeable from the two gates. What is left is named:
+
+| gap | what it needs |
+|---|---|
+| `SegmentPremise` (`RawSegmentsClean bs 0 [] -> BodyRawClean bs`) | the `decodeHead` character-boundary lemma: a multi-byte head consumes only continuation bytes, so an ASCII lane byte cannot lie inside a character |
+| `tw_body_scan` | a Lean statement relating its verdict to `IsNoncharacter` on the body's raw code points; `hnonchar` stands in as a hypothesis today |
+| document -> body transfer | a statement carrying `ValidDocument`'s per-character facts into the body slice |
+| `flatValidateBody_refines` | the pinned IR fixture and steps theorem, under the kernel pattern |
+
+The full sentence at `bodyPositions` is **not** claimed: the whole-body half is proved and the
+segment half is the named missing premise.
 
 ## Observability, which is what bounds the exposure
 
@@ -52,13 +66,7 @@ reason/offset - precisely the class the replay hides.
 
 ## Adoptability
 
-**Escape-unit level: equivalent, proved.** Certified adoption as the default producer waits on
-R1, R2 and the C refinement. Until then the 1.105 endpoint is a measured variant, and the
-materialising build (1.88) is the one whose certificate the tree holds.
-
-**Correction (30 November, later).** The 1.88 quoted here compares *our materialising path* with
-simdjson's **parse+walk arm**, which materialises no Lean value. It is therefore not a
-delivery comparison: the like-for-like measurement - the same Lean structure built on both
-sides, conversion counted on both - is `LeanDelivery`, and its result supersedes this row for
-any claim of the form "delivery is slower".
-
+**Escape unit: equivalent, proved. Whole body: proved from the two gates. Body at `bodyPositions`:
+one boundary lemma away, with the kernel spec and the transfer named.** Certified adoption as the
+default producer still waits on those, plus the C refinement. Until then the fast endpoint is a
+measured variant, and the materialising build is the one whose certificate the tree holds.
