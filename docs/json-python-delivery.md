@@ -304,3 +304,37 @@ there), and the builder lane ran **without** the converter (parse 1.89 there). T
 1.763 — have **never been measured together**. A merged tree is committed here and the combined
 measurement is dispatched; until it reports, the current combined number is unknown and no claim
 about Python ≤1.0 should be made from either figure alone.
+
+## The merged tree: 1.080, gates clean, and where the last 8% sits
+
+`80df2bb` — builder fast paths **and** word-at-a-time carried numbers, in one binary, from a fresh
+clone. Certified archive byte-identical (`766222930…`, enforced by the build), digests equal across
+stdlib/certified/carried/yyjson on all ten, 16/16 refusals.
+
+| | run 1 | run 2 |
+|---|---:|---:|
+| **full, all ten** | **1.0799** | **1.0781** |
+| parse | 1.7705 | 1.7771 |
+| build | 0.9448 | 0.9484 |
+| held-out six | 1.0887 | 1.0909 |
+| shapes four | 1.0669 | 1.0590 |
+
+The wins compose: the legacy builder arm in this session reads 1.183 against the fast arm's 1.080
+(**0.913**, matching its own lane's 0.916), and parse carries the converter (1.770 against 1.901
+without it). The merged figure differs from the builder-only 1.063 by ~2% because this session's
+baseline differs, not because anything was lost.
+
+### Which term keeps each document above 1.0
+
+| document | full | parse | build | binding term |
+|---|---:|---:|---:|---|
+| geo-64k | 1.253 | 2.299 | 0.918 | **parse** (+58.6 µs) |
+| escaped-32k | 1.205 | 2.329 | 0.958 | **parse** (+14.6 µs) |
+| dense-1m | **1.313** | 1.799 | **1.243** | **build** (61% of the gap) |
+| escaped-1m | 1.134 | 1.468 | 0.980 | parse |
+| numeric-1m | **0.9998** | 1.151 | 0.872 | cancels — at parity |
+| api 1.039, config 1.019, log 1.028, unicode 1.014, nested 0.871 | | | | parse |
+
+**Python delivery is 1.080**: nine documents are held above by the parse term — our staged front end
+plus walk at 1.77× yyjson — and `dense-1m` alone is held above by **build at 1.243**, the only
+document where our construction is slower than the comparator's.
