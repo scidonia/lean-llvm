@@ -72,6 +72,12 @@ escaped-32k); the C arm reads its count back inside its timed core, making Lean/
 conservative. Measured build untouched by diagnostics (exe hash identical before rounds, after
 rounds, after analysis). Evidence in `probes/bench/fold/run-main/`.
 
+**Correction (30 November, later the same day).** The "1.25-1.62x its arithmetic floor"
+figure below counts a 3-cycle floor that serial FNV-1a cannot reach: the recurrence is
+`xor` then `imul`, 4 core cycles per tag. At the measured core clock the shipped fold is
+**0.985x its true floor** - it is already at the arithmetic limit, and only a different
+function (independent lanes; 3.80x) is cheaper. See `docs/json-digest-contract-decision.md`.
+
 ## Decision
 
 The consumer term is **closable by craft**: 5.4-8.5x measured, with the residual bounded by a

@@ -66,6 +66,12 @@ number does not settle it.
 re-lab a run with an archive it did not time. It now refuses (`FLAT_EXPECT_ARCHIVE_SHA`) rather
 than record a mismatch, and `build.sh` writes a per-archive sidecar.
 
+**Correction (30 November, later the same day).** The "1.25-1.62x its arithmetic floor"
+figure below counts a 3-cycle floor that serial FNV-1a cannot reach: the recurrence is
+`xor` then `imul`, 4 core cycles per tag. At the measured core clock the shipped fold is
+**0.985x its true floor** - it is already at the arithmetic limit, and only a different
+function (independent lanes; 3.80x) is cheaper. See `docs/json-digest-contract-decision.md`.
+
 ## Evidence status: what a reader can and cannot check
 
 **Can check.** The per-document table, per-round geomeans and shapes are in this page. The phase
