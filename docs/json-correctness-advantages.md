@@ -75,3 +75,40 @@ state on that machine, corrected here rather than carried as an open defect.
 
 The probe used `Parse`/`Render` directly, so nothing in the measurements depends on the executable
 target either way.
+
+## Number lexemes: the eager comparators validate, the raw-token arm does not
+
+Measured through all three actors (our certified parser; yyjson 0.13.0 `NOFLAG`; simdjson 5.0.5
+both APIs), RFC 8259 §6 requires every malformed lexeme below to be rejected:
+
+| input | ours | yyjson | simdjson DOM | ondemand `get_double` | **ondemand raw token** |
+|---|---|---|---|---|---|
+| `[01]` | refuse | refuse | refuse | refuse | **accept `01`** |
+| `[1.]` | refuse | refuse | refuse | refuse | **accept `1.`** |
+| `[1e]`, `[1e+]` | refuse | refuse | refuse | refuse | **accept** |
+| `[--1]` | refuse | refuse | refuse | refuse | **accept `--1`** |
+| `[0x10]` | refuse | refuse | refuse | refuse | **accept `0x10`** |
+| `[.1]`, `[+1]`, `[1 2]`, `[Infinity]`, `[NaN]` | refuse | refuse | refuse | refuse | refuse |
+| `[1e400]` | **accept, lexeme kept** | refuse (§6 range) | refuse | refuse | accept |
+| `[0]` | accept | accept | accept | accept | accept |
+
+A wider scan of 25 malformed lexemes found the same partition: every **eager** actor refused all 25;
+the **raw-token** arm accepted 17, every one classed as a number by its tokenizer, including a lone
+`-`.
+
+### What this changes
+
+- **Against yyjson and the simdjson DOM there is no advantage here**: they validate, as we do.
+- **Against the ondemand raw-token path there is one**, and it is the path our Lean delivery
+  measurement compares against: it accepts malformed numbers that §6 requires be refused, because
+  it validates only when a number is *read*. That is a defect of that API usage, not of simdjson's
+  DOM.
+- **The `numeric-1m` Lean delivery floor of 1.095 is therefore a correctness cost on that
+  comparison**: our 0.9 ms of lexeme validation is work the comparator skips. A like-for-like arm
+  must validate the token it emits, which costs the comparator the same work — and makes our ratio
+  better, not worse.
+- **For Python the floor stands**: yyjson validates numbers, so our validation is work both sides do,
+  and the conversion gap there is genuine.
+
+The lesson is the day's recurring one: a comparison is only as meaningful as the work both arms are
+asked to do, and a lazy API invites an unfair arm without anyone intending it.
