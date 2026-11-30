@@ -388,3 +388,118 @@ and the remaining above-1 documents are `geo` 1.263, `escaped-32k` 1.197, `dense
 The 0.41 ms was reproducible without the count, and dropping the count recovered the aggregate
 exactly as predicted. **This is the best measured Python position: 1.070 all ten, 1.085 held-out,
 1.048 shapes.**
+
+## The carried-number scan was the term; Eisel-Lemire is not
+
+The walk-kinds bracket put **10.7 ns per number** on `geo` — 3.59 of 4.40 ns/entry, one number per
+three entries — and 5.33 on `numeric`, against yyjson's 0.4-2.2. The named suspect was the
+correctly-rounded `mant / 10^fdig` division (3.25 ns). The fix tried was the Eisel-Lemire shape the
+scalar tier already carries: one 128-bit multiply by the normalised significand of 10^-frac, and a
+rounding-bound test that hands an undecidable slice back to the exact chain.
+
+**The division wins, and the scan was the cost.** On this EPYC 9B45 the divide is throughput-bound at
+about 4.5 cycles, while the multiply-and-pack sequence is more uops than the divide it replaces; on
+the documents' short decimals the Eisel-Lemire tier measures **2.7 ns slower per lexeme**, and the
+full delivery pays 0.7% on all ten and 8% on `geo` for it. It is kept as `FLAT_NUM_EL=1`,
+bit-identical, and not the default.
+
+The word path itself was the term. Three changes, all in the delivery walk's carried-number
+function:
+
+- the two `numf_digits8` multiply chains become one `maddubs`/`madd` pair over the eight-byte digit
+  window, subtracting the `'0'` bias of the run length (`NUMF_DIGIT_BIAS`);
+- `numf_digits8` and `num_carried_fast` are `always_inline`, and the scalar form moves out of line
+  (`num_carried_slow`, `noinline`), so the hot frame stops spilling registers for a path it does not
+  take;
+- `num_carried` becomes the small wrapper: zero the outputs, try the word path, else call the
+  general form.
+
+`num_bench` links five builds of the walk into one binary, so the arms share the input and the
+session; `geo`'s 6,886 lexemes, 200 reps, median of seven rotated rounds:
+
+| lexemes | scalar | word+div, before | word+div, after | word+EL, after | scan only, after |
+|---|---:|---:|---:|---:|---:|
+| geo-64k (all floats) | 11.86 | 13.50 | **8.32** | 10.98 | 5.62 |
+| corpus (167,744) | 13.69 | 9.42 | **8.51** | 8.66 | 8.01 |
+
+The conversion alone (word+div minus scan-only) is **2.65 ns** on `geo`, and on the corpus's 30,745
+floats 2.7 ns. The scan-only arm now costs the same as the scalar grammar on `geo` (5.62 against
+5.9), which is the floor a byte-at-a-time scan sets for an eight-byte token.
+
+### Bit-identity
+
+Every number is compared against the scalar converter on acceptance, type, bigint flag and the
+64-bit payload word, over the 167,744 corpus numbers, the 200,572 adversarial lexemes
+(`num_fuzz.py`, seeded: long mantissas, exponent edges, subnormals, `-0.0`, exact binary64
+midpoints and one-unit near-ties), and a second 200,572-lexeme fuzz under another seed. **Zero
+mismatches** in all three; the Eisel-Lemire guard window is entered 14 times in `geo`'s 6,886
+floats (0.20%) and its exact re-multiply declines 4 lexemes in 200,572, each falling back to the
+ordinary form.
+
+The delivery module is also compared to CPython itself: 333,106 corpus and adversarial numbers and
+164,954 from the second fuzz are delivered with **0 mismatches**, bit for bit (`-0.0` included).
+24,096 and 24,525 of the adversarial lexemes overflow binary64, which the entry refuses by contract
+where `json` returns `inf`; those refusals are counted separately. Certified archive byte-identical
+(`766222930…`); delivery archive `a08ccaf9…`; 10/10 object digests; 16/16 refusals.
+
+### What it moved
+
+Same session, `taskset -c 0`, three baseline and five changed runs:
+
+| | before | after |
+|---|---:|---:|
+| **all ten** | 1.0672 | 1.0664 |
+| held-out six | 1.0840 | 1.0868 |
+| shapes four | 1.0425 | 1.0364 |
+| **geo-64k** | 1.2612 | **1.1968** |
+| **numeric-1m** | 0.9933 | **0.9508** |
+
+The number term measured the way the 10.7 was measured — full delivery minus a build that delivers
+every number as `None` (`TAPE_CARRY_ABLATE=2`), divided by the document's numbers:
+
+| | before | after | of which the conversion |
+|---|---:|---:|---:|
+| geo-64k | 11.17 ns/number | **8.26** | 1.74 |
+| numeric-1m | 9.21 ns/number | **7.02** | 0.53 (2.67 per float) |
+
+The all-ten geomean is flat because eight documents are bound by string, parse and build work, not
+by numbers, and per-document run noise is ±2-3%. The two number-bound documents fall 4-5%
+consistently.
+
+### The floor
+
+With the conversion removed but the allocation kept, all ten is **1.0539**; with every number
+delivered as `None` (no conversion, no allocation) it is **0.9816**. So the converter is no longer
+what holds the call above 1.00: even a free division leaves 1.054, and the **binding term is the
+builder's per-number allocation** — `PyFloat_FromDouble` 7.28 ns and `PyLong_FromLongLong` 8.49 ns
+isolated — which the walk cannot remove. The bar's other half, ≤2.5 ns/number for the conversion,
+is met by the division's 1.74 ns in situ (2.65 isolated on `geo`); the scan's 5.6 ns/lexeme is the
+walk's own byte-at-a-time floor.
+
+## Eisel-Lemire tried and rejected; the digits pack helps, allocation caps it
+
+An Eisel-Lemire fast path was implemented, measured and **rejected on speed**: 4.46–5.36 ns per
+lexeme against the exact-power division's 2.65, with its guard window firing on 14 of `geo`'s 6,886
+floats and 4 undecidable ties in 200,572 fuzz lexemes. It remains selectable (`FLAT_NUM_EL=1`,
+default off) with the measurement in the comment.
+
+What shipped is a **digit pack**: the two multiply chains become one `maddubs`/`madd` with a
+run-length `'0'`-bias table, the fast converter inlined, the scalar form out of line.
+
+| | before | after |
+|---|---:|---:|
+| `geo` conversion | 11.17 ns/number | **8.26** |
+| `numeric` conversion | 9.21 | **7.02** |
+| `geo` full | 1.2612 | **1.1968** |
+| `numeric` full | 0.9933 | **0.9508** |
+| **all ten** | 1.0672 | **1.0664** |
+
+**The ceiling is the object model, not the algorithm**: with every number delivered as `None` the
+full call is **0.9816**, and with the division removed **1.0539**. `PyFloat_FromDouble` (7.28 ns) and
+`PyLong_FromLongLong` (8.49) are the per-number term now, and both arms pay them. So a faster
+conversion buys ~1 point; it cannot take the average under 1.0 on its own.
+
+Bit-exactness was gated three ways: against the scalar converter (167,744 corpus + 200,572
+adversarial + 200,572 fresh lexemes, **0 mismatches**), against CPython's binary64 (333,106 + 164,954
+delivered numbers, `-0.0` included, **0 mismatches**), and on the overflow-refusal class
+(24,096/24,525 as contracted). Certified archive byte-identical; 10/10 digests; 16/16 refusals.
