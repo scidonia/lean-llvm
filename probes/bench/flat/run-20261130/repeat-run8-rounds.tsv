@@ -1,0 +1,299 @@
+META nproc=8 reps=21 rounds=6 arms=8
+DIGEST doc=dense-1m.json arm=A status=0 count=489329 digest=868b22e35dfaebb1
+DIGEST doc=dense-1m.json arm=H status=0 count=489329 digest=868b22e35dfaebb1
+DIGEST doc=dense-1m.json arm=R status=0 count=489329 digest=868b22e35dfaebb1
+DIGEST doc=dense-1m.json arm=E status=0 count=489329 digest=868b22e35dfaebb1
+DIGEST doc=dense-1m.json arm=F status=0 count=489329 digest=868b22e35dfaebb1
+DIGEST doc=dense-1m.json arm=NE status=0 count=489329 digest=868b22e35dfaebb1
+DIGEST doc=dense-1m.json arm=NS status=0 count=489329 digest=f6616a7d8d41faa6
+DIGEST doc=dense-1m.json arm=S1 status=0 count=0 digest=a09d945a1cd8d6e5
+AGREE doc=dense-1m.json checked=6
+DIGEST doc=nested-1m.json arm=A status=0 count=1048451 digest=2f230641b1f797df
+DIGEST doc=nested-1m.json arm=H status=0 count=1048451 digest=2f230641b1f797df
+DIGEST doc=nested-1m.json arm=R status=0 count=1048451 digest=2f230641b1f797df
+DIGEST doc=nested-1m.json arm=E status=0 count=1048451 digest=2f230641b1f797df
+DIGEST doc=nested-1m.json arm=F status=0 count=1048451 digest=2f230641b1f797df
+DIGEST doc=nested-1m.json arm=NE status=0 count=1048451 digest=2f230641b1f797df
+DIGEST doc=nested-1m.json arm=NS status=0 count=1048451 digest=6b13d412bf31f5d8
+DIGEST doc=nested-1m.json arm=S1 status=0 count=0 digest=a09d945a1cd8d6e5
+AGREE doc=nested-1m.json checked=6
+DIGEST doc=escaped-32k.json arm=A status=0 count=5473 digest=3c441f6efcb0888c
+DIGEST doc=escaped-32k.json arm=H status=0 count=5473 digest=3c441f6efcb0888c
+DIGEST doc=escaped-32k.json arm=R status=0 count=5473 digest=3c441f6efcb0888c
+DIGEST doc=escaped-32k.json arm=E status=0 count=5473 digest=3c441f6efcb0888c
+DIGEST doc=escaped-32k.json arm=F status=0 count=5473 digest=3c441f6efcb0888c
+DIGEST doc=escaped-32k.json arm=NE status=0 count=5473 digest=3c441f6efcb0888c
+DIGEST doc=escaped-32k.json arm=NS status=0 count=5473 digest=20804f38b99f9823
+DIGEST doc=escaped-32k.json arm=S1 status=0 count=0 digest=a09d945a1cd8d6e5
+AGREE doc=escaped-32k.json checked=6
+DIGEST doc=config-16k.json arm=A status=0 count=4205 digest=0d41f8bfdda2b5cd
+DIGEST doc=config-16k.json arm=H status=0 count=4205 digest=0d41f8bfdda2b5cd
+DIGEST doc=config-16k.json arm=R status=0 count=4205 digest=0d41f8bfdda2b5cd
+DIGEST doc=config-16k.json arm=E status=0 count=4205 digest=0d41f8bfdda2b5cd
+DIGEST doc=config-16k.json arm=F status=0 count=4205 digest=0d41f8bfdda2b5cd
+DIGEST doc=config-16k.json arm=NE status=0 count=4205 digest=0d41f8bfdda2b5cd
+DIGEST doc=config-16k.json arm=NS status=0 count=4205 digest=134f53bb126eb678
+DIGEST doc=config-16k.json arm=S1 status=0 count=0 digest=a09d945a1cd8d6e5
+AGREE doc=config-16k.json checked=6
+DIGEST doc=api-64k.json arm=A status=0 count=17669 digest=b9b30385d81137de
+DIGEST doc=api-64k.json arm=H status=0 count=17669 digest=b9b30385d81137de
+DIGEST doc=api-64k.json arm=R status=0 count=17669 digest=b9b30385d81137de
+DIGEST doc=api-64k.json arm=E status=0 count=17669 digest=b9b30385d81137de
+DIGEST doc=api-64k.json arm=F status=0 count=17669 digest=b9b30385d81137de
+DIGEST doc=api-64k.json arm=NE status=0 count=17669 digest=b9b30385d81137de
+DIGEST doc=api-64k.json arm=NS status=0 count=17669 digest=2bb05c54cf963e27
+DIGEST doc=api-64k.json arm=S1 status=0 count=0 digest=a09d945a1cd8d6e5
+AGREE doc=api-64k.json checked=6
+ROUND r=1 order=forward load0=0.33 mhz0=2695.948
+ROW r=1 doc=dense-1m.json arm=A median_ns=2140923 min_ns=2136266 reps=21
+ROW r=1 doc=dense-1m.json arm=H median_ns=1769406 min_ns=1746401 reps=21
+ROW r=1 doc=dense-1m.json arm=R median_ns=1682415 min_ns=1665510 reps=21
+ROW r=1 doc=dense-1m.json arm=E median_ns=1677308 min_ns=1667252 reps=21
+ROW r=1 doc=dense-1m.json arm=F median_ns=1475234 min_ns=1466591 reps=21
+ROW r=1 doc=dense-1m.json arm=NE median_ns=1148964 min_ns=1142124 reps=21
+ROW r=1 doc=dense-1m.json arm=NS median_ns=1190166 min_ns=1175264 reps=21
+ROW r=1 doc=dense-1m.json arm=S1 median_ns=488953 min_ns=481593 reps=21
+ROW r=1 doc=nested-1m.json arm=A median_ns=3378340 min_ns=3360273 reps=21
+ROW r=1 doc=nested-1m.json arm=H median_ns=2277899 min_ns=2263677 reps=21
+ROW r=1 doc=nested-1m.json arm=R median_ns=1832320 min_ns=1803697 reps=21
+ROW r=1 doc=nested-1m.json arm=E median_ns=1832310 min_ns=1795745 reps=21
+ROW r=1 doc=nested-1m.json arm=F median_ns=1845269 min_ns=1812950 reps=21
+ROW r=1 doc=nested-1m.json arm=NE median_ns=1928715 min_ns=1906351 reps=21
+ROW r=1 doc=nested-1m.json arm=NS median_ns=1646942 min_ns=1635504 reps=21
+ROW r=1 doc=nested-1m.json arm=S1 median_ns=630316 min_ns=620071 reps=21
+ROW r=1 doc=escaped-32k.json arm=A median_ns=55764 min_ns=55353 reps=21
+ROW r=1 doc=escaped-32k.json arm=H median_ns=51057 min_ns=50696 reps=21
+ROW r=1 doc=escaped-32k.json arm=R median_ns=49985 min_ns=49504 reps=21
+ROW r=1 doc=escaped-32k.json arm=E median_ns=50266 min_ns=49905 reps=21
+ROW r=1 doc=escaped-32k.json arm=F median_ns=45117 min_ns=44847 reps=21
+ROW r=1 doc=escaped-32k.json arm=NE median_ns=17707 min_ns=17647 reps=21
+ROW r=1 doc=escaped-32k.json arm=NS median_ns=41842 min_ns=41722 reps=21
+ROW r=1 doc=escaped-32k.json arm=S1 median_ns=12389 min_ns=12348 reps=21
+ROW r=1 doc=config-16k.json arm=A median_ns=24176 min_ns=24016 reps=21
+ROW r=1 doc=config-16k.json arm=H median_ns=20701 min_ns=20540 reps=21
+ROW r=1 doc=config-16k.json arm=R median_ns=19509 min_ns=19389 reps=21
+ROW r=1 doc=config-16k.json arm=E median_ns=19449 min_ns=19289 reps=21
+ROW r=1 doc=config-16k.json arm=F median_ns=16505 min_ns=16304 reps=21
+ROW r=1 doc=config-16k.json arm=NE median_ns=11877 min_ns=11767 reps=21
+ROW r=1 doc=config-16k.json arm=NS median_ns=14422 min_ns=14242 reps=21
+ROW r=1 doc=config-16k.json arm=S1 median_ns=6470 min_ns=6419 reps=21
+ROW r=1 doc=api-64k.json arm=A median_ns=100351 min_ns=99859 reps=21
+ROW r=1 doc=api-64k.json arm=H median_ns=85909 min_ns=85399 reps=21
+ROW r=1 doc=api-64k.json arm=R median_ns=83125 min_ns=82694 reps=21
+ROW r=1 doc=api-64k.json arm=E median_ns=83505 min_ns=82804 reps=21
+ROW r=1 doc=api-64k.json arm=F median_ns=70495 min_ns=70155 reps=21
+ROW r=1 doc=api-64k.json arm=NE median_ns=49765 min_ns=49645 reps=21
+ROW r=1 doc=api-64k.json arm=NS median_ns=68413 min_ns=68193 reps=21
+ROW r=1 doc=api-64k.json arm=S1 median_ns=26530 min_ns=26470 reps=21
+ROUND_END r=1 load1=0.33 steal_all=0 steal_cpu0=0 mhz1=2695.948
+ROUND r=2 order=reverse load0=0.33 mhz0=2695.948
+ROW r=2 doc=dense-1m.json arm=S1 median_ns=490035 min_ns=480771 reps=21
+ROW r=2 doc=dense-1m.json arm=NS median_ns=1205850 min_ns=1190246 reps=21
+ROW r=2 doc=dense-1m.json arm=NE median_ns=1151398 min_ns=1140011 reps=21
+ROW r=2 doc=dense-1m.json arm=F median_ns=1486671 min_ns=1468734 reps=21
+ROW r=2 doc=dense-1m.json arm=E median_ns=1688944 min_ns=1672180 reps=21
+ROW r=2 doc=dense-1m.json arm=R median_ns=1690827 min_ns=1682154 reps=21
+ROW r=2 doc=dense-1m.json arm=H median_ns=1761564 min_ns=1750748 reps=21
+ROW r=2 doc=dense-1m.json arm=A median_ns=2133582 min_ns=2119441 reps=21
+ROW r=2 doc=nested-1m.json arm=S1 median_ns=634683 min_ns=624357 reps=21
+ROW r=2 doc=nested-1m.json arm=NS median_ns=1646210 min_ns=1628254 reps=21
+ROW r=2 doc=nested-1m.json arm=NE median_ns=1918009 min_ns=1898219 reps=21
+ROW r=2 doc=nested-1m.json arm=F median_ns=1844378 min_ns=1807152 reps=21
+ROW r=2 doc=nested-1m.json arm=E median_ns=1814613 min_ns=1795846 reps=21
+ROW r=2 doc=nested-1m.json arm=R median_ns=1834172 min_ns=1805279 reps=21
+ROW r=2 doc=nested-1m.json arm=H median_ns=2283757 min_ns=2260142 reps=21
+ROW r=2 doc=nested-1m.json arm=A median_ns=3459251 min_ns=3421695 reps=21
+ROW r=2 doc=escaped-32k.json arm=S1 median_ns=12338 min_ns=12229 reps=21
+ROW r=2 doc=escaped-32k.json arm=NS median_ns=41513 min_ns=41352 reps=21
+ROW r=2 doc=escaped-32k.json arm=NE median_ns=17616 min_ns=17536 reps=21
+ROW r=2 doc=escaped-32k.json arm=F median_ns=44767 min_ns=44447 reps=21
+ROW r=2 doc=escaped-32k.json arm=E median_ns=49735 min_ns=49425 reps=21
+ROW r=2 doc=escaped-32k.json arm=R median_ns=49604 min_ns=49234 reps=21
+ROW r=2 doc=escaped-32k.json arm=H median_ns=50826 min_ns=50506 reps=21
+ROW r=2 doc=escaped-32k.json arm=A median_ns=55053 min_ns=54752 reps=21
+ROW r=2 doc=config-16k.json arm=S1 median_ns=6469 min_ns=6419 reps=21
+ROW r=2 doc=config-16k.json arm=NS median_ns=14411 min_ns=14261 reps=21
+ROW r=2 doc=config-16k.json arm=NE median_ns=11898 min_ns=11727 reps=21
+ROW r=2 doc=config-16k.json arm=F median_ns=16475 min_ns=16304 reps=21
+ROW r=2 doc=config-16k.json arm=E median_ns=19349 min_ns=19259 reps=21
+ROW r=2 doc=config-16k.json arm=R median_ns=19390 min_ns=19248 reps=21
+ROW r=2 doc=config-16k.json arm=H median_ns=20431 min_ns=20361 reps=21
+ROW r=2 doc=config-16k.json arm=A median_ns=24057 min_ns=23926 reps=21
+ROW r=2 doc=api-64k.json arm=S1 median_ns=26420 min_ns=26350 reps=21
+ROW r=2 doc=api-64k.json arm=NS median_ns=68252 min_ns=67831 reps=21
+ROW r=2 doc=api-64k.json arm=NE median_ns=49885 min_ns=49725 reps=21
+ROW r=2 doc=api-64k.json arm=F median_ns=70535 min_ns=69794 reps=21
+ROW r=2 doc=api-64k.json arm=E median_ns=82774 min_ns=82223 reps=21
+ROW r=2 doc=api-64k.json arm=R median_ns=83024 min_ns=82744 reps=21
+ROW r=2 doc=api-64k.json arm=H median_ns=85709 min_ns=85408 reps=21
+ROW r=2 doc=api-64k.json arm=A median_ns=99980 min_ns=99580 reps=21
+ROUND_END r=2 load1=0.33 steal_all=0 steal_cpu0=0 mhz1=2695.948
+ROUND r=3 order=forward load0=0.33 mhz0=2695.948
+ROW r=3 doc=dense-1m.json arm=A median_ns=2135264 min_ns=2123186 reps=21
+ROW r=3 doc=dense-1m.json arm=H median_ns=1753802 min_ns=1743636 reps=21
+ROW r=3 doc=dense-1m.json arm=R median_ns=1688023 min_ns=1663366 reps=21
+ROW r=3 doc=dense-1m.json arm=E median_ns=1679671 min_ns=1664628 reps=21
+ROW r=3 doc=dense-1m.json arm=F median_ns=1486070 min_ns=1473411 reps=21
+ROW r=3 doc=dense-1m.json arm=NE median_ns=1150647 min_ns=1141223 reps=21
+ROW r=3 doc=dense-1m.json arm=NS median_ns=1201764 min_ns=1181343 reps=21
+ROW r=3 doc=dense-1m.json arm=S1 median_ns=495514 min_ns=485759 reps=21
+ROW r=3 doc=nested-1m.json arm=A median_ns=3378871 min_ns=3351509 reps=21
+ROW r=3 doc=nested-1m.json arm=H median_ns=2268605 min_ns=2254714 reps=21
+ROW r=3 doc=nested-1m.json arm=R median_ns=1831068 min_ns=1797117 reps=21
+ROW r=3 doc=nested-1m.json arm=E median_ns=1838659 min_ns=1797317 reps=21
+ROW r=3 doc=nested-1m.json arm=F median_ns=1841293 min_ns=1816777 reps=21
+ROW r=3 doc=nested-1m.json arm=NE median_ns=1947072 min_ns=1915244 reps=21
+ROW r=3 doc=nested-1m.json arm=NS median_ns=1649075 min_ns=1630888 reps=21
+ROW r=3 doc=nested-1m.json arm=S1 median_ns=625448 min_ns=617947 reps=21
+ROW r=3 doc=escaped-32k.json arm=A median_ns=55093 min_ns=54802 reps=21
+ROW r=3 doc=escaped-32k.json arm=H median_ns=50857 min_ns=50606 reps=21
+ROW r=3 doc=escaped-32k.json arm=R median_ns=49635 min_ns=49354 reps=21
+ROW r=3 doc=escaped-32k.json arm=E median_ns=49794 min_ns=49494 reps=21
+ROW r=3 doc=escaped-32k.json arm=F median_ns=45248 min_ns=44818 reps=21
+ROW r=3 doc=escaped-32k.json arm=NE median_ns=17596 min_ns=17526 reps=21
+ROW r=3 doc=escaped-32k.json arm=NS median_ns=41532 min_ns=41372 reps=21
+ROW r=3 doc=escaped-32k.json arm=S1 median_ns=12309 min_ns=12258 reps=21
+ROW r=3 doc=config-16k.json arm=A median_ns=24056 min_ns=23776 reps=21
+ROW r=3 doc=config-16k.json arm=H median_ns=20541 min_ns=20310 reps=21
+ROW r=3 doc=config-16k.json arm=R median_ns=19409 min_ns=19289 reps=21
+ROW r=3 doc=config-16k.json arm=E median_ns=19369 min_ns=19229 reps=21
+ROW r=3 doc=config-16k.json arm=F median_ns=16404 min_ns=16265 reps=21
+ROW r=3 doc=config-16k.json arm=NE median_ns=11828 min_ns=11697 reps=21
+ROW r=3 doc=config-16k.json arm=NS median_ns=14472 min_ns=14332 reps=21
+ROW r=3 doc=config-16k.json arm=S1 median_ns=6479 min_ns=6440 reps=21
+ROW r=3 doc=api-64k.json arm=A median_ns=99810 min_ns=99579 reps=21
+ROW r=3 doc=api-64k.json arm=H median_ns=86039 min_ns=85729 reps=21
+ROW r=3 doc=api-64k.json arm=R median_ns=83816 min_ns=83125 reps=21
+ROW r=3 doc=api-64k.json arm=E median_ns=83425 min_ns=82754 reps=21
+ROW r=3 doc=api-64k.json arm=F median_ns=70405 min_ns=69815 reps=21
+ROW r=3 doc=api-64k.json arm=NE median_ns=49865 min_ns=49674 reps=21
+ROW r=3 doc=api-64k.json arm=NS median_ns=67882 min_ns=63736 reps=21
+ROW r=3 doc=api-64k.json arm=S1 median_ns=26629 min_ns=26559 reps=21
+ROUND_END r=3 load1=0.33 steal_all=0 steal_cpu0=0 mhz1=2695.948
+ROUND r=4 order=reverse load0=0.33 mhz0=2695.948
+ROW r=4 doc=dense-1m.json arm=S1 median_ns=494482 min_ns=490606 reps=21
+ROW r=4 doc=dense-1m.json arm=NS median_ns=1213281 min_ns=1199610 reps=21
+ROW r=4 doc=dense-1m.json arm=NE median_ns=1153130 min_ns=1144738 reps=21
+ROW r=4 doc=dense-1m.json arm=F median_ns=1485820 min_ns=1470647 reps=21
+ROW r=4 doc=dense-1m.json arm=E median_ns=1674643 min_ns=1663286 reps=21
+ROW r=4 doc=dense-1m.json arm=R median_ns=1688063 min_ns=1674353 reps=21
+ROW r=4 doc=dense-1m.json arm=H median_ns=1769576 min_ns=1754874 reps=21
+ROW r=4 doc=dense-1m.json arm=A median_ns=2149596 min_ns=2133862 reps=21
+ROW r=4 doc=nested-1m.json arm=S1 median_ns=633120 min_ns=621603 reps=21
+ROW r=4 doc=nested-1m.json arm=NS median_ns=1661604 min_ns=1642635 reps=21
+ROW r=4 doc=nested-1m.json arm=NE median_ns=1934513 min_ns=1903767 reps=21
+ROW r=4 doc=nested-1m.json arm=F median_ns=1841314 min_ns=1820693 reps=21
+ROW r=4 doc=nested-1m.json arm=E median_ns=1836576 min_ns=1816256 reps=21
+ROW r=4 doc=nested-1m.json arm=R median_ns=1846111 min_ns=1806410 reps=21
+ROW r=4 doc=nested-1m.json arm=H median_ns=2361724 min_ns=2341093 reps=21
+ROW r=4 doc=nested-1m.json arm=A median_ns=3390778 min_ns=3371710 reps=21
+ROW r=4 doc=escaped-32k.json arm=S1 median_ns=12339 min_ns=12298 reps=21
+ROW r=4 doc=escaped-32k.json arm=NS median_ns=41873 min_ns=41703 reps=21
+ROW r=4 doc=escaped-32k.json arm=NE median_ns=17746 min_ns=17677 reps=21
+ROW r=4 doc=escaped-32k.json arm=F median_ns=45238 min_ns=45027 reps=21
+ROW r=4 doc=escaped-32k.json arm=E median_ns=50435 min_ns=49995 reps=21
+ROW r=4 doc=escaped-32k.json arm=R median_ns=50025 min_ns=49575 reps=21
+ROW r=4 doc=escaped-32k.json arm=H median_ns=51207 min_ns=50906 reps=21
+ROW r=4 doc=escaped-32k.json arm=A median_ns=55503 min_ns=55083 reps=21
+ROW r=4 doc=config-16k.json arm=S1 median_ns=6530 min_ns=6509 reps=21
+ROW r=4 doc=config-16k.json arm=NS median_ns=14612 min_ns=14432 reps=21
+ROW r=4 doc=config-16k.json arm=NE median_ns=11878 min_ns=11778 reps=21
+ROW r=4 doc=config-16k.json arm=F median_ns=16545 min_ns=16405 reps=21
+ROW r=4 doc=config-16k.json arm=E median_ns=19459 min_ns=19359 reps=21
+ROW r=4 doc=config-16k.json arm=R median_ns=19590 min_ns=19429 reps=21
+ROW r=4 doc=config-16k.json arm=H median_ns=20711 min_ns=20581 reps=21
+ROW r=4 doc=config-16k.json arm=A median_ns=24156 min_ns=24046 reps=21
+ROW r=4 doc=api-64k.json arm=S1 median_ns=26550 min_ns=26509 reps=21
+ROW r=4 doc=api-64k.json arm=NS median_ns=68262 min_ns=67812 reps=21
+ROW r=4 doc=api-64k.json arm=NE median_ns=49915 min_ns=49825 reps=21
+ROW r=4 doc=api-64k.json arm=F median_ns=70365 min_ns=70075 reps=21
+ROW r=4 doc=api-64k.json arm=E median_ns=83636 min_ns=82944 reps=21
+ROW r=4 doc=api-64k.json arm=R median_ns=83775 min_ns=82974 reps=21
+ROW r=4 doc=api-64k.json arm=H median_ns=86380 min_ns=86029 reps=21
+ROW r=4 doc=api-64k.json arm=A median_ns=100821 min_ns=100581 reps=21
+ROUND_END r=4 load1=0.33 steal_all=0 steal_cpu0=0 mhz1=2695.948
+ROUND r=5 order=forward load0=0.33 mhz0=2695.948
+ROW r=5 doc=dense-1m.json arm=A median_ns=2149967 min_ns=2138069 reps=21
+ROW r=5 doc=dense-1m.json arm=H median_ns=1765279 min_ns=1757498 reps=21
+ROW r=5 doc=dense-1m.json arm=R median_ns=1681804 min_ns=1663857 reps=21
+ROW r=5 doc=dense-1m.json arm=E median_ns=1677498 min_ns=1666722 reps=21
+ROW r=5 doc=dense-1m.json arm=F median_ns=1491178 min_ns=1471067 reps=21
+ROW r=5 doc=dense-1m.json arm=NE median_ns=1153732 min_ns=1140141 reps=21
+ROW r=5 doc=dense-1m.json arm=NS median_ns=1193151 min_ns=1180521 reps=21
+ROW r=5 doc=dense-1m.json arm=S1 median_ns=494101 min_ns=484507 reps=21
+ROW r=5 doc=nested-1m.json arm=A median_ns=3384419 min_ns=3360734 reps=21
+ROW r=5 doc=nested-1m.json arm=H median_ns=2284308 min_ns=2271759 reps=21
+ROW r=5 doc=nested-1m.json arm=R median_ns=1829776 min_ns=1793952 reps=21
+ROW r=5 doc=nested-1m.json arm=E median_ns=1821203 min_ns=1800152 reps=21
+ROW r=5 doc=nested-1m.json arm=F median_ns=1836025 min_ns=1815755 reps=21
+ROW r=5 doc=nested-1m.json arm=NE median_ns=1933071 min_ns=1911088 reps=21
+ROW r=5 doc=nested-1m.json arm=NS median_ns=1649425 min_ns=1640642 reps=21
+ROW r=5 doc=nested-1m.json arm=S1 median_ns=633101 min_ns=621713 reps=21
+ROW r=5 doc=escaped-32k.json arm=A median_ns=55554 min_ns=55353 reps=21
+ROW r=5 doc=escaped-32k.json arm=H median_ns=51427 min_ns=51217 reps=21
+ROW r=5 doc=escaped-32k.json arm=R median_ns=50325 min_ns=49795 reps=21
+ROW r=5 doc=escaped-32k.json arm=E median_ns=50626 min_ns=50275 reps=21
+ROW r=5 doc=escaped-32k.json arm=F median_ns=45498 min_ns=45248 reps=21
+ROW r=5 doc=escaped-32k.json arm=NE median_ns=17807 min_ns=17786 reps=21
+ROW r=5 doc=escaped-32k.json arm=NS median_ns=41983 min_ns=41843 reps=21
+ROW r=5 doc=escaped-32k.json arm=S1 median_ns=12468 min_ns=12438 reps=21
+ROW r=5 doc=config-16k.json arm=A median_ns=24267 min_ns=24077 reps=21
+ROW r=5 doc=config-16k.json arm=H median_ns=20732 min_ns=20601 reps=21
+ROW r=5 doc=config-16k.json arm=R median_ns=19569 min_ns=19439 reps=21
+ROW r=5 doc=config-16k.json arm=E median_ns=19439 min_ns=19349 reps=21
+ROW r=5 doc=config-16k.json arm=F median_ns=16605 min_ns=16465 reps=21
+ROW r=5 doc=config-16k.json arm=NE median_ns=11998 min_ns=11848 reps=21
+ROW r=5 doc=config-16k.json arm=NS median_ns=14662 min_ns=14492 reps=21
+ROW r=5 doc=config-16k.json arm=S1 median_ns=6560 min_ns=6519 reps=21
+ROW r=5 doc=api-64k.json arm=A median_ns=101583 min_ns=100932 reps=21
+ROW r=5 doc=api-64k.json arm=H median_ns=87121 min_ns=86389 reps=21
+ROW r=5 doc=api-64k.json arm=R median_ns=84236 min_ns=83465 reps=21
+ROW r=5 doc=api-64k.json arm=E median_ns=83665 min_ns=83285 reps=21
+ROW r=5 doc=api-64k.json arm=F median_ns=70276 min_ns=70115 reps=21
+ROW r=5 doc=api-64k.json arm=NE median_ns=50095 min_ns=49875 reps=21
+ROW r=5 doc=api-64k.json arm=NS median_ns=68824 min_ns=68222 reps=21
+ROW r=5 doc=api-64k.json arm=S1 median_ns=26690 min_ns=26580 reps=21
+ROUND_END r=5 load1=0.33 steal_all=0 steal_cpu0=0 mhz1=2695.948
+ROUND r=6 order=reverse load0=0.33 mhz0=2695.948
+ROW r=6 doc=dense-1m.json arm=S1 median_ns=489705 min_ns=481683 reps=21
+ROW r=6 doc=dense-1m.json arm=NS median_ns=1197397 min_ns=1185168 reps=21
+ROW r=6 doc=dense-1m.json arm=NE median_ns=1148814 min_ns=1140762 reps=21
+ROW r=6 doc=dense-1m.json arm=F median_ns=1489486 min_ns=1475455 reps=21
+ROW r=6 doc=dense-1m.json arm=E median_ns=1686271 min_ns=1671439 reps=21
+ROW r=6 doc=dense-1m.json arm=R median_ns=1679541 min_ns=1671148 reps=21
+ROW r=6 doc=dense-1m.json arm=H median_ns=1771689 min_ns=1758409 reps=21
+ROW r=6 doc=dense-1m.json arm=A median_ns=2135705 min_ns=2119481 reps=21
+ROW r=6 doc=nested-1m.json arm=S1 median_ns=628814 min_ns=620612 reps=21
+ROW r=6 doc=nested-1m.json arm=NS median_ns=1646952 min_ns=1637788 reps=21
+ROW r=6 doc=nested-1m.json arm=NE median_ns=1938819 min_ns=1918239 reps=21
+ROW r=6 doc=nested-1m.json arm=F median_ns=1842895 min_ns=1820352 reps=21
+ROW r=6 doc=nested-1m.json arm=E median_ns=1820562 min_ns=1793732 reps=21
+ROW r=6 doc=nested-1m.json arm=R median_ns=1816676 min_ns=1795374 reps=21
+ROW r=6 doc=nested-1m.json arm=H median_ns=2272600 min_ns=2256056 reps=21
+ROW r=6 doc=nested-1m.json arm=A median_ns=3385911 min_ns=3363538 reps=21
+ROW r=6 doc=escaped-32k.json arm=S1 median_ns=12348 min_ns=12298 reps=21
+ROW r=6 doc=escaped-32k.json arm=NS median_ns=41903 min_ns=41742 reps=21
+ROW r=6 doc=escaped-32k.json arm=NE median_ns=17737 min_ns=17677 reps=21
+ROW r=6 doc=escaped-32k.json arm=F median_ns=45438 min_ns=45088 reps=21
+ROW r=6 doc=escaped-32k.json arm=E median_ns=50186 min_ns=50045 reps=21
+ROW r=6 doc=escaped-32k.json arm=R median_ns=49845 min_ns=49424 reps=21
+ROW r=6 doc=escaped-32k.json arm=H median_ns=51247 min_ns=50916 reps=21
+ROW r=6 doc=escaped-32k.json arm=A median_ns=55474 min_ns=55063 reps=21
+ROW r=6 doc=config-16k.json arm=S1 median_ns=6560 min_ns=6509 reps=21
+ROW r=6 doc=config-16k.json arm=NS median_ns=14642 min_ns=14522 reps=21
+ROW r=6 doc=config-16k.json arm=NE median_ns=11948 min_ns=11857 reps=21
+ROW r=6 doc=config-16k.json arm=F median_ns=16555 min_ns=16404 reps=21
+ROW r=6 doc=config-16k.json arm=E median_ns=19529 min_ns=19440 reps=21
+ROW r=6 doc=config-16k.json arm=R median_ns=19579 min_ns=19439 reps=21
+ROW r=6 doc=config-16k.json arm=H median_ns=20681 min_ns=20580 reps=21
+ROW r=6 doc=config-16k.json arm=A median_ns=24217 min_ns=24046 reps=21
+ROW r=6 doc=api-64k.json arm=S1 median_ns=26570 min_ns=26510 reps=21
+ROW r=6 doc=api-64k.json arm=NS median_ns=68082 min_ns=67852 reps=21
+ROW r=6 doc=api-64k.json arm=NE median_ns=49865 min_ns=49655 reps=21
+ROW r=6 doc=api-64k.json arm=F median_ns=70226 min_ns=69845 reps=21
+ROW r=6 doc=api-64k.json arm=E median_ns=84266 min_ns=83295 reps=21
+ROW r=6 doc=api-64k.json arm=R median_ns=84417 min_ns=83515 reps=21
+ROW r=6 doc=api-64k.json arm=H median_ns=86209 min_ns=85708 reps=21
+ROW r=6 doc=api-64k.json arm=A median_ns=100731 min_ns=100241 reps=21
+ROUND_END r=6 load1=0.33 steal_all=0 steal_cpu0=0 mhz1=2695.948
+DONE

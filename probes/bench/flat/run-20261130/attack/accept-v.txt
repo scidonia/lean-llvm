@@ -1,0 +1,238 @@
+ACCEPT_OK probes/bench/json/cheapest.json count=1
+ACCEPT_OK probes/bench/json/scale-16384.json count=7121
+ACCEPT_OK probes/bench/json/scale-4096.json count=1781
+ACCEPT_OK probes/bench/json/scale-65536.json count=28491
+REFUSE_OK probes/bench/native-tape-errors/escape-hex.json a=1/6 f=1/6
+REFUSE_OK probes/bench/native-tape-errors/escape-short.json a=1/6 f=1/6
+REFUSE_OK probes/bench/native-tape-errors/literal-position.json a=1/3 f=1/3
+REFUSE_OK probes/bench/native-tape-errors/literal-trailing-nul.json a=1/3 f=1/3
+REFUSE_OK probes/bench/native-tape-errors/noncharacter-prefixed.json a=1/9 f=1/9
+REFUSE_OK probes/bench/native-tape-errors/num-fraction.json a=1/4 f=1/4
+REFUSE_OK probes/bench/native-tape-errors/num-hex.json a=1/4 f=1/4
+REFUSE_OK probes/bench/native-tape-errors/num-position.json a=1/4 f=1/4
+REFUSE_OK probes/bench/native-tape-errors/separator-brace.json a=1/12 f=1/12
+REFUSE_OK probes/bench/native-tape-errors/separator-comma.json a=1/12 f=1/12
+REFUSE_OK probes/bench/native-tape-errors/surrogate-after-escape.json a=1/8 f=1/8
+REFUSE_OK probes/bench/native-tape-errors/surrogate-unterminated.json a=1/5 f=1/1
+REFUSE_OK probes/bench/native-tape-errors/utf8-eof-truncated.json a=1/7 f=1/7
+REFUSE_OK probes/bench/native-tape-errors/utf8-in-string.json a=1/7 f=1/7
+REFUSE_OK probes/bench/native-tape-errors/utf8-outside.json a=1/7 f=1/7
+REFUSE_OK probes/bench/native-tape-errors/utf8-precedence.json a=1/7 f=1/7
+REFUSE_OK tests/json-adv/corpus/arr-bad-escape.json a=1/6 f=1/6
+REFUSE_OK tests/json-adv/corpus/arr-bad-literal.json a=1/3 f=1/3
+REFUSE_OK tests/json-adv/corpus/arr-bad-utf8.json a=1/7 f=1/7
+REFUSE_OK tests/json-adv/corpus/arr-control.json a=1/10 f=1/10
+REFUSE_OK tests/json-adv/corpus/arr-esc-trunc-u3.json a=1/6 f=1/6
+REFUSE_OK tests/json-adv/corpus/arr-exp-empty.json a=1/4 f=1/4
+REFUSE_OK tests/json-adv/corpus/arr-leading-zero.json a=1/4 f=1/4
+REFUSE_OK tests/json-adv/corpus/arr-minus.json a=1/4 f=1/4
+REFUSE_OK tests/json-adv/corpus/arr-trailing.json a=1/15 f=1/15
+REFUSE_OK tests/json-adv/corpus/arr-trailing-nul.json a=1/15 f=1/15
+REFUSE_OK tests/json-adv/corpus/arr-unclosed.json a=1/13 f=1/12
+REFUSE_OK tests/json-adv/corpus/arr-unexpected-byte.json a=1/2 f=1/2
+REFUSE_OK tests/json-adv/corpus/arr-unexpected-end.json a=1/1 f=1/2
+REFUSE_OK tests/json-adv/corpus/arr-unterminated-escape.json a=1/5 f=1/1
+REFUSE_OK tests/json-adv/corpus/arr-unterminated.json a=1/5 f=1/1
+REFUSE_OK tests/json-adv/corpus/arr-unterminated-surrogate.json a=1/5 f=1/1
+ACCEPT_OK tests/json-adv/corpus/arr-win-escape-64.json count=3
+REFUSE_OK tests/json-adv/corpus/arr-win-utf8-invalid-split.json a=1/7 f=1/7
+ACCEPT_OK tests/json-adv/corpus/arr-win-utf8-split.json count=3
+REFUSE_OK tests/json-adv/corpus/bom-doc.json a=1/16 f=1/16
+REFUSE_OK tests/json-adv/corpus/bom-only.json a=1/16 f=1/16
+ACCEPT_OK tests/json-adv/corpus/depth-127.json count=255
+ACCEPT_OK tests/json-adv/corpus/depth-128.json count=257
+REFUSE_OK tests/json-adv/corpus/depth-129.json a=3/0 f=3/0
+ACCEPT_OK tests/json-adv/corpus/dup-nested.json count=13
+ACCEPT_OK tests/json-adv/corpus/dup-three.json count=13
+ACCEPT_OK tests/json-adv/corpus/dup-two.json count=9
+REFUSE_OK tests/json-adv/corpus/empty-zero.json a=1/1 f=1/2
+REFUSE_OK tests/json-adv/corpus/esc-trunc-u0.json a=1/6 f=1/6
+REFUSE_OK tests/json-adv/corpus/esc-trunc-u3.json a=1/6 f=1/6
+REFUSE_OK tests/json-adv/corpus/lit-bad-case.json a=1/2 f=1/2
+REFUSE_OK tests/json-adv/corpus/lit-trunc.json a=1/3 f=1/3
+REFUSE_OK tests/json-adv/corpus/noncharacter-10ffff.json a=1/9 f=1/9
+REFUSE_OK tests/json-adv/corpus/noncharacter-fdd0.json a=1/9 f=1/9
+REFUSE_OK tests/json-adv/corpus/noncharacter-fffe.json a=1/9 f=1/9
+REFUSE_OK tests/json-adv/corpus/noncharacter-raw.json a=1/9 f=1/9
+REFUSE_OK tests/json-adv/corpus/num-exp-empty.json a=1/4 f=1/4
+ACCEPT_OK tests/json-adv/corpus/num-huge-exp.json count=1
+ACCEPT_OK tests/json-adv/corpus/num-huge-frac.json count=1
+ACCEPT_OK tests/json-adv/corpus/num-huge-int.json count=1
+REFUSE_OK tests/json-adv/corpus/num-leading-zero.json a=1/4 f=1/4
+REFUSE_OK tests/json-adv/corpus/num-minus.json a=1/4 f=1/4
+REFUSE_OK tests/json-adv/corpus/num-plus.json a=1/2 f=1/2
+REFUSE_OK tests/json-adv/corpus/num-trailing-dot.json a=1/4 f=1/4
+REFUSE_OK tests/json-adv/corpus/obj-bad-escape.json a=1/6 f=1/6
+REFUSE_OK tests/json-adv/corpus/obj-expect-comma.json a=1/12 f=1/12
+REFUSE_OK tests/json-adv/corpus/obj-noncharacter.json a=1/9 f=1/9
+REFUSE_OK tests/json-adv/corpus/obj-unclosed.json a=1/14 f=1/12
+REFUSE_OK tests/json-adv/corpus/obj-unpaired-surrogate.json a=1/8 f=1/8
+REFUSE_OK tests/json-adv/corpus/obj-unterminated-key.json a=1/5 f=1/1
+REFUSE_OK tests/json-adv/corpus/sep-missing-colon.json a=1/11 f=1/11
+REFUSE_OK tests/json-adv/corpus/sep-missing-comma.json a=1/12 f=1/12
+REFUSE_OK tests/json-adv/corpus/str-raw-control.json a=1/10 f=1/10
+REFUSE_OK tests/json-adv/corpus/str-unterm-body.json a=1/5 f=1/1
+REFUSE_OK tests/json-adv/corpus/str-unterm-escape.json a=1/5 f=1/1
+REFUSE_OK tests/json-adv/corpus/str-unterm-quote.json a=1/5 f=1/1
+REFUSE_OK tests/json-adv/corpus/str-unterm-surrogate.json a=1/5 f=1/1
+REFUSE_OK tests/json-adv/corpus/str-unterm-u.json a=1/5 f=1/1
+REFUSE_OK tests/json-adv/corpus/surrogate-double-high.json a=1/8 f=1/8
+REFUSE_OK tests/json-adv/corpus/surrogate-lone-high.json a=1/8 f=1/8
+REFUSE_OK tests/json-adv/corpus/surrogate-lone-low.json a=1/8 f=1/8
+REFUSE_OK tests/json-adv/corpus/surrogate-raw.json a=1/7 f=1/7
+REFUSE_OK tests/json-adv/corpus/surrogate-reversed.json a=1/8 f=1/8
+REFUSE_OK tests/json-adv/corpus/trail-array.json a=1/15 f=1/15
+REFUSE_OK tests/json-adv/corpus/trail-brace.json a=1/15 f=1/15
+REFUSE_OK tests/json-adv/corpus/trail-nul.json a=1/4 f=1/4
+REFUSE_OK tests/json-adv/corpus/trail-scalar.json a=1/15 f=1/15
+REFUSE_OK tests/json-adv/corpus/trail-two.json a=1/15 f=1/15
+REFUSE_OK tests/json-adv/corpus/trail-ws.json a=1/15 f=1/15
+REFUSE_OK tests/json-adv/corpus/utf8-ff.json a=1/7 f=1/7
+REFUSE_OK tests/json-adv/corpus/utf8-lone-cont.json a=1/7 f=1/7
+REFUSE_OK tests/json-adv/corpus/utf8-outside.json a=1/7 f=1/7
+REFUSE_OK tests/json-adv/corpus/utf8-overlong.json a=1/7 f=1/7
+REFUSE_OK tests/json-adv/corpus/utf8-toobig.json a=1/7 f=1/7
+REFUSE_OK tests/json-adv/corpus/utf8-trunc2.json a=1/7 f=1/7
+REFUSE_OK tests/json-adv/corpus/utf8-trunc3.json a=1/7 f=1/7
+ACCEPT_OK tests/json-adv/corpus/win-backslash-62.json count=1
+ACCEPT_OK tests/json-adv/corpus/win-escape-63.json count=1
+ACCEPT_OK tests/json-adv/corpus/win-escape-64.json count=1
+REFUSE_OK tests/json-adv/corpus/win-esc-trunc.json a=1/5 f=1/1
+ACCEPT_OK tests/json-adv/corpus/win-multibyte-end63.json count=1
+ACCEPT_OK tests/json-adv/corpus/win-multibyte-ok.json count=1
+ACCEPT_OK tests/json-adv/corpus/win-multibyte-split.json count=1
+ACCEPT_OK tests/json-adv/corpus/win-string-close-63.json count=1
+REFUSE_OK tests/json-adv/corpus/win-utf8-invalid-split.json a=1/7 f=1/7
+REFUSE_OK tests/json-adv/corpus/ws-mixed.json a=1/1 f=1/2
+REFUSE_OK tests/json-adv/corpus/ws-spaces.json a=1/1 f=1/2
+REFUSE_OK tests/json/corpus/bom.json a=1/16 f=1/16
+REFUSE_OK tests/json/corpus/cap-syntax-first.json a=1/4 f=1/4
+ACCEPT_OK tests/json/corpus/cap-two-ok.json count=5
+ACCEPT_OK tests/json/corpus/cap-two-refused.json count=5
+ACCEPT_OK tests/json/corpus/depth-scalar.json count=1
+ACCEPT_OK tests/json/corpus/depth-three-refused.json count=7
+ACCEPT_OK tests/json/corpus/depth-two-exact.json count=5
+ACCEPT_OK tests/json/corpus/depth-two-ok.json count=5
+ACCEPT_OK tests/json/corpus/doc-colon-space.json count=5
+ACCEPT_OK tests/json/corpus/doc-dupkey.json count=9
+ACCEPT_OK tests/json/corpus/doc-emptyarray.json count=2
+ACCEPT_OK tests/json/corpus/doc-empty-key.json count=5
+ACCEPT_OK tests/json/corpus/doc-emptyobject.json count=2
+ACCEPT_OK tests/json/corpus/doc-multi.json count=5
+ACCEPT_OK tests/json/corpus/doc-nested.json count=13
+ACCEPT_OK tests/json/corpus/doc-spaced.json count=5
+ACCEPT_OK tests/json/corpus/doc-string.json count=1
+ACCEPT_OK tests/json/corpus/doc-surround.json count=1
+ACCEPT_OK tests/json/corpus/doc-three-members.json count=13
+ACCEPT_OK tests/json/corpus/doc-ws.json count=1
+REFUSE_OK tests/json/corpus/double-high.json a=1/8 f=1/8
+REFUSE_OK tests/json/corpus/empty-ws.json a=1/1 f=1/2
+REFUSE_OK tests/json/corpus/empty-zero.json a=1/1 f=1/2
+ACCEPT_OK tests/json/corpus/esc-backslash.json count=1
+REFUSE_OK tests/json/corpus/esc-badhex.json a=1/6 f=1/6
+REFUSE_OK tests/json/corpus/esc-bad.json a=1/6 f=1/6
+ACCEPT_OK tests/json/corpus/esc-quote.json count=1
+REFUSE_OK tests/json/corpus/esc-short.json a=1/6 f=1/6
+ACCEPT_OK tests/json/corpus/esc-shorts.json count=1
+ACCEPT_OK tests/json/corpus/esc-slash.json count=1
+ACCEPT_OK tests/json/corpus/esc-u0000.json count=1
+ACCEPT_OK tests/json/corpus/esc-ue9.json count=1
+REFUSE_OK tests/json/corpus/esc-unterminated.json a=1/5 f=1/1
+REFUSE_OK tests/json/corpus/high-char.json a=1/8 f=1/8
+ACCEPT_OK tests/json/corpus/len-exceeded.json count=9
+ACCEPT_OK tests/json/corpus/len-ok.json count=3
+ACCEPT_OK tests/json/corpus/len-over-default.json count=9
+REFUSE_OK tests/json/corpus/len-syntax-control.json a=1/2 f=1/2
+ACCEPT_OK tests/json/corpus/lit-false.json count=1
+REFUSE_OK tests/json/corpus/lit-nul.json a=1/3 f=1/3
+ACCEPT_OK tests/json/corpus/lit-null.json count=1
+REFUSE_OK tests/json/corpus/lit-NULL.json a=1/2 f=1/2
+ACCEPT_OK tests/json/corpus/lit-true.json count=1
+REFUSE_OK tests/json/corpus/lit-True.json a=1/2 f=1/2
+REFUSE_OK tests/json/corpus/lit-tru.json a=1/3 f=1/3
+REFUSE_OK tests/json/corpus/lone-d800.json a=1/8 f=1/8
+REFUSE_OK tests/json/corpus/lone-dc00.json a=1/8 f=1/8
+REFUSE_OK tests/json/corpus/lone-dead.json a=1/8 f=1/8
+REFUSE_OK tests/json/corpus/nc-fdd0.json a=1/9 f=1/9
+REFUSE_OK tests/json/corpus/nc-fffe.json a=1/9 f=1/9
+REFUSE_OK tests/json/corpus/nc-ffff.json a=1/9 f=1/9
+REFUSE_OK tests/json/corpus/nc-pair-max.json a=1/9 f=1/9
+REFUSE_OK tests/json/corpus/nc-raw-10ffff.json a=1/9 f=1/9
+REFUSE_OK tests/json/corpus/nc-raw-1fffe.json a=1/9 f=1/9
+REFUSE_OK tests/json/corpus/nc-raw-fdd0.json a=1/9 f=1/9
+REFUSE_OK tests/json/corpus/nc-raw-fffe.json a=1/9 f=1/9
+ACCEPT_OK tests/json/corpus/nc-replacement.json count=1
+ACCEPT_OK tests/json/corpus/num-42.json count=1
+REFUSE_OK tests/json/corpus/num-dot5.json a=1/2 f=1/2
+REFUSE_OK tests/json/corpus/num-dote.json a=1/4 f=1/4
+REFUSE_OK tests/json/corpus/num-doubleminus.json a=1/4 f=1/4
+REFUSE_OK tests/json/corpus/num-e.json a=1/4 f=1/4
+REFUSE_OK tests/json/corpus/num-eplus.json a=1/4 f=1/4
+ACCEPT_OK tests/json/corpus/num-exp.json count=1
+ACCEPT_OK tests/json/corpus/num-exp-minus.json count=1
+ACCEPT_OK tests/json/corpus/num-exp-plus.json count=1
+ACCEPT_OK tests/json/corpus/num-fracexp.json count=1
+ACCEPT_OK tests/json/corpus/num-frac.json count=1
+ACCEPT_OK tests/json/corpus/num-half.json count=1
+REFUSE_OK tests/json/corpus/num-hex.json a=1/4 f=1/4
+REFUSE_OK tests/json/corpus/num-inf.json a=1/2 f=1/2
+REFUSE_OK tests/json/corpus/num-leadingzero.json a=1/4 f=1/4
+ACCEPT_OK tests/json/corpus/num-long.json count=1
+REFUSE_OK tests/json/corpus/num-minus.json a=1/4 f=1/4
+REFUSE_OK tests/json/corpus/num-nan.json a=1/2 f=1/2
+ACCEPT_OK tests/json/corpus/num-negexp.json count=1
+ACCEPT_OK tests/json/corpus/num-negone.json count=1
+ACCEPT_OK tests/json/corpus/num-negzerofrac.json count=1
+ACCEPT_OK tests/json/corpus/num-negzero.json count=1
+ACCEPT_OK tests/json/corpus/num-one.json count=1
+REFUSE_OK tests/json/corpus/num-plus.json a=1/2 f=1/2
+REFUSE_OK tests/json/corpus/num-trailingdot.json a=1/4 f=1/4
+REFUSE_OK tests/json/corpus/num-twodots.json a=1/4 f=1/4
+ACCEPT_OK tests/json/corpus/num-zero.json count=1
+ACCEPT_OK tests/json/corpus/pad2.json count=2
+ACCEPT_OK tests/json/corpus/pad31.json count=2
+ACCEPT_OK tests/json/corpus/pad32.json count=2
+ACCEPT_OK tests/json/corpus/pad33.json count=2
+ACCEPT_OK tests/json/corpus/pad3.json count=2
+ACCEPT_OK tests/json/corpus/pad4.json count=2
+ACCEPT_OK tests/json/corpus/pad64.json count=2
+ACCEPT_OK tests/json/corpus/pad65.json count=2
+ACCEPT_OK tests/json/corpus/pair-d834.json count=1
+ACCEPT_OK tests/json/corpus/pair-i-json.json count=1
+ACCEPT_OK tests/json/corpus/pair-raw.json count=1
+ACCEPT_OK tests/json/corpus/raw-del.json count=1
+REFUSE_OK tests/json/corpus/raw-lf.json a=1/10 f=1/10
+REFUSE_OK tests/json/corpus/raw-nul.json a=1/10 f=1/10
+REFUSE_OK tests/json/corpus/raw-tab.json a=1/10 f=1/10
+REFUSE_OK tests/json/corpus/raw-us.json a=1/10 f=1/10
+REFUSE_OK tests/json/corpus/reversed-pair.json a=1/8 f=1/8
+ACCEPT_OK tests/json/corpus/sep-control-array.json count=3
+ACCEPT_OK tests/json/corpus/sep-control-multi.json count=5
+ACCEPT_OK tests/json/corpus/sep-control-object.json count=5
+REFUSE_OK tests/json/corpus/sep-double-comma.json a=1/2 f=1/2
+REFUSE_OK tests/json/corpus/sep-missing-colon.json a=1/11 f=1/11
+REFUSE_OK tests/json/corpus/sep-missing-comma.json a=1/12 f=1/12
+REFUSE_OK tests/json/corpus/sep-missing-object-comma.json a=1/12 f=1/12
+REFUSE_OK tests/json/corpus/sep-trailing-comma-array.json a=1/2 f=1/2
+REFUSE_OK tests/json/corpus/sep-trailing-comma-object.json a=1/2 f=1/2
+REFUSE_OK tests/json/corpus/trail-brace.json a=1/2 f=1/2
+REFUSE_OK tests/json/corpus/trail-closer.json a=1/15 f=1/15
+REFUSE_OK tests/json/corpus/trail-comma.json a=1/15 f=1/15
+REFUSE_OK tests/json/corpus/trail-nul.json a=1/3 f=1/3
+REFUSE_OK tests/json/corpus/trail-two.json a=1/15 f=1/15
+ACCEPT_OK tests/json/corpus/utf8-10000.json count=1
+ACCEPT_OK tests/json/corpus/utf8-10fffd.json count=1
+ACCEPT_OK tests/json/corpus/utf8-e9.json count=1
+ACCEPT_OK tests/json/corpus/utf8-euro.json count=1
+REFUSE_OK tests/json/corpus/utf8-ff.json a=1/7 f=1/7
+REFUSE_OK tests/json/corpus/utf8-fivebyte.json a=1/7 f=1/7
+ACCEPT_OK tests/json/corpus/utf8-gothic.json count=1
+REFUSE_OK tests/json/corpus/utf8-lone80.json a=1/7 f=1/7
+REFUSE_OK tests/json/corpus/utf8-overlong2.json a=1/7 f=1/7
+REFUSE_OK tests/json/corpus/utf8-overlong3.json a=1/7 f=1/7
+REFUSE_OK tests/json/corpus/utf8-surrogate2.json a=1/7 f=1/7
+REFUSE_OK tests/json/corpus/utf8-surrogate.json a=1/7 f=1/7
+REFUSE_OK tests/json/corpus/utf8-toobig.json a=1/7 f=1/7
+REFUSE_OK tests/json/corpus/utf8-trunc2.json a=1/7 f=1/7
+REFUSE_OK tests/json/corpus/utf8-trunc3.json a=1/7 f=1/7
+ACCEPT entry=V total=237 diff=0 accept_diff=0 status_diff=0 refusal_word_diff=21 limit_diff=0 delegate_checks=470 delegate_diff=0

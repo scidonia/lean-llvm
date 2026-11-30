@@ -9,6 +9,7 @@ passes the archive that defines them.  The arm-A-only instrument is
 -/
 import LeanLLVM.JSON.StructuralArmA
 import LeanLLVM.JSON.StructuralArmB
+import LeanLLVM.JSON.StructuralFoldVariants
 
 namespace LeanLLVM.JSON.StructuralPair
 
@@ -40,9 +41,23 @@ def armB : Arm where
 
 end LeanLLVM.JSON.StructuralPair
 
+open LeanLLVM.JSON
 open LeanLLVM.JSON.StructuralArmA
 open LeanLLVM.JSON.StructuralPair
 open LeanLLVM.JSON.StructuralDriver
+
+/-- Arm A with the fast fold over the same packed tape.  The producer, the
+parse-only observable and the freshness observable are `armA`'s; only the fold
+that turns the records into a summary changes. -/
+def armAFast : Arm where
+  name := "A-fastfold"
+  reuse := "none"
+  summaryCore := fun doc => do
+    match parseBytesNativeTape Limits.default doc with
+    | .ok t => pure (.ok (StructuralFoldVariants.summaryOfTapeKind t))
+    | .error e => pure (.error (repr e).pretty)
+  parseOnlyCore := armA.parseOnlyCore
+  freshAddr := armA.freshAddr
 
 def main (args : List String) : IO UInt32 := do
   -- The gate alternates which arm runs first between paired rounds, so the
@@ -50,5 +65,5 @@ def main (args : List String) : IO UInt32 := do
   -- before any document is loaded or timed: neither arm's core changes.
   let order ← IO.getEnv "STRUCTURAL_ORDER"
   match order with
-  | some "ba" => runMain [armB, armA] args
-  | _ => runMain [armA, armB] args
+  | some "ba" => runMain [armB, armAFast, armA] args
+  | _ => runMain [armA, armAFast, armB] args

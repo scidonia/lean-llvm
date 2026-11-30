@@ -1,0 +1,10 @@
+host=nixos
+kernel=Linux 6.18.64 x86_64
+cpu_model=AMD EPYC 9B45
+nproc=8
+affinity_cpu=0
+reps=21 rounds=6
+manifest_sha256=768dd0081f6219ecf95304c0e54164d441c276de3dba21f4529c01be3b6469ae
+pair_sha256=155bd77f4d7a9ca62d22ba7b95ef41bc8353608bfef3ab466541986457a99011
+archive_sha256=a0e08a1a2b426b38afbff7b0b03a488172b9d01f810d56fa59e92ec6732d5b4b
+cc=clang version 21.1.8

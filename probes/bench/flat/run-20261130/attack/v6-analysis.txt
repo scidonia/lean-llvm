@@ -1,0 +1,114 @@
+reps=21 rounds=6 arms=9
+
+== call medians over rounds (ns) and ratio to the committed producer ==
+document                     A           H           R           E           F          NE          NS          S1           V
+dense-1m.json            1.000       0.837       0.796       0.796       0.701       0.545       0.568       0.230       0.561
+nested-1m.json           1.000       0.676       0.546       0.541       0.546       0.573       0.498       0.185       0.537
+escaped-32k.json         1.000       0.924       0.904       0.898       0.810       0.319       0.760       0.223       0.502
+config-16k.json          1.000       0.854       0.815       0.815       0.690       0.498       0.607       0.278       0.515
+api-64k.json             1.000       0.859       0.836       0.838       0.705       0.502       0.663       0.265       0.518
+
+== absolute ns ==
+document                     A           H           R           E           F          NE          NS          S1           V
+dense-1m.json        2,105,765   1,761,574   1,675,705   1,675,449   1,477,017   1,147,708   1,195,764     483,690   1,180,472
+nested-1m.json       3,376,608   2,283,657   1,842,324   1,828,034   1,842,224   1,935,635   1,682,980     625,414   1,812,380
+escaped-32k.json        55,198      50,981      49,885      49,590      44,687      17,612      41,963      12,314      27,726
+config-16k.json         23,931      20,440      19,514      19,510      16,510      11,918      14,527       6,650      12,334
+api-64k.json            99,610      85,614      83,280      83,455      70,255      49,995      65,994      26,364      51,592
+
+== change attribution: time removed from the committed call ==
+
+hoist stream/token/capacity tests  (A-H)
+document                    ns    % of A    ratio
+dense-1m.json          344,192     16.3%    0.837
+nested-1m.json       1,092,950     32.4%    0.676
+escaped-32k.json         4,217      7.6%    0.924
+config-16k.json          3,491     14.6%    0.854
+api-64k.json            13,996     14.1%    0.859
+
+separator records in the grammar (gap removed)  (H-R)
+document                    ns    % of A    ratio
+dense-1m.json           85,868      4.1%    0.951
+nested-1m.json         441,332     13.1%    0.807
+escaped-32k.json         1,096      2.0%    0.979
+config-16k.json            926      3.9%    0.955
+api-64k.json             2,334      2.3%    0.973
+
+escape-free body bypasses the expander  (R-E)
+document                    ns    % of A    ratio
+dense-1m.json              256      0.0%    1.000
+nested-1m.json          14,291      0.4%    0.992
+escaped-32k.json           296      0.5%    0.994
+config-16k.json              4      0.0%    1.000
+api-64k.json              -175     -0.2%    1.002
+
+policy sink chosen once per call  (E-F)
+document                    ns    % of A    ratio
+dense-1m.json          198,432      9.4%    0.882
+nested-1m.json         -14,191     -0.4%    1.008
+escaped-32k.json         4,902      8.9%    0.901
+config-16k.json          3,000     12.5%    0.846
+api-64k.json            13,200     13.3%    0.842
+
+body validated without materialising (F-V)  (F-V)
+document                    ns    % of A    ratio
+dense-1m.json          296,545     14.1%    0.799
+nested-1m.json          29,844      0.9%    0.984
+escaped-32k.json        16,961     30.7%    0.620
+config-16k.json          4,176     17.4%    0.747
+api-64k.json            18,662     18.7%    0.734
+
+total validate-only vs committed  (A-V)
+document                    ns    % of A    ratio
+dense-1m.json          925,293     43.9%    0.561
+nested-1m.json       1,564,227     46.3%    0.537
+escaped-32k.json        27,472     49.8%    0.502
+config-16k.json         11,597     48.5%    0.515
+api-64k.json            48,017     48.2%    0.518
+
+total flat vs committed  (A-F)
+document                    ns    % of A    ratio
+dense-1m.json          628,748     29.9%    0.701
+nested-1m.json       1,534,383     45.4%    0.546
+escaped-32k.json        10,511     19.0%    0.810
+config-16k.json          7,422     31.0%    0.690
+api-64k.json            29,354     29.5%    0.705
+
+== flat producer phase split (ablation deltas of the same call) ==
+document              stage1      core    record  expander   policy    total ns
+dense-1m.json          32.7%     12.5%     19.0%     22.3%    13.4%   1,477,017
+nested-1m.json         33.9%     63.2%      8.6%     -5.1%    -0.8%   1,842,224
+escaped-32k.json       27.6%     -5.2%      6.1%     60.6%    11.0%      44,687
+config-16k.json        40.3%      1.7%     12.0%     27.8%    18.2%      16,510
+api-64k.json           37.5%      8.8%      6.1%     28.8%    18.8%      70,255
+
+== the four old phases, for the same documents (committed attribution) ==
+document             stage1     core   record  expander
+dense-1m.json         21.9%    35.2%    21.1%     11.2%
+nested-1m.json        17.8%    39.8%    31.9%      9.6%
+escaped-32k.json      21.3%    18.6%    15.2%     40.9%
+config-16k.json       26.2%    30.4%    20.0%     15.0%
+api-64k.json          24.4%    32.5%    19.6%     13.7%
+
+== the predeclared bar ==
+flat producer <= 0.78 of the committed call on at least two of
+dense-1m, nested-1m, escaped-32k
+  dense-1m.json      0.701  met
+  nested-1m.json     0.546  met
+  escaped-32k.json   0.810  miss
+  verdict: MET (2/3)
+
+== the escaped-32k attack bar (arm V) ==
+V <= 0.70 on escaped-32k, <= 0.70 on dense-1m, <= 0.56 on nested-1m
+  dense-1m.json      0.561  met  (limit 0.70)
+  nested-1m.json     0.537  met  (limit 0.56)
+  escaped-32k.json   0.502  met  (limit 0.70)
+  verdict: MET
+
+== digests and agreement ==
+AGREE rows: 5; disagreeing: 0
+  api-64k.json       status=0 count=17669 digest=b9b30385d81137de
+  config-16k.json    status=0 count=4205 digest=0d41f8bfdda2b5cd
+  dense-1m.json      status=0 count=489329 digest=868b22e35dfaebb1
+  escaped-32k.json   status=0 count=5473 digest=3c441f6efcb0888c
+  nested-1m.json     status=0 count=1048451 digest=2f230641b1f797df

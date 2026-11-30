@@ -34,6 +34,10 @@ reps=${REPS:-21}
 trials=${TRIALS:-5}
 cpu=${CPU:-0}
 opt=${OPT:--O3}
+# 0: the flat walk that materialises a decoded body through the certified
+# expander; 1: the walk that validates a body from the escape list without
+# materialising it.
+flat_validate=${FLAT_VALIDATE:-0}
 
 check_only=0
 bench_only=0
@@ -70,10 +74,24 @@ printf 'adapter flags: -march=x86-64-v3 -mpclmul -std=gnu11 %s\n' "$leanflags"
 # `TAPE_WALK_DIRECT`, so the walk and the writer are one object and every sink
 # call in the walk is a direct call.
 objs=()
-for f in s1_block entry escape utf8 tape_native; do
+for f in s1_block entry escape utf8 tape_native tape_flat; do
   "$cc" "${kflags[@]}" -c "$repo/kernel/json/$f.c" -o "$work/$f.o" || die "kernel/json/$f.c did not build"
   objs+=("$work/$f.o")
 done
+# The flat entry's two walk instances: policy-free (the common call) and
+# policy-guarding (documents with a 0xB7 or 0xBF byte).  Each carries its own
+# renamed stage-2 entry, so both can live in one archive.
+"$cc" "${kflags[@]}" -DFLAT_WALK_NAME=leanllvm_json_walk_flat_nopol \
+  -DFLAT_STAGE2_NAME=stage2_flat_nopol -DFLAT_SEP=1 -DFLAT_SKIP_EXPANDER=1 \
+  -DFLAT_POLICY=0 -DFLAT_VALIDATE_ONLY="$flat_validate" \
+  -c "$repo/kernel/json/tape_flat_walk.c" \
+  -o "$work/tape_flat_walk_nopol.o" || die "tape_flat_walk.c (nopol) did not build"
+"$cc" "${kflags[@]}" -DFLAT_WALK_NAME=leanllvm_json_walk_flat_pol \
+  -DFLAT_STAGE2_NAME=stage2_flat_pol -DFLAT_SEP=1 -DFLAT_SKIP_EXPANDER=1 \
+  -DFLAT_POLICY=1 -DFLAT_VALIDATE_ONLY="$flat_validate" \
+  -c "$repo/kernel/json/tape_flat_walk.c" \
+  -o "$work/tape_flat_walk_pol.o" || die "tape_flat_walk.c (pol) did not build"
+objs+=("$work/tape_flat_walk_nopol.o" "$work/tape_flat_walk_pol.o")
 "$cc" -O2 -march=x86-64-v3 -mpclmul -std=gnu11 $leanflags \
   -c "$repo/kernel/json/tape_abi.c" -o "$work/tape_abi.o" ||
   die "kernel/json/tape_abi.c did not build"

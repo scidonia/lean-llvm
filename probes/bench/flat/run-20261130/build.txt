@@ -1,0 +1,469 @@
+kernel/json/escape.c:160:13: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+  160 |     ['"'] = '"', ['\\'] = '\\', ['/'] = '/', ['b'] = 8,
+      |             ^~~
+kernel/json/escape.c:159:19: note: previous initialization is here
+  159 |     [0 ... 255] = -1,
+      |                   ^~
+kernel/json/escape.c:160:27: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+  160 |     ['"'] = '"', ['\\'] = '\\', ['/'] = '/', ['b'] = 8,
+      |                           ^~~~
+kernel/json/escape.c:159:19: note: previous initialization is here
+  159 |     [0 ... 255] = -1,
+      |                   ^~
+kernel/json/escape.c:160:41: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+  160 |     ['"'] = '"', ['\\'] = '\\', ['/'] = '/', ['b'] = 8,
+      |                                         ^~~
+kernel/json/escape.c:159:19: note: previous initialization is here
+  159 |     [0 ... 255] = -1,
+      |                   ^~
+kernel/json/escape.c:160:54: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+  160 |     ['"'] = '"', ['\\'] = '\\', ['/'] = '/', ['b'] = 8,
+      |                                                      ^
+kernel/json/escape.c:159:19: note: previous initialization is here
+  159 |     [0 ... 255] = -1,
+      |                   ^~
+kernel/json/escape.c:161:13: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+  161 |     ['f'] = 12, ['n'] = 10, ['r'] = 13, ['t'] = 9
+      |             ^~
+kernel/json/escape.c:159:19: note: previous initialization is here
+  159 |     [0 ... 255] = -1,
+      |                   ^~
+kernel/json/escape.c:161:25: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+  161 |     ['f'] = 12, ['n'] = 10, ['r'] = 13, ['t'] = 9
+      |                         ^~
+kernel/json/escape.c:159:19: note: previous initialization is here
+  159 |     [0 ... 255] = -1,
+      |                   ^~
+kernel/json/escape.c:161:37: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+  161 |     ['f'] = 12, ['n'] = 10, ['r'] = 13, ['t'] = 9
+      |                                     ^~
+kernel/json/escape.c:159:19: note: previous initialization is here
+  159 |     [0 ... 255] = -1,
+      |                   ^~
+kernel/json/escape.c:161:49: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+  161 |     ['f'] = 12, ['n'] = 10, ['r'] = 13, ['t'] = 9
+      |                                                 ^
+kernel/json/escape.c:159:19: note: previous initialization is here
+  159 |     [0 ... 255] = -1,
+      |                   ^~
+8 warnings generated.
+kernel/json/escape.c:160:13: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+  160 |     ['"'] = '"', ['\\'] = '\\', ['/'] = '/', ['b'] = 8,
+      |             ^~~
+kernel/json/escape.c:159:19: note: previous initialization is here
+  159 |     [0 ... 255] = -1,
+      |                   ^~
+kernel/json/escape.c:160:27: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+  160 |     ['"'] = '"', ['\\'] = '\\', ['/'] = '/', ['b'] = 8,
+      |                           ^~~~
+kernel/json/escape.c:159:19: note: previous initialization is here
+  159 |     [0 ... 255] = -1,
+      |                   ^~
+kernel/json/escape.c:160:41: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+  160 |     ['"'] = '"', ['\\'] = '\\', ['/'] = '/', ['b'] = 8,
+      |                                         ^~~
+kernel/json/escape.c:159:19: note: previous initialization is here
+  159 |     [0 ... 255] = -1,
+      |                   ^~
+kernel/json/escape.c:160:54: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+  160 |     ['"'] = '"', ['\\'] = '\\', ['/'] = '/', ['b'] = 8,
+      |                                                      ^
+kernel/json/escape.c:159:19: note: previous initialization is here
+  159 |     [0 ... 255] = -1,
+      |                   ^~
+kernel/json/escape.c:161:13: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+  161 |     ['f'] = 12, ['n'] = 10, ['r'] = 13, ['t'] = 9
+      |             ^~
+kernel/json/escape.c:159:19: note: previous initialization is here
+  159 |     [0 ... 255] = -1,
+      |                   ^~
+kernel/json/escape.c:161:25: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+  161 |     ['f'] = 12, ['n'] = 10, ['r'] = 13, ['t'] = 9
+      |                         ^~
+kernel/json/escape.c:159:19: note: previous initialization is here
+  159 |     [0 ... 255] = -1,
+      |                   ^~
+kernel/json/escape.c:161:37: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+  161 |     ['f'] = 12, ['n'] = 10, ['r'] = 13, ['t'] = 9
+      |                                     ^~
+kernel/json/escape.c:159:19: note: previous initialization is here
+  159 |     [0 ... 255] = -1,
+      |                   ^~
+kernel/json/escape.c:161:49: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+  161 |     ['f'] = 12, ['n'] = 10, ['r'] = 13, ['t'] = 9
+      |                                                 ^
+kernel/json/escape.c:159:19: note: previous initialization is here
+  159 |     [0 ... 255] = -1,
+      |                   ^~
+8 warnings generated.
+kernel/json/escape.c:160:13: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+  160 |     ['"'] = '"', ['\\'] = '\\', ['/'] = '/', ['b'] = 8,
+      |             ^~~
+kernel/json/escape.c:159:19: note: previous initialization is here
+  159 |     [0 ... 255] = -1,
+      |                   ^~
+kernel/json/escape.c:160:27: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+  160 |     ['"'] = '"', ['\\'] = '\\', ['/'] = '/', ['b'] = 8,
+      |                           ^~~~
+kernel/json/escape.c:159:19: note: previous initialization is here
+  159 |     [0 ... 255] = -1,
+      |                   ^~
+kernel/json/escape.c:160:41: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+  160 |     ['"'] = '"', ['\\'] = '\\', ['/'] = '/', ['b'] = 8,
+      |                                         ^~~
+kernel/json/escape.c:159:19: note: previous initialization is here
+  159 |     [0 ... 255] = -1,
+      |                   ^~
+kernel/json/escape.c:160:54: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+  160 |     ['"'] = '"', ['\\'] = '\\', ['/'] = '/', ['b'] = 8,
+      |                                                      ^
+kernel/json/escape.c:159:19: note: previous initialization is here
+  159 |     [0 ... 255] = -1,
+      |                   ^~
+kernel/json/escape.c:161:13: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+  161 |     ['f'] = 12, ['n'] = 10, ['r'] = 13, ['t'] = 9
+      |             ^~
+kernel/json/escape.c:159:19: note: previous initialization is here
+  159 |     [0 ... 255] = -1,
+      |                   ^~
+kernel/json/escape.c:161:25: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+  161 |     ['f'] = 12, ['n'] = 10, ['r'] = 13, ['t'] = 9
+      |                         ^~
+kernel/json/escape.c:159:19: note: previous initialization is here
+  159 |     [0 ... 255] = -1,
+      |                   ^~
+kernel/json/escape.c:161:37: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+  161 |     ['f'] = 12, ['n'] = 10, ['r'] = 13, ['t'] = 9
+      |                                     ^~
+kernel/json/escape.c:159:19: note: previous initialization is here
+  159 |     [0 ... 255] = -1,
+      |                   ^~
+kernel/json/escape.c:161:49: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+  161 |     ['f'] = 12, ['n'] = 10, ['r'] = 13, ['t'] = 9
+      |                                                 ^
+kernel/json/escape.c:159:19: note: previous initialization is here
+  159 |     [0 ... 255] = -1,
+      |                   ^~
+8 warnings generated.
+kernel/json/escape.c:160:13: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+  160 |     ['"'] = '"', ['\\'] = '\\', ['/'] = '/', ['b'] = 8,
+      |             ^~~
+kernel/json/escape.c:159:19: note: previous initialization is here
+  159 |     [0 ... 255] = -1,
+      |                   ^~
+kernel/json/escape.c:160:27: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+  160 |     ['"'] = '"', ['\\'] = '\\', ['/'] = '/', ['b'] = 8,
+      |                           ^~~~
+kernel/json/escape.c:159:19: note: previous initialization is here
+  159 |     [0 ... 255] = -1,
+      |                   ^~
+kernel/json/escape.c:160:41: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+  160 |     ['"'] = '"', ['\\'] = '\\', ['/'] = '/', ['b'] = 8,
+      |                                         ^~~
+kernel/json/escape.c:159:19: note: previous initialization is here
+  159 |     [0 ... 255] = -1,
+      |                   ^~
+kernel/json/escape.c:160:54: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+  160 |     ['"'] = '"', ['\\'] = '\\', ['/'] = '/', ['b'] = 8,
+      |                                                      ^
+kernel/json/escape.c:159:19: note: previous initialization is here
+  159 |     [0 ... 255] = -1,
+      |                   ^~
+kernel/json/escape.c:161:13: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+  161 |     ['f'] = 12, ['n'] = 10, ['r'] = 13, ['t'] = 9
+      |             ^~
+kernel/json/escape.c:159:19: note: previous initialization is here
+  159 |     [0 ... 255] = -1,
+      |                   ^~
+kernel/json/escape.c:161:25: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+  161 |     ['f'] = 12, ['n'] = 10, ['r'] = 13, ['t'] = 9
+      |                         ^~
+kernel/json/escape.c:159:19: note: previous initialization is here
+  159 |     [0 ... 255] = -1,
+      |                   ^~
+kernel/json/escape.c:161:37: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+  161 |     ['f'] = 12, ['n'] = 10, ['r'] = 13, ['t'] = 9
+      |                                     ^~
+kernel/json/escape.c:159:19: note: previous initialization is here
+  159 |     [0 ... 255] = -1,
+      |                   ^~
+kernel/json/escape.c:161:49: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+  161 |     ['f'] = 12, ['n'] = 10, ['r'] = 13, ['t'] = 9
+      |                                                 ^
+kernel/json/escape.c:159:19: note: previous initialization is here
+  159 |     [0 ... 255] = -1,
+      |                   ^~
+8 warnings generated.
+kernel/json/escape.c:160:13: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+  160 |     ['"'] = '"', ['\\'] = '\\', ['/'] = '/', ['b'] = 8,
+      |             ^~~
+kernel/json/escape.c:159:19: note: previous initialization is here
+  159 |     [0 ... 255] = -1,
+      |                   ^~
+kernel/json/escape.c:160:27: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+  160 |     ['"'] = '"', ['\\'] = '\\', ['/'] = '/', ['b'] = 8,
+      |                           ^~~~
+kernel/json/escape.c:159:19: note: previous initialization is here
+  159 |     [0 ... 255] = -1,
+      |                   ^~
+kernel/json/escape.c:160:41: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+  160 |     ['"'] = '"', ['\\'] = '\\', ['/'] = '/', ['b'] = 8,
+      |                                         ^~~
+kernel/json/escape.c:159:19: note: previous initialization is here
+  159 |     [0 ... 255] = -1,
+      |                   ^~
+kernel/json/escape.c:160:54: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+  160 |     ['"'] = '"', ['\\'] = '\\', ['/'] = '/', ['b'] = 8,
+      |                                                      ^
+kernel/json/escape.c:159:19: note: previous initialization is here
+  159 |     [0 ... 255] = -1,
+      |                   ^~
+kernel/json/escape.c:161:13: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+  161 |     ['f'] = 12, ['n'] = 10, ['r'] = 13, ['t'] = 9
+      |             ^~
+kernel/json/escape.c:159:19: note: previous initialization is here
+  159 |     [0 ... 255] = -1,
+      |                   ^~
+kernel/json/escape.c:161:25: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+  161 |     ['f'] = 12, ['n'] = 10, ['r'] = 13, ['t'] = 9
+      |                         ^~
+kernel/json/escape.c:159:19: note: previous initialization is here
+  159 |     [0 ... 255] = -1,
+      |                   ^~
+kernel/json/escape.c:161:37: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+  161 |     ['f'] = 12, ['n'] = 10, ['r'] = 13, ['t'] = 9
+      |                                     ^~
+kernel/json/escape.c:159:19: note: previous initialization is here
+  159 |     [0 ... 255] = -1,
+      |                   ^~
+kernel/json/escape.c:161:49: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+  161 |     ['f'] = 12, ['n'] = 10, ['r'] = 13, ['t'] = 9
+      |                                                 ^
+kernel/json/escape.c:159:19: note: previous initialization is here
+  159 |     [0 ... 255] = -1,
+      |                   ^~
+8 warnings generated.
+kernel/json/escape.c:160:13: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+  160 |     ['"'] = '"', ['\\'] = '\\', ['/'] = '/', ['b'] = 8,
+      |             ^~~
+kernel/json/escape.c:159:19: note: previous initialization is here
+  159 |     [0 ... 255] = -1,
+      |                   ^~
+kernel/json/escape.c:160:27: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+  160 |     ['"'] = '"', ['\\'] = '\\', ['/'] = '/', ['b'] = 8,
+      |                           ^~~~
+kernel/json/escape.c:159:19: note: previous initialization is here
+  159 |     [0 ... 255] = -1,
+      |                   ^~
+kernel/json/escape.c:160:41: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+  160 |     ['"'] = '"', ['\\'] = '\\', ['/'] = '/', ['b'] = 8,
+      |                                         ^~~
+kernel/json/escape.c:159:19: note: previous initialization is here
+  159 |     [0 ... 255] = -1,
+      |                   ^~
+kernel/json/escape.c:160:54: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+  160 |     ['"'] = '"', ['\\'] = '\\', ['/'] = '/', ['b'] = 8,
+      |                                                      ^
+kernel/json/escape.c:159:19: note: previous initialization is here
+  159 |     [0 ... 255] = -1,
+      |                   ^~
+kernel/json/escape.c:161:13: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+  161 |     ['f'] = 12, ['n'] = 10, ['r'] = 13, ['t'] = 9
+      |             ^~
+kernel/json/escape.c:159:19: note: previous initialization is here
+  159 |     [0 ... 255] = -1,
+      |                   ^~
+kernel/json/escape.c:161:25: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+  161 |     ['f'] = 12, ['n'] = 10, ['r'] = 13, ['t'] = 9
+      |                         ^~
+kernel/json/escape.c:159:19: note: previous initialization is here
+  159 |     [0 ... 255] = -1,
+      |                   ^~
+kernel/json/escape.c:161:37: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+  161 |     ['f'] = 12, ['n'] = 10, ['r'] = 13, ['t'] = 9
+      |                                     ^~
+kernel/json/escape.c:159:19: note: previous initialization is here
+  159 |     [0 ... 255] = -1,
+      |                   ^~
+kernel/json/escape.c:161:49: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+  161 |     ['f'] = 12, ['n'] = 10, ['r'] = 13, ['t'] = 9
+      |                                                 ^
+kernel/json/escape.c:159:19: note: previous initialization is here
+  159 |     [0 ... 255] = -1,
+      |                   ^~
+8 warnings generated.
+kernel/json/escape.c:160:13: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+  160 |     ['"'] = '"', ['\\'] = '\\', ['/'] = '/', ['b'] = 8,
+      |             ^~~
+kernel/json/escape.c:159:19: note: previous initialization is here
+  159 |     [0 ... 255] = -1,
+      |                   ^~
+kernel/json/escape.c:160:27: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+  160 |     ['"'] = '"', ['\\'] = '\\', ['/'] = '/', ['b'] = 8,
+      |                           ^~~~
+kernel/json/escape.c:159:19: note: previous initialization is here
+  159 |     [0 ... 255] = -1,
+      |                   ^~
+kernel/json/escape.c:160:41: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+  160 |     ['"'] = '"', ['\\'] = '\\', ['/'] = '/', ['b'] = 8,
+      |                                         ^~~
+kernel/json/escape.c:159:19: note: previous initialization is here
+  159 |     [0 ... 255] = -1,
+      |                   ^~
+kernel/json/escape.c:160:54: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+  160 |     ['"'] = '"', ['\\'] = '\\', ['/'] = '/', ['b'] = 8,
+      |                                                      ^
+kernel/json/escape.c:159:19: note: previous initialization is here
+  159 |     [0 ... 255] = -1,
+      |                   ^~
+kernel/json/escape.c:161:13: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+  161 |     ['f'] = 12, ['n'] = 10, ['r'] = 13, ['t'] = 9
+      |             ^~
+kernel/json/escape.c:159:19: note: previous initialization is here
+  159 |     [0 ... 255] = -1,
+      |                   ^~
+kernel/json/escape.c:161:25: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+  161 |     ['f'] = 12, ['n'] = 10, ['r'] = 13, ['t'] = 9
+      |                         ^~
+kernel/json/escape.c:159:19: note: previous initialization is here
+  159 |     [0 ... 255] = -1,
+      |                   ^~
+kernel/json/escape.c:161:37: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+  161 |     ['f'] = 12, ['n'] = 10, ['r'] = 13, ['t'] = 9
+      |                                     ^~
+kernel/json/escape.c:159:19: note: previous initialization is here
+  159 |     [0 ... 255] = -1,
+      |                   ^~
+kernel/json/escape.c:161:49: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+  161 |     ['f'] = 12, ['n'] = 10, ['r'] = 13, ['t'] = 9
+      |                                                 ^
+kernel/json/escape.c:159:19: note: previous initialization is here
+  159 |     [0 ... 255] = -1,
+      |                   ^~
+8 warnings generated.
+kernel/json/escape.c:160:13: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+  160 |     ['"'] = '"', ['\\'] = '\\', ['/'] = '/', ['b'] = 8,
+      |             ^~~
+kernel/json/escape.c:159:19: note: previous initialization is here
+  159 |     [0 ... 255] = -1,
+      |                   ^~
+kernel/json/escape.c:160:27: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+  160 |     ['"'] = '"', ['\\'] = '\\', ['/'] = '/', ['b'] = 8,
+      |                           ^~~~
+kernel/json/escape.c:159:19: note: previous initialization is here
+  159 |     [0 ... 255] = -1,
+      |                   ^~
+kernel/json/escape.c:160:41: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+  160 |     ['"'] = '"', ['\\'] = '\\', ['/'] = '/', ['b'] = 8,
+      |                                         ^~~
+kernel/json/escape.c:159:19: note: previous initialization is here
+  159 |     [0 ... 255] = -1,
+      |                   ^~
+kernel/json/escape.c:160:54: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+  160 |     ['"'] = '"', ['\\'] = '\\', ['/'] = '/', ['b'] = 8,
+      |                                                      ^
+kernel/json/escape.c:159:19: note: previous initialization is here
+  159 |     [0 ... 255] = -1,
+      |                   ^~
+kernel/json/escape.c:161:13: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+  161 |     ['f'] = 12, ['n'] = 10, ['r'] = 13, ['t'] = 9
+      |             ^~
+kernel/json/escape.c:159:19: note: previous initialization is here
+  159 |     [0 ... 255] = -1,
+      |                   ^~
+kernel/json/escape.c:161:25: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+  161 |     ['f'] = 12, ['n'] = 10, ['r'] = 13, ['t'] = 9
+      |                         ^~
+kernel/json/escape.c:159:19: note: previous initialization is here
+  159 |     [0 ... 255] = -1,
+      |                   ^~
+kernel/json/escape.c:161:37: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+  161 |     ['f'] = 12, ['n'] = 10, ['r'] = 13, ['t'] = 9
+      |                                     ^~
+kernel/json/escape.c:159:19: note: previous initialization is here
+  159 |     [0 ... 255] = -1,
+      |                   ^~
+kernel/json/escape.c:161:49: warning: initializer overrides prior initialization of this subobject [-Winitializer-overrides]
+  161 |     ['f'] = 12, ['n'] = 10, ['r'] = 13, ['t'] = 9
+      |                                                 ^
+kernel/json/escape.c:159:19: note: previous initialization is here
+  159 |     [0 ... 255] = -1,
+      |                   ^~
+8 warnings generated.
+
+== build ==
+compiler: clang version 21.1.8
+kernel_flags: -O3 -march=x86-64-v3 -mpclmul -std=gnu11 -falign-loops=64 -falign-functions=64 -I kernel/json
+bench_flags: -O2 -march=x86-64-v3 -std=gnu11 -I kernel/json
+exe=.lake/build/flat/flat-bench sha256=be9f7d8f97fe232f42a1ffdb2e549c2562f4d250fc04f557f33479b0c893ba09
+accept_exe=.lake/build/flat/flat-accept sha256=c7f6473fcbbe0e3b2d62c12952ebe90c249158d905ad96fbee5ce47a9f83b1be
+measured_archive sha256=cfa0c9430c596d071adf63a7f5e494f22b85ae78a5d1d4f448a643ba0b20f72d
+h_archive sha256=bea22ff3e061355d44905ae24a46a25a6e3438768e3a227bb684d602b713f883
+r_archive sha256=abf975dee4f86dd4a6888ad6ea95303c13e043a8b5f4cc132ab025f1c5238623
+e_archive sha256=da56e18f21aeb705c0150cfce612942bf2768756d0c5325949d92545d1f5e60b
+f_archive sha256=7a84b7f11c7f4ae9e5866181538b5419a7012610fd2df738adaee3483cd238dd
+ne_archive sha256=9d26ecbeb59e36acc9d5fb670e4fcbe61a5855b131a63dcd5530a40b8729f307
+ns_archive sha256=ffc386c720740b2a3ff264e41f57ec0e54c19388154e45108e197bc65e06104a
+s1_archive sha256=c4f183a6d3e350a3d522f3b93ad2fc6569aac6ee64df4a4506a9cc9471e98b9f
+
+== objects ==
+055fca3584e8e22ba39f30d124a5087ac18220be8c27271fd6eb8ec8e0781135  .lake/build/flat/measured/entry.o
+1f84fc9227643fe852545509331b714daa9116d5f93f7bed5d2c4b18f04c889c  .lake/build/flat/measured/escape.o
+300855c24527e7e2589ce54d1bc8a2d631a68d9ed71bbf913d7a6edfcfa20f4b  .lake/build/flat/measured/s1_block.o
+46db03798fa81e5fd749459d94fab2dfec3702447773e4785b4f11369a81aaea  .lake/build/flat/measured/tape_native.o
+f244b9a2eca6073c7b2aed4bc8b8325986d95ec0e54ce5e4242884e415de17c4  .lake/build/flat/measured/utf8.o
+055fca3584e8e22ba39f30d124a5087ac18220be8c27271fd6eb8ec8e0781135  .lake/build/flat/h/entry.o
+1f84fc9227643fe852545509331b714daa9116d5f93f7bed5d2c4b18f04c889c  .lake/build/flat/h/escape.o
+9bf480cda1b50ceb4d7c514fbe1ea77da44692e9549e4b5953eed7cbbc47d9ca  .lake/build/flat/h/llvm_flat_walk_h.o
+300855c24527e7e2589ce54d1bc8a2d631a68d9ed71bbf913d7a6edfcfa20f4b  .lake/build/flat/h/s1_block.o
+a117635e49fd1ad5bf17b3707e27683521f509b53a0aab078abefcdb747f0bd3  .lake/build/flat/h/tape_flat.o
+f244b9a2eca6073c7b2aed4bc8b8325986d95ec0e54ce5e4242884e415de17c4  .lake/build/flat/h/utf8.o
+055fca3584e8e22ba39f30d124a5087ac18220be8c27271fd6eb8ec8e0781135  .lake/build/flat/r/entry.o
+1f84fc9227643fe852545509331b714daa9116d5f93f7bed5d2c4b18f04c889c  .lake/build/flat/r/escape.o
+a886524d859575b349ac6c8fc64c1933ff30a83cb25f1111e1f0fdda56dca788  .lake/build/flat/r/llvm_flat_walk_r.o
+300855c24527e7e2589ce54d1bc8a2d631a68d9ed71bbf913d7a6edfcfa20f4b  .lake/build/flat/r/s1_block.o
+1e570cf69eb4d29cff8055db22feecdc939af1970b65c380506859673f8ad45f  .lake/build/flat/r/tape_flat.o
+f244b9a2eca6073c7b2aed4bc8b8325986d95ec0e54ce5e4242884e415de17c4  .lake/build/flat/r/utf8.o
+055fca3584e8e22ba39f30d124a5087ac18220be8c27271fd6eb8ec8e0781135  .lake/build/flat/e/entry.o
+1f84fc9227643fe852545509331b714daa9116d5f93f7bed5d2c4b18f04c889c  .lake/build/flat/e/escape.o
+267496e888baf151a84f4b8d669b2e4baef322952a583a0d3c940745b26889df  .lake/build/flat/e/llvm_flat_walk_e.o
+300855c24527e7e2589ce54d1bc8a2d631a68d9ed71bbf913d7a6edfcfa20f4b  .lake/build/flat/e/s1_block.o
+79cf0f28d7505fb09e0bb51c9a1c34d87a6363f9599f18a45894b44eac199c0b  .lake/build/flat/e/tape_flat.o
+f244b9a2eca6073c7b2aed4bc8b8325986d95ec0e54ce5e4242884e415de17c4  .lake/build/flat/e/utf8.o
+055fca3584e8e22ba39f30d124a5087ac18220be8c27271fd6eb8ec8e0781135  .lake/build/flat/f/entry.o
+1f84fc9227643fe852545509331b714daa9116d5f93f7bed5d2c4b18f04c889c  .lake/build/flat/f/escape.o
+423954dd76103f65e45d21a14605488ba993756278d35e3b79ba3f01b35c6ec8  .lake/build/flat/f/llvm_flat_walk_nopol.o
+a8065e5e801c8e2141bf318f7f2f9b35acc2857c09ff830339cd1658a55b4f1b  .lake/build/flat/f/llvm_flat_walk_pol.o
+300855c24527e7e2589ce54d1bc8a2d631a68d9ed71bbf913d7a6edfcfa20f4b  .lake/build/flat/f/s1_block.o
+f2d1ba50dd0f6bfd9cefa7b31b8edb696cb095c979d5e6b238561c4e5fb9d304  .lake/build/flat/f/tape_flat.o
+f244b9a2eca6073c7b2aed4bc8b8325986d95ec0e54ce5e4242884e415de17c4  .lake/build/flat/f/utf8.o
+055fca3584e8e22ba39f30d124a5087ac18220be8c27271fd6eb8ec8e0781135  .lake/build/flat/ne/entry.o
+1f84fc9227643fe852545509331b714daa9116d5f93f7bed5d2c4b18f04c889c  .lake/build/flat/ne/escape.o
+cb6826f562b7d44cfe1ac8c65f9e8fbec3bdeb77b505464bfb18c44f785b9aa6  .lake/build/flat/ne/llvm_flat_walk_ne.o
+300855c24527e7e2589ce54d1bc8a2d631a68d9ed71bbf913d7a6edfcfa20f4b  .lake/build/flat/ne/s1_block.o
+0cf34cf001b38284c3abe88471c945c974b4039bfb3030afe31fcdb8f7dc5501  .lake/build/flat/ne/tape_flat.o
+f244b9a2eca6073c7b2aed4bc8b8325986d95ec0e54ce5e4242884e415de17c4  .lake/build/flat/ne/utf8.o
+055fca3584e8e22ba39f30d124a5087ac18220be8c27271fd6eb8ec8e0781135  .lake/build/flat/ns/entry.o
+1f84fc9227643fe852545509331b714daa9116d5f93f7bed5d2c4b18f04c889c  .lake/build/flat/ns/escape.o
+408ec730893864a2ce16d09878018ea3d2b4e5bffb48d32a00fba1eb1beea5f3  .lake/build/flat/ns/llvm_flat_walk_ns.o
+300855c24527e7e2589ce54d1bc8a2d631a68d9ed71bbf913d7a6edfcfa20f4b  .lake/build/flat/ns/s1_block.o
+65c8e327f5fb4d47cfa57e6f93d3af78ab348b0a0f7044acae9bd519957c115b  .lake/build/flat/ns/tape_flat.o
+f244b9a2eca6073c7b2aed4bc8b8325986d95ec0e54ce5e4242884e415de17c4  .lake/build/flat/ns/utf8.o
+055fca3584e8e22ba39f30d124a5087ac18220be8c27271fd6eb8ec8e0781135  .lake/build/flat/s1/entry.o
+1f84fc9227643fe852545509331b714daa9116d5f93f7bed5d2c4b18f04c889c  .lake/build/flat/s1/escape.o
+300855c24527e7e2589ce54d1bc8a2d631a68d9ed71bbf913d7a6edfcfa20f4b  .lake/build/flat/s1/s1_block.o
+55733df143359a432d4a1bb9ad3dd5a8238f725ff2b40c41ea0c087f6cbafa9e  .lake/build/flat/s1/tape_flat.o
+f244b9a2eca6073c7b2aed4bc8b8325986d95ec0e54ce5e4242884e415de17c4  .lake/build/flat/s1/utf8.o
+
+== sources ==
+b27ca8229b437ad85569f39312b993c85b789efd55264a42b1cdd9318083cb8a  kernel/json/tape_native.c
+f4f00e2abd659b802cffa1c5352aec770ba51ea8e677d2a6ef445907f0abf1e6  kernel/json/tape_walk.c
+828f682738798b626cbbff46df8fadf50bdd1de48d790af2c4a5133782eac2f9  kernel/json/tape_flat.c
+2f0d18d5a96197765b13ea2e070bd0191e88b6941bb86ea5af7a55190743ff1c  kernel/json/tape_flat_walk.c
+b65a8b9b813a8ac103a3aea34fbbe1043cd530d9c2a8c9ea522d34751c807fd0  kernel/json/tape_flat.h
+892775bd5ddd5695ad34396968487da1347ba30c03519323a3908c9c42c3ef88  kernel/json/s1_block.c
+b28bc639385273fe14f61af6d5e0c1a19205a9f48e390893b23a53396213b49b  kernel/json/entry.c
+3dda2c9f5b926681a93ca135c11b3f7f584c52a9ad69dd37b41b7793a4820834  kernel/json/escape.c
+382a933422f19c36e54f24f260af6ce9a347cea8763639d95e99d75b15221793  kernel/json/utf8.c
+dd7c0c97b8c1302cb34dc2877cb8ef240f28a272cb6ba04946b63ac5cbc8d220  probes/bench/flat/flat-bench.c
+9555493735a9c980e504ab833e731516d7fa5c7dafe15b1080270766530d23ce  probes/bench/flat/flat-accept.c

@@ -25,6 +25,7 @@
    calls. */
 #include <lean/lean.h>
 
+#include "tape_flat.h"
 #include "tape_native.h"
 
 LEAN_EXPORT lean_obj_res leanllvm_json_tape_native(lean_obj_arg input,
@@ -44,8 +45,11 @@ LEAN_EXPORT lean_obj_res leanllvm_json_tape_native(lean_obj_arg input,
     dst = lean_sarray_cptr(out);
     rec = (uint64_t *)(void *)(dst + 16);
 
-    leanllvm_json_tape(data, (uint64_t)n, max_input, max_depth, max_tokens,
-                       rec, (uint64_t)cap, &o);
+    /* The flat entry takes its whole-document fast path when the caller stages
+       `n` records and at least `n` events, and delegates to the committed entry
+       otherwise; the ABI, the records and the outcome words are unchanged. */
+    leanllvm_json_tape_flat(data, (uint64_t)n, max_input, max_depth,
+                            max_tokens, rec, (uint64_t)cap, &o);
 
     lean_dec(input);
 

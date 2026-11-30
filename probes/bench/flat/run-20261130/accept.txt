@@ -1,0 +1,104 @@
+REFUSE_OK probes/bench/native-tape-errors/escape-hex.json a=1/6 f=1/6
+REFUSE_OK probes/bench/native-tape-errors/escape-short.json a=1/6 f=1/6
+REFUSE_OK probes/bench/native-tape-errors/literal-position.json a=1/3 f=1/3
+REFUSE_OK probes/bench/native-tape-errors/literal-trailing-nul.json a=1/3 f=1/3
+REFUSE_OK probes/bench/native-tape-errors/noncharacter-prefixed.json a=1/9 f=1/9
+REFUSE_OK probes/bench/native-tape-errors/num-fraction.json a=1/4 f=1/4
+REFUSE_OK probes/bench/native-tape-errors/num-hex.json a=1/4 f=1/4
+REFUSE_OK probes/bench/native-tape-errors/num-position.json a=1/4 f=1/4
+REFUSE_OK probes/bench/native-tape-errors/separator-brace.json a=1/12 f=1/12
+REFUSE_OK probes/bench/native-tape-errors/separator-comma.json a=1/12 f=1/12
+REFUSE_OK probes/bench/native-tape-errors/surrogate-after-escape.json a=1/8 f=1/8
+REFUSE_OK probes/bench/native-tape-errors/surrogate-unterminated.json a=1/5 f=1/1
+REFUSE_OK probes/bench/native-tape-errors/utf8-eof-truncated.json a=1/7 f=1/7
+REFUSE_OK probes/bench/native-tape-errors/utf8-in-string.json a=1/7 f=1/7
+REFUSE_OK probes/bench/native-tape-errors/utf8-outside.json a=1/7 f=1/7
+REFUSE_OK probes/bench/native-tape-errors/utf8-precedence.json a=1/7 f=1/7
+REFUSE_OK tests/json-adv/corpus/arr-bad-escape.json a=1/6 f=1/6
+REFUSE_OK tests/json-adv/corpus/arr-bad-literal.json a=1/3 f=1/3
+REFUSE_OK tests/json-adv/corpus/arr-bad-utf8.json a=1/7 f=1/7
+REFUSE_OK tests/json-adv/corpus/arr-control.json a=1/10 f=1/10
+REFUSE_OK tests/json-adv/corpus/arr-esc-trunc-u3.json a=1/6 f=1/6
+REFUSE_OK tests/json-adv/corpus/arr-exp-empty.json a=1/4 f=1/4
+REFUSE_OK tests/json-adv/corpus/arr-leading-zero.json a=1/4 f=1/4
+REFUSE_OK tests/json-adv/corpus/arr-minus.json a=1/4 f=1/4
+REFUSE_OK tests/json-adv/corpus/arr-trailing.json a=1/15 f=1/15
+REFUSE_OK tests/json-adv/corpus/arr-trailing-nul.json a=1/15 f=1/15
+REFUSE_OK tests/json-adv/corpus/arr-unclosed.json a=1/13 f=1/12
+REFUSE_OK tests/json-adv/corpus/arr-unexpected-byte.json a=1/2 f=1/2
+REFUSE_OK tests/json-adv/corpus/arr-unexpected-end.json a=1/1 f=1/2
+REFUSE_OK tests/json-adv/corpus/arr-unterminated-escape.json a=1/5 f=1/1
+REFUSE_OK tests/json-adv/corpus/arr-unterminated.json a=1/5 f=1/1
+REFUSE_OK tests/json-adv/corpus/arr-unterminated-surrogate.json a=1/5 f=1/1
+ACCEPT_OK tests/json-adv/corpus/arr-win-escape-64.json count=3
+REFUSE_OK tests/json-adv/corpus/arr-win-utf8-invalid-split.json a=1/7 f=1/7
+ACCEPT_OK tests/json-adv/corpus/arr-win-utf8-split.json count=3
+REFUSE_OK tests/json-adv/corpus/bom-doc.json a=1/16 f=1/16
+REFUSE_OK tests/json-adv/corpus/bom-only.json a=1/16 f=1/16
+ACCEPT_OK tests/json-adv/corpus/depth-127.json count=255
+ACCEPT_OK tests/json-adv/corpus/depth-128.json count=257
+REFUSE_OK tests/json-adv/corpus/depth-129.json a=3/0 f=3/0
+ACCEPT_OK tests/json-adv/corpus/dup-nested.json count=13
+ACCEPT_OK tests/json-adv/corpus/dup-three.json count=13
+ACCEPT_OK tests/json-adv/corpus/dup-two.json count=9
+REFUSE_OK tests/json-adv/corpus/empty-zero.json a=1/1 f=1/2
+REFUSE_OK tests/json-adv/corpus/esc-trunc-u0.json a=1/6 f=1/6
+REFUSE_OK tests/json-adv/corpus/esc-trunc-u3.json a=1/6 f=1/6
+REFUSE_OK tests/json-adv/corpus/lit-bad-case.json a=1/2 f=1/2
+REFUSE_OK tests/json-adv/corpus/lit-trunc.json a=1/3 f=1/3
+REFUSE_OK tests/json-adv/corpus/noncharacter-10ffff.json a=1/9 f=1/9
+REFUSE_OK tests/json-adv/corpus/noncharacter-fdd0.json a=1/9 f=1/9
+REFUSE_OK tests/json-adv/corpus/noncharacter-fffe.json a=1/9 f=1/9
+REFUSE_OK tests/json-adv/corpus/noncharacter-raw.json a=1/9 f=1/9
+REFUSE_OK tests/json-adv/corpus/num-exp-empty.json a=1/4 f=1/4
+ACCEPT_OK tests/json-adv/corpus/num-huge-exp.json count=1
+ACCEPT_OK tests/json-adv/corpus/num-huge-frac.json count=1
+ACCEPT_OK tests/json-adv/corpus/num-huge-int.json count=1
+REFUSE_OK tests/json-adv/corpus/num-leading-zero.json a=1/4 f=1/4
+REFUSE_OK tests/json-adv/corpus/num-minus.json a=1/4 f=1/4
+REFUSE_OK tests/json-adv/corpus/num-plus.json a=1/2 f=1/2
+REFUSE_OK tests/json-adv/corpus/num-trailing-dot.json a=1/4 f=1/4
+REFUSE_OK tests/json-adv/corpus/obj-bad-escape.json a=1/6 f=1/6
+REFUSE_OK tests/json-adv/corpus/obj-expect-comma.json a=1/12 f=1/12
+REFUSE_OK tests/json-adv/corpus/obj-noncharacter.json a=1/9 f=1/9
+REFUSE_OK tests/json-adv/corpus/obj-unclosed.json a=1/14 f=1/12
+REFUSE_OK tests/json-adv/corpus/obj-unpaired-surrogate.json a=1/8 f=1/8
+REFUSE_OK tests/json-adv/corpus/obj-unterminated-key.json a=1/5 f=1/1
+REFUSE_OK tests/json-adv/corpus/sep-missing-colon.json a=1/11 f=1/11
+REFUSE_OK tests/json-adv/corpus/sep-missing-comma.json a=1/12 f=1/12
+REFUSE_OK tests/json-adv/corpus/str-raw-control.json a=1/10 f=1/10
+REFUSE_OK tests/json-adv/corpus/str-unterm-body.json a=1/5 f=1/1
+REFUSE_OK tests/json-adv/corpus/str-unterm-escape.json a=1/5 f=1/1
+REFUSE_OK tests/json-adv/corpus/str-unterm-quote.json a=1/5 f=1/1
+REFUSE_OK tests/json-adv/corpus/str-unterm-surrogate.json a=1/5 f=1/1
+REFUSE_OK tests/json-adv/corpus/str-unterm-u.json a=1/5 f=1/1
+REFUSE_OK tests/json-adv/corpus/surrogate-double-high.json a=1/8 f=1/8
+REFUSE_OK tests/json-adv/corpus/surrogate-lone-high.json a=1/8 f=1/8
+REFUSE_OK tests/json-adv/corpus/surrogate-lone-low.json a=1/8 f=1/8
+REFUSE_OK tests/json-adv/corpus/surrogate-raw.json a=1/7 f=1/7
+REFUSE_OK tests/json-adv/corpus/surrogate-reversed.json a=1/8 f=1/8
+REFUSE_OK tests/json-adv/corpus/trail-array.json a=1/15 f=1/15
+REFUSE_OK tests/json-adv/corpus/trail-brace.json a=1/15 f=1/15
+REFUSE_OK tests/json-adv/corpus/trail-nul.json a=1/4 f=1/4
+REFUSE_OK tests/json-adv/corpus/trail-scalar.json a=1/15 f=1/15
+REFUSE_OK tests/json-adv/corpus/trail-two.json a=1/15 f=1/15
+REFUSE_OK tests/json-adv/corpus/trail-ws.json a=1/15 f=1/15
+REFUSE_OK tests/json-adv/corpus/utf8-ff.json a=1/7 f=1/7
+REFUSE_OK tests/json-adv/corpus/utf8-lone-cont.json a=1/7 f=1/7
+REFUSE_OK tests/json-adv/corpus/utf8-outside.json a=1/7 f=1/7
+REFUSE_OK tests/json-adv/corpus/utf8-overlong.json a=1/7 f=1/7
+REFUSE_OK tests/json-adv/corpus/utf8-toobig.json a=1/7 f=1/7
+REFUSE_OK tests/json-adv/corpus/utf8-trunc2.json a=1/7 f=1/7
+REFUSE_OK tests/json-adv/corpus/utf8-trunc3.json a=1/7 f=1/7
+ACCEPT_OK tests/json-adv/corpus/win-backslash-62.json count=1
+ACCEPT_OK tests/json-adv/corpus/win-escape-63.json count=1
+ACCEPT_OK tests/json-adv/corpus/win-escape-64.json count=1
+REFUSE_OK tests/json-adv/corpus/win-esc-trunc.json a=1/5 f=1/1
+ACCEPT_OK tests/json-adv/corpus/win-multibyte-end63.json count=1
+ACCEPT_OK tests/json-adv/corpus/win-multibyte-ok.json count=1
+ACCEPT_OK tests/json-adv/corpus/win-multibyte-split.json count=1
+ACCEPT_OK tests/json-adv/corpus/win-string-close-63.json count=1
+REFUSE_OK tests/json-adv/corpus/win-utf8-invalid-split.json a=1/7 f=1/7
+REFUSE_OK tests/json-adv/corpus/ws-mixed.json a=1/1 f=1/2
+REFUSE_OK tests/json-adv/corpus/ws-spaces.json a=1/1 f=1/2
+ACCEPT total=103 diff=0 accept_diff=0 status_diff=0 refusal_word_diff=17 limit_diff=0
