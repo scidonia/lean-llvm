@@ -231,6 +231,11 @@ def main(argv=None):
                     help="label a diagnostic build whose delivery arm does "
                          "not deliver the corpus's numbers; the delivery "
                          "digest is then recorded but not gated")
+    ap.add_argument("--deliver-builder", choices=("fast", "legacy"),
+                    default="fast",
+                    help="delivery builder to time; both shapes are in the "
+                         "module, so a paired run prices the change in one "
+                         "binary")
     args = ap.parse_args(argv)
 
     out = Path(args.out)
@@ -240,6 +245,8 @@ def main(argv=None):
 
     sys.path.insert(0, args.module_dir)
     import pdjson as mod
+
+    mod.set_deliver_builder(args.deliver_builder == "legacy")
 
     # Corpus identity.
     rows = []
@@ -276,6 +283,7 @@ def main(argv=None):
         f"rounds={args.rounds}",
         f"clock=time.perf_counter_ns",
         f"gc=disabled-during-timing",
+        f"deliver_builder={args.deliver_builder}",
     ]
     if args.ablate_label:
         meta.append(f"ablate_label={args.ablate_label}")

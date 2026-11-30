@@ -1,0 +1,31 @@
+yyjson_version=0.13.0
+compiler=clang version 21.1.8
+compiler_path=/nix/store/xjvnndnlp58385j5wvb55xzfyvh8zdmp-clang-wrapper-21.1.8/bin/clang
+python=Python 3.14.10 (main, Oct 25 2026, 17:12:00) [GCC 16.2.0] 
+python_executable=/nix/store/bya4ansy58az5133kryqp2cvrxbnz8qy-python3-3.14.10/bin/python3
+ext_suffix=.cpython-314-x86_64-linux-gnu.so
+kernel_flags=-O3 -march=x86-64-v3 -mpclmul -std=gnu11 -falign-loops=64 -falign-functions=64 -I /home/gavin/.omp/wt/final-int/kernel/json
+flat_validate=1
+yyjson_flags=-std=c11 -O3 -DNDEBUG -Wall -Wextra -Werror -fPIC -I /home/gavin/.omp/wt/final-int/probes/bench/yyjson/build/yyjson-0.13.0/src
+yyjson_link=lto
+source_yyjson_c_sha256=d2d58ef0a3b2267862dc363832c4f3185fd375aea933d5d3419d1a940d6ece2e
+source_yyjson_h_sha256=ef803cda5c06b8962face6dfa39c3284b3bcf3e73f4d7317664690cc779679ca
+source_pdjson_c_sha256=179cc68e5da625abfe3863d4ac19431c29630c3f97cd1327ab876fdb494ae9ae
+source_tape_flat_c_sha256=d45f16d0064f728cd0aa650a0e3cadf2b86568c31f847f9b7eeecb324e0f591d
+source_tape_flat_walk_c_sha256=6027439b99247d99f6a02acf101e6e1961db9c23d99cacc783faf621a1a9c76b
+source_tape_deliver_h_sha256=02cb5f76a362ed0e8cf279d136d595fbf191620767a09c10a3a4c1e49a689aa6
+archive_sha256=76622293007004535fc506d21758a7e570a1138ee249fb48358ef9fd4474300f
+deliver_archive_sha256=974dd0a7b03d2ed62cfd439e37420c0672548dc0abc10ce088188bbd3a5f38f5
+deliver_number_int_tag=9
+deliver_number_float_tag=13
+deliver_number_bigint_tag=11
+deliver_string_source_tag=10
+deliver_string_arena_tag=12
+deliver_number_record_words=2
+deliver_arena_bytes=n+64
+deliver_separator_records=0
+yyjson_o_sha256=97c91bd6237b1012d9b16bbaf91289a398f19d0f6bfcfebf6f89bb30e4b70caa
+module_sha256=1d844e5b4810938094ec29f0da7fae6f07ada3a358096f3c40b173c779aacba7
+tape_carry_ablate=0
+built_utc=2026-11-30T19:35:22Z
+host=Linux 7.0.0-43-generic x86_64

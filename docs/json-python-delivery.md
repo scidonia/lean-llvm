@@ -234,3 +234,48 @@ stores (~0.97). **There is no single-term path to Python parity.**
   and dropping the `ep` stream is ~1-2 k lines, a **new tape contract**, and it gives up the proved
   stage-1 boundary. On this evidence it is *required* for parity and it is not a tuning change;
 - **decode is not the target**, and the record shape alone moves `dense` from 2.13 to 1.95.
+
+## Sixth iteration: the builder's call shapes — 1.161 → 1.063, bar met
+
+The profile put ~4-5 points in the builder. The fix is call shape, not algorithm, and the isolated
+costs say why:
+
+| call | ns | replacement | ns |
+|---|---:|---|---:|
+| `PyList_Append` into a growing list | 4.80/item | `PyList_New(n)` + `PyList_SET_ITEM` | **2.09** |
+| `PyDict_SetItem`, empty | 13.43/item | `_PyDict_NewPresized(n)` + set | **10.81** |
+| `PyUnicode_FromStringAndSize`, ASCII | 17.69 | `PyUnicode_New` + memcpy | **14.44** |
+
+Members are collected on a scratch vector, the container is created at its final count, and delivery
+tag 10 is escape-free by the producer's own contract, so the escape scan is skipped. Object graphs
+are identical across arms (per-kind counts and digests equal), so the difference is call shape only.
+
+| | legacy | **fast** |
+|---|---:|---:|
+| full, all ten | 1.1608 / 1.1614 | **1.0634 / 1.0652** |
+| held-out six | 1.1899 | **1.0529** |
+| shapes | 1.1185 | **1.0793** |
+| **build** | 1.0007 | **0.8782** — faster than yyjson |
+| parse | 1.8914 | 1.9014 — untouched |
+
+**The bar (≤1.10) is met, twice.** In-situ build is 27.44 ns/object against yyjson's 31.19.
+
+### What remains, and it is all parse
+
+`api` 0.979, `config` 0.931, `nested` 0.882, `log` 1.001, `unicode` 1.015, `escaped-1m` 1.089,
+`escaped-32k` 1.127, `dense` 1.147, `numeric` 1.247, `geo` 1.312. **`geo` and `numeric` are parse-bound
+with builds already at 0.918 and 0.867 of yyjson**, which is exactly the number-conversion lane's
+target.
+
+One builder regression is recorded honestly: `dense-1m` (one 32,605-element array of 3-member dicts)
+pays scratch growth plus a copy, 29.42 vs 26.31 ns/obj, and is still 0.993 of yyjson. Recovering the
+count at the open record needs the producer; both builder-side ways of inferring it cost more than the
+growth they remove.
+
+**Caveat on absolute levels**: this session's legacy baseline is 1.1608, the published carried entry
+was 1.2112 — a session difference, not a code one. The claim is the **same-binary A/B** (9.2%
+improvement), and the parity comparison is this session's yyjson arm.
+
+Integrity: certified archive byte-identical (`766222930…`), deliver archive `974dd0a7…`, digests equal
+across stdlib/certified/deliver/yyjson on all ten, 16/16 refusals matching reason and offset. The
+extension builds here (CPython 3.14).

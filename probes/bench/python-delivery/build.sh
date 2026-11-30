@@ -147,14 +147,21 @@ link_mode=lto
 
 extflags=(-O3 -march=x86-64-v3 -mpclmul -std=gnu11 -fPIC -shared
           -I "$pinc" -I "$kdir" -I "$ydir")
-if ! "$cc" "${extflags[@]}" -flto "$here/pdjson.c" "$out/yyjson.o" \
+statsflags=()
+# PDJSON_STATS builds a diagnostic module: construction counters, the isolated
+# call bracket, and the original builder as its own entry.  The delivery module
+# keeps no counters and no selector cost.
+if [ -n "${PDJSON_STATS:-}" ]; then
+  statsflags+=(-DPDJSON_STATS)
+fi
+if ! "$cc" "${extflags[@]}" "${statsflags[@]}" -flto "$here/pdjson.c" "$out/yyjson.o" \
       "$out/libnative_tape.a" "$out/libdeliver_tape.a" -lm \
       -o "$out/pdjson$ext" 2>"$out/link-lto.log"; then
   echo "build: -flto link failed; rebuilding yyjson and the extension without LTO" >&2
   link_mode=no-lto
   yflags=(-std=c11 -O3 -DNDEBUG -Wall -Wextra -Werror -fPIC -I "$ydir")
   "$cc" "${yflags[@]}" -c "$ydir/yyjson.c" -o "$out/yyjson.o"
-  "$cc" "${extflags[@]}" "$here/pdjson.c" "$out/yyjson.o" \
+  "$cc" "${extflags[@]}" "${statsflags[@]}" "$here/pdjson.c" "$out/yyjson.o" \
       "$out/libnative_tape.a" "$out/libdeliver_tape.a" -lm \
       -o "$out/pdjson$ext"
 fi
@@ -188,11 +195,11 @@ if [ -n "${TAPE_CARRY_ABLATE:-}" ]; then
   ar rcs "$aout/libdeliver_tape.a" "$aout/tape_deliver.o" \
     "$aout/tape_deliver_walk_nopol.o" "$aout/tape_deliver_walk_pol.o"
   if [ "$link_mode" = lto ]; then
-    "$cc" "${extflags[@]}" -flto "$here/pdjson.c" "$out/yyjson.o" \
+    "$cc" "${extflags[@]}" "${statsflags[@]}" -flto "$here/pdjson.c" "$out/yyjson.o" \
       "$out/libnative_tape.a" "$aout/libdeliver_tape.a" -lm \
       -o "$aout/pdjson$ext"
   else
-    "$cc" "${extflags[@]}" "$here/pdjson.c" "$out/yyjson.o" \
+    "$cc" "${extflags[@]}" "${statsflags[@]}" "$here/pdjson.c" "$out/yyjson.o" \
       "$out/libnative_tape.a" "$aout/libdeliver_tape.a" -lm \
       -o "$aout/pdjson$ext"
   fi

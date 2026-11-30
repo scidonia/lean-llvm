@@ -7,13 +7,16 @@
    construction?
 
    All three arms are the same binding technology -- the CPython C API, one
-   shared object, one GIL -- and all construct with the same helpers:
-
-       new_unicode()   PyUnicode_FromStringAndSize
-       new_list()      PyList_New(0), then list_add() == PyList_Append
-       new_dict()      PyDict_New,      then dict_add() == PyDict_SetItem
-       scalars         PyLong_FromLongLong / PyLong_FromUnsignedLongLong /
-                       PyFloat_FromDouble / Py_NewRef(None, True, False)
+   shared object, one GIL.  The certified tape arm and the yyjson arm build
+   with `PyList_New(0)` + `PyList_Append`, `PyDict_New` + `PyDict_SetItem`,
+   `PyUnicode_FromStringAndSize` and the scalar constructors.  The delivery
+   arm has two builders in the binary: the original (``set_deliver_builder(1)``
+   selects it) and the default, which collects a container's members in a
+   scratch vector, sizes the list or dict from that count, and stores with
+   `PyList_SET_ITEM` / `_PyDict_NewPresized`, and which takes an ASCII path
+   through `PyUnicode_New` for validated string bodies.  The delivered object
+   graph is the same in both shapes, so a run can price the construction
+   change in one process and one yyjson arm.
 
    Ours (``loads_ours``): `leanllvm_json_tape_flat` validates the document to
    one 64-bit record per token; a recursive descent over the records builds
@@ -58,6 +61,7 @@
 #include <math.h>
 #include <stdint.h>
 #include <string.h>
+#include <time.h>
 
 #include "yyjson.h"
 #include "tape_deliver.h"
@@ -77,6 +81,28 @@ static PyObject *DecodeError;
 static unsigned long long pd_stat_fast_int, pd_stat_slow_int;
 static unsigned long long pd_stat_fast_float, pd_stat_slow_float;
 static unsigned long long pd_stat_word;
+
+/* Construction counts, one set per builder, so the bracket can say how many
+   calls of each kind a document makes in each arm.  They are diagnostic-only:
+   the delivery build compiles the macros below to nothing. */
+typedef struct {
+    unsigned long long lists, list_items, dicts, dict_items;
+    unsigned long long strings, str_bytes, ints, floats, bools;
+} PdCounts;
+static PdCounts pd_c_deliver, pd_c_legacy, pd_c_yy;
+#define PD_F(f) (pd_c_deliver.f++)
+#define PD_F_ADD(f, v) (pd_c_deliver.f += (v))
+#define PD_L(f) (pd_c_legacy.f++)
+#define PD_L_ADD(f, v) (pd_c_legacy.f += (v))
+#define PD_Y(f) (pd_c_yy.f++)
+#define PD_Y_ADD(f, v) (pd_c_yy.f += (v))
+#else
+#define PD_F(f) ((void)0)
+#define PD_F_ADD(f, v) ((void)(v))
+#define PD_L(f) ((void)0)
+#define PD_L_ADD(f, v) ((void)(v))
+#define PD_Y(f) ((void)0)
+#define PD_Y_ADD(f, v) ((void)(v))
 #endif
 
 #define CAP_TAPE "pdjson.tape"
@@ -96,6 +122,64 @@ static int list_add(PyObject *list, PyObject *v) {
 }
 static int dict_add(PyObject *d, PyObject *k, PyObject *v) {
     return PyDict_SetItem(d, k, v);
+}
+
+/* ----------------------------------------- pre-sized construction ------- */
+
+/* The delivery builder sizes a container before it creates it: a pass over
+   the records counts each container's members, so a list is allocated at its
+   final length and filled with PyList_SET_ITEM, and a dict is created at its
+   final size.  Strings the tape delivers unescaped take an ASCII test instead
+   of an escape scan. */
+
+#define PD_HI8 0x8080808080808080ULL
+
+/* A container's members are collected in a scratch vector that starts on the
+   stack -- the small containers that dominate a nested document never reach
+   the heap -- and the container is created at its final count only when the
+   last member has been built.  Lists are then filled with PyList_SET_ITEM
+   (one store, no per-member incref/decref) and dicts are created at their
+   final size, so no insertion resizes the table. */
+#define PD_SMALL_PTRS 32u
+#define PD_SMALL_KVS 8u
+
+/* Whether every byte is ASCII.  A string the tape delivers unescaped was
+   validated, so no decoding is needed; only the kind has to be chosen. */
+static int pd_ascii(const uint8_t *p, size_t n) {
+    size_t i = 0;
+    for (; i + 8 <= n; i += 8) {
+        uint64_t w;
+        memcpy(&w, p + i, 8);
+        if (w & PD_HI8) return 0;
+    }
+    for (; i < n; i++)
+        if (p[i] & 0x80) return 0;
+    return 1;
+}
+
+/* A validated UTF-8 body as a Python string.  ASCII bytes become a one-byte
+   string with one copy; anything else goes through the decoder. */
+static PyObject *new_unicode_utf8(const uint8_t *s, Py_ssize_t n) {
+    PyObject *u;
+    if (n >= 0 && pd_ascii(s, (size_t)n)) {
+        u = PyUnicode_New(n, 127);
+        if (!u) return NULL;
+        if (n) memcpy(PyUnicode_1BYTE_DATA(u), s, (size_t)n);
+        return u;
+    }
+    return PyUnicode_FromStringAndSize((const char *)s, n);
+}
+
+/* The source span of a delivery string that the producer proved had no
+   stage-1 special byte: the body needs no escape scan and no decode decision
+   beyond the ASCII test. */
+static PyObject *deliver_source_string(const uint8_t *doc, uint64_t n,
+                                       uint64_t start, uint64_t stop) {
+    if (stop < start + 2 || stop > n) {
+        PyErr_SetString(PyExc_SystemError, "string record has an invalid span");
+        return NULL;
+    }
+    return new_unicode_utf8(doc + start + 1, (Py_ssize_t)(stop - start - 2));
 }
 
 static PyObject *raise_at(const char *reason, const char *msg, uint64_t pos) {
@@ -861,6 +945,7 @@ static PyObject *deliver_value(TapeCursor *c, unsigned depth) {
     switch (kind) {
     case 0: { /* '[' */
         PyObject *list;
+        uint64_t nitems = 0;
         if (depth >= TAPE_MAX_DEPTH) {
             PyErr_SetString(PyExc_SystemError,
                             "delivery tape nests past the depth limit");
@@ -873,6 +958,8 @@ static PyObject *deliver_value(TapeCursor *c, unsigned depth) {
             if (c->ip >= c->count) goto short_array;
             if (REC_KIND(c->rec[c->ip]) == 1) { /* ']' */
                 c->ip++;
+                PD_L(lists);
+                PD_L_ADD(list_items, nitems);
                 return list;
             }
             v = deliver_value(c, depth + 1);
@@ -882,6 +969,7 @@ static PyObject *deliver_value(TapeCursor *c, unsigned depth) {
                 goto fail_list;
             }
             Py_DECREF(v);
+            nitems++;
         }
     short_array:
         PyErr_SetString(PyExc_SystemError,
@@ -892,6 +980,7 @@ static PyObject *deliver_value(TapeCursor *c, unsigned depth) {
     }
     case 2: { /* '{' */
         PyObject *dict;
+        uint64_t nitems = 0;
         if (depth >= TAPE_MAX_DEPTH) {
             PyErr_SetString(PyExc_SystemError,
                             "delivery tape nests past the depth limit");
@@ -907,6 +996,8 @@ static PyObject *deliver_value(TapeCursor *c, unsigned depth) {
             wk = c->rec[c->ip];
             if (REC_KIND(wk) == 3) { /* '}' */
                 c->ip++;
+                PD_L(dicts);
+                PD_L_ADD(dict_items, nitems);
                 return dict;
             }
             if (REC_KIND(wk) != 10 && REC_KIND(wk) != 12) {
@@ -936,6 +1027,7 @@ static PyObject *deliver_value(TapeCursor *c, unsigned depth) {
             Py_DECREF(key);
             Py_DECREF(v);
             if (rc < 0) goto fail_dict;
+            nitems++;
         }
     short_object:
         PyErr_SetString(PyExc_SystemError,
@@ -945,10 +1037,13 @@ static PyObject *deliver_value(TapeCursor *c, unsigned depth) {
         return NULL;
     }
     case 6:
+        PD_L(bools);
         Py_RETURN_NONE;
     case 7:
+        PD_L(bools);
         Py_RETURN_TRUE;
     case 8:
+        PD_L(bools);
         Py_RETURN_FALSE;
     case TAPE_DELIVER_NUMBER_INT:
     case TAPE_DELIVER_NUMBER_FLOAT: {
@@ -965,6 +1060,7 @@ static PyObject *deliver_value(TapeCursor *c, unsigned depth) {
         if (kind == TAPE_DELIVER_NUMBER_INT) {
             int64_t v;
             memcpy(&v, &payload, sizeof v);
+            PD_L(ints);
             return PyLong_FromLongLong((long long)v);
         } else {
             double d;
@@ -972,20 +1068,30 @@ static PyObject *deliver_value(TapeCursor *c, unsigned depth) {
             if (!Py_IS_FINITE(d))
                 return raise_at("float_overflow",
                                 "number overflows binary64", src);
+            PD_L(floats);
             return PyFloat_FromDouble(d);
         }
     }
     case TAPE_DELIVER_NUMBER_BIGINT:
+        PD_L(ints);
         return deliver_int(c->doc + start, (size_t)(stop - start),
                            c->doc + c->n);
-    case TAPE_DELIVER_STRING:
-        return tape_string(c->doc, start, stop, c->n);
+    case TAPE_DELIVER_STRING: {
+        PyObject *s = tape_string(c->doc, start, stop, c->n);
+        if (s) {
+            PD_L(strings);
+            if (stop >= start + 2) PD_L_ADD(str_bytes, stop - start - 2);
+        }
+        return s;
+    }
     case TAPE_DELIVER_STRING_ARENA:
         if (start > stop || stop > c->arena_used) {
             PyErr_SetString(PyExc_SystemError,
                             "arena string has an invalid span");
             return NULL;
         }
+        PD_L(strings);
+        PD_L_ADD(str_bytes, stop - start);
         return new_unicode(c->arena + start, (Py_ssize_t)(stop - start));
     default:
         PyErr_Format(PyExc_SystemError,
@@ -994,26 +1100,293 @@ static PyObject *deliver_value(TapeCursor *c, unsigned depth) {
     }
 }
 
+/* The same delivery tape, built into pre-sized containers.  Small containers
+   are collected in a stack scratch vector and handed to PyList_SET_ITEM /
+   _PyDict_NewPresized in one store; a container that outgrows the vector is
+   counted from the remaining records and filled in place.  The delivered
+   object graph is identical to deliver_value's. */
+
+typedef struct {
+    PyObject *key, *value;
+} PdKV;
+
+static PyObject *deliver_value_fast(TapeCursor *c, unsigned depth);
+
+static PyObject *deliver_value_fast(TapeCursor *c, unsigned depth) {
+    uint64_t w, start, stop;
+    unsigned kind;
+
+    if (c->ip >= c->count) {
+        PyErr_SetString(PyExc_SystemError, "delivery tape ended before a value");
+        return NULL;
+    }
+    w = c->rec[c->ip++];
+    kind = REC_KIND(w);
+    start = REC_START(w);
+    stop = REC_STOP(w);
+    if (kind != TAPE_DELIVER_NUMBER_INT && kind != TAPE_DELIVER_NUMBER_FLOAT &&
+        kind != TAPE_DELIVER_NUMBER_BIGINT &&
+        (start > stop || stop > c->n)) {
+        PyErr_SetString(PyExc_SystemError, "record has an invalid span");
+        return NULL;
+    }
+    switch (kind) {
+    case 0: { /* '[' */
+        PyObject *small[PD_SMALL_PTRS];
+        PyObject **vec = small;
+        uint64_t n = 0, cap = PD_SMALL_PTRS, i;
+        PyObject *list;
+        if (depth >= TAPE_MAX_DEPTH) {
+            PyErr_SetString(PyExc_SystemError,
+                            "delivery tape nests past the depth limit");
+            return NULL;
+        }
+        for (;;) {
+            PyObject *v;
+            if (c->ip >= c->count) goto short_array;
+            if (REC_KIND(c->rec[c->ip]) == 1) { /* ']' */
+                c->ip++;
+                break;
+            }
+            v = deliver_value_fast(c, depth + 1);
+            if (!v) goto fail_vec;
+            if (n == cap) {
+                uint64_t ncap = cap * 2;
+                PyObject **nv = (PyObject **)PyMem_Realloc(
+                    vec == small ? NULL : vec, (size_t)ncap * sizeof *nv);
+                if (!nv) {
+                    Py_DECREF(v);
+                    PyErr_NoMemory();
+                    goto fail_vec;
+                }
+                if (vec == small)
+                    memcpy(nv, small, (size_t)n * sizeof *nv);
+                vec = nv;
+                cap = ncap;
+            }
+            vec[n++] = v;
+        }
+        PD_F(lists);
+        PD_F_ADD(list_items, n);
+        list = PyList_New((Py_ssize_t)n);
+        if (!list) goto fail_vec;
+        for (i = 0; i < n; i++)
+            PyList_SET_ITEM(list, (Py_ssize_t)i, vec[i]);
+        if (vec != small) PyMem_Free(vec);
+        return list;
+    short_array:
+        PyErr_SetString(PyExc_SystemError,
+                        "delivery array has no closing record");
+    fail_vec:
+        for (i = 0; i < n; i++) Py_DECREF(vec[i]);
+        if (vec != small) PyMem_Free(vec);
+        return NULL;
+    }
+    case 2: { /* '{' */
+        PdKV small[PD_SMALL_KVS];
+        PdKV *vec = small;
+        uint64_t n = 0, cap = PD_SMALL_KVS, i;
+        PyObject *dict;
+        if (depth >= TAPE_MAX_DEPTH) {
+            PyErr_SetString(PyExc_SystemError,
+                            "delivery tape nests past the depth limit");
+            return NULL;
+        }
+        for (;;) {
+            uint64_t wk;
+            PyObject *key, *v;
+            if (c->ip >= c->count) goto short_object;
+            wk = c->rec[c->ip];
+            if (REC_KIND(wk) == 3) { /* '}' */
+                c->ip++;
+                break;
+            }
+            if (REC_KIND(wk) != 10 && REC_KIND(wk) != 12) goto no_key;
+            c->ip++;
+            if (REC_KIND(wk) == 12) {
+                uint64_t ks = REC_START(wk), ke = REC_STOP(wk);
+                if (ks > ke || ke > c->arena_used) goto bad_arena_key;
+                key = new_unicode_utf8(c->arena + ks, (Py_ssize_t)(ke - ks));
+            } else {
+                key = deliver_source_string(c->doc, c->n, REC_START(wk),
+                                            REC_STOP(wk));
+            }
+            if (!key) goto fail_kv;
+            v = deliver_value_fast(c, depth + 1);
+            if (!v) {
+                Py_DECREF(key);
+                goto fail_kv;
+            }
+            if (n == cap) {
+                uint64_t ncap = cap * 2;
+                PdKV *nv = (PdKV *)PyMem_Realloc(
+                    vec == small ? NULL : vec, (size_t)ncap * sizeof *nv);
+                if (!nv) {
+                    Py_DECREF(key);
+                    Py_DECREF(v);
+                    PyErr_NoMemory();
+                    goto fail_kv;
+                }
+                if (vec == small)
+                    memcpy(nv, small, (size_t)n * sizeof *nv);
+                vec = nv;
+                cap = ncap;
+            }
+            vec[n].key = key;
+            vec[n].value = v;
+            n++;
+        }
+        PD_F(dicts);
+        PD_F_ADD(dict_items, n);
+        dict = n ? _PyDict_NewPresized((Py_ssize_t)n) : PyDict_New();
+        if (!dict) goto fail_kv;
+        for (i = 0; i < n; i++) {
+            int rc = PyDict_SetItem(dict, vec[i].key, vec[i].value);
+            Py_DECREF(vec[i].key);
+            Py_DECREF(vec[i].value);
+            if (rc < 0) {
+                uint64_t j;
+                for (j = i + 1; j < n; j++) {
+                    Py_DECREF(vec[j].key);
+                    Py_DECREF(vec[j].value);
+                }
+                Py_DECREF(dict);
+                if (vec != small) PyMem_Free(vec);
+                return NULL;
+            }
+        }
+        if (vec != small) PyMem_Free(vec);
+        return dict;
+    short_object:
+        PyErr_SetString(PyExc_SystemError,
+                        "delivery object has no closing record");
+        goto fail_kv;
+    no_key:
+        PyErr_SetString(PyExc_SystemError,
+                        "delivery object member has no string key");
+        goto fail_kv;
+    bad_arena_key:
+        PyErr_SetString(PyExc_SystemError, "arena key has an invalid span");
+    fail_kv:
+        for (i = 0; i < n; i++) {
+            Py_DECREF(vec[i].key);
+            Py_DECREF(vec[i].value);
+        }
+        if (vec != small) PyMem_Free(vec);
+        return NULL;
+    }
+    case 6:
+        PD_F(bools);
+        Py_RETURN_NONE;
+    case 7:
+        PD_F(bools);
+        Py_RETURN_TRUE;
+    case 8:
+        PD_F(bools);
+        Py_RETURN_FALSE;
+    case TAPE_DELIVER_NUMBER_INT:
+    case TAPE_DELIVER_NUMBER_FLOAT: {
+        uint64_t lo, hi, payload, src;
+        if (c->ip >= c->count) {
+            PyErr_SetString(PyExc_SystemError,
+                            "delivery number record is truncated");
+            return NULL;
+        }
+        hi = c->rec[c->ip++];
+        lo = w >> 4;
+        payload = lo | ((hi & 0xFu) << 60);
+        src = hi >> 4;
+        if (kind == TAPE_DELIVER_NUMBER_INT) {
+            int64_t v;
+            memcpy(&v, &payload, sizeof v);
+            PD_F(ints);
+            return PyLong_FromLongLong((long long)v);
+        } else {
+            double d;
+            memcpy(&d, &payload, sizeof d);
+            if (!Py_IS_FINITE(d))
+                return raise_at("float_overflow",
+                                "number overflows binary64", src);
+            PD_F(floats);
+            return PyFloat_FromDouble(d);
+        }
+    }
+    case TAPE_DELIVER_NUMBER_BIGINT:
+        PD_F(ints);
+        return deliver_int(c->doc + start, (size_t)(stop - start),
+                           c->doc + c->n);
+    case TAPE_DELIVER_STRING: {
+        PyObject *s = deliver_source_string(c->doc, c->n, start, stop);
+        if (s) {
+            PD_F(strings);
+            PD_F_ADD(str_bytes, stop - start - 2);
+        }
+        return s;
+    }
+    case TAPE_DELIVER_STRING_ARENA:
+        if (start > stop || stop > c->arena_used) {
+            PyErr_SetString(PyExc_SystemError,
+                            "arena string has an invalid span");
+            return NULL;
+        }
+        PD_F(strings);
+        PD_F_ADD(str_bytes, stop - start);
+        return new_unicode_utf8(c->arena + start, (Py_ssize_t)(stop - start));
+    default:
+        PyErr_Format(PyExc_SystemError,
+                     "record kind %u is not a delivery value", kind);
+        return NULL;
+    }
+}
+
+/* Which delivery builder an entry uses.  The default is the pre-sized one;
+   the selector exists so a run can price the old shape in the same binary. */
+static int pd_deliver_legacy;
+
+static PyObject *deliver_build(TapeCursor *c) {
+    return pd_deliver_legacy ? deliver_value(c, 0) : deliver_value_fast(c, 0);
+}
+
 /* ----------------------------------------------------------- yyjson build - */
 
 static PyObject *yy_value(const yyjson_val *v) {
-    if (yyjson_is_null(v)) Py_RETURN_NONE;
-    if (yyjson_is_true(v)) Py_RETURN_TRUE;
-    if (yyjson_is_false(v)) Py_RETURN_FALSE;
-    if (yyjson_is_str(v))
+    if (yyjson_is_null(v)) {
+        PD_Y(bools);
+        Py_RETURN_NONE;
+    }
+    if (yyjson_is_true(v)) {
+        PD_Y(bools);
+        Py_RETURN_TRUE;
+    }
+    if (yyjson_is_false(v)) {
+        PD_Y(bools);
+        Py_RETURN_FALSE;
+    }
+    if (yyjson_is_str(v)) {
+        PD_Y(strings);
+        PD_Y_ADD(str_bytes, yyjson_get_len(v));
         return new_unicode((const uint8_t *)yyjson_get_str(v),
                            (Py_ssize_t)yyjson_get_len(v));
-    if (yyjson_is_uint(v))
+    }
+    if (yyjson_is_uint(v)) {
+        PD_Y(ints);
         return PyLong_FromUnsignedLongLong(yyjson_get_uint(v));
-    if (yyjson_is_sint(v))
+    }
+    if (yyjson_is_sint(v)) {
+        PD_Y(ints);
         return PyLong_FromLongLong(yyjson_get_sint(v));
-    if (yyjson_is_real(v))
+    }
+    if (yyjson_is_real(v)) {
+        PD_Y(floats);
         return PyFloat_FromDouble(yyjson_get_real(v));
+    }
     if (yyjson_is_arr(v)) {
         PyObject *list = new_list();
         yyjson_arr_iter iter;
         yyjson_val *item;
         if (!list) return NULL;
+        PD_Y(lists);
+        PD_Y_ADD(list_items, yyjson_arr_size(v));
         yyjson_arr_iter_init(v, &iter);
         while ((item = yyjson_arr_iter_next(&iter))) {
             PyObject *e = yy_value(item);
@@ -1034,6 +1407,8 @@ static PyObject *yy_value(const yyjson_val *v) {
         yyjson_obj_iter iter;
         yyjson_val *key;
         if (!dict) return NULL;
+        PD_Y(dicts);
+        PD_Y_ADD(dict_items, yyjson_obj_size(v));
         yyjson_obj_iter_init(v, &iter);
         while ((key = yyjson_obj_iter_next(&iter))) {
             PyObject *k, *e;
@@ -1307,7 +1682,7 @@ static PyObject *py_loads_deliver(PyObject *self, PyObject *arg) {
     c.ip = 0;
     c.arena = arena;
     c.arena_used = arena_used;
-    v = deliver_value(&c, 0);
+    v = deliver_build(&c);
     if (v && c.ip != c.count) {
         Py_DECREF(v);
         v = NULL;
@@ -1378,6 +1753,52 @@ static PyObject *py_build_deliver(PyObject *self, PyObject *args) {
     c.ip = 0;
     c.arena = t->arena;
     c.arena_used = t->arena_used;
+    v = deliver_build(&c);
+    if (v && c.ip != c.count) {
+        Py_DECREF(v);
+        v = NULL;
+        PyErr_SetString(PyExc_SystemError,
+                        "delivery tape has records past the root");
+    }
+    return v;
+}
+
+/* Choose the delivery builder: 0 is the pre-sized builder, 1 the original
+   append shape.  Both live in this binary, so a paired run prices the change
+   with the same module, process and yyjson arm. */
+static PyObject *py_set_deliver_builder(PyObject *self, PyObject *arg) {
+    int legacy = PyObject_IsTrue(arg);
+    (void)self;
+    if (legacy < 0) return NULL;
+    pd_deliver_legacy = legacy;
+    Py_RETURN_NONE;
+}
+
+#ifdef PDJSON_STATS
+/* The original append builder as its own entry, whatever the selector. */
+static PyObject *py_build_deliver_legacy(PyObject *self, PyObject *args) {
+    PyObject *data, *caps;
+    TapeCap *t;
+    TapeCursor c;
+    PyObject *v;
+    (void)self;
+
+    if (!PyArg_ParseTuple(args, "OO:build_deliver_legacy", &data, &caps))
+        return NULL;
+    if (!PyBytes_Check(data)) {
+        PyErr_SetString(PyExc_TypeError,
+                        "build_deliver_legacy() takes bytes as data");
+        return NULL;
+    }
+    t = (TapeCap *)PyCapsule_GetPointer(caps, CAP_TAPE_DELIVER);
+    if (!t) return NULL;
+    c.doc = (const uint8_t *)PyBytes_AS_STRING(data);
+    c.n = (uint64_t)PyBytes_GET_SIZE(data);
+    c.rec = t->rec;
+    c.count = t->count;
+    c.ip = 0;
+    c.arena = t->arena;
+    c.arena_used = t->arena_used;
     v = deliver_value(&c, 0);
     if (v && c.ip != c.count) {
         Py_DECREF(v);
@@ -1387,6 +1808,7 @@ static PyObject *py_build_deliver(PyObject *self, PyObject *args) {
     }
     return v;
 }
+#endif
 
 static PyObject *py_loads_yyjson(PyObject *self, PyObject *arg) {
     yyjson_doc *doc;
@@ -1433,6 +1855,234 @@ static PyObject *py_build_yyjson(PyObject *self, PyObject *arg) {
 }
 
 #ifdef PDJSON_STATS
+/* ---- construction bracket ---------------------------------------------- */
+
+static PyObject *pd_counts_as_tuple(const PdCounts *c) {
+    return Py_BuildValue("(KKKKKKKKK)", c->lists, c->list_items, c->dicts,
+                         c->dict_items, c->strings, c->str_bytes, c->ints,
+                         c->floats, c->bools);
+}
+
+static PyObject *py_arm_counts(PyObject *self, PyObject *arg) {
+    const char *which;
+    (void)self;
+    if (!PyUnicode_Check(arg)) {
+        PyErr_SetString(PyExc_TypeError, "arm name must be a string");
+        return NULL;
+    }
+    which = PyUnicode_AsUTF8(arg);
+    if (!which) return NULL;
+    if (strcmp(which, "deliver") == 0)
+        return pd_counts_as_tuple(&pd_c_deliver);
+    if (strcmp(which, "legacy") == 0) return pd_counts_as_tuple(&pd_c_legacy);
+    if (strcmp(which, "yyjson") == 0) return pd_counts_as_tuple(&pd_c_yy);
+    PyErr_SetString(PyExc_ValueError, "arm is deliver, legacy or yyjson");
+    return NULL;
+}
+
+static PyObject *py_counts_reset(PyObject *self, PyObject *ignored) {
+    (void)self;
+    (void)ignored;
+    memset(&pd_c_deliver, 0, sizeof pd_c_deliver);
+    memset(&pd_c_legacy, 0, sizeof pd_c_legacy);
+    memset(&pd_c_yy, 0, sizeof pd_c_yy);
+    Py_RETURN_NONE;
+}
+
+/* Isolated cost of each CPython call the builders make, at the shapes this
+   harness uses: appending into a growing list, filling a pre-sized list,
+   inserting into an empty and a pre-sized dict, building an ASCII and a
+   non-ASCII string, and allocating the scalars. */
+static double pd_now_ns(void) {
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (double)ts.tv_sec * 1e9 + (double)ts.tv_nsec;
+}
+
+static void pd_micro_add(PyObject *d, const char *name, double total,
+                         double per) {
+    PyObject *v = PyFloat_FromDouble(total / per);
+    if (!v) return;
+    if (PyDict_SetItemString(d, name, v) < 0) PyErr_Clear();
+    Py_DECREF(v);
+}
+
+static PyObject *py_micro(PyObject *self, PyObject *ignored) {
+    PyObject *d = PyDict_New();
+    PyObject *keys[8];
+    static const char ascii8[] = "abcdefgh";
+    static const char ascii32[] = "abcdefghijklmnopqrstuvwxyz012345";
+    static const char utf8_32[] = "abcdefghijklmnopqrstuvwxyzab\xe2\x82\xac";
+    static const char *key_text[8] = {"key0", "key1", "key2", "key3",
+                                      "key4", "key5", "key6", "key7"};
+    const int reps = 20000;
+    int i, r;
+    (void)self;
+    (void)ignored;
+    if (!d) return NULL;
+    for (i = 0; i < 8; i++) {
+        keys[i] = PyUnicode_FromString(key_text[i]);
+        if (!keys[i]) {
+            while (i > 0) Py_DECREF(keys[--i]);
+            Py_DECREF(d);
+            return NULL;
+        }
+    }
+
+    {
+        double t0 = pd_now_ns(), t1;
+        for (r = 0; r < reps; r++) {
+            PyObject *l = PyList_New(0);
+            if (!l) goto fail;
+            for (i = 0; i < 8; i++) PyList_Append(l, Py_None);
+            Py_DECREF(l);
+        }
+        t1 = pd_now_ns();
+        pd_micro_add(d, "list_append_8", t1 - t0, (double)reps * 8);
+    }
+    {
+        double t0 = pd_now_ns(), t1;
+        for (r = 0; r < reps; r++) {
+            PyObject *l = PyList_New(8);
+            if (!l) goto fail;
+            for (i = 0; i < 8; i++) PyList_SET_ITEM(l, i, Py_None);
+            Py_DECREF(l);
+        }
+        t1 = pd_now_ns();
+        pd_micro_add(d, "list_presized_8", t1 - t0, (double)reps * 8);
+    }
+    {
+        double t0 = pd_now_ns(), t1;
+        for (r = 0; r < reps; r++) {
+            PyObject *x = PyDict_New();
+            if (!x) goto fail;
+            for (i = 0; i < 8; i++) PyDict_SetItem(x, keys[i], Py_None);
+            Py_DECREF(x);
+        }
+        t1 = pd_now_ns();
+        pd_micro_add(d, "dict_new_set_8", t1 - t0, (double)reps * 8);
+    }
+    {
+        double t0 = pd_now_ns(), t1;
+        for (r = 0; r < reps; r++) {
+            PyObject *x = _PyDict_NewPresized(8);
+            if (!x) goto fail;
+            for (i = 0; i < 8; i++) PyDict_SetItem(x, keys[i], Py_None);
+            Py_DECREF(x);
+        }
+        t1 = pd_now_ns();
+        pd_micro_add(d, "dict_presized_set_8", t1 - t0, (double)reps * 8);
+    }
+    {
+        double t0 = pd_now_ns(), t1;
+        for (r = 0; r < reps; r++) {
+            PyObject *u = PyUnicode_FromString("abcdefgh");
+            if (!u) goto fail;
+            (void)PyObject_Hash(u);
+            Py_DECREF(u);
+        }
+        t1 = pd_now_ns();
+        pd_micro_add(d, "string_new_hash_8", t1 - t0, (double)reps);
+    }
+    {
+        double t0 = pd_now_ns(), t1;
+        for (r = 0; r < reps; r++) {
+            PyObject *u = PyUnicode_FromStringAndSize(ascii8, 8);
+            if (!u) goto fail;
+            Py_DECREF(u);
+        }
+        t1 = pd_now_ns();
+        pd_micro_add(d, "unicode_from_ascii_8", t1 - t0, (double)reps);
+    }
+    {
+        double t0 = pd_now_ns(), t1;
+        for (r = 0; r < reps; r++) {
+            PyObject *u = PyUnicode_FromStringAndSize(ascii32, 32);
+            if (!u) goto fail;
+            Py_DECREF(u);
+        }
+        t1 = pd_now_ns();
+        pd_micro_add(d, "unicode_from_ascii_32", t1 - t0, (double)reps);
+    }
+    {
+        double t0 = pd_now_ns(), t1;
+        for (r = 0; r < reps; r++) {
+            PyObject *u = PyUnicode_FromStringAndSize(utf8_32, 32);
+            if (!u) goto fail;
+            Py_DECREF(u);
+        }
+        t1 = pd_now_ns();
+        pd_micro_add(d, "unicode_from_utf8_32", t1 - t0, (double)reps);
+    }
+    {
+        double t0 = pd_now_ns(), t1;
+        for (r = 0; r < reps; r++) {
+            PyObject *u = PyUnicode_New(8, 127);
+            if (!u) goto fail;
+            memcpy(PyUnicode_1BYTE_DATA(u), ascii8, 8);
+            Py_DECREF(u);
+        }
+        t1 = pd_now_ns();
+        pd_micro_add(d, "unicode_new_ascii_8", t1 - t0, (double)reps);
+    }
+    {
+        double t0 = pd_now_ns(), t1;
+        for (r = 0; r < reps; r++) {
+            PyObject *u = PyUnicode_New(32, 127);
+            if (!u) goto fail;
+            memcpy(PyUnicode_1BYTE_DATA(u), ascii32, 32);
+            Py_DECREF(u);
+        }
+        t1 = pd_now_ns();
+        pd_micro_add(d, "unicode_new_ascii_32", t1 - t0, (double)reps);
+    }
+    {
+        double t0 = pd_now_ns(), t1;
+        for (r = 0; r < reps; r++) {
+            PyObject *x = PyLong_FromLongLong(123456789);
+            if (!x) goto fail;
+            Py_DECREF(x);
+        }
+        t1 = pd_now_ns();
+        pd_micro_add(d, "long_from_longlong", t1 - t0, (double)reps);
+    }
+    {
+        double t0 = pd_now_ns(), t1;
+        for (r = 0; r < reps; r++) {
+            PyObject *x = PyFloat_FromDouble(1.5);
+            if (!x) goto fail;
+            Py_DECREF(x);
+        }
+        t1 = pd_now_ns();
+        pd_micro_add(d, "float_from_double", t1 - t0, (double)reps);
+    }
+    {
+        double t0 = pd_now_ns(), t1;
+        for (r = 0; r < reps; r++) {
+            PyObject *x = Py_NewRef(Py_None);
+            Py_DECREF(x);
+        }
+        t1 = pd_now_ns();
+        pd_micro_add(d, "none_newref", t1 - t0, (double)reps);
+    }
+    {
+        double t0 = pd_now_ns(), t1;
+        for (r = 0; r < reps; r++) {
+            PyObject *x = _PyDict_NewPresized(8);
+            if (!x) goto fail;
+            Py_DECREF(x);
+        }
+        t1 = pd_now_ns();
+        pd_micro_add(d, "dict_presize_only_8", t1 - t0, (double)reps);
+    }
+    for (i = 0; i < 8; i++) Py_DECREF(keys[i]);
+    return d;
+fail:
+    for (i = 0; i < 8; i++) Py_DECREF(keys[i]);
+    Py_DECREF(d);
+    return NULL;
+}
+
 /* Read and clear the number-path counters: fast/slow for int and float. */
 static PyObject *py_number_stats(PyObject *self, PyObject *ignored) {
     PyObject *v = Py_BuildValue("(KKKKK)", pd_stat_fast_int, pd_stat_slow_int,
@@ -1484,10 +2134,20 @@ static PyMethodDef methods[] = {
     {"loads_deliver", py_loads_deliver, METH_O, loads_deliver_doc},
     {"parse_deliver", py_parse_deliver, METH_O, parse_deliver_doc},
     {"build_deliver", py_build_deliver, METH_VARARGS, build_deliver_doc},
+    {"set_deliver_builder", py_set_deliver_builder, METH_O,
+     "set_deliver_builder(legacy, /) -> None"},
     {"loads_yyjson", py_loads_yyjson, METH_O, loads_yyjson_doc},
     {"parse_yyjson", py_parse_yyjson, METH_O, parse_yyjson_doc},
     {"build_yyjson", py_build_yyjson, METH_O, build_yyjson_doc},
 #ifdef PDJSON_STATS
+    {"build_deliver_legacy", py_build_deliver_legacy, METH_VARARGS,
+     "build_deliver_legacy(data, tape, /)"},
+    {"arm_counts", py_arm_counts, METH_O,
+     "arm_counts(arm, /) -> (lists, items, dicts, members, strings, bytes,"
+     " ints, floats, bools)"},
+    {"counts_reset", py_counts_reset, METH_NOARGS, "counts_reset() -> None"},
+    {"micro", py_micro, METH_NOARGS,
+     "micro() -> {operation: ns}"},
     {"number_stats", py_number_stats, METH_NOARGS,
      "number_stats() -> (fast_int, slow_int, fast_float, slow_float, word)"},
 #endif

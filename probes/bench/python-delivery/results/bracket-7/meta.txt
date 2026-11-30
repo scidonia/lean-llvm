@@ -1,0 +1,12 @@
+documents=10
+total_objects=822735
+total_build_legacy_ns=24734103
+total_build_fast_ns=21498561
+total_build_yyjson_ns=23808256
+build_ratio_fast_over_yyjson_geomean=0.951370
+build_ratio_legacy_over_yyjson_geomean=1.075731
+build_ratio_fast_over_legacy_geomean=0.884394
+aggregate_ns_per_object_legacy=30.063
+aggregate_ns_per_object_fast=26.131
+aggregate_ns_per_object_yyjson=28.938
+aggregate_objects_per_ns_fast=0.038269

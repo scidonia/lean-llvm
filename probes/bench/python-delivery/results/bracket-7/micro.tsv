@@ -1,0 +1,15 @@
+# operation	ns
+dict_new_set_8	13.428
+dict_presize_only_8	18.876
+dict_presized_set_8	10.806
+float_from_double	7.285
+list_append_8	4.802
+list_presized_8	2.094
+long_from_longlong	8.682
+none_newref	0.245
+string_new_hash_8	23.733
+unicode_from_ascii_32	18.104
+unicode_from_ascii_8	17.694
+unicode_from_utf8_32	30.866
+unicode_new_ascii_32	14.716
+unicode_new_ascii_8	14.442

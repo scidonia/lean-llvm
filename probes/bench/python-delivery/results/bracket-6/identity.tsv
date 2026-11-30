@@ -1,0 +1,11 @@
+# doc	counts_agree	digest_agrees
+api-64k.json	yes	yes
+config-16k.json	yes	yes
+escaped-32k.json	yes	yes
+geo-64k.json	yes	yes
+log-64k.json	yes	yes
+unicode-32k.json	yes	yes
+dense-1m.json	yes	yes
+escaped-1m.json	yes	yes
+nested-1m.json	yes	yes
+numeric-1m.json	yes	yes
