@@ -44,8 +44,20 @@
        limit outcomes rather than validity verdicts. */
 #include "tape_bodyscan.h"
 #include "tape_sink.h"
+#ifdef TAPE_WALK_STREAM
+#include "tape_pos.h"
+#endif
+#ifdef TAPE_FUSED_PROBE
+extern uint64_t leanllvm_json_tape_fused_probe[10];
+#endif
 
-#define leanllvm_json_stage2 leanllvm_json_stage2_lib
+/* The stage-2 unit's entry is renamed so this inclusion does not collide with
+   the standalone `stage2.o`.  A translation unit that includes this walk a
+   second time (the fused producer) names its own copy. */
+#ifndef TAPE_WALK_STAGE2_NAME
+#define TAPE_WALK_STAGE2_NAME leanllvm_json_stage2_lib
+#endif
+#define leanllvm_json_stage2 TAPE_WALK_STAGE2_NAME
 #include "stage2.c"
 #undef leanllvm_json_stage2
 
@@ -142,6 +154,9 @@ typedef struct {
 #ifdef TAPE_WALK_DIRECT
     void *tw;   /* the writer the direct calls take */
 #endif
+#ifdef TAPE_WALK_STREAM
+    PosStream *ps;  /* the fused producer's position source */
+#endif
     uint64_t tokens;
     uint64_t max_tokens;
 } Walk;
@@ -162,6 +177,31 @@ static loads_result walk_limit(Walk *w, loads_reason reason, uint64_t offset) {
 
 /* The sink's own failure: the walk stops and reports the transport result,
    with the event's offset.  No further callback is made. */
+/* The entry-position source.  Staged, the walk indexes the whole document's
+   `ep` array; fused, the positions arrive from `tape_pos.h`, one block at a
+   time, and `k` is still the count consumed so a refusal path names the same
+   next index.  `EP_GAP` gives `od_gap_recover` its one-position lookahead from
+   the source instead of from `c.ix`. */
+#ifdef TAPE_WALK_STREAM
+#define EP_EMPTY(w)   (ps_left((w)->ps) == 0)
+#define EP_PEEK(w)    (ps_peek((w)->ps))
+#define EP_TAKE(w)    (k++, ps_take((w)->ps))
+#define EP_SKIP(w)    (k++, ps_skip((w)->ps), (void)0)
+#define EP_GAP(w, c, t)                                                       \
+    do {                                                                      \
+        (c)->ix = ps_nextslot((w)->ps);                                       \
+        (c)->nix = 1;                                                         \
+        (c)->k = 0;                                                           \
+        od_gap_recover((c), (t));                                             \
+    } while (0)
+#else
+#define EP_EMPTY(w)   (k >= nep)
+#define EP_PEEK(w)    (ep[k])
+#define EP_TAKE(w)    (ep[k++])
+#define EP_SKIP(w)    (k++, (void)0)
+#define EP_GAP(w, c, t) od_gap_recover((c), (t))
+#endif
+
 static loads_result walk_sink(Walk *w, loads_sink_status st, uint64_t offset) {
     if (st == LOADS_SINK_OK) return LOADS_OK;
     w->err->result =
@@ -217,7 +257,20 @@ static loads_result walk_body(Walk *w, OdCur *c, const uint8_t *win,
 
     saved = c->b;
     c->b = win;
+#ifdef TAPE_WALK_STREAM
+    /* The producer appends a block's escape positions when the grammar first
+       needs that block, so the list's count at this body is its count now, not
+       the value the walk was entered with. */
+    nxp = *w->ps->nxp;
+#endif
+#ifdef TAPE_FUSED_ABLATE_EXPAND
+    /* Diagnostic: deliver every body as source bytes, decoding none.  Valid
+       documents keep the same event sequence; an escaped body is not expanded
+       and the decoded-body scan does not run. */
+    form = 1;
+#else
     form = s2_string_body(c, body, len, scratch, &outn, xp, xj, nxp, NULL, NULL);
+#endif
     c->b = saved;
     if (!form) {
         uint64_t off = c->e->off;
@@ -271,12 +324,22 @@ static loads_result walk_body(Walk *w, OdCur *c, const uint8_t *win,
         (uint64_t)quote + 1);
 }
 
+#ifdef TAPE_WALK_STREAM
+static loads_result leanllvm_json_walk_stream(PosStream *ps,
+                                const uint8_t *doc,
+                                const uint8_t *win, uint64_t n,
+                                const uint32_t *xp, uint64_t nxp,
+                                uint8_t *scratch, uint64_t scratchcap,
+                                const loads_limits *lim,
+                                const loads_sink *sink, loads_error *err) {
+#else
 loads_result leanllvm_json_walk(const uint8_t *doc, const uint8_t *win,
                                 uint64_t n, const uint32_t *ep, uint64_t nep,
                                 const uint32_t *xp, uint64_t nxp,
                                 uint8_t *scratch, uint64_t scratchcap,
                                 const loads_limits *lim,
                                 const loads_sink *sink, loads_error *err) {
+#endif
     uint64_t k = 0, xj = 0;
     uint8_t stk[MAXD];
     uint32_t sp = 0;
@@ -297,6 +360,9 @@ loads_result leanllvm_json_walk(const uint8_t *doc, const uint8_t *win,
 #ifdef TAPE_WALK_DIRECT
     w.tw = sink->ctx;
 #endif
+#ifdef TAPE_WALK_STREAM
+    w.ps = ps;
+#endif
     w.tokens = 0;
     w.max_tokens = lim->max_tokens;
     /* The compiled container capacity bounds the request: a document deeper
@@ -310,15 +376,20 @@ loads_result leanllvm_json_walk(const uint8_t *doc, const uint8_t *win,
     memset(&c, 0, sizeof c);
     c.b = b;
     c.n = n;
+#ifdef TAPE_WALK_STREAM
+    c.ix = NULL;
+    c.nix = 0;
+#else
     c.ix = ep;
     c.nix = nep;
+#endif
     c.e = &e;
 
 value:
     /* A value position: with the entry stream exhausted the walk reaches its
        end-of-stream rule, which reports the document's length. */
-    if (k >= nep) return walk_invalid(&w, LOADS_REASON_UNEXPECTED_END, n);
-    p = ep[k++];
+    if (EP_EMPTY(&w)) return walk_invalid(&w, LOADS_REASON_UNEXPECTED_END, n);
+    p = EP_TAKE(&w);
     if (b[p] == '{') {
         if ((uint64_t)sp >= depth_lim)
             return walk_limit(&w, LOADS_REASON_DEPTH_EXCEEDED, p);
@@ -353,10 +424,10 @@ value:
 obj_first:
     /* An object's first member: `}` closes it, a key opens it, and every other
        byte is a refusal at its own position. */
-    if (k >= nep) return walk_invalid(&w, LOADS_REASON_UNEXPECTED_END, n);
-    p = ep[k];
+    if (EP_EMPTY(&w)) return walk_invalid(&w, LOADS_REASON_UNEXPECTED_END, n);
+    p = EP_PEEK(&w);
     if (b[p] == '}') {
-        k++;
+        EP_SKIP(&w);
         EV(&w, p);
         {
             loads_result r =
@@ -366,22 +437,22 @@ obj_first:
         goto close_obj;
     }
     if (b[p] != '"') return walk_invalid(&w, LOADS_REASON_UNEXPECTED_BYTE, p);
-    k++;
+    EP_SKIP(&w);
     goto key_body;
 
 obj_key:
     /* After a member's comma the next entry is a key. */
-    if (k >= nep) return walk_invalid(&w, LOADS_REASON_UNEXPECTED_END, n);
-    p = ep[k];
+    if (EP_EMPTY(&w)) return walk_invalid(&w, LOADS_REASON_UNEXPECTED_END, n);
+    p = EP_PEEK(&w);
     if (b[p] != '"') return walk_invalid(&w, LOADS_REASON_UNEXPECTED_BYTE, p);
-    k++;
+    EP_SKIP(&w);
 key_body:
     {
         uint32_t close;
         loads_result r;
-        if (k >= nep)
+        if (EP_EMPTY(&w))
             return walk_invalid(&w, LOADS_REASON_UNTERMINATED_STRING, p);
-        close = ep[k++];
+        close = EP_TAKE(&w);
         c.k = k;
         if (close >= n) return walk_invalid(&w, LOADS_REASON_UNEXPECTED_END, p);
         r = walk_body(&w, &c, win, scratch, scratchcap, xp, &xj, nxp, p, close,
@@ -394,9 +465,9 @@ string_value:
     {
         uint32_t close;
         loads_result r;
-        if (k >= nep)
+        if (EP_EMPTY(&w))
             return walk_invalid(&w, LOADS_REASON_UNTERMINATED_STRING, p);
-        close = ep[k++];
+        close = EP_TAKE(&w);
         c.k = k;
         if (close >= n) return walk_invalid(&w, LOADS_REASON_UNEXPECTED_END, p);
         r = walk_body(&w, &c, win, scratch, scratchcap, xp, &xj, nxp, p, close,
@@ -406,17 +477,17 @@ string_value:
     goto after_value;
 
 expect_colon:
-    if (k >= nep) return walk_invalid(&w, LOADS_REASON_EXPECTED_COLON, n);
-    p = ep[k++];
+    if (EP_EMPTY(&w)) return walk_invalid(&w, LOADS_REASON_EXPECTED_COLON, n);
+    p = EP_TAKE(&w);
     if (b[p] != ':') return walk_invalid(&w, LOADS_REASON_EXPECTED_COLON, p);
     goto value;
 
 arr_first:
     /* An array's first value: `]` closes it, everything else is a value. */
-    if (k >= nep) return walk_invalid(&w, LOADS_REASON_UNEXPECTED_END, n);
-    p = ep[k];
+    if (EP_EMPTY(&w)) return walk_invalid(&w, LOADS_REASON_UNEXPECTED_END, n);
+    p = EP_PEEK(&w);
     if (b[p] == ']') {
-        k++;
+        EP_SKIP(&w);
         EV(&w, p);
         {
             loads_result r =
@@ -440,15 +511,16 @@ after_value:
     if (sp == 0) {
         /* The root value is complete: any further entry is a refusal at that
            entry's position, and an exhausted stream accepts. */
-        if (k < nep) return walk_invalid(&w, LOADS_REASON_TRAILING_DATA, ep[k]);
+        if (!EP_EMPTY(&w))
+            return walk_invalid(&w, LOADS_REASON_TRAILING_DATA, EP_PEEK(&w));
         goto accept;
     }
-    if (k >= nep)
+    if (EP_EMPTY(&w))
         return walk_invalid(&w,
                             frame ? LOADS_REASON_EXPECTED_CLOSE_BRACKET
                                   : LOADS_REASON_EXPECTED_CLOSE_BRACE,
                             n);
-    p = ep[k++];
+    p = EP_TAKE(&w);
     if (frame == 0) {
         if (b[p] == '}') {
             EV(&w, p);
@@ -476,7 +548,7 @@ after_value:
 
 scalar:
     {
-        uint64_t ip = (k < nep) ? (uint64_t)ep[k] : n;
+        uint64_t ip = EP_EMPTY(&w) ? n : (uint64_t)EP_PEEK(&w);
         uint64_t ee = p;
         OdTok tok;
         tok.pos = p;
@@ -491,7 +563,7 @@ scalar:
                 size_t ei = 0;
                 if (!num_grammar(b + p, ee - p, &ei)) {
                     e.off = p + ei;
-                    od_gap_recover(&c, &tok);
+                    EP_GAP(&w, &c, &tok);
                     return walk_invalid(&w, LOADS_REASON_BAD_NUMBER, e.off);
                 }
                 /* The sink receives the source lexeme; no value has been
@@ -514,12 +586,12 @@ scalar:
                 else if (c0 == 'n') { lit = NE_LIT_NULL;  ln = 4; is_bool = 0; }
                 else {
                     e.off = p;
-                    od_gap_recover(&c, &tok);
+                    EP_GAP(&w, &c, &tok);
                     return walk_invalid(&w, LOADS_REASON_UNEXPECTED_BYTE, e.off);
                 }
                 if (!ne_lit(b + p, ee - p, lit, ln, &ei)) {
                     e.off = p + ei;
-                    od_gap_recover(&c, &tok);
+                    EP_GAP(&w, &c, &tok);
                     return walk_invalid(&w, LOADS_REASON_BAD_LITERAL, e.off);
                 }
                 EV(&w, p);
