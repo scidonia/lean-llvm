@@ -1,0 +1,13 @@
+pair_ten_document_corpus_rows=1080, agree=540, mismatch=0
+corpus_221=221 agree, rows identical to the baseline native-tape-check
+refusals_16=16 agree, rows identical to the baseline native-tape-check
+suite_4=4 agree
+corpus_manifest_sha256=890bda80e88f40e3b916591b31191e68978c7be3f804360042b406668163c3a2
+driver_manifest_sha256=178160b6ca3e36f6114d517e1d6e4b7d74c6cd4f9e04633708c3ca2f27f9649e
+pair_exe_sha256=189eee601eeb1502d4a3d49f04c3a66fbcfe21f41144607384cdf2024790245c
+archive_sha256=f42e5d68da7d5a80b8efc4430515eb21de2996a9a43020ae2eeb3ad07588e34b
+native_tape_check_sha256=3b077919b4c6c8f03e73cd21fb9413946b8737963c8e31913dc79992643ed711
+link_assert_correct=link succeeds, foldWordLoop at 0x24020
+link_assert_loop_pattern_broken=link fails: structural fold sections not found
+link_assert_both_patterns_broken=link fails: structural fold sections not found
+non_fold_exe_layout=leanllvm-depth-check has no .text.structural_fold and .text at its natural address

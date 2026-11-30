@@ -188,17 +188,20 @@ moreLinkArgs = [".lake/build/native-tape/libnative_tape.a"]
 # executable that links the native tape archive and the simdjson adapter.  The archives
 # are built by probes/bench/structural-bench.sh before the exe, since Lake does not
 # treat moreLinkArgs as an input.
+# The fold-timing instruments that link the shipped summary take the placement
+# script; exes that do not link it are left alone.  kernel/json/structural-fold.ld
+# explains the placement.
 [[lean_exe]]
 name = "leanllvm-json-structural-bench"
 srcDir = "probes/bench"
 root = "StructuralBench"
-moreLinkArgs = [".lake/build/native-tape/libnative_tape.a", ".lake/build/structural/structural_ptr.o"]
+moreLinkArgs = ["-Wl,--script=kernel/json/structural-fold.ld", ".lake/build/native-tape/libnative_tape.a", ".lake/build/structural/structural_ptr.o"]
 
 [[lean_exe]]
 name = "leanllvm-json-structural-pair"
 srcDir = "probes/bench"
 root = "StructuralPair"
-moreLinkArgs = [".lake/build/native-tape/libnative_tape.a", ".lake/build/simdjson-adapter/libll_simdjson_lean.a", ".lake/build/structural/structural_ptr.o", "-L/nix/store/jglxdk9y0yfk3mc9dbr675pfmv42a89y-simdjson-5.0.5/lib", "-lsimdjson", "-Wl,-rpath,/nix/store/jglxdk9y0yfk3mc9dbr675pfmv42a89y-simdjson-5.0.5/lib"]
+moreLinkArgs = ["-Wl,--script=kernel/json/structural-fold.ld", ".lake/build/native-tape/libnative_tape.a", ".lake/build/simdjson-adapter/libll_simdjson_lean.a", ".lake/build/structural/structural_ptr.o", "-L/nix/store/jglxdk9y0yfk3mc9dbr675pfmv42a89y-simdjson-5.0.5/lib", "-lsimdjson", "-Wl,-rpath,/nix/store/jglxdk9y0yfk3mc9dbr675pfmv42a89y-simdjson-5.0.5/lib"]
 
 # The output-contract instrument: arm A, the three ownership variants and arm B,
 # plus the attribution bracket over the shipped adapter's pieces.  The C
@@ -208,7 +211,7 @@ moreLinkArgs = [".lake/build/native-tape/libnative_tape.a", ".lake/build/simdjso
 name = "leanllvm-json-alloc-contract"
 srcDir = "probes/bench"
 root = "AllocContractBench"
-moreLinkArgs = [".lake/build/alloc-contract/liballoc_contract.a", ".lake/build/native-tape/libnative_tape.a", ".lake/build/simdjson-adapter/libll_simdjson_lean.a", ".lake/build/structural/structural_ptr.o", "-L/nix/store/jglxdk9y0yfk3mc9dbr675pfmv42a89y-simdjson-5.0.5/lib", "-lsimdjson", "-Wl,-rpath,/nix/store/jglxdk9y0yfk3mc9dbr675pfmv42a89y-simdjson-5.0.5/lib"]
+moreLinkArgs = ["-Wl,--script=kernel/json/structural-fold.ld", ".lake/build/alloc-contract/liballoc_contract.a", ".lake/build/native-tape/libnative_tape.a", ".lake/build/simdjson-adapter/libll_simdjson_lean.a", ".lake/build/structural/structural_ptr.o", "-L/nix/store/jglxdk9y0yfk3mc9dbr675pfmv42a89y-simdjson-5.0.5/lib", "-lsimdjson", "-Wl,-rpath,/nix/store/jglxdk9y0yfk3mc9dbr675pfmv42a89y-simdjson-5.0.5/lib"]
 
 # The fold-only instrument: the shipped fold, the unboxed variants and the C
 # reference over one pre-parsed tape.  The C fold is built by
@@ -218,7 +221,7 @@ moreLinkArgs = [".lake/build/alloc-contract/liballoc_contract.a", ".lake/build/n
 name = "leanllvm-json-fold-bench"
 srcDir = "probes/bench"
 root = "FoldBench"
-moreLinkArgs = [".lake/build/fold/fold_ref.o", ".lake/build/native-tape/libnative_tape.a"]
+moreLinkArgs = ["-Wl,--script=kernel/json/structural-fold.ld", ".lake/build/fold/fold_ref.o", ".lake/build/native-tape/libnative_tape.a"]
 
 # The delivery instrument: bytes to a Lean `Spec.Value`, for the native tape
 # and for simdjson, with the converter inside the timed region on both sides.
@@ -228,4 +231,4 @@ moreLinkArgs = [".lake/build/fold/fold_ref.o", ".lake/build/native-tape/libnativ
 name = "leanllvm-json-value-pair"
 srcDir = "probes/bench"
 root = "ValuePair"
-moreLinkArgs = [".lake/build/native-tape/libnative_tape.a", ".lake/build/value-pair/libll_simdjson_value.a", "-L/nix/store/jglxdk9y0yfk3mc9dbr675pfmv42a89y-simdjson-5.0.5/lib", "-lsimdjson", "-Wl,-rpath,/nix/store/jglxdk9y0yfk3mc9dbr675pfmv42a89y-simdjson-5.0.5/lib"]
+moreLinkArgs = ["-Wl,--script=kernel/json/structural-fold.ld", ".lake/build/native-tape/libnative_tape.a", ".lake/build/value-pair/libll_simdjson_value.a", "-L/nix/store/jglxdk9y0yfk3mc9dbr675pfmv42a89y-simdjson-5.0.5/lib", "-lsimdjson", "-Wl,-rpath,/nix/store/jglxdk9y0yfk3mc9dbr675pfmv42a89y-simdjson-5.0.5/lib"]

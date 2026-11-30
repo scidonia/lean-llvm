@@ -1,0 +1,22 @@
+session	context	document	binary	fold_us
+three	corpus endpoint	escaped-32k	baseline 46e2a2c	2.02
+three	corpus endpoint	escaped-32k	unpinned f01a4a0	2.54
+three	corpus endpoint	escaped-32k	pinned f01a4a0	2.01
+three	corpus endpoint	unicode-32k	baseline 46e2a2c	4.53
+three	corpus endpoint	unicode-32k	unpinned f01a4a0	5.75
+three	corpus endpoint	unicode-32k	pinned f01a4a0	4.49
+three	corpus endpoint	numeric-1m	baseline 46e2a2c	211.84
+three	corpus endpoint	numeric-1m	unpinned f01a4a0	191.48
+three	corpus endpoint	numeric-1m	pinned f01a4a0	214.89
+twobuild	heldout endpoint	escaped-32k	pinned build A	2.003
+twobuild	heldout endpoint	escaped-32k	pinned build B	1.993
+twobuild	heldout endpoint	escaped-32k	pinned build B + 12345-byte pad	2.003
+twobuild	heldout endpoint	unicode-32k	pinned build A	4.502
+twobuild	heldout endpoint	unicode-32k	pinned build B	4.496
+twobuild	heldout endpoint	unicode-32k	pinned build B + 12345-byte pad	4.471
+foldonly	tag stream	escaped-32k	natural phase 0x00	2.444
+foldonly	tag stream	escaped-32k	pinned phase 0x20	2.023
+foldonly	tag stream	unicode-32k	natural phase 0x00	5.333
+foldonly	tag stream	unicode-32k	pinned phase 0x20	4.451
+foldonly	tag stream	numeric-1m	natural phase 0x00	257.307
+foldonly	tag stream	numeric-1m	pinned phase 0x20	228.412

@@ -52,6 +52,18 @@ lake build leanllvm-json-structural-pair
 rm -f .lake/build/bin/leanllvm-native-tape-check
 lake build leanllvm-native-tape-check
 
+# The fold is pinned by kernel/json/structural-fold.ld. A KEEP that matches
+# nothing leaves the script silently ineffective, so check the address the
+# link produced: the hot loop must sit at the fixed 0x20 phase in its page.
+printf '# fold placement\n'
+fold_addr=$(nm -an .lake/build/bin/leanllvm-json-structural-pair 2>/dev/null |
+  awk '$3 ~ /_StructuralSummary_foldWordLoop___redArg$/ { print $1 }')
+case "$fold_addr" in
+  *020) printf 'foldWordLoop=%s (pinned phase 0x20)\n' "$fold_addr" ;;
+  *) printf 'SETUP: fold is not pinned: foldWordLoop at %s\n' "${fold_addr:-absent}" >&2
+     exit 2 ;;
+esac
+
 printf '# hashes\n'
 sha256sum \
   .lake/build/native-tape/libnative_tape.a \
