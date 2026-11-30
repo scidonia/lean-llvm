@@ -16,9 +16,13 @@ export LC_ALL=C
 repo=$(cd "$(dirname "$0")/../../.." && pwd)
 cd "$repo"
 
-cc=${CC:-clang}
+# The endpoint is compiled at the gate's compiler, not the dev shell's
+# CC=leanc: the dev shell exports CC/CXX as gcc wrappers, and inheriting them
+# built the pair's producer and adapter with gcc 16.2.0.
+cc=${KERNEL_CC:-clang}
 export FLAT_VALIDATE=${FLAT_VALIDATE:-0}
-cxx=${CXX:-clang++}
+export TAPE_BATCH=${TAPE_BATCH:-0}
+cxx=${VARIANT_CXX:-clang++}
 dev=/nix/store/m2i8165bayxxgzj3fbvdg6gihz6na93d-simdjson-5.0.5-dev
 lib=/nix/store/jglxdk9y0yfk3mc9dbr675pfmv42a89y-simdjson-5.0.5
 leaninc=/nix/store/bkkg0bxfw5xl46icjwkd1ap9d0f19rd3-lean4-4.35.0/include
