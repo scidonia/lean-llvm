@@ -100,3 +100,10 @@ build recipe is `probes/bench/flat/endpoint-build.sh` and `build.sh`, and both n
 To close it: commit the corpus (deterministic, with the manifest) or its generator, then re-run
 this measurement from a clean checkout and store `rows.tsv` beside the page. Until that exists,
 the honest status of these numbers is *measured once, recorded, not independently reproducible*.
+
+**Correction (30 November, later).** The 1.88 quoted here compares *our materialising path* with
+simdjson's **parse+walk arm**, which materialises no Lean value. It is therefore not a
+delivery comparison: the like-for-like measurement - the same Lean structure built on both
+sides, conversion counted on both - is `LeanDelivery`, and its result supersedes this row for
+any claim of the form "delivery is slower".
+

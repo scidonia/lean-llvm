@@ -55,3 +55,10 @@ reason/offset - precisely the class the replay hides.
 **Escape-unit level: equivalent, proved.** Certified adoption as the default producer waits on
 R1, R2 and the C refinement. Until then the 1.105 endpoint is a measured variant, and the
 materialising build (1.88) is the one whose certificate the tree holds.
+
+**Correction (30 November, later).** The 1.88 quoted here compares *our materialising path* with
+simdjson's **parse+walk arm**, which materialises no Lean value. It is therefore not a
+delivery comparison: the like-for-like measurement - the same Lean structure built on both
+sides, conversion counted on both - is `LeanDelivery`, and its result supersedes this row for
+any claim of the form "delivery is slower".
+

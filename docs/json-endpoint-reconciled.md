@@ -44,3 +44,10 @@ This ratio uses the **validate-only** build, which is not the default; the mater
 1.88. Parity therefore exists today only in a build whose trust boundary is a differential over
 237 documents and 470 delegation checks, with refusals replayed by Lean. Turning that into a
 claim needs the validator-acceptance proof, or the number is 1.88 and the programme continues.
+
+**Correction (30 November, later).** The 1.88 quoted here compares *our materialising path* with
+simdjson's **parse+walk arm**, which materialises no Lean value. It is therefore not a
+delivery comparison: the like-for-like measurement - the same Lean structure built on both
+sides, conversion counted on both - is `LeanDelivery`, and its result supersedes this row for
+any claim of the form "delivery is slower".
+

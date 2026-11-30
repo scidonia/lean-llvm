@@ -54,3 +54,10 @@ expander does that the tape never reads. Adopting the faster one moves the produ
 boundary from the certified expander to a differential (237 documents, 470 delegation checks,
 221+16 end-to-end, refusals replayed by Lean). That is evidence, and the obligation it leaves - the
 validator's acceptance equals the expander's - is not yet a proof.
+
+**Correction (30 November, later).** The 1.88 quoted here compares *our materialising path* with
+simdjson's **parse+walk arm**, which materialises no Lean value. It is therefore not a
+delivery comparison: the like-for-like measurement - the same Lean structure built on both
+sides, conversion counted on both - is `LeanDelivery`, and its result supersedes this row for
+any claim of the form "delivery is slower".
+
