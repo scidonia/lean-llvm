@@ -138,7 +138,7 @@
 #                 entry unit the detector is the measurement vocabulary without
 #                 `xl_`, whose names are checked separately against the
 #                 exemption the README records, and the unit's public symbols
-#                 are asserted to be exactly its three ABI functions.
+#                 are asserted to be exactly its four emitters and table.
 #   --vendor      C4: `sha256sum -c` over `measured/SHA256SUMS`, the anchored
 #                 line ranges of `measured/s1fuse.h`, and — while it survives —
 #                 a live `diff -u` against the scratch tree the set was copied
@@ -1764,12 +1764,12 @@ EOF
     fi
     hits=$(nm -g --defined-only "$work/kernel.o" | awk '{ print $3 }' | LC_ALL=C sort | tr '\n' ' ')
     hits=${hits% }
-    if [ "$hits" != "leanllvm_json_entry_b3 leanllvm_json_entry_b8 leanllvm_json_entry_pos8 leanllvm_json_entry_table" ]; then
+    if [ "$hits" != "leanllvm_json_entry_auto leanllvm_json_entry_b3 leanllvm_json_entry_b8 leanllvm_json_entry_pos8 leanllvm_json_entry_table" ]; then
       printf 'FAIL: the unit defines the public symbols {%s}\n' "$hits" >&2
-      printf 'FAIL: expected exactly leanllvm_json_entry_b3/b8/pos8/table\n' >&2
+      printf 'FAIL: expected exactly leanllvm_json_entry_auto/b3/b8/pos8/table\n' >&2
       return 1
     fi
-    printf 'ok: the unit defines exactly its four public symbols\n'
+    printf 'ok: the unit defines exactly its five public symbols\n'
   fi
 
   if [ "$unit" = utf8 ]; then

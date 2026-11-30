@@ -1,4 +1,4 @@
-/* entry.h -- the entry unit's four public entry points.
+/* entry.h -- the entry unit's five public entry points.
 
    A block's `ent` word becomes positions in the caller's 32-bit stream.  The
    unit takes `nblk` mask words at `ent`, the index `blk0` of the first of them
@@ -7,14 +7,15 @@
    of `ent[0]` is byte 0 of block `blk0`, so lane `t` of `ent[i]` is byte
    `64 * (blk0 + i) + t` of the document.
 
-   `leanllvm_json_entry_pos8`, `leanllvm_json_entry_b8` and
-   `leanllvm_json_entry_b3` are three emitters of the same stream -- the
-   arithmetic below and `entry.c`'s header explain how they differ -- and any
-   one's output is another's.  None allocates, none reads or writes anything
-   but the caller's three objects, and none selects a kernel: which one a
-   document gets is the caller's decision.
+   `leanllvm_json_entry_pos8`, `leanllvm_json_entry_b8`,
+   `leanllvm_json_entry_b3` and `leanllvm_json_entry_auto` are four emitters of
+   the same stream -- the arithmetic below and `entry.c`'s header explain how
+   they differ -- and any one's output is another's.  None allocates and none
+   reads or writes anything but the caller's three objects.  The first three
+   choose no kernel; `auto` chooses one per block from that block's own count,
+   and which emitter a document gets is still the caller's decision.
 
-   The contract the three share:
+   The contract the four share:
 
      - the `k' - k` words written at `out[k .. k')` are the positions of the
        set lanes of `ent[0]`, `ent[1]`, ... in that order, each as
@@ -61,6 +62,14 @@ uint64_t leanllvm_json_entry_b8(const uint64_t *ent, uint64_t blk0,
    Its output stream is the same as `…_pos8`'s and `…_b8`'s. */
 uint64_t leanllvm_json_entry_b3(const uint64_t *ent, uint64_t blk0,
                                 uint64_t nblk, uint32_t *out, uint64_t k);
+
+/* One emitter per block: b3 below thirteen set lanes, pos8 at thirteen and
+   above, the count at which b3's serial chain first costs more than pos8's
+   eight fixed stores.  The stream is the other three's.  It reads the pos8
+   table, so it carries pos8's obligation: a call made before
+   `leanllvm_json_entry_table` has run traps. */
+uint64_t leanllvm_json_entry_auto(const uint64_t *ent, uint64_t blk0,
+                                  uint64_t nblk, uint32_t *out, uint64_t k);
 
 /* Fill the caller's 256 x 8 `uint32_t` (8 KiB) with the unit's own table,
    initialising it first if the process has not.  Row `m` holds the offsets of

@@ -51,3 +51,11 @@ b8/b3 where sparse — measured on its own rather than as a document-size thresh
 corpus. That is the remaining path to dense ≤0.90 *and* escaped ≤1.01 together.
 
 Evidence: `probes/bench/dense-attack/run-pos-20261130/` (720 paired rows, frontier, placement matrix).
+
+
+## Rebase note (later the same day)
+
+Re-measured on `a372209`, this result's `escaped-32k 1.024` is a **fold-placement artefact**, not an
+emitter cost: plain `a372209`, with none of this work, already reads escaped 1.037 against the old
+baseline, and the merged tree with the emitter disabled reads 1.027. See
+`docs/json-fold-placement.md`. Against live main the merged tree improves every document.

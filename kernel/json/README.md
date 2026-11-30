@@ -101,7 +101,7 @@ carry-fields-deleted: prevS bs_prevb bs_prevs
 entry-entities: s1fuse:s1f_ke_pos8 s1fuse:s1f_ke_b8 s1fuse:S1F_DEFINE_KERNEL s1fuse:s1f_k_pos8 s1fuse:s1f_k_b8 xlist:xl_pos8 xlist:xl_pos8_init
 entry-delete: xlist:34-38
 entry-delete: xlist:49-52
-entry-extra: leanllvm_json_entry_pos8 leanllvm_json_entry_b8 leanllvm_json_entry_b3 leanllvm_json_entry_table s1f_ke_b3 s1f_k_b3
+entry-extra: leanllvm_json_entry_pos8 leanllvm_json_entry_b8 leanllvm_json_entry_b3 leanllvm_json_entry_auto leanllvm_json_entry_table s1f_ke_b3 s1f_k_b3 s1f_k_auto
 entry-xl-exempt: xl_pos8 xl_pos8_init xl_pos8_ready
 utf8-entities: u8kl:kl_t1 u8kl:kl_t2 u8kl:kl_t3 u8kl:kl_err32_ld u8kl:kl_err_vec_ld u8kl:kl_tail_byte
 utf8-stage: s1fuse:1833-1841
@@ -197,7 +197,7 @@ extracted at all.
 |`s1fuse.h:1832-1842, 1908-1918` the `S1F_KL_DOC` stage of `s1f_build2`|`S1F_KL_DOC=1`|the UTF-8 unit's stage statements (whole here — not a mask; that unit extracts them by line range)|
 |`s1fuse.h:505-543` `s1f_ent_probe`|`S1F_ENT_PROBE=1` (`build49.sh:19`)|the probe, a decision instrument rather than a mask (whole)|
 |`s1fuse.h:544-716` `s1f_emit` and its variants|—|the inline per-block emitter of `s1f_build` (whole; the entry unit extracts the two block kernels the selector dispatches to — `s1f_ke_pos8`/`s1f_ke_b8` below — and not this inline path)|
-|`s1fuse.h:1102-1333` expanders, kernel ids|—|the escape expanders and the kernel selector (whole; the entry unit exports all three emitters instead)|
+|`s1fuse.h:1102-1333` expanders, kernel ids|—|the escape expanders and the kernel selector (whole; the entry unit exports its emitters instead)|
 |`s1fuse.h:1614-1932` `s1f_build2`|—|the pipeline loop, the caller of this unit (whole)|
 |`S1F_STATS`/`S1F_XS_STATS` blocks|off|the histograms (whole)|
 |`SP_MODES`, `SP45_MODES`, `S1F_U8_MODES`, `DENS_PRINT`, `modes*.h`|off in `m49`|the per-process arm switches (whole)|
@@ -246,17 +246,23 @@ uint64_t leanllvm_json_entry_b8  (const uint64_t *ent, uint64_t blk0,
                                   uint64_t nblk, uint32_t *out, uint64_t k);
 uint64_t leanllvm_json_entry_b3  (const uint64_t *ent, uint64_t blk0,
                                   uint64_t nblk, uint32_t *out, uint64_t k);
+uint64_t leanllvm_json_entry_auto(const uint64_t *ent, uint64_t blk0,
+                                  uint64_t nblk, uint32_t *out, uint64_t k);
 void     leanllvm_json_entry_table(uint32_t *dst);   /* 256 x 8 i32, 8 KiB */
 ```
 
 `ent` holds `nblk` mask words, lane 0 of `ent[0]` being byte 0 of block `blk0`;
 the return value is the cursor after the last word the call appended, and the
 `k' - k` words at `out[k .. k')` are the set lanes' positions in block and lane
-order, each `64 * (blk0 + i) + lane` truncated to 32 bits.  `pos8`, `b8` and
-`b3` are three emitters of the same stream and any one's output is another's.
-`b3` is the sparse-document shape: three fixed slots, four more above three
-lanes, and a scalar tail above seven, so a block whose mask holds the modal
-three positions writes three stores and no loop.
+order, each `64 * (blk0 + i) + lane` truncated to 32 bits.  `pos8`, `b8`,
+`b3` and `auto` are four emitters of the same stream and any one's output is
+another's.  `b3` is the sparse-document shape: three fixed slots, four more
+above three lanes, and a scalar tail above seven, so a block whose mask holds
+the modal three positions writes three stores and no loop.  `auto` chooses per
+block from the mask's population: `b3` below thirteen set lanes, where its
+chain is cheaper than `pos8`'s eight fixed stores, and `pos8` from thirteen.
+The split is measured on the emitters alone (`entry.c` records the curve); a
+document's size or name enters neither side of it.
 
 These are the measured block loop's parameters, hoisted: `S1F_DEFINE_KERNEL`
 already declares exactly `(uint64_t *ent, uint64_t blk0, uint64_t nblk,
@@ -318,13 +324,14 @@ the specification's word, row by row; it reads the specification route's
 model of the word, so `ent-identity.sh` with no flags exits `3` until that mode
 exists and `--text-only` is the half that runs here.
 
-The new text is the four ABI functions.  For the two measured kernels that is
+The new text is the five ABI functions.  For the two measured kernels that is
 the wrapper around measured text; `b3` is the unit's own emitter, the bench
 prototype `bc_emit3` of `tests/json-units-bench/bench-contract.c` (commit
 652bfdd), not measured text:
-no measured header carries a three-wide emitter, so `s1f_ke_b3`, `s1f_k_b3` and
-`leanllvm_json_entry_b3` are on the `entry-extra:` list and the source-identity
-arm treats them as the unit's own.  Their `#pragma clang loop unroll(disable)`
+no measured header carries a three-wide emitter, so `s1f_ke_b3`, `s1f_k_b3`,
+`leanllvm_json_entry_b3` and the per-block `s1f_k_auto`/`leanllvm_json_entry_auto`
+are on the `entry-extra:` list and the source-identity arm treats them as the
+unit's own.  Their `#pragma clang loop unroll(disable)`
 on the scalar tail is likewise the unit's text: the bench candidate let clang
 unroll the tail eight ways, but on the documents this emitter is selected for
 (`syn-strings-64k`, `syn-strings-4m`) no block holds more than seven set lanes

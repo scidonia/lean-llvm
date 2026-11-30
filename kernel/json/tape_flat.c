@@ -91,15 +91,23 @@
 /* Diagnostics of the staging tail.  `ABLATE_ENTRY` stops before the mask
    words become positions, so `S1` minus it prices the emitter; `EMIT_POS8`
    selects the entry unit's table emitter, whose stream is the b8 emitter's
-   (entry.h's contract) and which writes eight lanes per mask byte. */
+   (entry.h's contract) and which writes eight lanes per mask byte;
+   `EMIT_AUTO` selects the entry unit's per-block emitter, which reads each
+   block's own mask count and applies the measured emitter choice there. */
 #ifndef FLAT_ABLATE_ENTRY
 #define FLAT_ABLATE_ENTRY 0
 #endif
 #ifndef FLAT_EMIT_POS8
 #define FLAT_EMIT_POS8 0
 #endif
-#if FLAT_ABLATE_ENTRY && FLAT_EMIT_POS8
+#ifndef FLAT_EMIT_AUTO
+#define FLAT_EMIT_AUTO 0
+#endif
+#if FLAT_ABLATE_ENTRY && (FLAT_EMIT_POS8 || FLAT_EMIT_AUTO)
 #error "pick one emission diagnostic"
+#endif
+#if FLAT_EMIT_POS8 && FLAT_EMIT_AUTO
+#error "pick one emitter"
 #endif
 
 /* The walk instance chosen when the call's escape list is empty.  No body can
@@ -205,25 +213,43 @@ static uint64_t tape_literal_of(const uint8_t *b, uint64_t n, uint64_t off) {
     return 0;
 }
 
-#if FLAT_EMIT_POS8
+#if FLAT_EMIT_POS8 || FLAT_EMIT_AUTO
 /* pos8 reads the entry unit's static table, which only `entry_table` fills;
-   fill a caller buffer once so the wrapper's ready check passes. */
+   fill a caller buffer once so the wrapper's ready check passes.  The
+   per-block emitter reads the same table for the blocks it sends to pos8. */
 static uint32_t flat_pos8_tab[256 * 8];
 static int flat_pos8_ready;
 
-static inline uint64_t flat_emit_pos8(const uint64_t *ent, uint64_t blk0,
-                                      uint64_t nblk, uint32_t *ep,
-                                      uint64_t k) {
+static inline void flat_entry_ready(void) {
     if (!__atomic_load_n(&flat_pos8_ready, __ATOMIC_ACQUIRE)) {
         leanllvm_json_entry_table(flat_pos8_tab);
         __atomic_store_n(&flat_pos8_ready, 1, __ATOMIC_RELEASE);
     }
+}
+#endif
+
+#if FLAT_EMIT_POS8
+static inline uint64_t flat_emit_pos8(const uint64_t *ent, uint64_t blk0,
+                                      uint64_t nblk, uint32_t *ep,
+                                      uint64_t k) {
+    flat_entry_ready();
     return leanllvm_json_entry_pos8(ent, blk0, nblk, ep, k);
 }
 #define FLAT_EMIT_BATCH(ent, nblk, ep, k)                                     \
     flat_emit_pos8((const uint64_t *)(ent), 0, (nblk), (ep), (k))
 #define FLAT_EMIT_ONE(e, blk, ep, k)                                          \
     flat_emit_pos8((const uint64_t *)(e), (blk), 1, (ep), (k))
+#elif FLAT_EMIT_AUTO
+static inline uint64_t flat_emit_auto(const uint64_t *ent, uint64_t blk0,
+                                      uint64_t nblk, uint32_t *ep,
+                                      uint64_t k) {
+    flat_entry_ready();
+    return leanllvm_json_entry_auto(ent, blk0, nblk, ep, k);
+}
+#define FLAT_EMIT_BATCH(ent, nblk, ep, k)                                     \
+    flat_emit_auto((const uint64_t *)(ent), 0, (nblk), (ep), (k))
+#define FLAT_EMIT_ONE(e, blk, ep, k)                                          \
+    flat_emit_auto((const uint64_t *)(e), (blk), 1, (ep), (k))
 #elif FLAT_ABLATE_ENTRY
 #define FLAT_EMIT_BATCH(ent, nblk, ep, k) (k)
 #define FLAT_EMIT_ONE(e, blk, ep, k) (k)
