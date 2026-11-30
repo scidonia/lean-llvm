@@ -1,0 +1,24 @@
+ROUND_START round=1 order=auto pos8 load0=0.15
+ACTOR round=1 actor=auto rc=0/0 load0=0.15 steal_all=0 steal_cpu0=0 wall_ns=1172271290 loadavg=0.15 0.27 0.14 1/245 3793
+ACTOR round=1 actor=pos8 rc=0/0 load0=0.15 steal_all=0 steal_cpu0=0 wall_ns=1175268648 loadavg=0.15 0.27 0.14 1/245 3809
+ROUND_END round=1 steal_all=0 steal_cpu0=0 loadavg=0.15 0.27 0.14 1/245 3814
+ROUND_START round=2 order=pos8 auto load0=0.15
+ACTOR round=2 actor=pos8 rc=0/0 load0=0.15 steal_all=0 steal_cpu0=0 wall_ns=1177110171 loadavg=0.30 0.30 0.15 1/245 3835
+ACTOR round=2 actor=auto rc=0/0 load0=0.30 steal_all=0 steal_cpu0=0 wall_ns=1180567840 loadavg=0.30 0.30 0.15 1/245 3851
+ROUND_END round=2 steal_all=0 steal_cpu0=0 loadavg=0.30 0.30 0.15 1/245 3856
+ROUND_START round=3 order=auto pos8 load0=0.30
+ACTOR round=3 actor=auto rc=0/0 load0=0.30 steal_all=0 steal_cpu0=0 wall_ns=1176019505 loadavg=0.30 0.30 0.15 1/245 3877
+ACTOR round=3 actor=pos8 rc=0/0 load0=0.30 steal_all=0 steal_cpu0=0 wall_ns=1176205664 loadavg=0.30 0.30 0.15 1/245 3893
+ROUND_END round=3 steal_all=0 steal_cpu0=0 loadavg=0.30 0.30 0.15 1/245 3898
+ROUND_START round=4 order=pos8 auto load0=0.30
+ACTOR round=4 actor=pos8 rc=0/0 load0=0.30 steal_all=0 steal_cpu0=0 wall_ns=1166844817 loadavg=0.35 0.31 0.15 1/245 3919
+ACTOR round=4 actor=auto rc=0/0 load0=0.35 steal_all=0 steal_cpu0=0 wall_ns=1185627973 loadavg=0.35 0.31 0.15 1/245 3935
+ROUND_END round=4 steal_all=0 steal_cpu0=0 loadavg=0.35 0.31 0.15 1/245 3940
+ROUND_START round=5 order=auto pos8 load0=0.35
+ACTOR round=5 actor=auto rc=0/0 load0=0.35 steal_all=0 steal_cpu0=0 wall_ns=1189755827 loadavg=0.35 0.31 0.15 1/245 3961
+ACTOR round=5 actor=pos8 rc=0/0 load0=0.35 steal_all=0 steal_cpu0=0 wall_ns=1182709303 loadavg=0.35 0.31 0.15 1/245 3977
+ROUND_END round=5 steal_all=0 steal_cpu0=0 loadavg=0.35 0.31 0.15 1/245 3982
+ROUND_START round=6 order=pos8 auto load0=0.35
+ACTOR round=6 actor=pos8 rc=0/0 load0=0.35 steal_all=0 steal_cpu0=0 wall_ns=1180157574 loadavg=0.41 0.33 0.16 1/245 4003
+ACTOR round=6 actor=auto rc=0/0 load0=0.41 steal_all=0 steal_cpu0=0 wall_ns=1175006204 loadavg=0.41 0.33 0.16 1/245 4019
+ROUND_END round=6 steal_all=0 steal_cpu0=0 loadavg=0.41 0.33 0.16 1/245 4024

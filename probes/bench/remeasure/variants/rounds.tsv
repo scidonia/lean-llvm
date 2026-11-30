@@ -1,0 +1,36 @@
+ROUND_START round=1 order=auto pos8 nofastnum base load0=0.15
+ACTOR round=1 actor=auto rc=0/0 load0=0.15 steal_all=0 steal_cpu0=0 wall_ns=1148733530 loadavg=0.15 0.25 0.15 1/256 4645
+ACTOR round=1 actor=pos8 rc=0/0 load0=0.15 steal_all=0 steal_cpu0=0 wall_ns=1161976893 loadavg=0.22 0.26 0.15 1/256 4662
+ACTOR round=1 actor=nofastnum rc=0/0 load0=0.22 steal_all=0 steal_cpu0=0 wall_ns=1255626533 loadavg=0.22 0.26 0.15 2/256 4679
+ACTOR round=1 actor=base rc=0/0 load0=0.22 steal_all=0 steal_cpu0=0 wall_ns=1261678133 loadavg=0.22 0.26 0.15 1/256 4696
+ROUND_END round=1 steal_all=0 steal_cpu0=0 loadavg=0.22 0.26 0.15 1/256 4701
+ROUND_START round=2 order=auto base nofastnum pos8 load0=0.22
+ACTOR round=2 actor=auto rc=0/0 load0=0.22 steal_all=0 steal_cpu0=0 wall_ns=1193670592 loadavg=0.22 0.26 0.15 1/256 4723
+ACTOR round=2 actor=base rc=0/0 load0=0.22 steal_all=0 steal_cpu0=0 wall_ns=1223426013 loadavg=0.28 0.27 0.16 1/256 4740
+ACTOR round=2 actor=nofastnum rc=0/0 load0=0.28 steal_all=0 steal_cpu0=0 wall_ns=1231023743 loadavg=0.28 0.27 0.16 1/256 4757
+ACTOR round=2 actor=pos8 rc=0/0 load0=0.28 steal_all=0 steal_cpu0=0 wall_ns=1137676036 loadavg=0.28 0.27 0.16 1/256 4774
+ROUND_END round=2 steal_all=0 steal_cpu0=0 loadavg=0.28 0.27 0.16 1/256 4779
+ROUND_START round=3 order=nofastnum base auto pos8 load0=0.28
+ACTOR round=3 actor=nofastnum rc=0/0 load0=0.28 steal_all=0 steal_cpu0=0 wall_ns=1227100497 loadavg=0.28 0.27 0.16 1/256 4801
+ACTOR round=3 actor=base rc=0/0 load0=0.28 steal_all=0 steal_cpu0=0 wall_ns=1241977781 loadavg=0.34 0.29 0.16 1/256 4818
+ACTOR round=3 actor=auto rc=0/0 load0=0.34 steal_all=0 steal_cpu0=0 wall_ns=1146133177 loadavg=0.34 0.29 0.16 1/256 4835
+ACTOR round=3 actor=pos8 rc=0/0 load0=0.34 steal_all=0 steal_cpu0=0 wall_ns=1130066748 loadavg=0.34 0.29 0.16 2/256 4852
+ROUND_END round=3 steal_all=0 steal_cpu0=0 loadavg=0.34 0.29 0.16 1/256 4857
+ROUND_START round=4 order=nofastnum pos8 auto base load0=0.34
+ACTOR round=4 actor=nofastnum rc=0/0 load0=0.34 steal_all=0 steal_cpu0=0 wall_ns=1207218742 loadavg=0.34 0.29 0.16 1/256 4879
+ACTOR round=4 actor=pos8 rc=0/0 load0=0.34 steal_all=0 steal_cpu0=0 wall_ns=1152666000 loadavg=0.39 0.30 0.17 1/256 4896
+ACTOR round=4 actor=auto rc=0/0 load0=0.39 steal_all=0 steal_cpu0=0 wall_ns=1186810377 loadavg=0.39 0.30 0.17 1/256 4918
+ACTOR round=4 actor=base rc=0/0 load0=0.39 steal_all=0 steal_cpu0=0 wall_ns=1251330697 loadavg=0.39 0.30 0.17 1/256 4935
+ROUND_END round=4 steal_all=0 steal_cpu0=0 loadavg=0.39 0.30 0.17 1/256 4940
+ROUND_START round=5 order=auto pos8 nofastnum base load0=0.39
+ACTOR round=5 actor=auto rc=0/0 load0=0.39 steal_all=0 steal_cpu0=0 wall_ns=1181703423 loadavg=0.39 0.30 0.17 1/256 4962
+ACTOR round=5 actor=pos8 rc=0/0 load0=0.39 steal_all=0 steal_cpu0=0 wall_ns=1173031180 loadavg=0.44 0.31 0.17 1/254 4979
+ACTOR round=5 actor=nofastnum rc=0/0 load0=0.44 steal_all=0 steal_cpu0=0 wall_ns=1262711965 loadavg=0.44 0.31 0.17 1/254 4996
+ACTOR round=5 actor=base rc=0/0 load0=0.44 steal_all=0 steal_cpu0=0 wall_ns=1256570259 loadavg=0.44 0.31 0.17 1/254 5013
+ROUND_END round=5 steal_all=0 steal_cpu0=0 loadavg=0.44 0.31 0.17 1/254 5018
+ROUND_START round=6 order=auto base nofastnum pos8 load0=0.44
+ACTOR round=6 actor=auto rc=0/0 load0=0.44 steal_all=0 steal_cpu0=0 wall_ns=1182183524 loadavg=0.44 0.31 0.17 1/254 5040
+ACTOR round=6 actor=base rc=0/0 load0=0.44 steal_all=0 steal_cpu0=0 wall_ns=1264090794 loadavg=0.49 0.32 0.18 1/254 5057
+ACTOR round=6 actor=nofastnum rc=0/0 load0=0.49 steal_all=0 steal_cpu0=0 wall_ns=1261837653 loadavg=0.49 0.32 0.18 1/255 5075
+ACTOR round=6 actor=pos8 rc=0/0 load0=0.49 steal_all=0 steal_cpu0=0 wall_ns=1179258194 loadavg=0.49 0.32 0.18 1/255 5092
+ROUND_END round=6 steal_all=0 steal_cpu0=0 loadavg=0.49 0.32 0.18 1/255 5097

@@ -1,5 +1,8 @@
 # Ours vs simdjson vs yyjson, on one corpus, in one session
 
+> **Superseded (same day, later):** measured before the producer bundle and the emitter; the current
+> numbers are in `docs/json-competitor-remeasure.md` (held-out 0.910/0.895, shapes 0.718/0.828).
+
 **30 November 2026 · base `fe46400` · corpus manifest `890bda80…` · host EPYC 9B45, 8 vCPU.**
 Three actors, each doing **parse plus the same digest**, gated on the corpus oracle before any
 timing: **30 of 30** `(count, digest)` pairs equal the manifest. Every ratio below is from the same

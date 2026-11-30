@@ -1,0 +1,29 @@
+ORACLE doc=dense-1m.json set=shape bytes=1048576 count=260842 digest=0x3ab8c970bf5cd9ef independent=agree
+CHECK doc=dense-1m.json arm=A-native-tape count=260842 digest=0x3ab8c970bf5cd9ef result=agree
+CHECK doc=dense-1m.json arm=A-fastfold count=260842 digest=0x3ab8c970bf5cd9ef result=agree
+CHECK doc=dense-1m.json arm=B-simdjson count=260842 digest=0x3ab8c970bf5cd9ef result=agree
+SELFCHECK doc=dense-1m.json arm=A-native-tape first=count=260842 digest=0x3ab8c970bf5cd9ef second=count=260842 digest=0x3ab8c970bf5cd9ef equal=true addr1=3191445520408 addr2=3191455023128 distinct=true
+SELFCHECK doc=dense-1m.json arm=A-fastfold first=count=260842 digest=0x3ab8c970bf5cd9ef second=count=260842 digest=0x3ab8c970bf5cd9ef equal=true addr1=3191445520408 addr2=3191455023128 distinct=true
+SELFCHECK doc=dense-1m.json arm=B-simdjson first=count=260842 digest=0x3ab8c970bf5cd9ef second=count=260842 digest=0x3ab8c970bf5cd9ef equal=true addr1=3191407575400 addr2=3191407575456 distinct=true
+ORACLE doc=escaped-1m.json set=shape bytes=1048576 count=55986 digest=0x944d75e0aa13f349 independent=agree
+CHECK doc=escaped-1m.json arm=A-native-tape count=55986 digest=0x944d75e0aa13f349 result=agree
+CHECK doc=escaped-1m.json arm=A-fastfold count=55986 digest=0x944d75e0aa13f349 result=agree
+CHECK doc=escaped-1m.json arm=B-simdjson count=55986 digest=0x944d75e0aa13f349 result=agree
+SELFCHECK doc=escaped-1m.json arm=A-native-tape first=count=55986 digest=0x944d75e0aa13f349 second=count=55986 digest=0x944d75e0aa13f349 equal=true addr1=3191447552024 addr2=3191457054744 distinct=true
+SELFCHECK doc=escaped-1m.json arm=A-fastfold first=count=55986 digest=0x944d75e0aa13f349 second=count=55986 digest=0x944d75e0aa13f349 equal=true addr1=3191447552024 addr2=3191457054744 distinct=true
+SELFCHECK doc=escaped-1m.json arm=B-simdjson first=count=55986 digest=0x944d75e0aa13f349 second=count=55986 digest=0x944d75e0aa13f349 equal=true addr1=3191407576744 addr2=3191407576800 distinct=true
+ORACLE doc=nested-1m.json set=shape bytes=1048576 count=1040387 digest=0x97f174703cc30d32 independent=agree
+CHECK doc=nested-1m.json arm=A-native-tape count=1040387 digest=0x97f174703cc30d32 result=agree
+CHECK doc=nested-1m.json arm=A-fastfold count=1040387 digest=0x97f174703cc30d32 result=agree
+CHECK doc=nested-1m.json arm=B-simdjson count=1040387 digest=0x97f174703cc30d32 result=agree
+SELFCHECK doc=nested-1m.json arm=A-native-tape first=count=1040387 digest=0x97f174703cc30d32 second=count=1040387 digest=0x97f174703cc30d32 equal=true addr1=3191445651480 addr2=3191455154200 distinct=true
+SELFCHECK doc=nested-1m.json arm=A-fastfold first=count=1040387 digest=0x97f174703cc30d32 second=count=1040387 digest=0x97f174703cc30d32 equal=true addr1=3191445651480 addr2=3191455154200 distinct=true
+SELFCHECK doc=nested-1m.json arm=B-simdjson first=count=1040387 digest=0x97f174703cc30d32 second=count=1040387 digest=0x97f174703cc30d32 equal=true addr1=3191407577696 addr2=3191407577752 distinct=true
+ORACLE doc=numeric-1m.json set=shape bytes=1048576 count=117006 digest=0x2d8475a9f50a1fc9 independent=agree
+CHECK doc=numeric-1m.json arm=A-native-tape count=117006 digest=0x2d8475a9f50a1fc9 result=agree
+CHECK doc=numeric-1m.json arm=A-fastfold count=117006 digest=0x2d8475a9f50a1fc9 result=agree
+CHECK doc=numeric-1m.json arm=B-simdjson count=117006 digest=0x2d8475a9f50a1fc9 result=agree
+SELFCHECK doc=numeric-1m.json arm=A-native-tape first=count=117006 digest=0x2d8475a9f50a1fc9 second=count=117006 digest=0x2d8475a9f50a1fc9 equal=true addr1=3191441719320 addr2=3191456727064 distinct=true
+SELFCHECK doc=numeric-1m.json arm=A-fastfold first=count=117006 digest=0x2d8475a9f50a1fc9 second=count=117006 digest=0x2d8475a9f50a1fc9 equal=true addr1=3191441719320 addr2=3191456727064 distinct=true
+SELFCHECK doc=numeric-1m.json arm=B-simdjson first=count=117006 digest=0x2d8475a9f50a1fc9 second=count=117006 digest=0x2d8475a9f50a1fc9 equal=true addr1=3191407578536 addr2=3191407578592 distinct=true
+CHECKSUM mode=check docs=4 agree=24 mismatch=0

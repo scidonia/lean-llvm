@@ -1,0 +1,132 @@
+simdjson	5.0.5
+kernel	simdjson	icelake	Intel/AMD AVX512	required_instruction_sets=0x1e374
+row	doc=api-64k.json	mode=parse-only	bytes=65536	tape_bytes=91672	n=21	min_ns=33260	median_ns=33841
+row	doc=api-64k.json	mode=parse-plus-digest	bytes=65536	count=10038	digest=0x08fe4ed9bbb1064b	n=21	min_ns=61152	median_ns=61843
+row	doc=config-16k.json	mode=parse-only	bytes=16384	tape_bytes=27504	n=21	min_ns=9965	median_ns=10936
+row	doc=config-16k.json	mode=parse-plus-digest	bytes=16384	count=2947	digest=0xcfa600577225eb38	n=21	min_ns=18658	median_ns=18928
+row	doc=escaped-32k.json	mode=parse-only	bytes=32768	tape_bytes=14240	n=21	min_ns=13700	median_ns=14272
+row	doc=escaped-32k.json	mode=parse-plus-digest	bytes=32768	count=1778	digest=0xf9bafe6111cf33b9	n=21	min_ns=17236	median_ns=17476
+row	doc=geo-64k.json	mode=parse-only	bytes=65536	tape_bytes=165296	n=21	min_ns=70136	median_ns=73060
+row	doc=geo-64k.json	mode=parse-plus-digest	bytes=65536	count=13774	digest=0x035b04ecef35d073	n=21	min_ns=102614	median_ns=105148
+row	doc=log-64k.json	mode=parse-only	bytes=65536	tape_bytes=64064	n=21	min_ns=24267	median_ns=24687
+row	doc=log-64k.json	mode=parse-plus-digest	bytes=65536	count=6962	digest=0xf558b3db53b9453f	n=21	min_ns=36665	median_ns=37015
+row	doc=unicode-32k.json	mode=parse-only	bytes=32768	tape_bytes=31584	n=21	min_ns=12448	median_ns=12519
+row	doc=unicode-32k.json	mode=parse-plus-digest	bytes=32768	count=3714	digest=0xbe283a4c98d045c5	n=21	min_ns=18778	median_ns=18968
+row	doc=dense-1m.json	mode=parse-only	bytes=1048576	tape_bytes=2347592	n=21	min_ns=777407	median_ns=788864
+row	doc=dense-1m.json	mode=parse-plus-digest	bytes=1048576	count=260842	digest=0x3ab8c970bf5cd9ef	n=21	min_ns=1427792	median_ns=1456255
+row	doc=escaped-1m.json	mode=parse-only	bytes=1048576	tape_bytes=447904	n=21	min_ns=837096	median_ns=847552
+row	doc=escaped-1m.json	mode=parse-plus-digest	bytes=1048576	count=55986	digest=0x944d75e0aa13f349	n=21	min_ns=936505	median_ns=952108
+row	doc=nested-1m.json	mode=parse-only	bytes=1048576	tape_bytes=8387632	n=21	min_ns=1379389	median_ns=1386180
+row	doc=nested-1m.json	mode=parse-plus-digest	bytes=1048576	count=1040387	digest=0x97f174703cc30d32	n=21	min_ns=4401776	median_ns=4460383
+row	doc=numeric-1m.json	mode=parse-only	bytes=1048576	tape_bytes=1872096	n=21	min_ns=1986341	median_ns=2023396
+row	doc=numeric-1m.json	mode=parse-plus-digest	bytes=1048576	count=117006	digest=0x2d8475a9f50a1fc9	n=21	min_ns=2255865	median_ns=2293171
+simdjson	5.0.5
+kernel	simdjson	icelake	Intel/AMD AVX512	required_instruction_sets=0x1e374
+row	doc=api-64k.json	mode=parse-only	bytes=65536	tape_bytes=91672	n=21	min_ns=33800	median_ns=34362
+row	doc=api-64k.json	mode=parse-plus-digest	bytes=65536	count=10038	digest=0x08fe4ed9bbb1064b	n=21	min_ns=62193	median_ns=62584
+row	doc=config-16k.json	mode=parse-only	bytes=16384	tape_bytes=27504	n=21	min_ns=8823	median_ns=9254
+row	doc=config-16k.json	mode=parse-plus-digest	bytes=16384	count=2947	digest=0xcfa600577225eb38	n=21	min_ns=16825	median_ns=17336
+row	doc=escaped-32k.json	mode=parse-only	bytes=32768	tape_bytes=14240	n=21	min_ns=13841	median_ns=14061
+row	doc=escaped-32k.json	mode=parse-plus-digest	bytes=32768	count=1778	digest=0xf9bafe6111cf33b9	n=21	min_ns=17236	median_ns=17486
+row	doc=geo-64k.json	mode=parse-only	bytes=65536	tape_bytes=165296	n=21	min_ns=72509	median_ns=73740
+row	doc=geo-64k.json	mode=parse-plus-digest	bytes=65536	count=13774	digest=0x035b04ecef35d073	n=21	min_ns=105248	median_ns=105599
+row	doc=log-64k.json	mode=parse-only	bytes=65536	tape_bytes=64064	n=21	min_ns=24998	median_ns=25298
+row	doc=log-64k.json	mode=parse-plus-digest	bytes=65536	count=6962	digest=0xf558b3db53b9453f	n=21	min_ns=37446	median_ns=37697
+row	doc=unicode-32k.json	mode=parse-only	bytes=32768	tape_bytes=31584	n=21	min_ns=13290	median_ns=13460
+row	doc=unicode-32k.json	mode=parse-plus-digest	bytes=32768	count=3714	digest=0xbe283a4c98d045c5	n=21	min_ns=19089	median_ns=19820
+row	doc=dense-1m.json	mode=parse-only	bytes=1048576	tape_bytes=2347592	n=21	min_ns=777117	median_ns=788914
+row	doc=dense-1m.json	mode=parse-plus-digest	bytes=1048576	count=260842	digest=0x3ab8c970bf5cd9ef	n=21	min_ns=1441523	median_ns=1465820
+row	doc=escaped-1m.json	mode=parse-only	bytes=1048576	tape_bytes=447904	n=21	min_ns=831728	median_ns=851748
+row	doc=escaped-1m.json	mode=parse-plus-digest	bytes=1048576	count=55986	digest=0x944d75e0aa13f349	n=21	min_ns=935353	median_ns=948013
+row	doc=nested-1m.json	mode=parse-only	bytes=1048576	tape_bytes=8387632	n=21	min_ns=1362615	median_ns=1382014
+row	doc=nested-1m.json	mode=parse-plus-digest	bytes=1048576	count=1040387	digest=0x97f174703cc30d32	n=21	min_ns=4505000	median_ns=4559792
+row	doc=numeric-1m.json	mode=parse-only	bytes=1048576	tape_bytes=1872096	n=21	min_ns=1991909	median_ns=2010047
+row	doc=numeric-1m.json	mode=parse-plus-digest	bytes=1048576	count=117006	digest=0x2d8475a9f50a1fc9	n=21	min_ns=2265460	median_ns=2302545
+simdjson	5.0.5
+kernel	simdjson	icelake	Intel/AMD AVX512	required_instruction_sets=0x1e374
+row	doc=api-64k.json	mode=parse-only	bytes=65536	tape_bytes=91672	n=21	min_ns=32679	median_ns=33110
+row	doc=api-64k.json	mode=parse-plus-digest	bytes=65536	count=10038	digest=0x08fe4ed9bbb1064b	n=21	min_ns=59870	median_ns=61021
+row	doc=config-16k.json	mode=parse-only	bytes=16384	tape_bytes=27504	n=21	min_ns=8512	median_ns=8673
+row	doc=config-16k.json	mode=parse-plus-digest	bytes=16384	count=2947	digest=0xcfa600577225eb38	n=21	min_ns=16715	median_ns=17005
+row	doc=escaped-32k.json	mode=parse-only	bytes=32768	tape_bytes=14240	n=21	min_ns=13420	median_ns=14071
+row	doc=escaped-32k.json	mode=parse-plus-digest	bytes=32768	count=1778	digest=0xf9bafe6111cf33b9	n=21	min_ns=16845	median_ns=17036
+row	doc=geo-64k.json	mode=parse-only	bytes=65536	tape_bytes=165296	n=21	min_ns=69865	median_ns=71006
+row	doc=geo-64k.json	mode=parse-plus-digest	bytes=65536	count=13774	digest=0x035b04ecef35d073	n=21	min_ns=101762	median_ns=102404
+row	doc=log-64k.json	mode=parse-only	bytes=65536	tape_bytes=64064	n=21	min_ns=24117	median_ns=24306
+row	doc=log-64k.json	mode=parse-plus-digest	bytes=65536	count=6962	digest=0xf558b3db53b9453f	n=21	min_ns=36505	median_ns=36776
+row	doc=unicode-32k.json	mode=parse-only	bytes=32768	tape_bytes=31584	n=21	min_ns=12899	median_ns=13139
+row	doc=unicode-32k.json	mode=parse-plus-digest	bytes=32768	count=3714	digest=0xbe283a4c98d045c5	n=21	min_ns=19238	median_ns=19569
+row	doc=dense-1m.json	mode=parse-only	bytes=1048576	tape_bytes=2347592	n=21	min_ns=768904	median_ns=784668
+row	doc=dense-1m.json	mode=parse-plus-digest	bytes=1048576	count=260842	digest=0x3ab8c970bf5cd9ef	n=21	min_ns=1449385	median_ns=1458980
+row	doc=escaped-1m.json	mode=parse-only	bytes=1048576	tape_bytes=447904	n=21	min_ns=823456	median_ns=841913
+row	doc=escaped-1m.json	mode=parse-plus-digest	bytes=1048576	count=55986	digest=0x944d75e0aa13f349	n=21	min_ns=934202	median_ns=945418
+row	doc=nested-1m.json	mode=parse-only	bytes=1048576	tape_bytes=8387632	n=21	min_ns=1347172	median_ns=1370296
+row	doc=nested-1m.json	mode=parse-plus-digest	bytes=1048576	count=1040387	digest=0x97f174703cc30d32	n=21	min_ns=4482006	median_ns=4552632
+row	doc=numeric-1m.json	mode=parse-only	bytes=1048576	tape_bytes=1872096	n=21	min_ns=1950937	median_ns=1979671
+row	doc=numeric-1m.json	mode=parse-plus-digest	bytes=1048576	count=117006	digest=0x2d8475a9f50a1fc9	n=21	min_ns=2252400	median_ns=2273742
+simdjson	5.0.5
+kernel	simdjson	icelake	Intel/AMD AVX512	required_instruction_sets=0x1e374
+row	doc=api-64k.json	mode=parse-only	bytes=65536	tape_bytes=91672	n=21	min_ns=32909	median_ns=33530
+row	doc=api-64k.json	mode=parse-plus-digest	bytes=65536	count=10038	digest=0x08fe4ed9bbb1064b	n=21	min_ns=60571	median_ns=61262
+row	doc=config-16k.json	mode=parse-only	bytes=16384	tape_bytes=27504	n=21	min_ns=8893	median_ns=9113
+row	doc=config-16k.json	mode=parse-plus-digest	bytes=16384	count=2947	digest=0xcfa600577225eb38	n=21	min_ns=16775	median_ns=17016
+row	doc=escaped-32k.json	mode=parse-only	bytes=32768	tape_bytes=14240	n=21	min_ns=14082	median_ns=14291
+row	doc=escaped-32k.json	mode=parse-plus-digest	bytes=32768	count=1778	digest=0xf9bafe6111cf33b9	n=21	min_ns=17416	median_ns=17726
+row	doc=geo-64k.json	mode=parse-only	bytes=65536	tape_bytes=165296	n=21	min_ns=70766	median_ns=71467
+row	doc=geo-64k.json	mode=parse-plus-digest	bytes=65536	count=13774	digest=0x035b04ecef35d073	n=21	min_ns=102994	median_ns=103415
+row	doc=log-64k.json	mode=parse-only	bytes=65536	tape_bytes=64064	n=21	min_ns=24607	median_ns=24797
+row	doc=log-64k.json	mode=parse-plus-digest	bytes=65536	count=6962	digest=0xf558b3db53b9453f	n=21	min_ns=36785	median_ns=36976
+row	doc=unicode-32k.json	mode=parse-only	bytes=32768	tape_bytes=31584	n=21	min_ns=12799	median_ns=12929
+row	doc=unicode-32k.json	mode=parse-plus-digest	bytes=32768	count=3714	digest=0xbe283a4c98d045c5	n=21	min_ns=19058	median_ns=19299
+row	doc=dense-1m.json	mode=parse-only	bytes=1048576	tape_bytes=2347592	n=21	min_ns=765899	median_ns=778328
+row	doc=dense-1m.json	mode=parse-plus-digest	bytes=1048576	count=260842	digest=0x3ab8c970bf5cd9ef	n=21	min_ns=1427753	median_ns=1447432
+row	doc=escaped-1m.json	mode=parse-only	bytes=1048576	tape_bytes=447904	n=21	min_ns=823997	median_ns=837526
+row	doc=escaped-1m.json	mode=parse-plus-digest	bytes=1048576	count=55986	digest=0x944d75e0aa13f349	n=21	min_ns=933441	median_ns=941072
+row	doc=nested-1m.json	mode=parse-only	bytes=1048576	tape_bytes=8387632	n=21	min_ns=1361703	median_ns=1376416
+row	doc=nested-1m.json	mode=parse-plus-digest	bytes=1048576	count=1040387	digest=0x97f174703cc30d32	n=21	min_ns=4474465	median_ns=4525571
+row	doc=numeric-1m.json	mode=parse-only	bytes=1048576	tape_bytes=1872096	n=21	min_ns=1955544	median_ns=1971798
+row	doc=numeric-1m.json	mode=parse-plus-digest	bytes=1048576	count=117006	digest=0x2d8475a9f50a1fc9	n=21	min_ns=2232360	median_ns=2253552
+simdjson	5.0.5
+kernel	simdjson	icelake	Intel/AMD AVX512	required_instruction_sets=0x1e374
+row	doc=api-64k.json	mode=parse-only	bytes=65536	tape_bytes=91672	n=21	min_ns=32109	median_ns=32720
+row	doc=api-64k.json	mode=parse-plus-digest	bytes=65536	count=10038	digest=0x08fe4ed9bbb1064b	n=21	min_ns=59229	median_ns=60000
+row	doc=config-16k.json	mode=parse-only	bytes=16384	tape_bytes=27504	n=21	min_ns=8602	median_ns=8763
+row	doc=config-16k.json	mode=parse-plus-digest	bytes=16384	count=2947	digest=0xcfa600577225eb38	n=21	min_ns=15723	median_ns=16215
+row	doc=escaped-32k.json	mode=parse-only	bytes=32768	tape_bytes=14240	n=21	min_ns=13390	median_ns=13641
+row	doc=escaped-32k.json	mode=parse-plus-digest	bytes=32768	count=1778	digest=0xf9bafe6111cf33b9	n=21	min_ns=17035	median_ns=17196
+row	doc=geo-64k.json	mode=parse-only	bytes=65536	tape_bytes=165296	n=21	min_ns=69233	median_ns=70135
+row	doc=geo-64k.json	mode=parse-plus-digest	bytes=65536	count=13774	digest=0x035b04ecef35d073	n=21	min_ns=99729	median_ns=100400
+row	doc=log-64k.json	mode=parse-only	bytes=65536	tape_bytes=64064	n=21	min_ns=23896	median_ns=24227
+row	doc=log-64k.json	mode=parse-plus-digest	bytes=65536	count=6962	digest=0xf558b3db53b9453f	n=21	min_ns=36004	median_ns=36384
+row	doc=unicode-32k.json	mode=parse-only	bytes=32768	tape_bytes=31584	n=21	min_ns=12449	median_ns=12779
+row	doc=unicode-32k.json	mode=parse-plus-digest	bytes=32768	count=3714	digest=0xbe283a4c98d045c5	n=21	min_ns=18538	median_ns=19089
+row	doc=dense-1m.json	mode=parse-only	bytes=1048576	tape_bytes=2347592	n=21	min_ns=756635	median_ns=773822
+row	doc=dense-1m.json	mode=parse-plus-digest	bytes=1048576	count=260842	digest=0x3ab8c970bf5cd9ef	n=21	min_ns=1419541	median_ns=1431167
+row	doc=escaped-1m.json	mode=parse-only	bytes=1048576	tape_bytes=447904	n=21	min_ns=828012	median_ns=835033
+row	doc=escaped-1m.json	mode=parse-plus-digest	bytes=1048576	count=55986	digest=0x944d75e0aa13f349	n=21	min_ns=921122	median_ns=938298
+row	doc=nested-1m.json	mode=parse-only	bytes=1048576	tape_bytes=8387632	n=21	min_ns=1410857	median_ns=1430106
+row	doc=nested-1m.json	mode=parse-plus-digest	bytes=1048576	count=1040387	digest=0x97f174703cc30d32	n=21	min_ns=4493213	median_ns=4560043
+row	doc=numeric-1m.json	mode=parse-only	bytes=1048576	tape_bytes=1872096	n=21	min_ns=1930477	median_ns=1943216
+row	doc=numeric-1m.json	mode=parse-plus-digest	bytes=1048576	count=117006	digest=0x2d8475a9f50a1fc9	n=21	min_ns=2199941	median_ns=2217337
+simdjson	5.0.5
+kernel	simdjson	icelake	Intel/AMD AVX512	required_instruction_sets=0x1e374
+row	doc=api-64k.json	mode=parse-only	bytes=65536	tape_bytes=91672	n=21	min_ns=32719	median_ns=32989
+row	doc=api-64k.json	mode=parse-plus-digest	bytes=65536	count=10038	digest=0x08fe4ed9bbb1064b	n=21	min_ns=60010	median_ns=60521
+row	doc=config-16k.json	mode=parse-only	bytes=16384	tape_bytes=27504	n=21	min_ns=8663	median_ns=8833
+row	doc=config-16k.json	mode=parse-plus-digest	bytes=16384	count=2947	digest=0xcfa600577225eb38	n=21	min_ns=16345	median_ns=16655
+row	doc=escaped-32k.json	mode=parse-only	bytes=32768	tape_bytes=14240	n=21	min_ns=13701	median_ns=14242
+row	doc=escaped-32k.json	mode=parse-plus-digest	bytes=32768	count=1778	digest=0xf9bafe6111cf33b9	n=21	min_ns=17316	median_ns=17637
+row	doc=geo-64k.json	mode=parse-only	bytes=65536	tape_bytes=165296	n=21	min_ns=69755	median_ns=70857
+row	doc=geo-64k.json	mode=parse-plus-digest	bytes=65536	count=13774	digest=0x035b04ecef35d073	n=21	min_ns=101082	median_ns=102043
+row	doc=log-64k.json	mode=parse-only	bytes=65536	tape_bytes=64064	n=21	min_ns=24076	median_ns=24447
+row	doc=log-64k.json	mode=parse-plus-digest	bytes=65536	count=6962	digest=0xf558b3db53b9453f	n=21	min_ns=36114	median_ns=36454
+row	doc=unicode-32k.json	mode=parse-only	bytes=32768	tape_bytes=31584	n=21	min_ns=12399	median_ns=12619
+row	doc=unicode-32k.json	mode=parse-plus-digest	bytes=32768	count=3714	digest=0xbe283a4c98d045c5	n=21	min_ns=18758	median_ns=18939
+row	doc=dense-1m.json	mode=parse-only	bytes=1048576	tape_bytes=2347592	n=21	min_ns=767922	median_ns=777507
+row	doc=dense-1m.json	mode=parse-plus-digest	bytes=1048576	count=260842	digest=0x3ab8c970bf5cd9ef	n=21	min_ns=1417257	median_ns=1439340
+row	doc=escaped-1m.json	mode=parse-only	bytes=1048576	tape_bytes=447904	n=21	min_ns=827061	median_ns=840081
+row	doc=escaped-1m.json	mode=parse-plus-digest	bytes=1048576	count=55986	digest=0x944d75e0aa13f349	n=21	min_ns=928083	median_ns=939790
+row	doc=nested-1m.json	mode=parse-only	bytes=1048576	tape_bytes=8387632	n=21	min_ns=1332720	median_ns=1364638
+row	doc=nested-1m.json	mode=parse-plus-digest	bytes=1048576	count=1040387	digest=0x97f174703cc30d32	n=21	min_ns=4429327	median_ns=4483729
+row	doc=numeric-1m.json	mode=parse-only	bytes=1048576	tape_bytes=1872096	n=21	min_ns=1934312	median_ns=1962806
+row	doc=numeric-1m.json	mode=parse-plus-digest	bytes=1048576	count=117006	digest=0x2d8475a9f50a1fc9	n=21	min_ns=2219571	median_ns=2251168

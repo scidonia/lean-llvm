@@ -1,0 +1,13 @@
+host=nixos
+kernel=Linux 6.18.64 x86_64
+cpu_model=AMD EPYC 9B45
+nproc=8
+affinity_cpu=0
+cc_kernel=clang (clang version 21.1.8)
+cc_adapter=clang++ (clang version 21.1.8)
+lean=Lean (version 4.35.0, Release)
+simdjson_dev=/nix/store/m2i8165bayxxgzj3fbvdg6gihz6na93d-simdjson-5.0.5-dev
+simdjson_lib=/nix/store/jglxdk9y0yfk3mc9dbr675pfmv42a89y-simdjson-5.0.5
+opt=-O2 (kernel+adapter; Lean uses the Lake default) reps=21 ref_reps=3 rounds=6
+manifest_sha256=890bda80e88f40e3b916591b31191e68978c7be3f804360042b406668163c3a2
+exe_sha256=b321b4ce8acec6dd0fc6c36eec328753a6d1691b3bc9e901432101e5b789c7a7
