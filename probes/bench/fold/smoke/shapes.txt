@@ -1,0 +1,4 @@
+SHAPE name=dense-1m bytes=1048576 path=/home/sa_109093299163291667573/fold/probes/bench/fold/smoke/shapes/dense-1m.json
+SHAPE name=escaped-1m bytes=1048576 path=/home/sa_109093299163291667573/fold/probes/bench/fold/smoke/shapes/escaped-1m.json
+SHAPE name=numeric-1m bytes=1048576 path=/home/sa_109093299163291667573/fold/probes/bench/fold/smoke/shapes/numeric-1m.json
+SHAPE name=nested-1m bytes=1048576 path=/home/sa_109093299163291667573/fold/probes/bench/fold/smoke/shapes/nested-1m.json

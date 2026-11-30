@@ -1,0 +1,19 @@
+source_sha256:
+c34885a8c4da49d3953ab18d4ff9b2e338549b31f4c36309732a2c6438218f70  LeanLLVM/JSON/StructuralFoldVariants.lean
+9fb84eb2239f2b35505dd237c2ea4896f8e8027bf4843c2a9ad78459857c9959  probes/bench/FoldBench.lean
+8f4f24c12c6b2cb1c88c8df868709e58c0f8d1ccc1d516707ae689f1df2b71ae  probes/bench/fold/fold_ref.c
+c5bb2327a9749002c53b3504189c513e2c3a5d8858164692293da2bf3417052f  probes/bench/fold/build.sh
+28607377d2f0a59de2d15dfa39e22dbf9336df7dd10aa917d48539114ef5bea8  probes/bench/fold/run.sh
+f1c9548b3454fc7ae4daeadd81a79cc3dcc627a60ec2cac3891a388e73915fa7  probes/bench/fold/analyze.py
+
+appended lakefile target:
+
+# The fold-only instrument: the shipped fold, the unboxed variants and the C
+# reference over one pre-parsed tape.  The C fold is built by
+# probes/bench/fold/build.sh before the exe, since Lake does not treat
+# moreLinkArgs as an input.
+[[lean_exe]]
+name = "leanllvm-json-fold-bench"
+srcDir = "probes/bench"
+root = "FoldBench"
+moreLinkArgs = [".lake/build/fold/fold_ref.o", ".lake/build/native-tape/libnative_tape.a"]

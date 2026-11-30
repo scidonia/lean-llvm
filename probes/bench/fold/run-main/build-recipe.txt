@@ -1,0 +1,10 @@
+kernel archive: clang -O3 -march=x86-64-v3 -mpclmul -std=gnu11 -falign-loops=64 -falign-functions=64
+C reference fold: clang -O3 -march=x86-64-v3 -mpclmul -std=gnu11 -falign-loops=64 -falign-functions=64 -I /nix/store/bkkg0bxfw5xl46icjwkd1ap9d0f19rd3-lean4-4.35.0/include -fstack-clash-protection -ffp-contract=off -fdata-sections -ffunction-sections -fPIC -fvisibility=hidden
+Lean exe: CC=leanc lake build leanllvm-json-fold-bench
+lean_cc_effective=gcc (GCC) 16.2.0
+lean=Lean (version 4.35.0, Release)
+exe_sha256=6dd97f2de6a3048de9e1d3b6f5b2c229058128832cd439145ef1912736439d9e
+archive_sha256=0881d367fdbba597bdb61f6a10b48a77a0dca41a5497da4c6a341124ac655f60
+fold_ref_o_sha256=4f9b1478047a36b98f679e3e3dba04d3b5aaff477cbea22d625715578247f123
+allocation_calls_in_foldKindLoop=3
+allocation_calls_in_fold_word_loop_note=the first call after the loop is lean_alloc_small_object_core, once per fold call

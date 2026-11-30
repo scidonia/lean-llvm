@@ -1,0 +1,14 @@
+# call sites inside lp_LeanLLVM_LeanLLVM_JSON_StructuralSummary_summaryLoop (shipped fold)
+     59 lean_dec_ref_cold
+     29 lean_big_usize_to_nat
+     28 lean_nat_big_add
+     11 lean_uint64_once_cold
+      3 lean_alloc_small_object_core
+      2 lean_nat_overflow_mul
+      2 lean_nat_big_mul
+      2 lean_nat_big_lt
+      1 lean_nat_big_sub
+      1 lean_nat_big_eq
+
+# the same for foldKindLoop (variant F2)
+      3 lean_alloc_small_object_core

@@ -1,0 +1,16 @@
+DOC name=nested-1m set=shape bytes=1048576 records=1048451 tape_bytes=8387624 expected=count=1040387 digest=0x97f174703cc30d32
+CHECK doc=nested-1m arm=F0-shipped count=1040387 digest=0x97f174703cc30d32 result=agree
+CHECK doc=nested-1m arm=F1-word-usize count=1040387 digest=0x97f174703cc30d32 result=agree
+CHECK doc=nested-1m arm=F2-kind-byte count=1040387 digest=0x97f174703cc30d32 result=agree
+CHECK doc=nested-1m arm=FC-c-reference count=1040387 digest=0x97f174703cc30d32 result=agree
+DOC name=dense-1m set=shape bytes=1048576 records=489329 tape_bytes=3914648 expected=count=279618 digest=0x52319a216975baa5
+CHECK doc=dense-1m arm=F0-shipped count=279618 digest=0x52319a216975baa5 result=agree
+CHECK doc=dense-1m arm=F1-word-usize count=279618 digest=0x52319a216975baa5 result=agree
+CHECK doc=dense-1m arm=F2-kind-byte count=279618 digest=0x52319a216975baa5 result=agree
+CHECK doc=dense-1m arm=FC-c-reference count=279618 digest=0x52319a216975baa5 result=agree
+DOC name=escaped-32k set=heldout bytes=32845 records=5473 tape_bytes=43800 expected=count=3042 digest=0x9c9c3b0b62d4c845
+CHECK doc=escaped-32k arm=F0-shipped count=3042 digest=0x9c9c3b0b62d4c845 result=agree
+CHECK doc=escaped-32k arm=F1-word-usize count=3042 digest=0x9c9c3b0b62d4c845 result=agree
+CHECK doc=escaped-32k arm=F2-kind-byte count=3042 digest=0x9c9c3b0b62d4c845 result=agree
+CHECK doc=escaped-32k arm=FC-c-reference count=3042 digest=0x9c9c3b0b62d4c845 result=agree
+CHECKSUM mode=check docs=3 agree=12 mismatch=0

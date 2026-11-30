@@ -1,0 +1,25 @@
+rounds=6 docs=3 arms=4
+per-document, median over rounds of the per-round median (ns)
+document         records           F0           F1           F2           FC
+dense-1m          489329      3803002       539847       509082       357157
+nested-1m        1048451      7315139      1357726      1354591      1348487
+escaped-32k         5473        46589         5378         5463         4346
+
+fold-only time in us, speedup against F0, and F0-Fx delta in us
+document           F0 us     F1 us    F1 x     F2 us    F2 x     FC us    FC x  F1/FC  F2/FC
+dense-1m         3803.00    539.85    7.04    509.08    7.47    357.16   10.65   1.51   1.43
+nested-1m        7315.14   1357.73    5.39   1354.59    5.40   1348.49    5.42   1.01   1.00
+escaped-32k        46.59      5.38    8.66      5.46    8.53      4.35   10.72   1.24   1.26
+
+F1/FC and F2/FC are how many times slower the Lean fold still is than the
+same fold in C on the same tape (1.00 would be parity).
+
+per-round spread: paired ratio against F0 on the same round, median (min..max)
+  dense-1m       F1=7.02 (6.53..8.59)  F2=7.45 (7.07..8.36)  FC=10.67 (10.65..10.73)
+  nested-1m      F1=5.39 (5.18..5.45)  F2=5.41 (5.37..5.45)  FC=5.44 (5.40..5.49)
+  escaped-32k    F1=8.72 (8.24..9.09)  F2=8.50 (7.74..9.42)  FC=10.68 (10.19..10.85)
+
+the bar: >=2x faster than the shipped fold on at least two of three documents
+  F1-word-usize  docs_at_bar=3/2 pass=YES (dense-1m 7.04x, nested-1m 5.39x, escaped-32k 8.66x)
+  F2-kind-byte   docs_at_bar=3/2 pass=YES (dense-1m 7.47x, nested-1m 5.40x, escaped-32k 8.53x)
+

@@ -209,3 +209,13 @@ name = "leanllvm-json-alloc-contract"
 srcDir = "probes/bench"
 root = "AllocContractBench"
 moreLinkArgs = [".lake/build/alloc-contract/liballoc_contract.a", ".lake/build/native-tape/libnative_tape.a", ".lake/build/simdjson-adapter/libll_simdjson_lean.a", ".lake/build/structural/structural_ptr.o", "-L/nix/store/jglxdk9y0yfk3mc9dbr675pfmv42a89y-simdjson-5.0.5/lib", "-lsimdjson", "-Wl,-rpath,/nix/store/jglxdk9y0yfk3mc9dbr675pfmv42a89y-simdjson-5.0.5/lib"]
+
+# The fold-only instrument: the shipped fold, the unboxed variants and the C
+# reference over one pre-parsed tape.  The C fold is built by
+# probes/bench/fold/build.sh before the exe, since Lake does not treat
+# moreLinkArgs as an input.
+[[lean_exe]]
+name = "leanllvm-json-fold-bench"
+srcDir = "probes/bench"
+root = "FoldBench"
+moreLinkArgs = [".lake/build/fold/fold_ref.o", ".lake/build/native-tape/libnative_tape.a"]
