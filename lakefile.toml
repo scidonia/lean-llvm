@@ -219,3 +219,13 @@ name = "leanllvm-json-fold-bench"
 srcDir = "probes/bench"
 root = "FoldBench"
 moreLinkArgs = [".lake/build/fold/fold_ref.o", ".lake/build/native-tape/libnative_tape.a"]
+
+# The delivery instrument: bytes to a Lean `Spec.Value`, for the native tape
+# and for simdjson, with the converter inside the timed region on both sides.
+# The archives are built by probes/bench/value-pair.sh before the exe, since
+# Lake does not treat moreLinkArgs as an input.
+[[lean_exe]]
+name = "leanllvm-json-value-pair"
+srcDir = "probes/bench"
+root = "ValuePair"
+moreLinkArgs = [".lake/build/native-tape/libnative_tape.a", ".lake/build/value-pair/libll_simdjson_value.a", "-L/nix/store/jglxdk9y0yfk3mc9dbr675pfmv42a89y-simdjson-5.0.5/lib", "-lsimdjson", "-Wl,-rpath,/nix/store/jglxdk9y0yfk3mc9dbr675pfmv42a89y-simdjson-5.0.5/lib"]
