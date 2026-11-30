@@ -129,3 +129,29 @@ as largest, the fix is tested under this rule, recorded before the attribution i
 **What the rule forbids**: comparing a fixed arm measured on one host against an unfixed arm
 measured on another; re-running only the documents that improved; and moving the gate's
 thresholds after seeing the number.
+
+## Decision after the second miss (30 November 2026)
+
+The handoff at `eb3cd9c` records: **hold the full native-body proof; authorise one bounded
+architecture experiment.** The numbers that frame it: 3.650 → 1.10 needs about **70%** off
+the candidate's end-to-end time; parse-only alone is **1.621×** on held-out and **2.390×** on
+escaped, so a free fold on today's producer would still miss; and after the fixes the parse's
+time is distributed across the walk core (35.4%), stage 1 (24.3%), record emission (17.7%)
+and escape expansion (16.0%) — shares of the *candidate*, not of the gap.
+
+**The experiment**: a block-at-a-time producer that consumes structural positions a block at
+a time, carries grammar and string state across blocks, and emits final records as soon as
+their kinds and spans are known — removing intermediate writes, rereads and repeated
+dispatch across stages. Start on Unicode/escaped and a dense case; keep numeric as a
+regression control; support all workloads and policy cases for scoring.
+
+**The gates are unchanged**: the bar of −20% parse or −15% end-to-end with no priority
+workload over 5% worse, then the full gate **unchanged**; and only **≤1.10 held-out and
+≤1.25 on every priority workload** authorises the long proof, against an equivalent endpoint
+with matching outputs.
+
+**And the stop rule, which is the part a future reader needs**: if the fused prototype
+improves but still misses, report the remaining gap and the *measured cost that could close
+it*; if no such cost is identifiable, **stop this implementation line**. A fusion that is
+faster and still 2× away, with nothing measurable left to attack, is an answer, not a
+staging point.
