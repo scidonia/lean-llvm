@@ -541,3 +541,35 @@ The escaped documents' *total* string path falls 65-70%, not half: the remainder
 escape expander** (572 µs on `escaped-1m`) and CPython's per-object floor for distinct value strings.
 Inlining the expander and an LTO-merged variant both measured neutral-to-worse, so the expander is
 left alone — rewriting it would be a new decoder with its own refusal-offset obligation.
+
+## Merged and confirmed: the average is under 1.0
+
+`ae7e0d1` — string work and the digits pack in one tree, clean clone, this session's own yyjson arm.
+
+| | run 1 | run 2 |
+|---|---:|---:|
+| **full, all ten** | **0.8993** | **0.9006** |
+| held-out six | 0.8779 | 0.8802 |
+| shapes four | 0.9325 | 0.9320 |
+| parse | 1.7108 | 1.7056 |
+| build | **0.7383** | 0.7371 |
+
+Deliver is **0.711 of the certified arm in the same binary**.
+
+Per document, only two remain above 1.0 and **both on parse**:
+
+| document | full | parse | build |
+|---|---:|---:|---:|
+| geo-64k | **1.206** | 2.013 | 0.911 |
+| escaped-32k | **1.016** | 2.228 | 0.744 |
+| api 0.833, config 0.805, log 0.786, unicode 0.710, dense 0.989, escaped-1m 0.907, nested 0.887, numeric 0.950 | | | |
+
+Gates: certified archive byte-identical and build-enforced, digests across all four actors on 10/10,
+16/16 refusals, the record/arena comparator over 270,000 mutations and 110,000 under ASan, 8,000
+Python-side mutations.
+
+**One pre-existing observation, recorded rather than hidden**: 20 of the 8,000 malformed inputs are
+refused by both arms with a *different reason and offset* (e.g. `"\ud83d\ud}}}"` → `unpaired_surrogate`
+vs `bad_escape`). The delivery outcome equals the base walk's on those bytes and the certified archive
+is byte-identical, so this tree did not introduce it and no corpus refusal row is affected — but it is
+a real difference between the two refusal paths and belongs in the record.
