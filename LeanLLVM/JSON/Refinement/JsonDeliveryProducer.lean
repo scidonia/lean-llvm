@@ -72,6 +72,7 @@ Open, with its boundary named:
   reduction of `parseBytes`; the `#guard`s are the observation.
 -/
 import LeanLLVM.JSON.Refinement.JsonDeliveryBuild
+import LeanLLVM.Refinement.ProofKit.Codec
 
 set_option autoImplicit false
 set_option maxRecDepth 8000
@@ -80,35 +81,10 @@ namespace LeanLLVM.Refinement
 
 open LeanLLVM.JSON
 
-def recTagOf (w : Nat) : Nat := w % 2 ^ 4
-def recStartOf (w : Nat) : Nat := w / 2 ^ 4 % 2 ^ 30
-def recStopOf (w : Nat) : Nat := w / 2 ^ 34 % 2 ^ 30
-def recNat (tag start stop : Nat) : Nat := tag + start * 2 ^ 4 + stop * 2 ^ 34
+/-- The delivery record codec: four tag bits and two thirty-bit offset fields. -/
+def codec : ProofKit.Codec := { tagWidth := 4, spanWidth := 30 }
 
-theorem recNat_tag {tag start stop : Nat} (ht : tag < 2 ^ 4) (hs : start < 2 ^ 30)
-    (he : stop < 2 ^ 30) : recTagOf (recNat tag start stop) = tag := by
-  unfold recTagOf recNat
-  have h : tag + start * 2 ^ 4 + stop * 2 ^ 34 =
-      tag + 2 ^ 4 * (start + stop * 2 ^ 30) := by omega
-  rw [h, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt ht]
-
-theorem recNat_start {tag start stop : Nat} (ht : tag < 2 ^ 4) (hs : start < 2 ^ 30)
-    (he : stop < 2 ^ 30) : recStartOf (recNat tag start stop) = start := by
-  unfold recStartOf recNat
-  have h : tag + start * 2 ^ 4 + stop * 2 ^ 34 =
-      tag + 2 ^ 4 * (start + stop * 2 ^ 30) := by omega
-  rw [h, Nat.add_mul_div_left _ _ (by decide : 0 < 2 ^ 4),
-    Nat.div_eq_of_lt ht, Nat.zero_add]
-  have h2 : start + stop * 2 ^ 30 = start + 2 ^ 30 * stop := by omega
-  rw [h2, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hs]
-
-theorem recNat_stop {tag start stop : Nat} (ht : tag < 2 ^ 4) (hs : start < 2 ^ 30)
-    (he : stop < 2 ^ 30) : recStopOf (recNat tag start stop) = stop := by
-  unfold recStopOf recNat
-  have h : tag + start * 2 ^ 4 + stop * 2 ^ 34 =
-      (tag + start * 2 ^ 4) + 2 ^ 34 * stop := by omega
-  rw [h, Nat.add_mul_div_left _ _ (by decide : 0 < 2 ^ 34),
-    Nat.div_eq_of_lt (by omega), Nat.zero_add, Nat.mod_eq_of_lt he]
+@[simp] theorem codec_spanMod : codec.spanMod = 2 ^ 30 := rfl
 
 def numWord0 (tag payload : Nat) : Nat := tag + 2 ^ 4 * (payload % 2 ^ 60)
 def numWord1 (payload src : Nat) : Nat := payload / 2 ^ 60 + 2 ^ 4 * src
@@ -349,27 +325,27 @@ def packTokensA (doc : Bytes) (aoff : Nat) : List Token → List Nat × Nat
       match tok with
       | .punct .openBracket s =>
           let p := packTokensA doc aoff rest
-          (recNat 0 s.start s.stop :: p.1, p.2)
+          (codec.record 0 s.start s.stop :: p.1, p.2)
       | .punct .closeBracket s =>
           let p := packTokensA doc aoff rest
-          (recNat 1 s.start s.stop :: p.1, p.2)
+          (codec.record 1 s.start s.stop :: p.1, p.2)
       | .punct .openBrace s =>
           let p := packTokensA doc aoff rest
-          (recNat 2 s.start s.stop :: p.1, p.2)
+          (codec.record 2 s.start s.stop :: p.1, p.2)
       | .punct .closeBrace s =>
           let p := packTokensA doc aoff rest
-          (recNat 3 s.start s.stop :: p.1, p.2)
+          (codec.record 3 s.start s.stop :: p.1, p.2)
       | .punct .comma _ => packTokensA doc aoff rest
       | .punct .colon _ => packTokensA doc aoff rest
       | .null s =>
           let p := packTokensA doc aoff rest
-          (recNat 6 s.start s.stop :: p.1, p.2)
+          (codec.record 6 s.start s.stop :: p.1, p.2)
       | .bool true s =>
           let p := packTokensA doc aoff rest
-          (recNat 7 s.start s.stop :: p.1, p.2)
+          (codec.record 7 s.start s.stop :: p.1, p.2)
       | .bool false s =>
           let p := packTokensA doc aoff rest
-          (recNat 8 s.start s.stop :: p.1, p.2)
+          (codec.record 8 s.start s.stop :: p.1, p.2)
       | .number s =>
           let lex := spanOf doc s.start s.stop
           if isFloatLexeme lex then
@@ -384,16 +360,16 @@ def packTokensA (doc : Bytes) (aoff : Nat) : List Token → List Nat × Nat
               (numWord0 9 payload :: numWord1 payload s.start :: p.1, p.2)
             else
               let p := packTokensA doc aoff rest
-              (recNat 11 s.start s.stop :: p.1, p.2)
+              (codec.record 11 s.start s.stop :: p.1, p.2)
       | .string s =>
           let body := bodyOf doc s
           if hasBackslash body then
             let bytes := expandBody body
             let p := packTokensA doc (aoff + bytes.length) rest
-            (recNat 12 aoff (aoff + bytes.length) :: p.1, p.2)
+            (codec.record 12 aoff (aoff + bytes.length) :: p.1, p.2)
           else
             let p := packTokensA doc aoff rest
-            (recNat 10 s.start s.stop :: p.1, p.2)
+            (codec.record 10 s.start s.stop :: p.1, p.2)
 
 /-- The arena the delivery walk writes: each escaped body's decoded bytes, in
 token order. -/
@@ -411,7 +387,7 @@ its second word; an arena string reads its bytes out of the arena. -/
 def decodeDelivery (arena : List UInt8) : List Nat → Option (List Rec)
   | [] => some []
   | w :: ws =>
-      match recTagOf w with
+      match codec.tag w with
       | 0 => (decodeDelivery arena ws).map (fun rs => .obracket :: rs)
       | 1 => (decodeDelivery arena ws).map (fun rs => .cbracket :: rs)
       | 2 => (decodeDelivery arena ws).map (fun rs => .obrace :: rs)
@@ -427,14 +403,14 @@ def decodeDelivery (arena : List UInt8) : List Nat → Option (List Rec)
                 (fun rs => .intR (ofTwoComp (numPayload w w1)) (w1 / 2 ^ 4) :: rs)
       | 11 =>
           (decodeDelivery arena ws).map
-            (fun rs => .bigintR (recStartOf w) (recStopOf w) :: rs)
+            (fun rs => .bigintR (codec.start w) (codec.stop w) :: rs)
       | 10 =>
           (decodeDelivery arena ws).map
-            (fun rs => .sourceStr (recStartOf w) (recStopOf w) :: rs)
+            (fun rs => .sourceStr (codec.start w) (codec.stop w) :: rs)
       | 12 =>
           (decodeDelivery arena ws).map
-            (fun rs => .arenaStr ((arena.drop (recStartOf w)).take
-              (recStopOf w - recStartOf w)) :: rs)
+            (fun rs => .arenaStr ((arena.drop (codec.start w)).take
+              (codec.stop w - codec.start w)) :: rs)
       | 13 =>
           match ws with
           | [] => none
@@ -852,22 +828,22 @@ theorem packTokensA_nil (doc : Bytes) (aoff : Nat) :
 theorem packTokensA_openBracket (doc : Bytes) (aoff : Nat) (s : Span)
     (rest : List Token) :
     (packTokensA doc aoff (.punct .openBracket s :: rest)).1 =
-      recNat 0 s.start s.stop :: (packTokensA doc aoff rest).1 := rfl
+      codec.record 0 s.start s.stop :: (packTokensA doc aoff rest).1 := rfl
 
 theorem packTokensA_closeBracket (doc : Bytes) (aoff : Nat) (s : Span)
     (rest : List Token) :
     (packTokensA doc aoff (.punct .closeBracket s :: rest)).1 =
-      recNat 1 s.start s.stop :: (packTokensA doc aoff rest).1 := rfl
+      codec.record 1 s.start s.stop :: (packTokensA doc aoff rest).1 := rfl
 
 theorem packTokensA_openBrace (doc : Bytes) (aoff : Nat) (s : Span)
     (rest : List Token) :
     (packTokensA doc aoff (.punct .openBrace s :: rest)).1 =
-      recNat 2 s.start s.stop :: (packTokensA doc aoff rest).1 := rfl
+      codec.record 2 s.start s.stop :: (packTokensA doc aoff rest).1 := rfl
 
 theorem packTokensA_closeBrace (doc : Bytes) (aoff : Nat) (s : Span)
     (rest : List Token) :
     (packTokensA doc aoff (.punct .closeBrace s :: rest)).1 =
-      recNat 3 s.start s.stop :: (packTokensA doc aoff rest).1 := rfl
+      codec.record 3 s.start s.stop :: (packTokensA doc aoff rest).1 := rfl
 
 theorem packTokensA_comma (doc : Bytes) (aoff : Nat) (s : Span) (rest : List Token) :
     (packTokensA doc aoff (.punct .comma s :: rest)).1 =
@@ -879,15 +855,15 @@ theorem packTokensA_colon (doc : Bytes) (aoff : Nat) (s : Span) (rest : List Tok
 
 theorem packTokensA_null (doc : Bytes) (aoff : Nat) (s : Span) (rest : List Token) :
     (packTokensA doc aoff (.null s :: rest)).1 =
-      recNat 6 s.start s.stop :: (packTokensA doc aoff rest).1 := rfl
+      codec.record 6 s.start s.stop :: (packTokensA doc aoff rest).1 := rfl
 
 theorem packTokensA_true (doc : Bytes) (aoff : Nat) (s : Span) (rest : List Token) :
     (packTokensA doc aoff (.bool true s :: rest)).1 =
-      recNat 7 s.start s.stop :: (packTokensA doc aoff rest).1 := rfl
+      codec.record 7 s.start s.stop :: (packTokensA doc aoff rest).1 := rfl
 
 theorem packTokensA_false (doc : Bytes) (aoff : Nat) (s : Span) (rest : List Token) :
     (packTokensA doc aoff (.bool false s :: rest)).1 =
-      recNat 8 s.start s.stop :: (packTokensA doc aoff rest).1 := rfl
+      codec.record 8 s.start s.stop :: (packTokensA doc aoff rest).1 := rfl
 
 theorem packTokensA_number_float (doc : Bytes) (aoff : Nat) (s : Span)
     (rest : List Token) (hf : isFloatLexeme (spanOf doc s.start s.stop) = true) :
@@ -910,26 +886,26 @@ theorem packTokensA_number_bigint (doc : Bytes) (aoff : Nat) (s : Span)
     (rest : List Token) (hf : isFloatLexeme (spanOf doc s.start s.stop) = false)
     (hi : isInt64 (intOfLexeme (spanOf doc s.start s.stop)) = false) :
     (packTokensA doc aoff (.number s :: rest)).1 =
-      recNat 11 s.start s.stop :: (packTokensA doc aoff rest).1 := by
+      codec.record 11 s.start s.stop :: (packTokensA doc aoff rest).1 := by
   simp [packTokensA, hf, hi]
 
 theorem packTokensA_string_source (doc : Bytes) (aoff : Nat) (s : Span)
     (rest : List Token) (hb : hasBackslash (bodyOf doc s) = false) :
     (packTokensA doc aoff (.string s :: rest)).1 =
-      recNat 10 s.start s.stop :: (packTokensA doc aoff rest).1 := by
+      codec.record 10 s.start s.stop :: (packTokensA doc aoff rest).1 := by
   simp [packTokensA, hb]
 
 theorem packTokensA_string_arena (doc : Bytes) (aoff : Nat) (s : Span)
     (rest : List Token) (hb : hasBackslash (bodyOf doc s) = true) :
     (packTokensA doc aoff (.string s :: rest)).1 =
-      recNat 12 aoff (aoff + (expandBody (bodyOf doc s)).length) ::
+      codec.record 12 aoff (aoff + (expandBody (bodyOf doc s)).length) ::
         (packTokensA doc (aoff + (expandBody (bodyOf doc s)).length) rest).1 := by
   simp [packTokensA, hb]
 
 /-! The reader's one-word steps. -/
 
 theorem decodeDelivery_tag0 (ar : List UInt8) (w : Nat) (ws : List Nat)
-    (h : recTagOf w = 0) :
+    (h : codec.tag w = 0) :
     decodeDelivery ar (w :: ws) =
       (decodeDelivery ar ws).map (fun rs => Rec.obracket :: rs) := by
   conv_lhs => unfold decodeDelivery
@@ -937,7 +913,7 @@ theorem decodeDelivery_tag0 (ar : List UInt8) (w : Nat) (ws : List Nat)
   rfl
 
 theorem decodeDelivery_tag1 (ar : List UInt8) (w : Nat) (ws : List Nat)
-    (h : recTagOf w = 1) :
+    (h : codec.tag w = 1) :
     decodeDelivery ar (w :: ws) =
       (decodeDelivery ar ws).map (fun rs => Rec.cbracket :: rs) := by
   conv_lhs => unfold decodeDelivery
@@ -945,7 +921,7 @@ theorem decodeDelivery_tag1 (ar : List UInt8) (w : Nat) (ws : List Nat)
   rfl
 
 theorem decodeDelivery_tag2 (ar : List UInt8) (w : Nat) (ws : List Nat)
-    (h : recTagOf w = 2) :
+    (h : codec.tag w = 2) :
     decodeDelivery ar (w :: ws) =
       (decodeDelivery ar ws).map (fun rs => Rec.obrace :: rs) := by
   conv_lhs => unfold decodeDelivery
@@ -953,7 +929,7 @@ theorem decodeDelivery_tag2 (ar : List UInt8) (w : Nat) (ws : List Nat)
   rfl
 
 theorem decodeDelivery_tag3 (ar : List UInt8) (w : Nat) (ws : List Nat)
-    (h : recTagOf w = 3) :
+    (h : codec.tag w = 3) :
     decodeDelivery ar (w :: ws) =
       (decodeDelivery ar ws).map (fun rs => Rec.cbrace :: rs) := by
   conv_lhs => unfold decodeDelivery
@@ -961,7 +937,7 @@ theorem decodeDelivery_tag3 (ar : List UInt8) (w : Nat) (ws : List Nat)
   rfl
 
 theorem decodeDelivery_tag6 (ar : List UInt8) (w : Nat) (ws : List Nat)
-    (h : recTagOf w = 6) :
+    (h : codec.tag w = 6) :
     decodeDelivery ar (w :: ws) =
       (decodeDelivery ar ws).map (fun rs => Rec.nullR :: rs) := by
   conv_lhs => unfold decodeDelivery
@@ -969,7 +945,7 @@ theorem decodeDelivery_tag6 (ar : List UInt8) (w : Nat) (ws : List Nat)
   rfl
 
 theorem decodeDelivery_tag7 (ar : List UInt8) (w : Nat) (ws : List Nat)
-    (h : recTagOf w = 7) :
+    (h : codec.tag w = 7) :
     decodeDelivery ar (w :: ws) =
       (decodeDelivery ar ws).map (fun rs => Rec.trueR :: rs) := by
   conv_lhs => unfold decodeDelivery
@@ -977,7 +953,7 @@ theorem decodeDelivery_tag7 (ar : List UInt8) (w : Nat) (ws : List Nat)
   rfl
 
 theorem decodeDelivery_tag8 (ar : List UInt8) (w : Nat) (ws : List Nat)
-    (h : recTagOf w = 8) :
+    (h : codec.tag w = 8) :
     decodeDelivery ar (w :: ws) =
       (decodeDelivery ar ws).map (fun rs => Rec.falseR :: rs) := by
   conv_lhs => unfold decodeDelivery
@@ -985,7 +961,7 @@ theorem decodeDelivery_tag8 (ar : List UInt8) (w : Nat) (ws : List Nat)
   rfl
 
 theorem decodeDelivery_tag9 (ar : List UInt8) (w : Nat) (w1 : Nat) (ws : List Nat)
-    (h : recTagOf w = 9) :
+    (h : codec.tag w = 9) :
     decodeDelivery ar (w :: w1 :: ws) =
       (decodeDelivery ar ws).map
         (fun rs => Rec.intR (ofTwoComp (numPayload w w1)) (w1 / 2 ^ 4) :: rs) := by
@@ -994,7 +970,7 @@ theorem decodeDelivery_tag9 (ar : List UInt8) (w : Nat) (w1 : Nat) (ws : List Na
   rfl
 
 theorem decodeDelivery_tag13 (ar : List UInt8) (w : Nat) (w1 : Nat) (ws : List Nat)
-    (h : recTagOf w = 13) :
+    (h : codec.tag w = 13) :
     decodeDelivery ar (w :: w1 :: ws) =
       (decodeDelivery ar ws).map
         (fun rs => Rec.floatR (Binary64.ofBits (numPayload w w1)) (w1 / 2 ^ 4) :: rs) := by
@@ -1003,29 +979,29 @@ theorem decodeDelivery_tag13 (ar : List UInt8) (w : Nat) (w1 : Nat) (ws : List N
   rfl
 
 theorem decodeDelivery_tag10 (ar : List UInt8) (w : Nat) (ws : List Nat)
-    (h : recTagOf w = 10) :
+    (h : codec.tag w = 10) :
     decodeDelivery ar (w :: ws) =
       (decodeDelivery ar ws).map
-        (fun rs => Rec.sourceStr (recStartOf w) (recStopOf w) :: rs) := by
+        (fun rs => Rec.sourceStr (codec.start w) (codec.stop w) :: rs) := by
   conv_lhs => unfold decodeDelivery
   rw [h]
   rfl
 
 theorem decodeDelivery_tag11 (ar : List UInt8) (w : Nat) (ws : List Nat)
-    (h : recTagOf w = 11) :
+    (h : codec.tag w = 11) :
     decodeDelivery ar (w :: ws) =
       (decodeDelivery ar ws).map
-        (fun rs => Rec.bigintR (recStartOf w) (recStopOf w) :: rs) := by
+        (fun rs => Rec.bigintR (codec.start w) (codec.stop w) :: rs) := by
   conv_lhs => unfold decodeDelivery
   rw [h]
   rfl
 
 theorem decodeDelivery_tag12 (ar : List UInt8) (w : Nat) (ws : List Nat)
-    (h : recTagOf w = 12) :
+    (h : codec.tag w = 12) :
     decodeDelivery ar (w :: ws) =
       (decodeDelivery ar ws).map
-        (fun rs => Rec.arenaStr ((ar.drop (recStartOf w)).take
-          (recStopOf w - recStartOf w)) :: rs) := by
+        (fun rs => Rec.arenaStr ((ar.drop (codec.start w)).take
+          (codec.stop w - codec.start w)) :: rs) := by
   conv_lhs => unfold decodeDelivery
   rw [h]
   rfl
@@ -1072,7 +1048,7 @@ theorem decodeDelivery_pack_go (doc : Bytes) (toks : List Token) :
             have h := hbnd; simpa [arenaOfTokens] using h
           rw [packTokensA_null,
             decodeDelivery_tag6 ar _ _
-              (recNat_tag (tag := 6) (start := s.start) (stop := s.stop)
+              (codec.tag_record (tag := 6) (start := s.start) (stop := s.stop)
                 (by decide) h1 h2),
             ih ar aoff hspan' har' hb']
           rfl
@@ -1085,13 +1061,13 @@ theorem decodeDelivery_pack_go (doc : Bytes) (toks : List Token) :
           cases b
           · rw [packTokensA_false,
               decodeDelivery_tag8 ar _ _
-                (recNat_tag (tag := 8) (start := s.start) (stop := s.stop)
+                (codec.tag_record (tag := 8) (start := s.start) (stop := s.stop)
                   (by decide) h1 h2),
               ih ar aoff hspan' har' hb']
             rfl
           · rw [packTokensA_true,
               decodeDelivery_tag7 ar _ _
-                (recNat_tag (tag := 7) (start := s.start) (stop := s.stop)
+                (codec.tag_record (tag := 7) (start := s.start) (stop := s.stop)
                   (by decide) h1 h2),
               ih ar aoff hspan' har' hb']
             rfl
@@ -1142,12 +1118,12 @@ theorem decodeDelivery_pack_go (doc : Bytes) (toks : List Token) :
                     simp [encTokens, numberRec, hf, hi]
                   rw [packTokensA_number_bigint doc aoff s rest hf hi,
                     decodeDelivery_tag11 ar _ _
-                      (recNat_tag (tag := 11) (start := s.start) (stop := s.stop)
+                      (codec.tag_record (tag := 11) (start := s.start) (stop := s.stop)
                         (by decide) h1 h2),
                     ih ar aoff hspan' har' hb', hent]
                   simp only [Option.map_some]
-                  rw [recNat_start (tag := 11) (start := s.start) (stop := s.stop) (by decide) h1 h2,
-                    recNat_stop (tag := 11) (start := s.start) (stop := s.stop) (by decide) h1 h2]
+                  rw [codec.start_record (tag := 11) (start := s.start) (stop := s.stop) (by decide) h1 h2,
+                    codec.stop_record (tag := 11) (start := s.start) (stop := s.stop) (by decide) h1 h2]
       | string s =>
           obtain ⟨h1, h2⟩ := hhead
           cases hb : hasBackslash (bodyOf doc s) with
@@ -1162,12 +1138,12 @@ theorem decodeDelivery_pack_go (doc : Bytes) (toks : List Token) :
                 simpa [arenaOfTokens, hb] using h
               rw [packTokensA_string_source doc aoff s rest hb,
                 decodeDelivery_tag10 ar _ _
-                  (recNat_tag (tag := 10) (start := s.start) (stop := s.stop)
+                  (codec.tag_record (tag := 10) (start := s.start) (stop := s.stop)
                     (by decide) h1 h2),
                 ih ar aoff hspan' har' hb', hent]
               simp only [Option.map_some]
-              rw [recNat_start (tag := 10) (start := s.start) (stop := s.stop) (by decide) h1 h2,
-                recNat_stop (tag := 10) (start := s.start) (stop := s.stop) (by decide) h1 h2]
+              rw [codec.start_record (tag := 10) (start := s.start) (stop := s.stop) (by decide) h1 h2,
+                codec.stop_record (tag := 10) (start := s.start) (stop := s.stop) (by decide) h1 h2]
           | true =>
               have harena : arenaOfTokens doc (.string s :: rest) =
                   expandBody (bodyOf doc s) ++ arenaOfTokens doc rest := by
@@ -1193,17 +1169,20 @@ theorem decodeDelivery_pack_go (doc : Bytes) (toks : List Token) :
                 hspan' har' hb'
               rw [packTokensA_string_arena doc aoff s rest hb,
                 decodeDelivery_tag12 ar _ _
-                  (recNat_tag (tag := 12) (start := aoff)
+                  (codec.tag_record (tag := 12) (start := aoff)
                     (stop := aoff + (expandBody (bodyOf doc s)).length)
-                    (by decide) (by omega) (by omega)),
+                    (by decide) (by simp only [codec_spanMod]; omega)
+                    (by simp only [codec_spanMod]; omega)),
                 hrec']
               simp only [Option.map_some]
-              rw [recNat_start (tag := 12) (start := aoff)
+              rw [codec.start_record (tag := 12) (start := aoff)
                   (stop := aoff + (expandBody (bodyOf doc s)).length)
-                  (by decide) (by omega) (by omega),
-                recNat_stop (tag := 12) (start := aoff)
+                  (by decide) (by simp only [codec_spanMod]; omega)
+                    (by simp only [codec_spanMod]; omega),
+                codec.stop_record (tag := 12) (start := aoff)
                   (stop := aoff + (expandBody (bodyOf doc s)).length)
-                  (by decide) (by omega) (by omega),
+                  (by decide) (by simp only [codec_spanMod]; omega)
+                    (by simp only [codec_spanMod]; omega),
                 hslice, hent]
       | punct k s =>
           obtain ⟨h1, h2⟩ := hhead
@@ -1214,25 +1193,25 @@ theorem decodeDelivery_pack_go (doc : Bytes) (toks : List Token) :
           cases k
           · rw [packTokensA_openBracket,
               decodeDelivery_tag0 ar _ _
-                (recNat_tag (tag := 0) (start := s.start) (stop := s.stop)
+                (codec.tag_record (tag := 0) (start := s.start) (stop := s.stop)
                   (by decide) h1 h2),
               ih ar aoff hspan' har' hb']
             rfl
           · rw [packTokensA_closeBracket,
               decodeDelivery_tag1 ar _ _
-                (recNat_tag (tag := 1) (start := s.start) (stop := s.stop)
+                (codec.tag_record (tag := 1) (start := s.start) (stop := s.stop)
                   (by decide) h1 h2),
               ih ar aoff hspan' har' hb']
             rfl
           · rw [packTokensA_openBrace,
               decodeDelivery_tag2 ar _ _
-                (recNat_tag (tag := 2) (start := s.start) (stop := s.stop)
+                (codec.tag_record (tag := 2) (start := s.start) (stop := s.stop)
                   (by decide) h1 h2),
               ih ar aoff hspan' har' hb']
             rfl
           · rw [packTokensA_closeBrace,
               decodeDelivery_tag3 ar _ _
-                (recNat_tag (tag := 3) (start := s.start) (stop := s.stop)
+                (codec.tag_record (tag := 3) (start := s.start) (stop := s.stop)
                   (by decide) h1 h2),
               ih ar aoff hspan' har' hb']
             rfl

@@ -23,6 +23,7 @@ instead (see `parsePacked`).
 -/
 import LeanLLVM.JSON.Parse
 import LeanLLVM.JSON.Tape
+import LeanLLVM.Refinement.ProofKit.Codec
 
 namespace LeanLLVM.JSON
 
@@ -53,19 +54,25 @@ theorem Token.tag_lt_sixteen (t : Token) : t.tag < 16 := by
   | number s => simp [Token.tag]
   | string s => simp [Token.tag]
 
+/-- The tape's record codec: four kind bits and two thirty-bit offsets. -/
+def codec : LeanLLVM.Refinement.ProofKit.Codec := { tagWidth := 4, spanWidth := 30 }
+
 /-- The largest offset a record can hold: thirty bits. -/
-def fieldBound : Nat := 2 ^ 30 - 1
+def fieldBound : Nat := codec.spanBound
 
 theorem fieldBound_lt_two_pow_thirty : fieldBound < 2 ^ 30 := by
-  unfold fieldBound; omega
+  simp [fieldBound, codec, LeanLLVM.Refinement.ProofKit.Codec.spanBound,
+    LeanLLVM.Refinement.ProofKit.Codec.spanMod]
 
-theorem offset_lt_of_le_fieldBound {x : Nat} (h : x ≤ fieldBound) : x < 2 ^ 30 :=
-  Nat.lt_of_le_of_lt h fieldBound_lt_two_pow_thirty
+theorem offset_lt_of_le_fieldBound {x : Nat} (h : x ≤ fieldBound) : x < 2 ^ 30 := by
+  have h' : x ≤ codec.spanBound := by simpa [fieldBound] using h
+  have hmod := (codec.le_spanBound_iff).mp h'
+  simpa [codec, LeanLLVM.Refinement.ProofKit.Codec.spanMod] using hmod
 
 /-- Encode a tag and two offsets as one 64-bit record.  The fields are disjoint,
 so the additions never carry into one another while the offsets are in range. -/
 @[inline] def enc (tag start stop : Nat) : UInt64 :=
-  tag.toUInt64 + (start.toUInt64 <<< 4) + (stop.toUInt64 <<< 34)
+  UInt64.ofNat (codec.record tag start stop)
 
 /-- The record a token is stored as. -/
 def recWord (t : Token) : UInt64 := enc t.tag t.span.start t.span.stop
@@ -113,84 +120,68 @@ theorem tokenOfKind_tag (t : Token) :
 
 /-! ### The encoding round-trips inside the bound -/
 
+theorem enc_toRecord {tag start stop : Nat} (ht : tag < 16) (hs : start < 2 ^ 30)
+    (he : stop < 2 ^ 30) :
+    (enc tag start stop).toNat = codec.record tag start stop := by
+  unfold enc
+  have hrec : codec.record tag start stop < 2 ^ 64 := by
+    have h := codec.record_lt_two_pow_width (tag := tag) (start := start) (stop := stop)
+      ht hs he
+    simpa [codec, LeanLLVM.Refinement.ProofKit.Codec.width] using h
+  change UInt64.toNat (OfNat.ofNat (codec.record tag start stop)) =
+    codec.record tag start stop
+  rw [UInt64.toNat_ofNat_of_lt (by simpa [UInt64.size] using hrec)]
+
 theorem enc_toNat {tag start stop : Nat} (ht : tag < 16) (hs : start < 2 ^ 30)
     (he : stop < 2 ^ 30) :
     (enc tag start stop).toNat = tag + start * 2 ^ 4 + stop * 2 ^ 34 := by
-  unfold enc
-  have htag : tag.toUInt64.toNat = tag :=
-    UInt64.toNat_ofNat_of_lt (by simp [UInt64.size]; omega)
-  have hstart : start.toUInt64.toNat = start :=
-    UInt64.toNat_ofNat_of_lt (by simp [UInt64.size]; omega)
-  have hstop : stop.toUInt64.toNat = stop :=
-    UInt64.toNat_ofNat_of_lt (by simp [UInt64.size]; omega)
-  have hs4 : (start.toUInt64 <<< 4).toNat = start * 2 ^ 4 := by
-    rw [UInt64.toNat_shiftLeft, hstart]
-    rw [show (4 : UInt64).toNat = 4 from by decide]
-    rw [show (4 % 64) % 2 ^ 64 = 4 from by decide]
-    rw [Nat.shiftLeft_eq, Nat.mod_eq_of_lt]
-    show start * 2 ^ 4 < 2 ^ 64
-    omega
-  have hs34 : (stop.toUInt64 <<< 34).toNat = stop * 2 ^ 34 := by
-    rw [UInt64.toNat_shiftLeft, hstop]
-    rw [show (34 : UInt64).toNat = 34 from by decide]
-    rw [show (34 % 64) % 2 ^ 64 = 34 from by decide]
-    rw [Nat.shiftLeft_eq, Nat.mod_eq_of_lt]
-    show stop * 2 ^ 34 < 2 ^ 64
-    omega
-  have hinner : (tag + start * 2 ^ 4) % 2 ^ 64 = tag + start * 2 ^ 4 := by
-    rw [Nat.mod_eq_of_lt]
-    show tag + start * 2 ^ 4 < 2 ^ 64
-    omega
-  have houter : (tag + start * 2 ^ 4 + stop * 2 ^ 34) % 2 ^ 64 =
-      tag + start * 2 ^ 4 + stop * 2 ^ 34 := by
-    rw [Nat.mod_eq_of_lt]
-    show tag + start * 2 ^ 4 + stop * 2 ^ 34 < 2 ^ 64
-    omega
-  rw [UInt64.toNat_add, UInt64.toNat_add, htag, hs4, hs34, hinner, houter]
+  rw [enc_toRecord ht hs he]
+  unfold codec LeanLLVM.Refinement.ProofKit.Codec.record LeanLLVM.Refinement.ProofKit.Codec.tagMod LeanLLVM.Refinement.ProofKit.Codec.spanMod
+  have h : (2 : Nat) ^ 4 * 2 ^ 30 = 2 ^ 34 := by decide
+  rw [h]
 
-theorem kindOf_enc {tag start stop : Nat} (ht : tag < 16) (hs : start < 2 ^ 30)
-    (he : stop < 2 ^ 30) : kindOf (enc tag start stop) = tag := by
-  unfold kindOf
-  rw [UInt64.toNat_and, enc_toNat ht hs he]
+/-- The record's low nibble is its tag field. -/
+theorem kindOf_eq (w : UInt64) : kindOf w = codec.tag w.toNat := by
+  unfold kindOf LeanLLVM.Refinement.ProofKit.Codec.tag
+  rw [UInt64.toNat_and]
   rw [show (0xF : UInt64).toNat = 15 from by decide]
   rw [show (15 : Nat) = 2 ^ 4 - 1 from by decide]
   rw [Nat.and_two_pow_sub_one_eq_mod]
-  have h : tag + start * 2 ^ 4 + stop * 2 ^ 34 =
-      tag + 2 ^ 4 * (start + stop * 2 ^ 30) := by
-    rw [show (2 ^ 34 : Nat) = 2 ^ 4 * 2 ^ 30 from by decide, Nat.mul_add]
-    ac_rfl
-  rw [h, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt ht]
+  rfl
 
-theorem startOf_enc {tag start stop : Nat} (ht : tag < 16) (hs : start < 2 ^ 30)
-    (he : stop < 2 ^ 30) : startOf (enc tag start stop) = start := by
-  unfold startOf
-  rw [UInt64.toNat_and, UInt64.toNat_shiftRight, enc_toNat ht hs he]
+/-- The record's second field is its start offset. -/
+theorem startOf_eq (w : UInt64) : startOf w = codec.start w.toNat := by
+  unfold startOf LeanLLVM.Refinement.ProofKit.Codec.start
+  rw [UInt64.toNat_and, UInt64.toNat_shiftRight]
   rw [show (4 : UInt64).toNat = 4 from by decide]
   rw [show (4 % 64) % 2 ^ 64 = 4 from by decide]
   rw [show (0x3FFFFFFF : UInt64).toNat = 2 ^ 30 - 1 from by decide]
   rw [Nat.shiftRight_eq_div_pow, Nat.and_two_pow_sub_one_eq_mod]
-  have h : tag + start * 2 ^ 4 + stop * 2 ^ 34 =
-      tag + 2 ^ 4 * (start + stop * 2 ^ 30) := by
-    rw [show (2 ^ 34 : Nat) = 2 ^ 4 * 2 ^ 30 from by decide, Nat.mul_add]
-    ac_rfl
-  rw [h, Nat.add_mul_div_left _ _ (by decide : 0 < 2 ^ 4),
-    Nat.div_eq_of_lt ht, Nat.zero_add]
-  have h2 : start + stop * 2 ^ 30 = start + 2 ^ 30 * stop := by ac_rfl
-  rw [h2, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hs]
+  rfl
 
-theorem stopOf_enc {tag start stop : Nat} (ht : tag < 16) (hs : start < 2 ^ 30)
-    (he : stop < 2 ^ 30) : stopOf (enc tag start stop) = stop := by
-  unfold stopOf
-  rw [UInt64.toNat_and, UInt64.toNat_shiftRight, enc_toNat ht hs he]
+/-- The record's top field is its stop offset. -/
+theorem stopOf_eq (w : UInt64) : stopOf w = codec.stop w.toNat := by
+  unfold stopOf LeanLLVM.Refinement.ProofKit.Codec.stop
+  rw [UInt64.toNat_and, UInt64.toNat_shiftRight]
   rw [show (34 : UInt64).toNat = 34 from by decide]
   rw [show (34 % 64) % 2 ^ 64 = 34 from by decide]
   rw [show (0x3FFFFFFF : UInt64).toNat = 2 ^ 30 - 1 from by decide]
   rw [Nat.shiftRight_eq_div_pow, Nat.and_two_pow_sub_one_eq_mod]
-  have h : tag + start * 2 ^ 4 + stop * 2 ^ 34 =
-      (tag + start * 2 ^ 4) + 2 ^ 34 * stop := by ac_rfl
-  rw [h, Nat.add_mul_div_left _ _ (by decide : 0 < 2 ^ 34),
-    Nat.div_eq_of_lt (by omega : tag + start * 2 ^ 4 < 2 ^ 34), Nat.zero_add]
-  rw [Nat.mod_eq_of_lt he]
+  have h : (2 : Nat) ^ 34 = 2 ^ 4 * 2 ^ 30 := by decide
+  rw [h]
+  rfl
+
+theorem kindOf_enc {tag start stop : Nat} (ht : tag < 16) (hs : start < 2 ^ 30)
+    (he : stop < 2 ^ 30) : kindOf (enc tag start stop) = tag := by
+  rw [kindOf_eq, enc_toRecord ht hs he, codec.tag_record ht hs he]
+
+theorem startOf_enc {tag start stop : Nat} (ht : tag < 16) (hs : start < 2 ^ 30)
+    (he : stop < 2 ^ 30) : startOf (enc tag start stop) = start := by
+  rw [startOf_eq, enc_toRecord ht hs he, codec.start_record ht hs he]
+
+theorem stopOf_enc {tag start stop : Nat} (ht : tag < 16) (hs : start < 2 ^ 30)
+    (he : stop < 2 ^ 30) : stopOf (enc tag start stop) = stop := by
+  rw [stopOf_eq, enc_toRecord ht hs he, codec.stop_record ht hs he]
 
 /-- A token whose span is inside the record's bound decodes from its own record. -/
 theorem tokenOf_recWord {t : Token} (hs : t.span.start < 2 ^ 30)
@@ -635,3 +626,7 @@ end LeanLLVM.JSON
 #print axioms LeanLLVM.JSON.fold_recWords
 #print axioms LeanLLVM.JSON.fold_encoded
 #print axioms LeanLLVM.JSON.parsePacked_refuses_above_bound
+
+/-- info: 'LeanLLVM.JSON.offset_lt_of_le_fieldBound' depends on axioms: [propext] -/
+#guard_msgs in
+#print axioms LeanLLVM.JSON.offset_lt_of_le_fieldBound
