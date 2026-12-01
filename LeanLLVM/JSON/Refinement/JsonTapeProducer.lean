@@ -151,11 +151,11 @@ nothing above U+10FFFF, and a truncated sequence is not a sequence. -/
 def isTrailB (b : UInt8) : Bool := decide (0x80 ≤ b) && decide (b ≤ 0xBF)
 
 /-- The code point of a three-byte sequence's bytes. -/
-def cp3 (b0 b1 b2 : UInt8) : Nat :=
+def producerCp3 (b0 b1 b2 : UInt8) : Nat :=
   ((b0.toNat &&& 0x0F) <<< 12) ||| ((b1.toNat &&& 0x3F) <<< 6) ||| (b2.toNat &&& 0x3F)
 
 /-- The code point of a four-byte sequence's bytes. -/
-def cp4 (b0 b1 b2 b3 : UInt8) : Nat :=
+def producerCp4 (b0 b1 b2 b3 : UInt8) : Nat :=
   ((b0.toNat &&& 0x07) <<< 18) ||| ((b1.toNat &&& 0x3F) <<< 12) |||
     ((b2.toNat &&& 0x3F) <<< 6) ||| (b3.toNat &&& 0x3F)
 
@@ -171,16 +171,16 @@ def utf8Ok : List UInt8 → Bool
       else if decide (0xE0 ≤ b0) && decide (b0 ≤ 0xEF) then
         match r with
         | b1 :: b2 :: r' =>
-            isTrailB b1 && isTrailB b2 && decide (0x800 ≤ cp3 b0 b1 b2) &&
-              decide (¬(0xD800 ≤ cp3 b0 b1 b2 ∧ cp3 b0 b1 b2 ≤ 0xDFFF)) &&
+            isTrailB b1 && isTrailB b2 && decide (0x800 ≤ producerCp3 b0 b1 b2) &&
+              decide (¬(0xD800 ≤ producerCp3 b0 b1 b2 ∧ producerCp3 b0 b1 b2 ≤ 0xDFFF)) &&
               utf8Ok r'
         | _ => false
       else if decide (0xF0 ≤ b0) && decide (b0 ≤ 0xF4) then
         match r with
         | b1 :: b2 :: b3 :: r' =>
             isTrailB b1 && isTrailB b2 && isTrailB b3 &&
-              decide (0x10000 ≤ cp4 b0 b1 b2 b3) &&
-              decide (cp4 b0 b1 b2 b3 ≤ 0x10FFFF) && utf8Ok r'
+              decide (0x10000 ≤ producerCp4 b0 b1 b2 b3) &&
+              decide (producerCp4 b0 b1 b2 b3 ≤ 0x10FFFF) && utf8Ok r'
         | _ => false
       else false
 
@@ -347,7 +347,7 @@ def literalOf (bs : List UInt8) (off : Nat) : Nat :=
 either was found.  A surrogate ends the scan. -/
 
 /-- The decoded-body scan's answer. -/
-structure BodyScan where
+structure ProducerBodyScan where
   sur : Option Nat := none
   nc : Option Nat := none
 deriving DecidableEq, Repr
@@ -358,7 +358,7 @@ def findCand (p : List UInt8) (i : Nat) : Nat → Nat
   | f + 1 => if i < p.length && atB p i < 0xED then findCand p (i + 1) f else i
 
 /-- `tw_body_scan` from `i`, with fuel for the index walk. -/
-def bodyScanGo (p : List UInt8) : Nat → Nat → BodyScan → BodyScan
+def bodyScanGo (p : List UInt8) : Nat → Nat → ProducerBodyScan → ProducerBodyScan
   | 0, _, acc => acc
   | f + 1, i, acc =>
       let n := p.length
@@ -373,7 +373,7 @@ def bodyScanGo (p : List UInt8) : Nat → Nat → BodyScan → BodyScan
         else if c < 0xF0 then
           let acc :=
             if decide (j + 2 < n) then
-              let cp := cp3 c (atB p (j + 1)) (atB p (j + 2))
+              let cp := producerCp3 c (atB p (j + 1)) (atB p (j + 2))
               if (cp ≥ 0xFDD0 && cp ≤ 0xFDEF) || (cp &&& 0xFFFE) = 0xFFFE then
                 if acc.nc.isSome then acc else { acc with nc := some j }
               else acc
@@ -382,7 +382,7 @@ def bodyScanGo (p : List UInt8) : Nat → Nat → BodyScan → BodyScan
         else if c < 0xF5 then
           let acc :=
             if decide (j + 3 < n) then
-              let cp := cp4 c (atB p (j + 1)) (atB p (j + 2)) (atB p (j + 3))
+              let cp := producerCp4 c (atB p (j + 1)) (atB p (j + 2)) (atB p (j + 3))
               if 0xD800 ≤ cp && cp ≤ 0xDFFF then
                 { acc with sur := some j }
               else if (cp ≥ 0xFDD0 && cp ≤ 0xFDEF) || (cp &&& 0xFFFE) = 0xFFFE then
@@ -395,7 +395,7 @@ def bodyScanGo (p : List UInt8) : Nat → Nat → BodyScan → BodyScan
       else acc
 
 /-- The scan of a whole body. -/
-def bodyScan (p : List UInt8) : BodyScan := bodyScanGo p (p.length + 4) 0 {}
+def bodyScan (p : List UInt8) : ProducerBodyScan := bodyScanGo p (p.length + 4) 0 {}
 
 /-- A hexadecimal digit's value, `0` for a non-digit (the expander has already
 validated the four it reads). -/
