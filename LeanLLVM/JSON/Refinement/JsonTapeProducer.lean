@@ -1,12 +1,15 @@
 /-
-The C producer against the reference parser, on a pinned fixture.
+The C producer against the reference parser: the staging universally, the
+records on a pinned fixture.
 
 `kernel/json/tape_flat.c` is the whole-document producer behind the ABI's
 `parseBytesNativeTape`: one staging pass over the document, then
 `kernel/json/tape_flat_walk.c`'s grammar over the staged entry stream.  This
 module writes that producer down as an executable model — staging included, not
-assumed — and states the refinement to `parseBytes` and `decodeTape` on a
-fixture pinned from the producer itself.
+assumed — and proves the staging is the transcribed block loop's result for every
+document (`kStage_eq`).  The records and their refinement to `parseBytes` and
+`decodeTape` are stated on a fixture pinned from the producer itself, and the
+fixture's staged stream is retained as corroboration of the universal statement.
 
 # What is modelled
 
@@ -19,7 +22,10 @@ fixture pinned from the producer itself.
   padding's zero bytes are control bytes, and inside an unterminated string they
   are positions too.
 * **The gate order.**  `inputTooLong`, then the byte-order mark, then the
-  whole-document UTF-8 unit, exactly as the C checks them before the walk.
+  document's UTF-8 verdict — the DFA's `klStage` (accumulator plus
+  `kl_tail_byte`) and `tape_utf8_tail_complete` at the calls `tape_flat.c`
+  makes, not a second RFC transcription.  The order is
+  the C's and is checked adversarially below (`gate_order_witness`).
 * **Record emission.**  The walk's grammar, translated label by label from
   `tape_flat_walk.c`: the entry stream read with the document's length as its
   sentinel, the separator records written where the grammar consumes them, the
@@ -29,6 +35,14 @@ fixture pinned from the producer itself.
   reason, offset, `found` and `lit`.
 
 # What is proved, and what is pinned
+
+The staging is proved universally: `kEntryWord`/`kEntryWords` are the block
+loop's entry words at the six classifier words, `kEntryPositions` its emitted
+stream, `kEscapePositions` the concatenation its per-block escape calls write,
+`kAnyHi` its prefilter, and `kStage_eq` says the loop's staging equals the
+model's for every document and every limit.  The capture below is then a
+corroboration: `fixture_staging` still checks the universal statement's instance
+against the bytes the producer wrote.
 
 `parseBytes` does not reduce in the kernel — `tests/counterexamples/parser-half-outcome.lean`
 records the fact — so no proof below evaluates the reference parser.  The
@@ -56,11 +70,28 @@ are the producer's own, the certified one.
 
 # The gaps, stated
 
-* **The fixture, not the universe.**  The statement is a theorem over a
-  pinned fixture and a model, and that is what is proved: `fixture_staging`,
-  `fixture_producer`, `fixture_steps` and `fixture_refinement` are about the
-  pinned document, and `refusal_pins` and `refusal_rows` about the sixteen
-  minimized ones.  No statement here quantifies over all documents.
+* **The records, not the universe.**  The staging is universal (`kStage_eq`),
+  but the grammar and the refinement stay pinned: `fixture_producer`,
+  `fixture_steps` and `fixture_refinement` are about the pinned document, and
+  `refusal_pins` and `refusal_rows` about the sixteen minimized ones.  No
+  statement about the record stream quantifies over all documents.
+* **The staging's named semantics.**  The six block words are the classifier's
+  `spec*64` masks, which `s1_masks_refines` relates to the extracted mask unit
+  and `specMask64_getLsbD_lo`/`_hi` read lane by lane; the emitters are
+  `entry_b8_refines`/`entry_pos8_refines`; the escape list's per-call post is
+  `escape_positions_satisfies`.  The block loop's composition of those calls is
+  proved here, not assumed, but the emitted text those units come from is the
+  tree's own pinned bodies.
+* **The whole-block tail reading.**  The DFA's verdict is `Utf8Chars` on a
+  padded window (`utf8_stage_refines_chars`) and `ValidPrefix` at a whole block
+  count (`utf8_stage_refines_mod0`); `klStage` adds `kl_tail_byte` there, and
+  `kUtf8Verdict` adds `tape_utf8_tail_complete`, which is what makes that case a
+  document rather than a prefix.  The equality of the two readings is cited, not re-proved here.
+* **The window is the caller's.**  The bytes past the document are the zero
+  padding `padded` writes and the caller's readable window; `kUtf8Verdict`'s DFA
+  reads exactly that window, the premise `utf8_stage_refines` carries.  The
+  escape record's capacity, count bound and region disjointness are the caller's
+  staging too.
 * **The reference side is a `#guard`.**  `parseBytes` does not reduce in the
   kernel, so every reference observation is the compiled evaluator's, run when
   this module elaborates; the theorems' premises name those observations and
@@ -81,6 +112,7 @@ are the producer's own, the certified one.
 import LeanLLVM.JSON.ParseNative
 import LeanLLVM.JSON.Refinement.JsonEntSpec
 import LeanLLVM.JSON.Refinement.JsonEscapeSpec
+import LeanLLVM.JSON.Refinement.JsonUtf8Spec
 
 set_option maxRecDepth 100000
 set_option maxHeartbeats 0
@@ -91,6 +123,7 @@ open LeanLLVM
 open LeanLLVM.JSON
 open LeanLLVM.JSON.ByteString
 open LeanLLVM.Refinement.JsonScanSpec
+open LeanLLVM.Refinement.JsonUtf8Spec
 
 /-! ### The producer's words -/
 
@@ -123,6 +156,15 @@ def statusInputTooLong : Nat := 2
 def statusDepthExceeded : Nat := 3
 def statusOutOfCapacity : Nat := 4
 
+/-- The code point of a three-byte sequence's bytes, as the body scan reads it. -/
+def producerCp3 (b0 b1 b2 : UInt8) : Nat :=
+  ((b0.toNat &&& 0x0F) <<< 12) ||| ((b1.toNat &&& 0x3F) <<< 6) ||| (b2.toNat &&& 0x3F)
+
+/-- The code point of a four-byte sequence's bytes, as the body scan reads it. -/
+def producerCp4 (b0 b1 b2 b3 : UInt8) : Nat :=
+  ((b0.toNat &&& 0x07) <<< 18) ||| ((b1.toNat &&& 0x3F) <<< 12) |||
+    ((b2.toNat &&& 0x3F) <<< 6) ||| (b3.toNat &&& 0x3F)
+
 /-- The producer's reason words, `tape_native.h`'s order. -/
 def rUnexpectedEnd : Nat := 1
 def rUnexpectedByte : Nat := 2
@@ -141,48 +183,51 @@ def rExpectedCloseBrace : Nat := 14
 def rTrailingData : Nat := 15
 def rByteOrderMark : Nat := 16
 
-/-! ### RFC 3629 validation
+/-! ### The document gate
 
-The staging gate validates the whole document, including bytes outside a string.
-`utf8Ok` is RFC 3629's well-formed byte sequence: no overlong form, no surrogate,
-nothing above U+10FFFF, and a truncated sequence is not a sequence. -/
+`tape_flat.c` has two calls before the walk: the table DFA
+`leanllvm_json_utf8(win, n, 0)` over the padded window, and the scalar
+`tape_utf8_tail_complete` on the document's final character.  The gate is their
+conjunction, and the model below is written at those calls rather than at a
+second RFC transcription: `klStage` is that call's specification in
+`JsonUtf8Spec` — the accumulator's error word, and `kl_tail_byte`'s test when
+`n % 64 = 0` — so `decide (klStage bs bs.length true = 0)` is the first call, and
+`kTailComplete` is the second, transcribed from `tape_flat.c` itself. -/
 
-/-- A trailing byte `10xxxxxx`. -/
-def isTrailB (b : UInt8) : Bool := decide (0x80 ≤ b) && decide (b ≤ 0xBF)
+/-- The tail test's required byte count: one for ASCII, two for a `C2..DF` lead,
+three for `E0..EF`, four for `F0..F4`, and zero for a byte that begins nothing. -/
+def kUtf8TailNeed (c : UInt8) : Nat :=
+  if c < 0x80 then 1
+  else if decide (0xC2 ≤ c) && decide (c ≤ 0xDF) then 2
+  else if decide (0xE0 ≤ c) && decide (c ≤ 0xEF) then 3
+  else if decide (0xF0 ≤ c) && decide (c ≤ 0xF4) then 4
+  else 0
 
-/-- The code point of a three-byte sequence's bytes. -/
-def producerCp3 (b0 b1 b2 : UInt8) : Nat :=
-  ((b0.toNat &&& 0x0F) <<< 12) ||| ((b1.toNat &&& 0x3F) <<< 6) ||| (b2.toNat &&& 0x3F)
+/-- `tape_utf8_tail_complete`'s backward walk: step back over at most three
+continuation bytes, from `i`, without crossing the document's first byte. -/
+def kTailBack (bs : List UInt8) : Nat → Nat → Nat → Nat
+  | 0, _, i => i
+  | f + 1, cont, i =>
+      if 0 < i ∧ (bs.getD i 0 &&& 0xC0) = 0x80 ∧ cont < 3 then
+        kTailBack bs f (cont + 1) (i - 1)
+      else i
 
-/-- The code point of a four-byte sequence's bytes. -/
-def producerCp4 (b0 b1 b2 b3 : UInt8) : Nat :=
-  ((b0.toNat &&& 0x07) <<< 18) ||| ((b1.toNat &&& 0x3F) <<< 12) |||
-    ((b2.toNat &&& 0x3F) <<< 6) ||| (b3.toNat &&& 0x3F)
+/-- `tape_utf8_tail_complete`: the document's final character is complete. -/
+def kTailComplete (bs : List UInt8) : Bool :=
+  let n := bs.length
+  if n = 0 then true
+  else
+    let i := kTailBack bs n 0 (n - 1)
+    let need := kUtf8TailNeed (bs.getD i 0)
+    decide (need ≠ 0) && decide (n - i = need)
 
-/-- **The document is valid UTF-8.** -/
-def utf8Ok : List UInt8 → Bool
-  | [] => true
-  | b0 :: r =>
-      if b0 < 0x80 then utf8Ok r
-      else if decide (0xC2 ≤ b0) && decide (b0 ≤ 0xDF) then
-        match r with
-        | b1 :: r' => isTrailB b1 && utf8Ok r'
-        | [] => false
-      else if decide (0xE0 ≤ b0) && decide (b0 ≤ 0xEF) then
-        match r with
-        | b1 :: b2 :: r' =>
-            isTrailB b1 && isTrailB b2 && decide (0x800 ≤ producerCp3 b0 b1 b2) &&
-              decide (¬(0xD800 ≤ producerCp3 b0 b1 b2 ∧ producerCp3 b0 b1 b2 ≤ 0xDFFF)) &&
-              utf8Ok r'
-        | _ => false
-      else if decide (0xF0 ≤ b0) && decide (b0 ≤ 0xF4) then
-        match r with
-        | b1 :: b2 :: b3 :: r' =>
-            isTrailB b1 && isTrailB b2 && isTrailB b3 &&
-              decide (0x10000 ≤ producerCp4 b0 b1 b2 b3) &&
-              decide (producerCp4 b0 b1 b2 b3 ≤ 0x10FFFF) && utf8Ok r'
-        | _ => false
-      else false
+/-- **The document gate's verdict.**  The first call is `klStage`: the
+accumulator's error word, or `kl_tail_byte`'s test when the document is a whole
+number of blocks (`kernel/json/utf8.c:157`).  The second call accepts.
+`klStage`'s window is the ABI's: three zero prefix bytes, the document, and zero
+padding to `(n + 63) / 64` blocks. -/
+def kUtf8Verdict (bs : List UInt8) : Bool :=
+  decide (klStage bs bs.length true = 0) && kTailComplete bs
 
 /-! ### Staging
 
@@ -190,7 +235,11 @@ def utf8Ok : List UInt8 → Bool
 document padded to a whole number of blocks; the entry word of the last block is
 clamped at the document's last byte, and the entry stream is every block's set
 lanes from its own base.  The walk reads the stream with the document's length
-as its end: the producer writes `n` into the slots past the last entry. -/
+as its end: the producer writes `n` into the slots past the last entry.
+
+The staging model is now the compiled loop's result, stated universally below at
+the named lane semantics `BitLanes` fixes.  The old fixture-only staging pins are
+kept as corroboration, not as the statement. -/
 
 /-- The producer's entry stream: the set lanes of each block's entry word, in
 block order. -/
@@ -219,18 +268,406 @@ structure Staged where
   hi : Bool
 deriving DecidableEq, Repr
 
-/-- **Staging, and the gate order before it.**  The three document checks are
-the producer's, in its order; a document that passes them is staged. -/
-def stage (l : Limits) (bs : List UInt8) : Except PRefusal Staged :=
+/-- **The gate, in the producer's order.**  `inputTooLong` first (the caller's
+bound, then the ABI's `TAPE_INPUT_BOUND`), the byte-order mark second, the
+document's UTF-8 verdict third.  The C stages between the second check and the
+third; staging has no observable effect on a refusal, so the outcome is the
+model's here. -/
+def stageGate (l : Limits) (bs : List UInt8) : Except PRefusal Unit :=
   if bs.length > l.maxInput ∨ bs.length > 2 ^ 30 - 1 then
     .error { status := statusInputTooLong, reason := 0, offset := bs.length }
   else if bs.length ≥ 3 && bs[0]? = some 0xEF && bs[1]? = some 0xBB &&
       bs[2]? = some 0xBF then
     .error { status := statusInvalid, reason := rByteOrderMark, offset := 0 }
-  else if !utf8Ok bs then
+  else if !kUtf8Verdict bs then
     .error { status := statusInvalid, reason := rBadUtf8, offset := bs.length }
-  else
-    .ok { ep := entryPositions bs, xp := stagedEscapes bs, hi := anyHi bs }
+  else .ok ()
+
+/-- **Staging, and the gate order before it.**  The three document checks are
+the producer's, in its order; a document that passes them is staged. -/
+def stage (l : Limits) (bs : List UInt8) : Except PRefusal Staged :=
+  match stageGate l bs with
+  | .error r => .error r
+  | .ok _ => .ok { ep := entryPositions bs, xp := stagedEscapes bs, hi := anyHi bs }
+
+/-! ### The compiled staging loop
+
+`tape_flat.c`'s block loop is the object the staging above is a model of.  The
+loop reads the padded window a block at a time, forms the block's entry word from
+the classifier's masks, emits its set lanes, and hands the block's masks and the
+carried pair to `leanllvm_json_escape_list`; the document gate follows the
+staging.  This section states the loop at the instruction boundary `BitLanes`
+names and proves the staging above is its result for every document.
+
+**The word's instructions.**  A block is two thirty-two-byte halves read by
+`leanllvm_json_s1_masks`; `specQuote64`, `specDelimiter64`, `specInString64`,
+`specSpace64`, `specBackslash64` and `specControl64` are the six lane words the
+unit computes, joined from the halves' packed words.  `s1_masks_refines` relates
+the extracted mask unit to those words and `specMask64_getLsbD_lo`/`_hi` read
+them lane by lane; that is the **named instruction semantics** the words rest on,
+and no axiom is introduced for it.  The C's composition
+`S = ~(qm | sm | im | ws)`, `e = qm | (sm & ~im) | S & ~((S << 1) | prevS)` is
+`entryMask64` with `prevS` the previous block's lane sixty-three, and the
+`(1 << lim) - 1` clamp is `limMask`.
+
+**The emission.**  `leanllvm_json_entry_b8` writes the set lanes of each word, in
+increasing lane order, at the block's base; `positionsOf` is that reading.
+`entry_b8_refines` and `entry_pos8_refines` are the two emitters proved against
+it.  **The escape list.**  `leanllvm_json_escape_list` is called once per block
+with the block's backslash, control and in-string words, the block index, the
+stream cursor and the carried pair.  `escape_positions_satisfies` states the
+call's post: the positions it appends are `escapePositionsFrom (block64 lo hi) st`
+at the block's base, and the carry it leaves is the block's outgoing pair.  The
+loop's stream is therefore the concatenation `kEscapePositions` below; the
+composition across blocks is proved here, the per-call statement is the record's.
+
+**The document gate.**  The first call is `klStage` — the accumulator,
+`klErrAll`, plus `kl_tail_byte` at a whole block count — and the second is
+`kTailComplete`; `kUtf8Verdict` is their conjunction.  The DFA's
+verdict is `Utf8Chars` of the document on a padded window
+(`utf8_stage_refines_chars`, `validPrefix_padded_iff_utf8Chars`); at a whole block
+count the padding is empty, so the tail test is what restores the final
+character's completeness — the caller's own rule, stated in `tape_flat.c`.
+
+**The premises that stay premises.**  The window's bytes past the document are the
+zero padding `padded` writes, and the bytes the DFA reads are the caller's
+readable window — the same premise `utf8_stage_refines` carries.  The escape
+record's capacity, count bound and region disjointness are the caller's staging.
+The six words are the classifier's, not re-derived from a second emission.
+-/
+
+/-- The compiled loop's block `i`: the sixty-four bytes the classifier reads. -/
+def kBlock (bs : List UInt8) (i : Nat) : List UInt8 :=
+  List.ofFn (blockLo (padded bs) i) ++ List.ofFn (blockHi (padded bs) i)
+
+theorem kBlock_length (bs : List UInt8) (i : Nat) : (kBlock bs i).length = 64 := by
+  simp [kBlock]
+
+/-- The classifier carry entering block `i`: the fold over the padded window's
+first `64 * i` bytes. -/
+def kCarry (bs : List UInt8) (i : Nat) : ClassState :=
+  classCarryAt (padded bs) ⟨false, false⟩ (64 * i)
+
+/-- The block's scalar word, `S = ~(qm | sm | im | ws)`. -/
+def kScalarWord (bs : List UInt8) (i : Nat) : BitVec 64 :=
+  specScalar64 (blockLo (padded bs) i) (blockHi (padded bs) i) (kCarry bs i)
+
+/-- The block's entry word, `ent[i]`: the C's `e`, clamped at the document's
+end.  `prevS` is the previous block's scalar lane sixty-three. -/
+def kEntryWord (bs : List UInt8) (i : Nat) (prevS : Bool) : BitVec 64 :=
+  entryMask64 (blockLo (padded bs) i) (blockHi (padded bs) i) (kCarry bs i) prevS &&&
+    limMask (bs.length - 64 * i)
+
+/-- The block loop's entry words, carrying the previous block's lane sixty-three
+in the register the C keeps. -/
+def kEntryWordsGo (bs : List UInt8) : Nat → Nat → Bool → List (BitVec 64)
+  | 0, _, _ => []
+  | f + 1, i, prevS =>
+      kEntryWord bs i prevS ::
+        kEntryWordsGo bs f (i + 1) ((kScalarWord bs i).getLsbD 63)
+
+/-- The document's entry words, as the loop emits them. -/
+def kEntryWords (bs : List UInt8) : List (BitVec 64) :=
+  kEntryWordsGo bs (blocksOf bs.length) 0 false
+
+/-- **The loop's word at block `i`.**  With the carry the loop actually holds —
+the previous block's lane sixty-three — the word is `stage1Word`. -/
+theorem kEntryWord_stage1 (bs : List UInt8) (i : Nat) :
+    kEntryWord bs i (stage1PrevS bs i) = stage1Word bs i := rfl
+
+/-- One block's word and the rest of the loop, at a shifted index. -/
+theorem range_map_shift (g : Nat → BitVec 64) (f i : Nat) :
+    (List.range (f + 1)).map (fun t => g (i + t)) =
+      g i :: (List.range f).map (fun t => g ((i + 1) + t)) := by
+  rw [List.range_succ_eq_map, List.map_cons, List.map_map]
+  congr 1
+  apply List.map_congr_left
+  intro t _
+  dsimp only [Function.comp_apply]
+  congr 1
+  omega
+
+/-- The carry the loop passes on is the previous block's top scalar lane. -/
+theorem kScalarWord_getLsbD_63 (bs : List UInt8) (i : Nat) :
+    (kScalarWord bs i).getLsbD 63 = stage1PrevS bs (i + 1) := by
+  simp [kScalarWord, kCarry, stage1PrevS]
+
+/-- **The loop's words are the document's.** -/
+theorem kEntryWordsGo_eq (bs : List UInt8) :
+    ∀ f i prevS, prevS = stage1PrevS bs i →
+      kEntryWordsGo bs f i prevS =
+        (List.range f).map (fun t => stage1Word bs (i + t)) := by
+  intro f
+  induction f with
+  | zero =>
+      intro i prevS _
+      simp [kEntryWordsGo]
+  | succ f ih =>
+      intro i prevS hprev
+      rw [kEntryWordsGo, hprev, kEntryWord_stage1, kScalarWord_getLsbD_63, ih (i + 1) _ rfl]
+      exact (range_map_shift (fun t => stage1Word bs t) f i).symm
+
+/-- **The compiled loop stages the document's entry words.** -/
+theorem kEntryWords_eq (bs : List UInt8) : kEntryWords bs = stage1Words bs := by
+  unfold kEntryWords stage1Words
+  rw [kEntryWordsGo_eq bs (blocksOf bs.length) 0 false (by simp [stage1PrevS])]
+  apply List.map_congr_left
+  intro t _
+  congr 1
+  omega
+
+theorem kEntryWords_length (bs : List UInt8) :
+    (kEntryWords bs).length = blocksOf bs.length := by
+  rw [kEntryWords_eq, stage1Words_length]
+
+/-- The entry stream the emitter writes for the loop's words. -/
+def kEntryPositions (bs : List UInt8) : List Nat :=
+  ((List.range (kEntryWords bs).length).map
+    (fun i => positionsOf ((kEntryWords bs).getD i 0) (64 * i))).flatten
+
+/-- **The compiled entry stream is the document's.** -/
+theorem kEntryPositions_eq (bs : List UInt8) :
+    kEntryPositions bs = entryPositions bs := by
+  unfold kEntryPositions entryPositions
+  rw [kEntryWords_eq, stage1Words_length]
+  apply congrArg List.flatten
+  apply List.map_congr_left
+  intro i hi
+  have hi' : i < blocksOf bs.length := List.mem_range.mp hi
+  have hilen : i < (stage1Words bs).length := by
+    rw [stage1Words_length]
+    exact hi'
+  have hget : (stage1Words bs).getD i 0 = stage1Word bs i := by
+    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hilen, Option.getD_some]
+    simpa using stage1Words_getElem bs hi'
+  rw [hget]
+
+/-! #### The escape list -/
+
+/-- The compiled loop's escape positions for block `i`. -/
+def kEscapeBlock (bs : List UInt8) (i : Nat) : List Nat :=
+  escapePositionsFrom (kBlock bs i) (kCarry bs i)
+
+/-- The loop's escape stream, one block at a time. -/
+def kEscapeGo (bs : List UInt8) : Nat → Nat → List Nat
+  | 0, _ => []
+  | f + 1, i =>
+      (kEscapeBlock bs i).map (fun p => 64 * i + p) ++ kEscapeGo bs f (i + 1)
+
+/-- The staged escape list as the compiled loop writes it. -/
+def kEscapePositions (bs : List UInt8) : List Nat :=
+  kEscapeGo bs (blocksOf bs.length) 0
+
+/-- A fold of `classStep` over a truncated list is the fold over the list. -/
+theorem classCarryAt_take (bs : List UInt8) (st : ClassState) (k : Nat) :
+    classCarryAt (bs.take k) st k = classCarryAt bs st k := by
+  unfold classCarryAt
+  rw [List.take_take, Nat.min_self]
+
+/-- The carry composes over a block boundary. -/
+theorem classCarryAt_drop (bs : List UInt8) (st : ClassState) (a b : Nat) :
+    classCarryAt bs st (a + b) =
+      classCarryAt (bs.drop a) (classCarryAt bs st a) b := by
+  unfold classCarryAt
+  rw [List.take_add, List.foldl_append]
+
+/-- The padded window's block `i` is its first sixty-four bytes at that offset. -/
+theorem kBlock_take (bs : List UInt8) {i : Nat} (hi : i < blocksOf bs.length) :
+    ((padded bs).drop (64 * i)).take 64 = kBlock bs i := by
+  unfold kBlock
+  rw [show 64 = 32 + 32 from rfl, List.take_add, take32_blockLo bs hi]
+  rw [List.drop_drop, take32_blockHi bs hi]
+
+/-- The carry the loop holds at block `i + 1` is the fold over block `i`. -/
+theorem kCarry_succ (bs : List UInt8) {i : Nat} (hi : i < blocksOf bs.length) :
+    kCarry bs (i + 1) = classCarryAt (kBlock bs i) (kCarry bs i) 64 := by
+  unfold kCarry
+  rw [show 64 * (i + 1) = 64 * i + 64 from by omega, classCarryAt_drop]
+  rw [← classCarryAt_take, kBlock_take bs hi]
+
+/-- `List.range` at a split index. -/
+theorem range_add_eq (a b : Nat) :
+    List.range (a + b) = List.range a ++ (List.range b).map (fun t => a + t) := by
+  induction b with
+  | zero => simp
+  | succ b ih =>
+      rw [Nat.add_succ, List.range_succ, ih, List.range_succ, List.map_append,
+        List.append_assoc]
+      congr 1
+
+/-- A filter over a split range, in the second half's own index. -/
+theorem filter_range_add (p : Nat → Bool) (a b : Nat) :
+    (List.range (a + b)).filter p =
+      (List.range a).filter p ++
+        ((List.range b).filter (fun t => p (a + t))).map (fun t => a + t) := by
+  rw [range_add_eq, List.filter_append, List.filter_map]
+  congr 1
+
+/-- **The escape positions of a concatenation.**  The first list's positions are
+computed at the entry carry, and the second's at the carry the first leaves; the
+second list's positions are shifted by the first's length. -/
+theorem escapePositionsFrom_append (l r : List UInt8) (st : ClassState) :
+    escapePositionsFrom (l ++ r) st =
+      escapePositionsFrom l st ++
+        (escapePositionsFrom r (classCarryAt l st l.length)).map
+          (fun p => l.length + p) := by
+  unfold escapePositionsFrom
+  rw [List.length_append, filter_range_add]
+  congr 1
+  · apply List.filter_congr
+    intro k hk
+    have hklt : k < l.length := List.mem_range.mp hk
+    have hbyte : (l ++ r)[k]? = l[k]? := by
+      rw [List.getElem?_append]
+      rw [ite_eq_left hklt]
+    have hcarry : classCarryAt (l ++ r) st k = classCarryAt l st k := by
+      unfold classCarryAt
+      rw [List.take_append, Nat.sub_eq_zero_of_le (Nat.le_of_lt hklt)]
+      simp
+    rw [hbyte, hcarry]
+  · apply congrArg (List.map (fun p => l.length + p))
+    apply List.filter_congr
+    intro j hj
+    have hjlt : j < r.length := List.mem_range.mp hj
+    have hbyte : (l ++ r)[l.length + j]? = r[j]? := by
+      rw [List.getElem?_append]
+      rw [ite_eq_right (by omega)]
+      congr 1
+      omega
+    have hcarry : classCarryAt (l ++ r) st (l.length + j) =
+        classCarryAt r (classCarryAt l st l.length) j := by
+      rw [classCarryAt_drop]
+      congr 1
+      · rw [List.drop_append, Nat.sub_self, List.drop_zero]
+        simp
+      · unfold classCarryAt
+        rw [List.take_append, Nat.sub_self, List.take_zero, List.append_nil,
+          List.take_length]
+    rw [hbyte, hcarry]
+
+/-- **The loop's escape stream, at a suffix.**  With `f` blocks left from `i`,
+the stream is the suffix's positions shifted by the suffix's base. -/
+theorem kEscapeGo_eq (bs : List UInt8) :
+    ∀ f i, i + f = blocksOf bs.length →
+      kEscapeGo bs f i =
+        (escapePositionsFrom ((padded bs).drop (64 * i)) (kCarry bs i)).map
+          (fun p => 64 * i + p) := by
+  intro f
+  induction f with
+  | zero =>
+      intro i hi
+      have him : i = blocksOf bs.length := by omega
+      subst him
+      have hdrop : (padded bs).drop (64 * blocksOf bs.length) = [] :=
+        List.drop_eq_nil_of_le (by rw [padded_length]; exact Nat.le_refl _)
+      simp [kEscapeGo, hdrop, escapePositionsFrom]
+  | succ f ih =>
+      intro i hi
+      have him : i < blocksOf bs.length := by omega
+      have hdrop : (padded bs).drop (64 * i) =
+          kBlock bs i ++ (padded bs).drop (64 * (i + 1)) := by
+        calc
+          (padded bs).drop (64 * i)
+              = ((padded bs).drop (64 * i)).take 64 ++
+                  ((padded bs).drop (64 * i)).drop 64 :=
+                (List.take_append_drop 64 ((padded bs).drop (64 * i))).symm
+          _ = kBlock bs i ++ (padded bs).drop (64 * (i + 1)) := by
+                rw [kBlock_take bs him, List.drop_drop]
+                congr 1
+      rw [hdrop, escapePositionsFrom_append, kBlock_length, ← kCarry_succ bs him]
+      rw [kEscapeGo, List.map_append]
+      congr 1
+      have hif : (i + 1) + f = blocksOf bs.length := by
+        rw [Nat.add_assoc, Nat.add_comm 1 f]
+        exact hi
+      rw [ih (i + 1) hif]
+      rw [List.map_map]
+      apply List.map_congr_left
+      intro p _
+      dsimp only [Function.comp_apply]
+      omega
+
+/-- **The compiled escape stream is the document's.** -/
+theorem kEscapePositions_eq (bs : List UInt8) :
+    kEscapePositions bs = stagedEscapes bs := by
+  unfold kEscapePositions stagedEscapes escapePositions
+  rw [kEscapeGo_eq bs (blocksOf bs.length) 0 (by omega)]
+  simp [kCarry, classCarryAt]
+
+/-! #### The prefilter and the gate outcome -/
+
+/-- The loop's quote lane OR, read off the same words the classifier writes. -/
+def kQuoteAny (bs : List UInt8) : Bool :=
+  (List.range (blocksOf bs.length)).any (fun i => decide (quoteWord bs i ≠ 0))
+
+/-- The loop's noncharacter-byte probe, over the document's bytes. -/
+def kNoncharByte (bs : List UInt8) : Bool :=
+  bs.any (fun b => b = 0xB7 || b = 0xBF)
+
+/-- The compiled prefilter. -/
+def kAnyHi (bs : List UInt8) : Bool := kQuoteAny bs && kNoncharByte bs
+
+theorem kAnyHi_eq (bs : List UInt8) : kAnyHi bs = anyHi bs := rfl
+
+/-- The compiled staging, at the producer's own outcome shape. -/
+def kStage (l : Limits) (bs : List UInt8) : Except PRefusal Staged :=
+  match stageGate l bs with
+  | .error r => .error r
+  | .ok _ => .ok { ep := kEntryPositions bs, xp := kEscapePositions bs, hi := kAnyHi bs }
+
+/-- **The compiled staging is the model's, for every document.**  The entry
+stream, the escape stream, the prefilter and the gate outcome are the loop's. -/
+theorem kStage_eq (l : Limits) (bs : List UInt8) : kStage l bs = stage l bs := by
+  unfold kStage stage
+  cases stageGate l bs with
+  | error r => rfl
+  | ok _ => rw [kEntryPositions_eq, kEscapePositions_eq, kAnyHi_eq]
+
+/-! #### The gate order, checked adversarially -/
+
+/-- `inputTooLong` is the first arm: a document over the caller's bound is
+refused for length before either later check is consulted. -/
+theorem stageGate_inputTooLong (l : Limits) (bs : List UInt8)
+    (h : bs.length > l.maxInput ∨ bs.length > 2 ^ 30 - 1) :
+    stageGate l bs =
+      .error { status := statusInputTooLong, reason := 0, offset := bs.length } := by
+  simp [stageGate, h]
+
+/-- The byte-order mark is the second arm. -/
+theorem stageGate_bom (l : Limits) (bs : List UInt8)
+    (h1 : ¬ (bs.length > l.maxInput ∨ bs.length > 2 ^ 30 - 1))
+    (h2 : (bs.length ≥ 3 && bs[0]? = some 0xEF && bs[1]? = some 0xBB &&
+      bs[2]? = some 0xBF) = true) :
+    stageGate l bs =
+      .error { status := statusInvalid, reason := rByteOrderMark, offset := 0 } := by
+  simp [stageGate, h1, h2]
+
+/-- The document's UTF-8 verdict is the third arm. -/
+theorem stageGate_badUtf8 (l : Limits) (bs : List UInt8)
+    (h1 : ¬ (bs.length > l.maxInput ∨ bs.length > 2 ^ 30 - 1))
+    (h2 : (bs.length ≥ 3 && bs[0]? = some 0xEF && bs[1]? = some 0xBB &&
+      bs[2]? = some 0xBF) = false)
+    (h3 : kUtf8Verdict bs = false) :
+    stageGate l bs =
+      .error { status := statusInvalid, reason := rBadUtf8, offset := bs.length } := by
+  simp [stageGate, h1, h2, h3]
+
+/-- A document that is too long, BOM-prefixed and not valid UTF-8 is refused for
+length: the gate order is not symmetric, and this is the document that shows a
+BOM-first or UTF-8-first order would answer differently. -/
+theorem gate_order_witness :
+    stageGate { maxInput := 3, maxDepth := 128, maxTokens := 1048576 }
+        [0xEF, 0xBB, 0xBF, 0xFF] =
+      .error { status := statusInputTooLong, reason := 0, offset := 4 } := by
+  simp [stageGate]
+
+/-- The same document, at a bound that admits it, is refused for the BOM; a
+UTF-8-first order would have said `rBadUtf8`. -/
+theorem gate_order_witness_bom :
+    stageGate { maxInput := 4, maxDepth := 128, maxTokens := 1048576 }
+        [0xEF, 0xBB, 0xBF, 0xFF] =
+      .error { status := statusInvalid, reason := rByteOrderMark, offset := 0 } := by
+  simp [stageGate]
 
 /-! ### The grammar's helpers -/
 
@@ -639,8 +1076,19 @@ def walkGo (l : Limits) (bs : List UInt8) (ep xp : List Nat) (hi : Bool) (n : Na
       | .cont ph' s' => walkGo l bs ep xp hi n f ph' s'
       | .halt o => o
 
+/-- **The walk's fuel.**  A consumed entry is one step; a container's close is a
+further step, at most one per entry that opened it; the halt is the last.
+`2 * |ep| + 1` is that accounting — `|ep|` consuming steps, at most
+`opens + closes ≤ |ep|` non-consuming ones, and the halt.  Accepted runs need at
+most `2 * |ep|` steps, so the `+ 1` is the refused all-opens case: `[[[[[`
+(five entries) needs eleven steps and returns its own refusal word rather than
+the out-of-fuel fallback.  The previous `|ep| + 8` ran out on accepted documents
+once they reached nine entries; `[[[[1]]]]` is the smallest, at eighteen steps,
+while `[1,2,3,4]` is also nine entries and needs twelve, so the failure is not a
+property of the count alone.  The pins below include the smallest accepted
+instances and the all-opens refusal as regressions. -/
 def walkRun (l : Limits) (bs : List UInt8) (st : Staged) : POut :=
-  walkGo l bs st.ep st.xp st.hi bs.length (st.ep.length + 8) .value {}
+  walkGo l bs st.ep st.xp st.hi bs.length (2 * st.ep.length + 1) .value {}
 
 /-- **The producer.**  The staging gates, then the walk over the staged stream. -/
 def producer (l : Limits) (bs : List UInt8) : POut :=
@@ -774,6 +1222,46 @@ def refusalPins : List PRefusal :=
 #guard (match stage Limits.default fixtureBytes with
   | .ok s => decide (s.ep = fixtureEp ∧ s.xp = fixtureXp ∧ s.hi = false)
   | .error _ => false)
+
+-- The fuel bound's regressions: the first accepted documents the old
+-- `|ep| + 8` could not finish.  `[[[[1]]]]` is the smallest (nine entries,
+-- eighteen steps); the empty-array ladders and the mixed case follow it.
+#guard (match producer Limits.default
+  [0x5B, 0x5B, 0x5B, 0x5B, 0x31, 0x5D, 0x5D, 0x5D, 0x5D] with
+  | .ok _ => true | .refused _ => false)
+#guard (match producer Limits.default
+  [0x5B, 0x5B, 0x5B, 0x5B, 0x5B, 0x5D, 0x5D, 0x5D, 0x5D, 0x5D] with
+  | .ok _ => true | .refused _ => false)
+#guard (match producer Limits.default
+  [0x5B, 0x5B, 0x5B, 0x5B, 0x5B, 0x5B, 0x5D, 0x5D, 0x5D, 0x5D, 0x5D, 0x5D] with
+  | .ok _ => true | .refused _ => false)
+#guard (match producer Limits.default
+  [0x5B, 0x5B, 0x5B, 0x5B, 0x5B, 0x5B, 0x5B,
+    0x5D, 0x5D, 0x5D, 0x5D, 0x5D, 0x5D, 0x5D] with
+  | .ok _ => true | .refused _ => false)
+#guard (match producer Limits.default
+  [0x5B, 0x5B, 0x5B, 0x5B, 0x5D, 0x5D, 0x2C, 0x5B, 0x5D, 0x5D, 0x5D] with
+  | .ok _ => true | .refused _ => false)
+
+-- The tight case is a refusal, not an acceptance: an all-opens run needs
+-- `2E + 1` steps and returns its own refusal word only at that bound (at `2E`
+-- the walk falls back to reason zero).
+#guard (match producer Limits.default
+  [0x5B, 0x5B, 0x5B, 0x5B, 0x5B] with
+  | .refused r => r.reason != 0
+  | .ok _ => false)
+#guard (match producer Limits.default
+  [0x5B, 0x5B, 0x5B, 0x5B, 0x5B, 0x5B, 0x5B, 0x5B] with
+  | .refused r => r.reason != 0
+  | .ok _ => false)
+
+-- The gate's first call is `klStage`, not the accumulator alone: at a whole
+-- block count a dead-lead final byte is `klStage`'s own rejection, which the
+-- bare accumulator does not see.
+#guard (klStage (List.replicate 63 0x00 ++ [0xC0]) 64 true = 1)
+#guard ((klAll true (List.replicate 63 0x00 ++ [0xC0])).all
+  (fun x => decide (x = 0x00)) = true)
+#guard (kUtf8Verdict (List.replicate 63 0x00 ++ [0xC0]) = false)
 
 -- The record pins: the model's words are the producer's.
 #guard decide (producer Limits.default fixtureBytes = .ok fixtureWords)
@@ -920,5 +1408,14 @@ theorem fixture_decoded_count : (fixtureWords.map recordToken).length = 21 := by
 #print axioms fixture_record_count
 #print axioms refusal_set_size
 #print axioms fixture_decoded_count
+
+-- The universal staging pins: the compiled loop's words, streams and result.
+#print axioms kEntryWords_eq
+#print axioms kEntryPositions_eq
+#print axioms kEscapePositions_eq
+#print axioms kAnyHi_eq
+#print axioms kStage_eq
+#print axioms gate_order_witness
+#print axioms gate_order_witness_bom
 
 end LeanLLVM.Refinement
