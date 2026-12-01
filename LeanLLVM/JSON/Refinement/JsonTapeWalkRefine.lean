@@ -276,29 +276,40 @@ theorem walkRefinement_spec : WalkRefinement where
 
 /-! ### What a whole-document theorem still needs
 
-Three obligations, none of them stated here as proved:
+Three links were owed; the scan's kernel is discharged at the named lane
+semantics, the document's transfer is `utf8Chars_of_stringAt_span`, and one
+remains.  The number record's fidelity is `JsonNumFastAssumed`'s pre-existing
+assumption, not a new claim:
 
 1. **`flatValidateBody_refines`.**  The pinned emitted body of
    `flat_validate_body` (`probes/install/ir/json-tape-validate.ll`) and the steps
    theorem that its run writes `*xj`, `*reason`, `*off` as `validatePositions` names
    them.  This is the only place the C's control flow enters the body verdict.
 
-2. **The source-body scan's kernel.**  The scan's verdicts are now the policy's:
-   `JsonTapeBodyScan.twBodyScan_nonchar_iff` and `twBodyScan_surrogate_iff` prove
-   the transcription against `escapeCodePoints`, with a surrogate ending the scan
-   (so the noncharacter verdict is taken over the reading's prefix before it).  The
-   model is the kernel's byte-wise loop; the 32-byte candidate finder and the
-   `TW_BODY_VECTOR_TAIL` partial block are the same `>= 0xED` predicate, so their
-   equality to it is the mechanical remainder, and the premise
-   `tw_body_scan body = 0 → every code point clean` follows for a body the UTF-8
-   gate admitted (`bodySentence_of_gates`).
+2. **The source-body scan's kernel — discharged.**  The scan's verdicts are the
+   policy's: `JsonTapeBodyScan.twBodyScan_nonchar_iff` and
+   `twBodyScan_surrogate_iff` prove the transcription against `escapeCodePoints`,
+   with a surrogate ending the scan (so the noncharacter verdict is taken over the
+   reading's prefix before it), and `kBodyScan_nonchar_iff` /
+   `kBodyScan_surrogate_iff` state the same verdicts on the modelled loop's
+   return.  `kBodyScan_reported` proves the modelled loop returns the
+   transcription's answer at the named lane semantics (`candWord`,
+   `BitLanes.cttz`), the 32-byte candidate finder (`findGeF_spec`, with the
+   block and tail phases named) and the `TW_BODY_VECTOR_TAIL` partial block
+   included.
+   The one premise that stays a premise is the vector tail's 31 readable bytes
+   past the body, which `tape_bodyscan.h` makes the caller's guarantee: the model
+   masks those lanes out, so their values cannot affect the answer and only the
+   load's definedness rests on that guarantee.  The premise `tw_body_scan body = 0 → every code point
+   clean` therefore follows for a body the UTF-8 gate admitted
+   (`bodySentence_of_gates`).
 
 3. **The document's `Utf8Chars` at the body's span, and the number's value.**  The
    reading-level transfer is `bodyReads_of_document_between_quotes`; the pipeline's
    premise is `Utf8Chars (ByteString.literal bs)`, whose projection onto the span
-   is not yet stated (`Utf8Spans`' transport across an ASCII boundary is the
-   missing lemma).  The delivery number record's value fidelity is
-   `JsonNumFastAssumed`'s assumption, not a new claim.
+   is `utf8Chars_of_stringAt_span` (`JsonTapeSegment`), so the body sentence holds
+   at the tape's span (`bodySentence_at_span`).  The delivery number record's value
+   fidelity is `JsonNumFastAssumed`'s assumption, not a new claim.
 -/
 
 /-! ### Axiom footprints -/

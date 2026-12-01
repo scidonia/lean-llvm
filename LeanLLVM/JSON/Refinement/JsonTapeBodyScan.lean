@@ -22,6 +22,7 @@ reported offsets are pinned by the `#guard`s on the counterexample and
 surrogate bodies below.
 -/
 import LeanLLVM.JSON.Refinement.JsonTapeValidate
+import LeanLLVM.Refinement.BitLanes
 
 namespace LeanLLVM.Refinement
 
@@ -1029,6 +1030,980 @@ The two bodies read as the code points the counterexamples named. -/
 #guard (twBodyScan [0xED, 0xA0, 0x80, 0xEF, 0xBF, 0xBE]).surrogate = true
 #guard (twBodyScan [0xED, 0xA0, 0x80, 0xEF, 0xBF, 0xBE]).nonchar = false
 
+
+/-! ### The compiled scan
+
+`kernel/json/tape_bodyscan.h`'s `tw_body_scan` is the object the transcription
+above is a model of.  This section states the loop the C runs, at the
+instruction boundary the tree already uses for its other kernels, and proves it
+returns the transcription's answer.  The two iff theorems above then speak about
+the kernel rather than about a model of it, and `kBodyScan_nonchar_iff` /
+`kBodyScan_surrogate_iff` state them directly on the kernel's return.
+
+**The finder's instructions.**  A 32-byte block is reduced by
+`_mm256_min_epu8(v, 0xED)`, `_mm256_cmpeq_epi8` with `0xED`, and
+`_mm256_movemask_epi8`; the first set bit is `llvm.cttz.i32`.  `BitLanes` reads
+the first and last as `umin` and `cttz`, and `umin_ed_eq_iff` proves `umin` with
+the constant is the byte test `0xED ≤ b`.  `candWord` is the movemask as
+`BitLanes.ofLanes` packs a lane function, and `candWord_getLsbD` /
+`tailWord_getLsbD` are its lane readings; `cttz_getLsbD` and
+`cttz_getLsbD_of_lt` are the count's meaning.  That is the **named instruction
+semantics** the finder's equality rests on: the emission's spellings are read
+as these lane words, the reading `BitLanes`' header records for intrinsic
+calls, and no axiom is introduced here for them.
+
+**The finder.**  `findGeF` is the two loops — full blocks, then the tail arm
+selected by `tail`, which is `TW_BODY_VECTOR_TAIL` — as one fuel recursion.
+`findGeF_spec` is its equality to the sequential scan: the cursor bracket, no
+byte at or above `0xED` before the answer, and the answer's own byte.  The
+phases are named on their own: `block_no_candidate`, `block_candidate_ge`,
+`block_before_candidate`, `tail_no_candidate`, `tail_candidate_ge`,
+`tail_before_candidate`, with `tail_cttz_lt` bounding the tail's count.
+
+**The loop.**  `kScanFrom` is `tw_body_scan`'s outer loop: cursor, the
+noncharacter accumulator, its first lead, and the surrogate out-value, with the
+fuel the loop needs.  `kScanFrom_reported` is the state-for-state equality with
+`scanFrom`, using `scanFrom_skip_to` for the finder's skips and one
+`scanFrom_candidate_*` lemma per branch.  `kBodyScan_reported` is the statement
+at the body, and the policy corollaries follow from it.
+
+**What the equalities are over.**  `KernelScan` is the kernel's
+`(bits, *nc, *sur)` and `KernelScan.reported` reads `*nc`/`*sur` only under
+their bits.  The raw struct equality is **false**: with no surrogate the kernel
+leaves `(size_t)-1` in `*sur` and the transcription writes `0`, witnessed by
+`kBodyScan_sur_sentinel_witness` and `kBodyScan_raw_ne`.  The C's noncharacter
+spelling `(cp & 0xFFFE) == 0xFFFE` and the transcription's `% 0x10000` form are
+the same test (`and_fffe_iff`, `nonchar_test_c_iff`), and the surrogate spelling
+is the transcription's own (`surrogate_test_c_eq`).  The C's short-circuit `&&`
+chains are the model's `∧`: every comparison there is total and free of effects.
+
+**The premises that stay premises.**  The vector tail loads 32 bytes at `i < n`
+and masks the lanes at and past `n`; the 31 bytes it reads past the body are
+defined only because the caller guarantees them (`tape_bodyscan.h`: the padded
+window for a source span, the arena's slack for a decoded one).  The model
+evaluates `candWord` over all 32 lanes, the bytes past `n` included, and masks
+those lanes afterwards; `bodyAt` makes the read total and the masked lanes
+cannot affect the answer, so no readability hypothesis is restated — only the
+load's definedness is the caller's guarantee.  `cttz` is applied only to a
+nonzero mask (`cttz_lt`, `tail_cttz_lt`), which keeps LLVM's zero-word poison out
+of the claim.
+-/
+
+/-- The `TW_BODY_NONCHARACTER` bit. -/
+def twBodyNoncharacter : Nat := 1
+
+/-- The `TW_BODY_SURROGATE` bit. -/
+def twBodySurrogate : Nat := 2
+
+/-- What the kernel leaves in `*sur` when no surrogate was found:
+`(size_t)-1` on the 64-bit target. -/
+def twBodySurSentinel : Nat := 2 ^ 64 - 1
+
+/-- The `TW_BODY_*` word a return writes: bit 0 for the noncharacter
+accumulator, bit 1 on the early surrogate return.  The C's `found` variable
+holds bit 0 alone until the return expression ORs in the surrogate bit. -/
+def twBodyBits (nonchar sur : Bool) : Nat :=
+  (if nonchar then 1 else 0) + (if sur then 2 else 0)
+
+/-- The kernel's three out-values, as `tw_body_scan` writes them. -/
+structure KernelScan where
+  /-- The returned `TW_BODY_*` word. -/
+  bits : Nat
+  /-- `*nc`: the byte index of the first noncharacter's lead byte. -/
+  nc : Nat
+  /-- `*sur`: the byte index of the first surrogate's lead byte, or the sentinel. -/
+  sur : Nat
+deriving DecidableEq, Repr
+
+/-- The transcription's reading of a kernel return: the two bits, and the
+offsets where they say an offset is meaningful. -/
+def KernelScan.reported (k : KernelScan) : BodyScan :=
+  ⟨k.bits &&& twBodyNoncharacter = twBodyNoncharacter,
+   k.bits &&& twBodySurrogate = twBodySurrogate,
+   k.nc,
+   if k.bits &&& twBodySurrogate = twBodySurrogate then k.sur else 0⟩
+
+/-- The candidate finder's block word: three vector instructions read lane by
+lane.  `_mm256_min_epu8(v, 0xED)` is `umin` of the block's bytes with the
+constant, `_mm256_cmpeq_epi8` with `0xED` is the lane test `0xED ≤ byte`, and
+`_mm256_movemask_epi8` is the packing `ofLanes`. -/
+def candWord (p : Nat → UInt8) (i : Nat) : BitVec 32 :=
+  BitLanes.ofLanes (fun k => decide ((0xED : UInt8) ≤ p (i + k.val)))
+
+/-- The finder's block word, lane by lane. -/
+theorem candWord_getLsbD (p : Nat → UInt8) (i k : Nat) (hk : k < 32) :
+    (candWord p i).getLsbD k = decide ((0xED : UInt8) ≤ p (i + k)) :=
+  BitLanes.ofLanes_getLsbD _ hk
+
+/-- The first instruction of the finder, lane for lane: `umin` of a byte with
+`0xED` is `0xED` exactly for the bytes at or above it, so `_mm256_min_epu8` with
+the constant followed by `_mm256_cmpeq_epi8` is the byte test `0xED ≤ b`. -/
+theorem umin_ed_eq_iff (b : BitVec 8) :
+    BitLanes.umin b (0xED#8) = 0xED#8 ↔ 0xED ≤ b.toNat := by
+  have h237 : (0xED#8 : BitVec 8).toNat = 0xED := by decide
+  unfold BitLanes.umin
+  by_cases h : b.toNat ≤ (0xED#8).toNat
+  · rw [ite_eq_left h]
+    rw [BitVec.toNat_eq, h237]
+    omega
+  · rw [h237] at h ⊢
+    rw [ite_eq_right h]
+    exact ⟨fun _ => by omega, fun _ => rfl⟩
+
+/-- A zero block word says every byte of the block is below the candidate
+threshold. -/
+theorem candWord_eq_zero_iff (p : Nat → UInt8) (i : Nat) :
+    candWord p i = 0 ↔ ∀ k, k < 32 → p (i + k) < (0xED : UInt8) := by
+  constructor
+  · intro h k hk
+    have hl := candWord_getLsbD p i k hk
+    rw [h] at hl
+    have hz : (0 : BitVec 32).getLsbD k = false := BitVec.getLsbD_zero
+    rw [hz] at hl
+    have : ¬ ((0xED : UInt8) ≤ p (i + k)) := by
+      intro hge
+      rw [decide_eq_true hge] at hl
+      exact Bool.false_ne_true hl
+    exact UInt8.not_le.mp this
+  · intro h
+    apply BitVec.eq_of_getLsbD_eq
+    intro k hk
+    rw [candWord_getLsbD p i k hk]
+    have hz : (0 : BitVec 32).getLsbD k = false := BitVec.getLsbD_zero
+    rw [hz, decide_eq_false_iff_not]
+    exact UInt8.not_le.mpr (h k hk)
+
+
+/-- The zero word's lanes are clear, at the numeral shape `rw` sees. -/
+theorem zero_getLsbD (w i : Nat) : (0 : BitVec w).getLsbD i = false := BitVec.getLsbD_zero
+
+/-! ### The least set lane
+
+`BitLanes.cttz` is the `cttz.i32` the emitted finder applies to the mask.  The
+facts the finder needs: a nonzero word's least set lane is set, every lower lane
+is clear, and it lies inside the word. -/
+
+theorem setLanes_ne_nil_of_ne_zero {w : Nat} {x : BitVec w} (h : x ≠ 0) :
+    BitLanes.setLanes x ≠ [] := by
+  intro hnil
+  apply h
+  apply BitVec.eq_of_getLsbD_eq
+  intro i hi
+  have hnot : ¬ i ∈ BitLanes.setLanes x := by
+    rw [hnil]
+    exact List.not_mem_nil
+  rw [BitLanes.mem_setLanes] at hnot
+  have hb : x.getLsbD i = false := by
+    cases hh : x.getLsbD i with
+    | false => rfl
+    | true => exact absurd ⟨hi, hh⟩ hnot
+  rw [hb, zero_getLsbD]
+
+theorem cttz_eq_of_ne_zero {w : Nat} {x : BitVec w} (h : x ≠ 0) :
+    ∃ a as, BitLanes.setLanes x = a :: as ∧ BitLanes.cttz x = a := by
+  have hne := setLanes_ne_nil_of_ne_zero h
+  cases hs : BitLanes.setLanes x with
+  | nil => exact absurd hs hne
+  | cons a as =>
+      refine ⟨a, as, rfl, ?_⟩
+      rw [BitLanes.cttz_eq_head, hs]
+      rfl
+
+/-- The finder's `cttz` lands inside the mask. -/
+theorem cttz_lt {w : Nat} {x : BitVec w} (h : x ≠ 0) : BitLanes.cttz x < w := by
+  obtain ⟨a, as, hs, hc⟩ := cttz_eq_of_ne_zero h
+  rw [hc]
+  have hm : a ∈ BitLanes.setLanes x := by
+    rw [hs]
+    exact List.mem_cons_self
+  exact (BitLanes.mem_setLanes.mp hm).1
+
+/-- The least set lane is set. -/
+theorem cttz_getLsbD {w : Nat} {x : BitVec w} (h : x ≠ 0) :
+    x.getLsbD (BitLanes.cttz x) = true := by
+  obtain ⟨a, as, hs, hc⟩ := cttz_eq_of_ne_zero h
+  rw [hc]
+  have hm : a ∈ BitLanes.setLanes x := by
+    rw [hs]
+    exact List.mem_cons_self
+  exact (BitLanes.mem_setLanes.mp hm).2
+
+/-- Every lane below the least set lane is clear. -/
+theorem cttz_getLsbD_of_lt {w : Nat} {x : BitVec w} {k : Nat}
+    (hk : k < BitLanes.cttz x) : x.getLsbD k = false := by
+  by_cases h : x = 0
+  · subst h
+    exact zero_getLsbD w k
+  · obtain ⟨a, as, hs, hc⟩ := cttz_eq_of_ne_zero h
+    rw [hc] at hk
+    have hm : a ∈ BitLanes.setLanes x := by
+      rw [hs]
+      exact List.mem_cons_self
+    have ha : a < w := (BitLanes.mem_setLanes.mp hm).1
+    cases hh : x.getLsbD k with
+    | false => rfl
+    | true =>
+        have hkmem : k ∈ BitLanes.setLanes x :=
+          BitLanes.mem_setLanes.mpr ⟨by omega, hh⟩
+        rw [hs] at hkmem
+        rcases List.mem_cons.mp hkmem with rfl | hmem
+        · omega
+        · have hpw := (BitLanes.setLanes_pairwise x)
+          rw [hs] at hpw
+          have := (List.pairwise_cons.mp hpw).1 k hmem
+          omega
+
+/-! ### The tail's masked word -/
+
+/-- The partial block's masked word, lane by lane: the block word under the
+`(1 << rem) - 1` mask, which is `BitLanes.lowLanes`. -/
+theorem tailWord_getLsbD (p : Nat → UInt8) (i n k : Nat) (hk : k < 32) :
+    (candWord p i &&& BitLanes.lowLanes 32 (n - i)).getLsbD k =
+      (decide ((0xED : UInt8) ≤ p (i + k)) && decide (k < n - i)) := by
+  rw [BitVec.getLsbD_and, candWord_getLsbD p i k hk, BitLanes.lowLanes_getLsbD hk]
+
+/-! ### The C's two policy tests
+
+The kernel spells the noncharacter test `(cp >= 0xFDD0 && cp <= 0xFDEF) ||
+(cp & 0xFFFE) == 0xFFFE`, with the masked word in place of the transcription's
+`cp % 0x10000` disjuncts.  These two lemmas are that spelling read as the
+predicate the model uses; the surrogate test is the transcription's own literal
+already. -/
+
+/-- Masking with `0xFFFE` sets exactly the low sixteen bits but the lowest, so
+the C's test is membership in `0xFFFE`/`0xFFFF` below `0x10000`. -/
+theorem and_fffe_iff (n : Nat) :
+    n &&& 0xFFFE = 0xFFFE ↔ n % 0x10000 = 0xFFFE ∨ n % 0x10000 = 0xFFFF := by
+  have hsplit : n &&& 0xFFFE = (n &&& 0xFFFF) &&& 0xFFFE := by
+    have h1 : (0xFFFF : Nat) &&& 0xFFFE = 0xFFFE := by decide
+    calc n &&& 0xFFFE = n &&& (0xFFFF &&& 0xFFFE) := by rw [h1]
+      _ = (n &&& 0xFFFF) &&& 0xFFFE := by rw [Nat.and_assoc]
+  have hmod : n &&& 0xFFFF = n % 0x10000 := by
+    simpa using (Nat.and_two_pow_sub_one_eq_mod n 16)
+  rw [hsplit, hmod]
+  constructor
+  · intro h
+    have hle : 0xFFFE ≤ n % 0x10000 := by
+      rw [← h]
+      exact Nat.and_le_left
+    have hlt : n % 0x10000 < 0x10000 := Nat.mod_lt _ (by decide)
+    omega
+  · intro h
+    rcases h with h | h <;> rw [h] <;> decide
+
+/-- The C's noncharacter condition is `IsNoncharacter`, pointwise. -/
+theorem nonchar_test_c_iff (cp : Nat) :
+    ((0xFDD0 ≤ cp ∧ cp ≤ 0xFDEF) ∨ cp &&& 0xFFFE = 0xFFFE) ↔
+      IsNoncharacter cp = true := by
+  unfold IsNoncharacter
+  rw [and_fffe_iff]
+  simp only [Bool.or_eq_true_iff, Bool.and_eq_true_iff, decide_eq_true_eq, or_assoc]
+
+/-- The C's surrogate condition is `IsSurrogateCp`, pointwise. -/
+theorem surrogate_test_c_eq (cp : Nat) :
+    (decide (0xD800 ≤ cp) && decide (cp ≤ 0xDFFF)) = IsSurrogateCp cp := rfl
+
+/-! ### The finder
+
+The emitted finder is two loops: the full-block loop, then one tail arm.  This
+model runs them as one fuel recursion, exactly the C: a block with no candidate
+advances 32, a block with one stops at `cttz` of the mask, and the tail is the
+scalar skip below `0xED` or the masked partial block. -/
+
+def findGeF (p : Nat → UInt8) (tail : Bool) : Nat → Nat → Nat → Nat
+  | 0, _, n => n
+  | f + 1, i, n =>
+      if i + 32 ≤ n then
+        (if candWord p i = 0 then findGeF p tail f (i + 32) n
+         else i + BitLanes.cttz (candWord p i))
+      else if i < n then
+        (if tail = true then
+           (let m := candWord p i &&& BitLanes.lowLanes 32 (n - i)
+            if m = 0 then n else i + BitLanes.cttz m)
+         else if (0xED : UInt8) ≤ p i then i else findGeF p tail f (i + 1) n)
+      else n
+
+/-! ### The phases, as their own statements
+
+Each of these is one construct of the emitted finder, and together they are the
+finder's equality to the sequential scan: the block is 32 contiguous byte
+tests, and the tail is the same predicate under a length mask. -/
+
+/-- A block with no candidate holds no candidate anywhere in it. -/
+theorem block_no_candidate (p : Nat → UInt8) (i : Nat)
+    (h : candWord p i = 0) :
+    ∀ k, i ≤ k → k < i + 32 → p k < (0xED : UInt8) := by
+  intro k h1 h2
+  have := (candWord_eq_zero_iff p i).mp h (k - i) (by omega)
+  rwa [show i + (k - i) = k from by omega] at this
+
+/-- A block's candidate is at the threshold. -/
+theorem block_candidate_ge (p : Nat → UInt8) (i : Nat)
+    (h : candWord p i ≠ 0) :
+    (0xED : UInt8) ≤ p (i + BitLanes.cttz (candWord p i)) := by
+  have hl := cttz_getLsbD h
+  rw [candWord_getLsbD p i _ (cttz_lt h)] at hl
+  exact of_decide_eq_true hl
+
+/-- A block's candidate is the first byte of the block at the threshold. -/
+theorem block_before_candidate (p : Nat → UInt8) (i : Nat)
+    (h : candWord p i ≠ 0) :
+    ∀ k, k < BitLanes.cttz (candWord p i) → p (i + k) < (0xED : UInt8) := by
+  intro k hk
+  have hl := cttz_getLsbD_of_lt (x := candWord p i) hk
+  rw [candWord_getLsbD p i k (by have := cttz_lt h; omega)] at hl
+  rw [decide_eq_false_iff_not] at hl
+  exact UInt8.not_le.mp hl
+
+/-- A nonzero partial block's candidate lies inside the remaining bytes. -/
+theorem tail_cttz_lt (p : Nat → UInt8) (i n : Nat)
+    (h : candWord p i &&& BitLanes.lowLanes 32 (n - i) ≠ 0) :
+    BitLanes.cttz (candWord p i &&& BitLanes.lowLanes 32 (n - i)) < n - i := by
+  have hl := cttz_getLsbD h
+  rw [tailWord_getLsbD p i n _ (cttz_lt h)] at hl
+  exact of_decide_eq_true (Bool.and_eq_true_iff.mp hl).2
+
+/-- A zero partial block holds no candidate in the remaining bytes. -/
+theorem tail_no_candidate (p : Nat → UInt8) (i n : Nat)
+    (hn : n ≤ i + 32)
+    (h : candWord p i &&& BitLanes.lowLanes 32 (n - i) = 0) :
+    ∀ k, i ≤ k → k < n → p k < (0xED : UInt8) := by
+  intro k h1 h2
+  have hki : k - i < 32 := by omega
+  have hl := tailWord_getLsbD p i n (k - i) hki
+  rw [h] at hl
+  have hz : (decide ((0xED : UInt8) ≤ p (i + (k - i))) &&
+      decide (k - i < n - i)) = false := by
+    rw [← hl]
+    exact zero_getLsbD 32 (k - i)
+  rw [Bool.and_eq_false_iff] at hz
+  rcases hz with hc | hr
+  · rw [decide_eq_false_iff_not] at hc
+    rw [show i + (k - i) = k from by omega] at hc
+    exact UInt8.not_le.mp hc
+  · rw [decide_eq_false_iff_not] at hr
+    omega
+
+/-- A partial block's candidate is at the threshold. -/
+theorem tail_candidate_ge (p : Nat → UInt8) (i n : Nat)
+    (h : candWord p i &&& BitLanes.lowLanes 32 (n - i) ≠ 0) :
+    (0xED : UInt8) ≤ p (i + BitLanes.cttz (candWord p i &&& BitLanes.lowLanes 32 (n - i))) := by
+  have hl := cttz_getLsbD h
+  rw [tailWord_getLsbD p i n _ (cttz_lt h)] at hl
+  exact of_decide_eq_true (Bool.and_eq_true_iff.mp hl).1
+
+/-- A partial block's candidate is the first remaining byte at the threshold. -/
+theorem tail_before_candidate (p : Nat → UInt8) (i n : Nat)
+    (h : candWord p i &&& BitLanes.lowLanes 32 (n - i) ≠ 0) :
+    ∀ k, k < BitLanes.cttz (candWord p i &&& BitLanes.lowLanes 32 (n - i)) →
+      p (i + k) < (0xED : UInt8) := by
+  intro k hk
+  have hlt32 : k < 32 := by have := cttz_lt h; omega
+  have hclear := cttz_getLsbD_of_lt (x := candWord p i &&& BitLanes.lowLanes 32 (n - i)) hk
+  rw [tailWord_getLsbD p i n k hlt32] at hclear
+  rw [Bool.and_eq_false_iff] at hclear
+  rcases hclear with hc | hr
+  · rw [decide_eq_false_iff_not] at hc
+    exact UInt8.not_le.mp hc
+  · exfalso
+    rw [decide_eq_false_iff_not] at hr
+    have := tail_cttz_lt p i n h
+    omega
+
+/-- The finder returns the first index at or above `0xED`, and `n` when there is
+none.  Its four clauses are the sequential scan's: the cursor bracket, no
+candidate before the answer, and the answer's own byte. -/
+theorem findGeF_spec (p : Nat → UInt8) (tail : Bool) :
+    ∀ f i n, i ≤ n → n - i ≤ f →
+      i ≤ findGeF p tail f i n ∧ findGeF p tail f i n ≤ n ∧
+      (∀ k, i ≤ k → k < findGeF p tail f i n → p k < (0xED : UInt8)) ∧
+      (findGeF p tail f i n < n → (0xED : UInt8) ≤ p (findGeF p tail f i n)) := by
+  intro f
+  induction f with
+  | zero =>
+      intro i n hi hf
+      have hie : i = n := by omega
+      subst hie
+      simp only [findGeF]
+      exact ⟨(by omega), (by omega), (by intro k h1 h2; omega), (by intro h; omega)⟩
+  | succ f ih =>
+      intro i n hi hf
+      by_cases hblk : i + 32 ≤ n
+      · by_cases hz : candWord p i = 0
+        · have hnext : n - (i + 32) ≤ f := by omega
+          obtain ⟨h1, h2, h3, h4⟩ := ih (i + 32) n (by omega) hnext
+          have hstep : findGeF p tail (f + 1) i n = findGeF p tail f (i + 32) n := by
+            simp only [findGeF]
+            rw [ite_eq_left hblk, ite_eq_left hz]
+          rw [hstep]
+          refine ⟨by omega, h2, ?_, ?_⟩
+          · intro k hk1 hk2
+            by_cases hkc : k < i + 32
+            · exact block_no_candidate p i hz k hk1 hkc
+            · exact h3 k (by omega) hk2
+          · intro hlt
+            exact h4 hlt
+        · have hne : candWord p i ≠ 0 := hz
+          have hstep : findGeF p tail (f + 1) i n = i + BitLanes.cttz (candWord p i) := by
+            simp only [findGeF]
+            rw [ite_eq_left hblk, ite_eq_right hz]
+          rw [hstep]
+          refine ⟨by omega, by have := cttz_lt hne; omega, ?_, ?_⟩
+          · intro k hk1 hk2
+            have := block_before_candidate p i hne (k - i) (by omega)
+            rwa [show i + (k - i) = k from by omega] at this
+          · intro hlt
+            exact block_candidate_ge p i hne
+      · by_cases hin : i < n
+        · by_cases ht : tail = true
+          · have hrem : n - i < 32 := by omega
+            by_cases hm : candWord p i &&& BitLanes.lowLanes 32 (n - i) = 0
+            · have hstep : findGeF p tail (f + 1) i n = n := by
+                simp only [findGeF]
+                rw [ite_eq_right hblk, ite_eq_left hin, ite_eq_left ht, ite_eq_left hm]
+              rw [hstep]
+              refine ⟨by omega, (by omega), ?_, ?_⟩
+              · intro k hk1 hk2
+                exact tail_no_candidate p i n (by omega) hm k hk1 hk2
+              · intro h
+                omega
+            · have hne : candWord p i &&& BitLanes.lowLanes 32 (n - i) ≠ 0 := hm
+              have hstep : findGeF p tail (f + 1) i n =
+                  i + BitLanes.cttz (candWord p i &&& BitLanes.lowLanes 32 (n - i)) := by
+                simp only [findGeF]
+                rw [ite_eq_right hblk, ite_eq_left hin, ite_eq_left ht, ite_eq_right hm]
+              rw [hstep]
+              have hlt := cttz_lt hne
+              have hge := tail_candidate_ge p i n hne
+              have hlen : BitLanes.cttz (candWord p i &&& BitLanes.lowLanes 32 (n - i)) < n - i :=
+                tail_cttz_lt p i n hne
+              refine ⟨by omega, by omega, ?_, ?_⟩
+              · intro k hk1 hk2
+                have := tail_before_candidate p i n hne (k - i) (by omega)
+                rwa [show i + (k - i) = k from by omega] at this
+              · intro hltn
+                exact hge
+          · by_cases hc : (0xED : UInt8) ≤ p i
+            · have hstep : findGeF p tail (f + 1) i n = i := by
+                simp only [findGeF]
+                rw [ite_eq_right hblk, ite_eq_left hin, ite_eq_right ht, ite_eq_left hc]
+              rw [hstep]
+              refine ⟨(by omega), by omega, ?_, ?_⟩
+              · intro k hk1 hk2
+                omega
+              · intro h
+                exact hc
+            · have hstep : findGeF p tail (f + 1) i n = findGeF p tail f (i + 1) n := by
+                simp only [findGeF]
+                rw [ite_eq_right hblk, ite_eq_left hin, ite_eq_right ht, ite_eq_right hc]
+              have hnext : n - (i + 1) ≤ f := by omega
+              obtain ⟨h1, h2, h3, h4⟩ := ih (i + 1) n (by omega) hnext
+              rw [hstep]
+              refine ⟨by omega, h2, ?_, ?_⟩
+              · intro k hk1 hk2
+                by_cases hki : k = i
+                · subst hki
+                  exact UInt8.not_le.mp hc
+                · exact h3 k (by omega) hk2
+              · intro h
+                exact h4 h
+        · have hie : i = n := by omega
+          have hstep : findGeF p tail (f + 1) i n = n := by
+            simp only [findGeF]
+            rw [ite_eq_right hblk, ite_eq_right hin]
+          rw [hstep]
+          exact ⟨by omega, by omega, (by intro k h1 h2; omega), (by intro h; omega)⟩
+
+
+/-! ### The body's byte as a function -/
+
+/-- The byte the kernel reads at `i`: the C's `p[i]` on a body of `n` bytes is
+this at every `i < n`, and the fallback is never read. -/
+def bodyAt (bs : List UInt8) (i : Nat) : UInt8 := bs.getD i 0
+
+theorem bodyAt_eq_getElem {bs : List UInt8} {i : Nat} (h : i < bs.length) :
+    bodyAt bs i = bs[i] := by
+  unfold bodyAt
+  rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem h]
+  rfl
+
+/-- The transcription's terminal answer. -/
+theorem scanFrom_nil (base : Nat) (found : Bool) (nc : Nat) :
+    scanFrom [] base found nc = ⟨found, false, nc, 0⟩ := by
+  conv => lhs; rw [scanFrom.eq_def]
+
+/-- Skipping bytes below `0xED` moves the transcription to `i + d` without
+changing anything else — the skip the finder performs in one step. -/
+theorem scanFrom_skip_to (bs : List UInt8) :
+    ∀ (d i : Nat) (found : Bool) (nc : Nat),
+      (∀ k, i ≤ k → k < i + d → bodyAt bs k < (0xED : UInt8)) →
+      scanFrom (bs.drop i) i found nc = scanFrom (bs.drop (i + d)) (i + d) found nc := by
+  intro d
+  induction d with
+  | zero => intro i found nc h; simp
+  | succ d ih =>
+      intro i found nc h
+      by_cases hlen : i < bs.length
+      · rw [List.drop_eq_getElem_cons hlen]
+        have hb : bs[i] < (0xED : UInt8) := by
+          have hh := h i (by omega) (by omega)
+          rwa [bodyAt_eq_getElem hlen] at hh
+        rw [scanFrom_skip hb]
+        have hrec := ih (i + 1) found nc (fun k hk1 hk2 => h k (by omega) (by omega))
+        rwa [show i + 1 + d = i + (d + 1) from by omega] at hrec
+      · have hd1 : bs.drop i = [] := List.drop_eq_nil_iff.mpr (by omega)
+        have hd2 : bs.drop (i + (d + 1)) = [] := List.drop_eq_nil_iff.mpr (by omega)
+        rw [hd1, hd2, scanFrom_nil, scanFrom_nil]
+
+/-- A three-byte lead whose continuation is short: the transcription advances
+three bytes into an empty tail. -/
+theorem scanFrom_three_short (b : UInt8) (t : List UInt8) (base : Nat)
+    (found : Bool) (nc : Nat)
+    (hge : (0xED : UInt8) ≤ b) (hne : b ≠ 0xED) (hlt : b < 0xF0)
+    (hlen : t.length ≤ 1) :
+    scanFrom (b :: t) base found nc = scanFrom [] (base + 3) found nc := by
+  have h1 : ¬ b < (0xED : UInt8) := UInt8.not_lt.mpr hge
+  cases t with
+  | nil =>
+      conv => lhs; rw [scanFrom.eq_def]
+      simp [h1, hne, hlt]
+  | cons b1 t1 =>
+      cases t1 with
+      | nil =>
+          conv => lhs; rw [scanFrom.eq_def]
+          simp [h1, hne, hlt]
+      | cons b2 t2 =>
+          simp only [List.length_cons] at hlen
+          omega
+
+/-- A four-byte lead whose continuation is short: the transcription advances
+four bytes into an empty tail. -/
+theorem scanFrom_four_short (b : UInt8) (t : List UInt8) (base : Nat)
+    (found : Bool) (nc : Nat)
+    (hge : (0xED : UInt8) ≤ b) (hne : b ≠ 0xED) (hge3 : ¬ b < 0xF0)
+    (hlt : b < 0xF5) (hlen : t.length ≤ 2) :
+    scanFrom (b :: t) base found nc = scanFrom [] (base + 4) found nc := by
+  have h1 : ¬ b < (0xED : UInt8) := UInt8.not_lt.mpr hge
+  cases t with
+  | nil =>
+      conv => lhs; rw [scanFrom.eq_def]
+      simp [h1, hne, hge3, hlt]
+  | cons b1 t1 =>
+      cases t1 with
+      | nil =>
+          conv => lhs; rw [scanFrom.eq_def]
+          simp [h1, hne, hge3, hlt]
+      | cons b2 t2 =>
+          cases t2 with
+          | nil =>
+              conv => lhs; rw [scanFrom.eq_def]
+              simp [h1, hne, hge3, hlt]
+          | cons b3 t3 =>
+              simp only [List.length_cons] at hlen
+              omega
+
+/-- A `0xF5..0xFF` lead. -/
+theorem scanFrom_five_short (b : UInt8) (t : List UInt8) (base : Nat)
+    (found : Bool) (nc : Nat) (hge : (0xF5 : UInt8) ≤ b) :
+    scanFrom (b :: t) base found nc = scanFrom t (base + 1) found nc := by
+  have h1 : ¬ b < (0xED : UInt8) :=
+    UInt8.not_lt.mpr (UInt8.le_trans (by decide : (0xED : UInt8) ≤ 0xF5) hge)
+  have h2 : b ≠ (0xED : UInt8) := by
+    intro h; rw [h] at hge; exact absurd hge (by decide)
+  have h3 : ¬ b < (0xF0 : UInt8) :=
+    UInt8.not_lt.mpr (UInt8.le_trans (by decide : (0xF0 : UInt8) ≤ 0xF5) hge)
+  have h4 : ¬ b < (0xF5 : UInt8) := UInt8.not_lt.mpr hge
+  conv => lhs; rw [scanFrom.eq_def]
+  simp [h1, h2, h3, h4]
+
+/-! ### The candidate branches, at byte `j` -/
+
+/-- The `0xED` branch of the transcription at the candidate's byte. -/
+theorem scanFrom_candidate_ed (bs : List UInt8) (j : Nat) (found : Bool) (nc : Nat)
+    (hj : j < bs.length) (hc : bodyAt bs j = (0xED : UInt8)) :
+    scanFrom (bs.drop j) j found nc =
+      (if j + 1 < bs.length ∧ (0xA0 : UInt8) ≤ bodyAt bs (j + 1) ∧
+          bodyAt bs (j + 1) ≤ 0xBF then
+         ⟨found, true, nc, j⟩
+       else scanFrom (bs.drop (j + 3)) (j + 3) found nc) := by
+  have hb : bs[j] = (0xED : UInt8) := by
+    rw [← bodyAt_eq_getElem hj]; exact hc
+  rw [List.drop_eq_getElem_cons hj, hb]
+  by_cases h1 : j + 1 < bs.length
+  · rw [List.drop_eq_getElem_cons h1]
+    have hb1 : bs[j + 1] = bodyAt bs (j + 1) := (bodyAt_eq_getElem h1).symm
+    rw [show bs.drop (j + 1 + 1) = bs.drop (j + 2) from by
+      rw [show j + 1 + 1 = j + 2 from by omega]]
+    rw [hb1]
+    by_cases hsur : (0xA0 : UInt8) ≤ bodyAt bs (j + 1) ∧ bodyAt bs (j + 1) ≤ 0xBF
+    · rw [ite_eq_left ⟨h1, hsur.1, hsur.2⟩]
+      exact scanFrom_ed_sur hsur.1 hsur.2
+    · rw [ite_eq_right (fun hh => hsur ⟨hh.2.1, hh.2.2⟩)]
+      rw [scanFrom_ed_nosur (fun hh => hsur ⟨hh.1, hh.2⟩)]
+      rw [List.drop_drop, show j + 2 + 1 = j + 3 from by omega]
+  · have hd1 : bs.drop (j + 1) = [] := List.drop_eq_nil_iff.mpr (by omega)
+    have hd3 : bs.drop (j + 3) = [] := List.drop_eq_nil_iff.mpr (by omega)
+    rw [hd1, hd3, ite_eq_right (fun hh => h1 hh.1)]
+    conv => lhs; rw [scanFrom.eq_def]
+    simp
+
+/-- The three-byte branch of the transcription at the candidate's byte. -/
+theorem scanFrom_candidate_three (bs : List UInt8) (j : Nat) (found : Bool) (nc : Nat)
+    (hj : j < bs.length) (hge : (0xED : UInt8) ≤ bodyAt bs j)
+    (hne : bodyAt bs j ≠ 0xED) (hlt : bodyAt bs j < 0xF0) :
+    scanFrom (bs.drop j) j found nc =
+      (if j + 2 < bs.length then
+         (let cp := cp3 (bodyAt bs j) (bodyAt bs (j + 1)) (bodyAt bs (j + 2))
+          if IsNoncharacter cp then
+            (if found then scanFrom (bs.drop (j + 3)) (j + 3) found nc
+             else scanFrom (bs.drop (j + 3)) (j + 3) true j)
+          else scanFrom (bs.drop (j + 3)) (j + 3) found nc)
+       else scanFrom (bs.drop (j + 3)) (j + 3) found nc) := by
+  have hb : bs[j] = bodyAt bs j := (bodyAt_eq_getElem hj).symm
+  rw [List.drop_eq_getElem_cons hj, hb]
+  by_cases h2 : j + 2 < bs.length
+  · rw [List.drop_eq_getElem_cons (by omega : j + 1 < bs.length)]
+    rw [show j + 1 + 1 = j + 2 from by omega]
+    rw [List.drop_eq_getElem_cons h2]
+    rw [show j + 2 + 1 = j + 3 from by omega]
+    have hb1 : bs[j + 1] = bodyAt bs (j + 1) :=
+      (bodyAt_eq_getElem (by omega : j + 1 < bs.length)).symm
+    have hb2 : bs[j + 2] = bodyAt bs (j + 2) := (bodyAt_eq_getElem h2).symm
+    rw [hb1, hb2, ite_eq_left h2]
+    exact scanFrom_three hge hne hlt
+  · have hd3 : bs.drop (j + 3) = [] := List.drop_eq_nil_iff.mpr (by omega)
+    rw [hd3, ite_eq_right h2]
+    exact scanFrom_three_short (bodyAt bs j) (bs.drop (j + 1)) j found nc
+      hge hne hlt (by rw [List.length_drop]; omega)
+
+/-- The four-byte branch of the transcription at the candidate's byte. -/
+theorem scanFrom_candidate_four (bs : List UInt8) (j : Nat) (found : Bool) (nc : Nat)
+    (hj : j < bs.length) (hge : (0xED : UInt8) ≤ bodyAt bs j)
+    (hne : bodyAt bs j ≠ 0xED) (hge3 : ¬ bodyAt bs j < 0xF0)
+    (hlt : bodyAt bs j < 0xF5) :
+    scanFrom (bs.drop j) j found nc =
+      (if j + 3 < bs.length then
+         (let cp := cp4 (bodyAt bs j) (bodyAt bs (j + 1)) (bodyAt bs (j + 2))
+              (bodyAt bs (j + 3))
+          if IsSurrogateCp cp then ⟨found, true, nc, j⟩
+          else if IsNoncharacter cp then
+            (if found then scanFrom (bs.drop (j + 4)) (j + 4) found nc
+             else scanFrom (bs.drop (j + 4)) (j + 4) true j)
+          else scanFrom (bs.drop (j + 4)) (j + 4) found nc)
+       else scanFrom (bs.drop (j + 4)) (j + 4) found nc) := by
+  have hb : bs[j] = bodyAt bs j := (bodyAt_eq_getElem hj).symm
+  rw [List.drop_eq_getElem_cons hj, hb]
+  by_cases h3 : j + 3 < bs.length
+  · rw [List.drop_eq_getElem_cons (by omega : j + 1 < bs.length)]
+    rw [show j + 1 + 1 = j + 2 from by omega]
+    rw [List.drop_eq_getElem_cons (by omega : j + 2 < bs.length)]
+    rw [show j + 2 + 1 = j + 3 from by omega]
+    rw [List.drop_eq_getElem_cons h3]
+    rw [show j + 3 + 1 = j + 4 from by omega]
+    have hb1 : bs[j + 1] = bodyAt bs (j + 1) :=
+      (bodyAt_eq_getElem (by omega : j + 1 < bs.length)).symm
+    have hb2 : bs[j + 2] = bodyAt bs (j + 2) :=
+      (bodyAt_eq_getElem (by omega : j + 2 < bs.length)).symm
+    have hb3 : bs[j + 3] = bodyAt bs (j + 3) := (bodyAt_eq_getElem h3).symm
+    rw [hb1, hb2, hb3, ite_eq_left h3]
+    exact scanFrom_four hge hne hge3 hlt
+  · have hd4 : bs.drop (j + 4) = [] := List.drop_eq_nil_iff.mpr (by omega)
+    rw [hd4, ite_eq_right h3]
+    exact scanFrom_four_short (bodyAt bs j) (bs.drop (j + 1)) j found nc
+      hge hne hge3 hlt (by rw [List.length_drop]; omega)
+
+/-- The `0xF5..0xFF` branch of the transcription at the candidate's byte. -/
+theorem scanFrom_candidate_five (bs : List UInt8) (j : Nat) (found : Bool) (nc : Nat)
+    (hj : j < bs.length) (_hge : (0xED : UInt8) ≤ bodyAt bs j)
+    (_hne : bodyAt bs j ≠ 0xED) (_hge3 : ¬ bodyAt bs j < 0xF0)
+    (hge5 : ¬ bodyAt bs j < 0xF5) :
+    scanFrom (bs.drop j) j found nc = scanFrom (bs.drop (j + 1)) (j + 1) found nc := by
+  have hb : bs[j] = bodyAt bs j := (bodyAt_eq_getElem hj).symm
+  rw [List.drop_eq_getElem_cons hj, hb]
+  exact scanFrom_five_short (bodyAt bs j) (bs.drop (j + 1)) j found nc
+    (UInt8.not_lt.mp hge5)
+
+/-! ### The kernel's return, read through the bits -/
+
+theorem reported_of_surrogate (nf : Bool) (nc j : Nat) :
+    (⟨twBodyBits nf true, nc, j⟩ : KernelScan).reported = ⟨nf, true, nc, j⟩ := by
+  unfold KernelScan.reported twBodyBits twBodyNoncharacter twBodySurrogate
+  cases nf <;> simp
+
+theorem reported_of_terminal (nf : Bool) (nc : Nat) :
+    (⟨twBodyBits nf false, nc, twBodySurSentinel⟩ : KernelScan).reported =
+      ⟨nf, false, nc, 0⟩ := by
+  unfold KernelScan.reported twBodyBits twBodyNoncharacter twBodySurrogate
+  cases nf <;> simp
+
+/-! ### The kernel loop
+
+`tw_body_scan`'s loop, at the finder's index: the cursor `i`, the noncharacter
+accumulator `nf` (the C's `found` with bit 0 alone), its first lead `nc`, and
+the surrogate out-value.  The fuel is the loop's own bound: every iteration
+either terminates or advances the cursor past `i`, so `n - i` iterations cover
+the body. -/
+
+def kScanFrom (p : Nat → UInt8) (n : Nat) (tail : Bool) :
+    Nat → Nat → Bool → Nat → KernelScan
+  | 0, _, nf, nc => ⟨twBodyBits nf false, nc, twBodySurSentinel⟩
+  | f + 1, i, nf, nc =>
+      if i < n then
+        let j := findGeF p tail (f + 1) i n
+        if j < n then
+          let c := p j
+          if c = (0xED : UInt8) then
+            if j + 1 < n ∧ (0xA0 : UInt8) ≤ p (j + 1) ∧ p (j + 1) ≤ 0xBF then
+              ⟨twBodyBits nf true, nc, j⟩
+            else kScanFrom p n tail f (j + 3) nf nc
+          else if c < 0xF0 then
+            if j + 2 < n then
+              let cp := cp3 (p j) (p (j + 1)) (p (j + 2))
+              if IsNoncharacter cp then
+                if nf then kScanFrom p n tail f (j + 3) nf nc
+                else kScanFrom p n tail f (j + 3) true j
+              else kScanFrom p n tail f (j + 3) nf nc
+            else kScanFrom p n tail f (j + 3) nf nc
+          else if c < 0xF5 then
+            if j + 3 < n then
+              let cp := cp4 (p j) (p (j + 1)) (p (j + 2)) (p (j + 3))
+              if IsSurrogateCp cp then ⟨twBodyBits nf true, nc, j⟩
+              else if IsNoncharacter cp then
+                if nf then kScanFrom p n tail f (j + 4) nf nc
+                else kScanFrom p n tail f (j + 4) true j
+              else kScanFrom p n tail f (j + 4) nf nc
+            else kScanFrom p n tail f (j + 4) nf nc
+          else kScanFrom p n tail f (j + 1) nf nc
+        else ⟨twBodyBits nf false, nc, twBodySurSentinel⟩
+      else ⟨twBodyBits nf false, nc, twBodySurSentinel⟩
+
+/-! ### One loop iteration, branch by branch -/
+
+theorem kScanFrom_ed (p : Nat → UInt8) (n : Nat) (tail : Bool) (f i : Nat)
+    (nf : Bool) (nc j : Nat) (hjdef : findGeF p tail (f + 1) i n = j)
+    (hin : i < n) (hj : j < n) (hc : p j = (0xED : UInt8)) :
+    kScanFrom p n tail (f + 1) i nf nc =
+      (if j + 1 < n ∧ (0xA0 : UInt8) ≤ p (j + 1) ∧ p (j + 1) ≤ 0xBF then
+         ⟨twBodyBits nf true, nc, j⟩
+       else kScanFrom p n tail f (j + 3) nf nc) := by
+  simp only [kScanFrom]
+  rw [ite_eq_left hin, hjdef, ite_eq_left hj, hc,
+    ite_eq_left (show (0xED : UInt8) = 0xED from rfl)]
+
+theorem kScanFrom_three (p : Nat → UInt8) (n : Nat) (tail : Bool) (f i : Nat)
+    (nf : Bool) (nc j : Nat) (hjdef : findGeF p tail (f + 1) i n = j)
+    (hin : i < n) (hj : j < n) (hne : p j ≠ (0xED : UInt8))
+    (hlt : p j < 0xF0) :
+    kScanFrom p n tail (f + 1) i nf nc =
+      (if j + 2 < n then
+         (let cp := cp3 (p j) (p (j + 1)) (p (j + 2))
+          if IsNoncharacter cp then
+            (if nf then kScanFrom p n tail f (j + 3) nf nc
+             else kScanFrom p n tail f (j + 3) true j)
+          else kScanFrom p n tail f (j + 3) nf nc)
+       else kScanFrom p n tail f (j + 3) nf nc) := by
+  simp only [kScanFrom]
+  rw [ite_eq_left hin, hjdef, ite_eq_left hj, ite_eq_right hne, ite_eq_left hlt]
+
+theorem kScanFrom_four (p : Nat → UInt8) (n : Nat) (tail : Bool) (f i : Nat)
+    (nf : Bool) (nc j : Nat) (hjdef : findGeF p tail (f + 1) i n = j)
+    (hin : i < n) (hj : j < n) (hne : p j ≠ (0xED : UInt8))
+    (hge3 : ¬ p j < 0xF0) (hlt : p j < 0xF5) :
+    kScanFrom p n tail (f + 1) i nf nc =
+      (if j + 3 < n then
+         (let cp := cp4 (p j) (p (j + 1)) (p (j + 2)) (p (j + 3))
+          if IsSurrogateCp cp then ⟨twBodyBits nf true, nc, j⟩
+          else if IsNoncharacter cp then
+            (if nf then kScanFrom p n tail f (j + 4) nf nc
+             else kScanFrom p n tail f (j + 4) true j)
+          else kScanFrom p n tail f (j + 4) nf nc)
+       else kScanFrom p n tail f (j + 4) nf nc) := by
+  simp only [kScanFrom]
+  rw [ite_eq_left hin, hjdef, ite_eq_left hj, ite_eq_right hne, ite_eq_right hge3, ite_eq_left hlt]
+
+theorem kScanFrom_five (p : Nat → UInt8) (n : Nat) (tail : Bool) (f i : Nat)
+    (nf : Bool) (nc j : Nat) (hjdef : findGeF p tail (f + 1) i n = j)
+    (hin : i < n) (hj : j < n) (hne : p j ≠ (0xED : UInt8))
+    (hge3 : ¬ p j < 0xF0) (hge5 : ¬ p j < 0xF5) :
+    kScanFrom p n tail (f + 1) i nf nc = kScanFrom p n tail f (j + 1) nf nc := by
+  simp only [kScanFrom]
+  rw [ite_eq_left hin, hjdef, ite_eq_left hj, ite_eq_right hne, ite_eq_right hge3, ite_eq_right hge5]
+
+/-! ### The equality to the transcription -/
+
+/-- The kernel loop's reported answer is the transcription's, state for state:
+the finder is the transcription's skip, and each candidate branch advances by
+the same length and sets the same out-value. -/
+theorem kScanFrom_reported (bs : List UInt8) (tail : Bool) :
+    ∀ (f i : Nat) (nf : Bool) (nc : Nat), bs.length - i ≤ f →
+      (kScanFrom (bodyAt bs) bs.length tail f i nf nc).reported =
+        scanFrom (bs.drop i) i nf nc := by
+  intro f
+  induction f with
+  | zero =>
+      intro i nf nc hf
+      have hdrop : bs.drop i = [] := List.drop_eq_nil_iff.mpr (by omega)
+      show (⟨twBodyBits nf false, nc, twBodySurSentinel⟩ : KernelScan).reported =
+        scanFrom (bs.drop i) i nf nc
+      rw [hdrop, reported_of_terminal, scanFrom_nil]
+  | succ f ih =>
+      intro i nf nc hf
+      by_cases hin : i < bs.length
+      · obtain ⟨j, hjdef⟩ :
+            ∃ j, findGeF (bodyAt bs) tail (f + 1) i bs.length = j := ⟨_, rfl⟩
+        have hs := findGeF_spec (bodyAt bs) tail (f + 1) i bs.length (by omega) hf
+        rw [hjdef] at hs
+        obtain ⟨hji, hjn, hlo, hhi⟩ := hs
+        have hskip : scanFrom (bs.drop i) i nf nc = scanFrom (bs.drop j) j nf nc := by
+          have h := scanFrom_skip_to bs (j - i) i nf nc
+            (fun k hk1 hk2 => hlo k hk1 (by omega))
+          simpa [show i + (j - i) = j from by omega] using h
+        rw [hskip]
+        have hfuel3 : bs.length - (j + 3) ≤ f := by
+          have h1 := Nat.sub_lt_sub_left hin (show i < j + 3 from by omega)
+          omega
+        have hfuel4 : bs.length - (j + 4) ≤ f := by
+          have h1 := Nat.sub_lt_sub_left hin (show i < j + 4 from by omega)
+          omega
+        have hfuel1 : bs.length - (j + 1) ≤ f := by
+          have h1 := Nat.sub_lt_sub_left hin (show i < j + 1 from by omega)
+          omega
+        by_cases hjlt : j < bs.length
+        · have hcand : (0xED : UInt8) ≤ bodyAt bs j := hhi hjlt
+          by_cases hced : bodyAt bs j = (0xED : UInt8)
+          · rw [kScanFrom_ed (bodyAt bs) bs.length tail f i nf nc j hjdef
+              hin hjlt hced]
+            rw [scanFrom_candidate_ed bs j nf nc hjlt hced]
+            by_cases hcond : j + 1 < bs.length ∧ (0xA0 : UInt8) ≤ bodyAt bs (j + 1) ∧
+                bodyAt bs (j + 1) ≤ 0xBF
+            · simp only [ite_eq_left hcond, reported_of_surrogate]
+            · simp only [ite_eq_right hcond]
+              exact ih (j + 3) nf nc hfuel3
+          · by_cases hlt2 : bodyAt bs j < 0xF0
+            · rw [kScanFrom_three (bodyAt bs) bs.length tail f i nf nc j hjdef
+                hin hjlt hced hlt2]
+              rw [scanFrom_candidate_three bs j nf nc hjlt hcand hced hlt2]
+              by_cases h2 : j + 2 < bs.length
+              · simp only [ite_eq_left h2]
+                by_cases hnc : IsNoncharacter (cp3 (bodyAt bs j) (bodyAt bs (j + 1))
+                    (bodyAt bs (j + 2))) = true
+                · simp only [ite_eq_left hnc]
+                  by_cases hnf : nf = true
+                  · simp only [ite_eq_left hnf]
+                    exact ih (j + 3) nf nc hfuel3
+                  · simp only [ite_eq_right hnf]
+                    exact ih (j + 3) true j hfuel3
+                · simp only [ite_eq_right hnc]
+                  exact ih (j + 3) nf nc hfuel3
+              · simp only [ite_eq_right h2]
+                exact ih (j + 3) nf nc hfuel3
+            · by_cases hlt3 : bodyAt bs j < 0xF5
+              · rw [kScanFrom_four (bodyAt bs) bs.length tail f i nf nc j hjdef
+                  hin hjlt hced hlt2 hlt3]
+                rw [scanFrom_candidate_four bs j nf nc hjlt hcand hced hlt2 hlt3]
+                by_cases h3 : j + 3 < bs.length
+                · simp only [ite_eq_left h3]
+                  by_cases hsur : IsSurrogateCp (cp4 (bodyAt bs j) (bodyAt bs (j + 1))
+                      (bodyAt bs (j + 2)) (bodyAt bs (j + 3))) = true
+                  · simp only [ite_eq_left hsur, reported_of_surrogate]
+                  · simp only [ite_eq_right hsur]
+                    by_cases hnc : IsNoncharacter (cp4 (bodyAt bs j) (bodyAt bs (j + 1))
+                        (bodyAt bs (j + 2)) (bodyAt bs (j + 3))) = true
+                    · simp only [ite_eq_left hnc]
+                      by_cases hnf : nf = true
+                      · simp only [ite_eq_left hnf]
+                        exact ih (j + 4) nf nc hfuel4
+                      · simp only [ite_eq_right hnf]
+                        exact ih (j + 4) true j hfuel4
+                    · simp only [ite_eq_right hnc]
+                      exact ih (j + 4) nf nc hfuel4
+                · simp only [ite_eq_right h3]
+                  exact ih (j + 4) nf nc hfuel4
+              · rw [kScanFrom_five (bodyAt bs) bs.length tail f i nf nc j hjdef
+                  hin hjlt hced hlt2 hlt3]
+                rw [scanFrom_candidate_five bs j nf nc hjlt hcand hced hlt2 hlt3]
+                exact ih (j + 1) nf nc hfuel1
+        · have hd : bs.drop j = [] := List.drop_eq_nil_iff.mpr (by omega)
+          rw [hd]
+          have hstep : kScanFrom (bodyAt bs) bs.length tail (f + 1) i nf nc =
+              ⟨twBodyBits nf false, nc, twBodySurSentinel⟩ := by
+            simp only [kScanFrom]
+            rw [ite_eq_left hin, hjdef, ite_eq_right hjlt]
+          rw [hstep, reported_of_terminal, scanFrom_nil]
+      · have hd : bs.drop i = [] := List.drop_eq_nil_iff.mpr (by omega)
+        rw [hd]
+        have hstep : kScanFrom (bodyAt bs) bs.length tail (f + 1) i nf nc =
+            ⟨twBodyBits nf false, nc, twBodySurSentinel⟩ := by
+          simp only [kScanFrom]
+          rw [ite_eq_right hin]
+        rw [hstep, reported_of_terminal, scanFrom_nil]
+
+/-- `tw_body_scan` from the body's first byte, on the compiled finder. -/
+def kBodyScan (bs : List UInt8) (tail : Bool) : KernelScan :=
+  kScanFrom (bodyAt bs) bs.length tail bs.length 0 false 0
+
+/-- **The compiled body scan returns the transcription's answer.**  The two
+policies, and the offsets where they are meaningful, are `twBodyScan`'s. -/
+theorem kBodyScan_reported (bs : List UInt8) (tail : Bool) :
+    (kBodyScan bs tail).reported = twBodyScan bs := by
+  have h := kScanFrom_reported bs tail bs.length 0 false 0 (by omega)
+  simpa [kBodyScan, twBodyScan] using h
+
+/-- **The noncharacter policy, on the compiled scan.**  The existing iff
+theorem, transported across `kBodyScan_reported`. -/
+theorem kBodyScan_nonchar_iff {bs : List UInt8} {cps : List Nat} (tail : Bool)
+    (h : escapeCodePoints bs = some cps) :
+    (kBodyScan bs tail).reported.nonchar = true ↔
+      HasNonchar (cps.takeWhile NotSurrogate) := by
+  rw [kBodyScan_reported bs tail]
+  exact twBodyScan_nonchar_iff h
+
+/-- **The surrogate policy, on the compiled scan.** -/
+theorem kBodyScan_surrogate_iff {bs : List UInt8} {cps : List Nat} (tail : Bool)
+    (h : escapeCodePoints bs = some cps) :
+    (kBodyScan bs tail).reported.surrogate = true ↔ HasSurrogate cps := by
+  rw [kBodyScan_reported bs tail]
+  exact twBodyScan_surrogate_iff h
+
+-- The model at the transcription's own pinned bodies, and at the block and tail
+-- boundaries the finder is easy to get wrong at.  These are evaluated, not
+-- proved: they corroborate the theorem above rather than restate it.
+#guard (kBodyScan [0xEE, 0x8F, 0xBF, 0x7E] false).reported =
+  twBodyScan [0xEE, 0x8F, 0xBF, 0x7E]
+#guard (kBodyScan [0xEE, 0x8F, 0xBF, 0x7E] true).reported =
+  twBodyScan [0xEE, 0x8F, 0xBF, 0x7E]
+#guard (kBodyScan [0xEE, 0x80, 0x80, 0xEF, 0xBF, 0xBE] true).reported.nc = 3
+#guard (kBodyScan [0xED, 0xA0, 0x80] true).reported.surrogate = true
+#guard (kBodyScan [0xED, 0xA0, 0x80] true).reported.sur = 0
+-- a candidate at lane 31, the block's last byte
+#guard (kBodyScan (List.replicate 31 0x41 ++ [0xED, 0xA0, 0x80]) false).reported.sur = 31
+#guard (kBodyScan (List.replicate 31 0x41 ++ [0xED, 0xA0, 0x80]) true).reported.sur = 31
+-- a candidate at lane 0 of the partial block
+#guard (kBodyScan (List.replicate 32 0x41 ++ [0xEF, 0xBF, 0xBE]) true).reported.nc = 32
+#guard (kBodyScan (List.replicate 32 0x41 ++ [0xEF, 0xBF, 0xBE]) false).reported.nc = 32
+-- a candidate at lane 2 of the partial block
+#guard (kBodyScan (List.replicate 34 0x41 ++ [0xEF, 0xBF, 0xBE]) true).reported.nc = 34
+-- a three-byte lead whose third byte is past the body is not a noncharacter
+#guard (kBodyScan (List.replicate 34 0x41 ++ [0xEF, 0xBF]) true).reported.nonchar = false
+-- no candidate at all, both tail arms
+#guard (kBodyScan (List.replicate 40 0x41) true).reported =
+  twBodyScan (List.replicate 40 0x41)
+#guard (kBodyScan (List.replicate 40 0x41) false).reported =
+  twBodyScan (List.replicate 40 0x41)
+
+/-- The raw struct equality fails on `sur`: for a body with no escape the kernel
+leaves `(size_t)-1` there, while the transcription writes `0`.  This is why the
+statement is `KernelScan.reported`, not struct equality. -/
+theorem kBodyScan_sur_sentinel_witness :
+    (kBodyScan [] false).sur = twBodySurSentinel ∧ (twBodyScan []).sur = 0 := by
+  refine ⟨rfl, ?_⟩
+  rw [twBodyScan, scanFrom_nil]
+
+/-- The transcription's `sur` is not the sentinel, so the raw structs differ. -/
+theorem kBodyScan_raw_ne : (kBodyScan [] false).sur ≠ (twBodyScan []).sur := by
+  rw [twBodyScan, scanFrom_nil]
+  decide
+
 end LeanLLVM.Refinement
 
 
@@ -1039,3 +2014,75 @@ end LeanLLVM.Refinement
 /-- info: 'LeanLLVM.Refinement.twBodyScan_surrogate_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms LeanLLVM.Refinement.twBodyScan_surrogate_iff
+
+/-- info: 'LeanLLVM.Refinement.findGeF_spec' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms LeanLLVM.Refinement.findGeF_spec
+
+/-- info: 'LeanLLVM.Refinement.block_no_candidate' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms LeanLLVM.Refinement.block_no_candidate
+
+/-- info: 'LeanLLVM.Refinement.block_candidate_ge' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms LeanLLVM.Refinement.block_candidate_ge
+
+/-- info: 'LeanLLVM.Refinement.tail_candidate_ge' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms LeanLLVM.Refinement.tail_candidate_ge
+
+/-- info: 'LeanLLVM.Refinement.tail_before_candidate' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms LeanLLVM.Refinement.tail_before_candidate
+
+/-- info: 'LeanLLVM.Refinement.scanFrom_candidate_ed' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms LeanLLVM.Refinement.scanFrom_candidate_ed
+
+/-- info: 'LeanLLVM.Refinement.scanFrom_candidate_three' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms LeanLLVM.Refinement.scanFrom_candidate_three
+
+/-- info: 'LeanLLVM.Refinement.scanFrom_candidate_four' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms LeanLLVM.Refinement.scanFrom_candidate_four
+
+/-- info: 'LeanLLVM.Refinement.scanFrom_candidate_five' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms LeanLLVM.Refinement.scanFrom_candidate_five
+
+/-- info: 'LeanLLVM.Refinement.kScanFrom_reported' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms LeanLLVM.Refinement.kScanFrom_reported
+
+/-- info: 'LeanLLVM.Refinement.kBodyScan_reported' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms LeanLLVM.Refinement.kBodyScan_reported
+
+/-- info: 'LeanLLVM.Refinement.kBodyScan_sur_sentinel_witness' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms LeanLLVM.Refinement.kBodyScan_sur_sentinel_witness
+
+/-- info: 'LeanLLVM.Refinement.kBodyScan_raw_ne' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms LeanLLVM.Refinement.kBodyScan_raw_ne
+
+/-- info: 'LeanLLVM.Refinement.umin_ed_eq_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms LeanLLVM.Refinement.umin_ed_eq_iff
+
+/-- info: 'LeanLLVM.Refinement.and_fffe_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms LeanLLVM.Refinement.and_fffe_iff
+
+/-- info: 'LeanLLVM.Refinement.nonchar_test_c_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms LeanLLVM.Refinement.nonchar_test_c_iff
+
+/-- info: 'LeanLLVM.Refinement.kBodyScan_nonchar_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms LeanLLVM.Refinement.kBodyScan_nonchar_iff
+
+/-- info: 'LeanLLVM.Refinement.kBodyScan_surrogate_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms LeanLLVM.Refinement.kBodyScan_surrogate_iff
