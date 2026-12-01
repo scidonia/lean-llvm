@@ -165,8 +165,7 @@ performance records named in `docs/json-competitor-remeasure.md`.
         "P3"
       ],
       "ownedPaths": [
-        "LeanLLVM/JSON/Refinement/JsonTapeProducer.lean",
-        "kernel/json/tape_flat_walk.c"
+        "LeanLLVM/JSON/Refinement/JsonTapeProducer.lean"
       ],
       "profile": "Assurance",
       "workflow": "lean-proof",
@@ -189,7 +188,8 @@ performance records named in `docs/json-competitor-remeasure.md`.
       "ownedPaths": [
         "kernel/json/tape_abi.c",
         "LeanLLVM/JSON/ParseNative.lean",
-        "LeanLLVM/JSON/Refinement/NativeEntry.lean"
+        "LeanLLVM/JSON/Refinement/NativeEntry.lean",
+        "LeanLLVM.lean"
       ],
       "profile": "Assurance",
       "workflow": "lean-proof",
@@ -241,6 +241,23 @@ performance records named in `docs/json-competitor-remeasure.md`.
         "the two instances are the tape view and the delivery record unpacking"
       ],
       "commit": "JSON: share one record codec across the tape and the delivery records"
+    },
+    {
+      "id": "P12",
+      "title": "Bound the walk's sentinel read",
+      "outcome": "The walk never dereferences the sentinel at or past the input's length: every read of the staged stream is bounded, with the end-of-input states reached without a load, and the shipped configurations unchanged in acceptance on the corpus plus the counterexamples that exercise the bound.",
+      "dependsOn": [],
+      "ownedPaths": [
+        "kernel/json/tape_flat_walk.c"
+      ],
+      "profile": "Assurance",
+      "workflow": "build-first",
+      "evidence": [
+        "the counterexample that reads past the input under the shipped padded-base setting is in the regression suite",
+        "the bounded read's cost is measured against the shipped arm, same session",
+        "both validation arms and the corpus stay green, refusals included"
+      ],
+      "commit": "JSON: bound the walk's reads at the input's end"
     }
   ]
 }
