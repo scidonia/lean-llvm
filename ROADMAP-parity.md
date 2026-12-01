@@ -173,7 +173,8 @@ performance records named in `docs/json-competitor-remeasure.md`.
       "evidence": [
         "a generic preservation and termination statement consumed by the producer theorem",
         "the five nested empty arrays and the refused all-opens runs in the regression suite",
-        "axiom pins within the stated ceiling"
+        "axiom pins within the stated ceiling",
+        "the lab measured a general phase-rank theory as 1.8x lines and 2.7x type-check at a mirrored toy; the bespoke rank is the measured-cheaper route"
       ],
       "commit": "JSON: universalize the walk's grammar and writes"
     },
@@ -195,7 +196,8 @@ performance records named in `docs/json-competitor-remeasure.md`.
       "evidence": [
         "every observable read in bounds, with the allocation and runtime assumptions explicit",
         "the producer and the reference agree on whether to refuse before replay",
-        "axiom pins within the stated ceiling"
+        "axiom pins within the stated ceiling",
+        "the lab's reported-view and gate-chain abstractions are available on request (each measured slower today); use them only if P9's proof needs them"
       ],
       "commit": "JSON: define the native entry's execution"
     },
@@ -218,6 +220,27 @@ performance records named in `docs/json-competitor-remeasure.md`.
         "same-session ratios against the comparator at matching validation and output work"
       ],
       "commit": "JSON: link one hot kernel from its direct IR"
+    },
+    {
+      "id": "P11",
+      "title": "The record codec the lab measured",
+      "outcome": "One codec over tag and span widths, with projections, round-trip, tag injectivity and span-fit, and the buffer-extent formula as a lemma; instantiated at the tape decoder and the delivery records, replacing duplicated record lemmas.",
+      "dependsOn": [
+        "P8"
+      ],
+      "ownedPaths": [
+        "LeanLLVM/Refinement/ProofKit/Codec.lean",
+        "LeanLLVM/JSON/TapePacked.lean",
+        "LeanLLVM/JSON/Refinement/JsonDeliveryProducer.lean"
+      ],
+      "profile": "Standard",
+      "workflow": "lean-proof",
+      "evidence": [
+        "the lab measured instance type-checking about fourteen times cheaper than the merged proofs",
+        "the extent is a lemma of the codec, not a hypothesis of a structure",
+        "the two instances are the tape view and the delivery record unpacking"
+      ],
+      "commit": "JSON: share one record codec across the tape and the delivery records"
     }
   ]
 }
