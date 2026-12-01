@@ -85,6 +85,7 @@ performance records named in `docs/json-competitor-remeasure.md`.
       ],
       "ownedPaths": [
         "docs/json-validate-only-obligation.md",
+        "docs/json-native-tape-pipeline.md",
         "docs/json-python-delivery.md",
         "probes/bench/flat/endpoint-build.sh"
       ],
@@ -93,7 +94,9 @@ performance records named in `docs/json-competitor-remeasure.md`.
       "evidence": [
         "the gate path naming the proved units and refusing the rest",
         "each measurement record states the build it measured",
-        "a reader reaches every claim from the page"
+        "a reader reaches every claim from the page",
+        "the obligation pages name the source scan as reduced to the named lane semantics, not owed",
+        "the pipeline page names the scan as reduced to the named lane semantics, with its two owed-link sentences and their dead citation corrected"
       ],
       "commit": "JSON: make the proved fast build the certified default"
     },
