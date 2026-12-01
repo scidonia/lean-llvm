@@ -22,8 +22,7 @@ performance records named in `docs/json-competitor-remeasure.md`.
       "outcome": "The UTF-8 gate's per-character facts are carried onto the tape's string span, as a proved statement: every decoded body the walk revisits is one the gate admitted, character for character.",
       "dependsOn": [],
       "ownedPaths": [
-        "LeanLLVM/JSON/Refinement/JsonTapeValidate.lean",
-        "LeanLLVM/JSON/Refinement/JsonTapeSegment.lean"
+        "LeanLLVM/JSON/Refinement/JsonTapeValidate.lean"
       ],
       "profile": "Assurance",
       "workflow": "lean-proof",
@@ -40,7 +39,6 @@ performance records named in `docs/json-competitor-remeasure.md`.
       "outcome": "A model of the emitted body-scan loop, and the statement that the compiled tw_body_scan returns what the transcription returns - the 32-byte finder and the vector tail included - proved or reduced to a named instruction semantics.",
       "dependsOn": [],
       "ownedPaths": [
-        "LeanLLVM/JSON/Refinement/JsonTapeBodyScan.lean",
         "LeanLLVM/JSON/Refinement/JsonTapeWalkRefine.lean",
         "kernel/json/tape_bodyscan.h"
       ],
@@ -70,7 +68,8 @@ performance records named in `docs/json-competitor-remeasure.md`.
       "evidence": [
         "the staging model derived from the bridge, not from the capture",
         "the capture retained as corroboration, not as the statement",
-        "axiom footprint within the stated ceiling"
+        "axiom footprint within the stated ceiling",
+        "the walk model fuel corrected to a sufficient bound, with accepted and refused nested-array witnesses as regression guards"
       ],
       "commit": "JSON: refine the producer's staging loop"
     },
@@ -117,6 +116,26 @@ performance records named in `docs/json-competitor-remeasure.md`.
         "a ceiling, if found, with its witness"
       ],
       "commit": "JSON: cut the walk's per-entry work"
+    },
+    {
+      "id": "P6",
+      "title": "The proof kit the experiments measured",
+      "outcome": "The two abstractions measured as accelerators are in the tree and used at their sites: the byte-grammar prefix schema for Utf8Char and StrChar, and the strict-advance fuel lemma. The two rejected abstractions are recorded with their measurements and are not built.",
+      "dependsOn": [],
+      "ownedPaths": [
+        "LeanLLVM/Refinement/ProofKit/",
+        "LeanLLVM/JSON/Refinement/JsonTapeSegment.lean",
+        "LeanLLVM/JSON/Refinement/JsonTapeBodyScan.lean"
+      ],
+      "profile": "Standard",
+      "workflow": "lean-proof",
+      "evidence": [
+        "the prefix schema lowers tactic execution from 403 ms to 186 ms at equal lines, statements unchanged",
+        "the fuel lemma replaces a nine-line argument with two lines per obligation, with a second consumer",
+        "the arithmetic kit and the single-instantiation finder are rejected on their measured numbers and recorded as conditional rules",
+        "axiom pins within the stated ceiling"
+      ],
+      "commit": "JSON: add the two proof abstractions the measurements support"
     }
   ]
 }
