@@ -1613,11 +1613,13 @@ reading is not policy-clean, so the UTF-8 gate (and the quote/backslash/control
 facts) alone do not reach the premise (`utf8Chars_not_rawBodyClean`).  The sink's
 source scan is what refuses it.
 
-The source scan itself is not in the Lean vocabulary: `tw_body_scan` is kernel
-C, and no theorem relates its verdict to `IsNoncharacter` on the body's raw code
-points.  `rawSegmentsClean_nil_of_gates` takes that verdict as the hypothesis it
-would produce; stating the scan would be the missing link, not a gap in the
-argument below.
+The source scan's model is `JsonTapeBodyScan`'s `kBodyScan`: `kBodyScan_nonchar_iff`
+relates its verdict to `HasNonchar` on the reading's code points up to the first
+surrogate (`cps.takeWhile NotSurrogate`), at the
+named lane semantics the emission's spellings are read as.
+`rawSegmentsClean_nil_of_gates` takes that verdict as the hypothesis it would
+produce; the identification of the emission's intrinsics with those lane words
+remains the named reading, not a proved equation.
 
 *The step to the segments is proved.*  `rawSegmentsClean_nil_of_gates` settles the
 premise at the whole body (`ps = []`), and `segmentPremise` in
@@ -1626,10 +1628,10 @@ byte — a control byte or a backslash — both ASCII, and a `decodeHead` step o
 or more bytes consumes only continuation bytes, so no ASCII byte sits inside a
 character and every raw copy ends on a character boundary.  `segmentsNeedPositions`
 shows the position list carries that fact and not the body's text.  What the stage
-facts still owe is named in `JsonTapeSegment.lean` and in
-`docs/json-validate-only-obligation.md`: a specification and refinement of the
-source-body scan (`tw_body_scan`); the document-level gate's transfer to a string
-body's span is `utf8Chars_of_stringAt_span`. -/
+facts still owe is named in `JsonTapeSegment.lean`: the C refinement of the
+validate-only body (`flatValidateBody_refines`); the document-level gate's transfer
+to a string body's span is `utf8Chars_of_stringAt_span`, and the source scan's
+model and verdicts are `kBodyScan`'s. -/
 
 /-- **A UTF-8 character is one `decodeHead` step.**  RFC 3629's `Utf8Char` reads
 back through the body decoder as the same code point, leaving the same bytes.

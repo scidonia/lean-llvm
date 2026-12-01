@@ -36,9 +36,9 @@ Nothing here is a producer statement: the premise `RawSegmentsClean bs 0 []` is
 still supplied by the stages, and the two stage facts are named at the end of the
 module.
 
-`docs/json-validate-only-obligation.md` records what remains for adoption: a Lean
-statement and refinement of the sink's source-body scan (`tw_body_scan`) and the C
-refinement `flatValidateBody_refines` of `flat_validate_body`.  The document-level
+`docs/json-validate-only-obligation.md` records what remains for adoption: the C
+refinement `flatValidateBody_refines` of `flat_validate_body`, with the source-body
+scan's model and its verdicts in `JsonTapeBodyScan` at the named lane semantics.  The document-level
 UTF-8 gate's transfer to a string body's span is proved at the end of this module
 (`utf8Chars_of_stringAt_span`, `bodySentence_at_span`).
 -/
