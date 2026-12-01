@@ -13,9 +13,9 @@ builder** implement that reference. They are related to it today by differential
 arena comparators over 270,000 mutations, 16/16 refusals, four-actor digest agreement). Those
 are evidence, not proof, and this roadmap closes that gap.
 
-Interfaces between items: the **record contract** (`kernel/json/tape_deliver.h`, fixed at
-kickoff), the **reference parser and its Value** (`Spec`/`Parse`/`Tape`, read-only), and the
-**pinned fixtures** each item adds under `probes/install/ir/` or `probes/bench/`.
+Interfaces between items: the **record contract** (`kernel/json/tape_deliver.h`), the
+**reference parser and its Value** (`Spec`/`Parse`/`Tape`, read-only), and the **pinned
+fixtures** each item adds under `probes/install/ir/` or `probes/bench/`.
 
 Limits make no validity claim (`parseBytes` documents the asymmetry), and the Python delivery
 entry deliberately yields `int`/`float` rather than lexemes. Both are contract sentences, not
@@ -24,34 +24,6 @@ proof targets.
 ```json
 {
   "version": 1,
-  "amendments": [
-    {
-      "revision": 2,
-      "source": "#proposal",
-      "reason": "The builder model was developed against the semantic record stream in its own module; C3 owns that module.",
-      "changes": [
-        {
-          "item": "C3",
-          "field": "ownedPaths",
-          "kind": "scope",
-          "from": [
-            "LeanLLVM/JSON/Refinement/JsonBuild.lean",
-            "probes/bench/python-delivery/pdjson.c"
-          ],
-          "to": [
-            "LeanLLVM/JSON/Refinement/JsonDeliveryBuild.lean",
-            "LeanLLVM/JSON/Refinement/JsonBuild.lean",
-            "probes/bench/python-delivery/pdjson.c"
-          ]
-        }
-      ]
-    }
-  ],
-  "collector": "dag/json-correctness",
-  "base": "origin/main",
-  "merge": "merge",
-  "delivery": "branch",
-  "ci": "advisory",
   "items": [
     {
       "id": "C1",
@@ -67,10 +39,10 @@ proof targets.
       "profile": "Assurance",
       "workflow": "lean-proof",
       "evidence": [
-        "#guard-pinned IR fixture for the producer's walk",
-        "steps theorem from the fixture to the reference tokens",
-        "refusal rows equal on the 16-document refusal set",
-        "axiom footprint at propext, Classical.choice, Quot.sound"
+        "a captured producer fixture, with the model's staging and words equal to it",
+        "the fixture's records decoding to the reference token list",
+        "refusal rows equal on the sixteen-document refusal set",
+        "axiom footprint within propext, Classical.choice, Quot.sound"
       ],
       "commit": "JSON: model the tape producer against the reference parser"
     },
@@ -88,10 +60,10 @@ proof targets.
       "profile": "Assurance",
       "workflow": "lean-proof",
       "evidence": [
+        "the body-scan statement: a noncharacter reported exactly when the reading holds one, and the surrogate likewise",
         "the representation-or-proof classification of each walk difference",
-        "the body-scan spec over a source span, with the surrogate and noncharacter cases",
         "fixture-pinned record equality",
-        "axiom footprint at propext, Classical.choice, Quot.sound"
+        "axiom footprint within propext, Classical.choice, Quot.sound"
       ],
       "commit": "JSON: prove the delivery walk refines the certified walk"
     },
@@ -113,7 +85,7 @@ proof targets.
         "records-to-Value model with the stated number rule",
         "fixture-pinned equality against decodeTape of the reference parse",
         "contract sentence for memoised key identity",
-        "axiom footprint at propext, Classical.choice, Quot.sound"
+        "axiom footprint within propext, Classical.choice, Quot.sound"
       ],
       "commit": "JSON: model the Python builder against the specification value"
     },
@@ -131,8 +103,8 @@ proof targets.
       "workflow": "lean-proof",
       "evidence": [
         "validator iff the Spec number grammar, on all lexeme shapes",
-        "a statement of correct rounding, or the precise gap with its counterexample",
-        "the existing 900,000-lexeme bit-comparison as corroboration, not proof"
+        "a statement of correct rounding at the operands the emitted division is exact for, with every gap outside it named and witnessed",
+        "the scalar comparator's 568,888 lexemes and the 498,060 CPython comparisons as corroboration, not proof"
       ],
       "commit": "JSON: prove the number grammar and rounding against the specification"
     },
@@ -157,6 +129,8 @@ proof targets.
       ],
       "commit": "JSON: record the contract sentences for the fast paths"
     }
-  ]
+  ],
+  "collector": "dag/json-correctness",
+  "delivery": "branch"
 }
 ```
