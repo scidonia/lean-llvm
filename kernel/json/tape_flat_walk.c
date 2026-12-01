@@ -1,5 +1,17 @@
 /* tape_flat_walk.c -- the flat producer's whole-document walk.
 
+   The Lean model of this file is `LeanLLVM/JSON/Refinement/JsonTapeProducer.lean`
+   (`walkGo`, `step`).  Its universal statements are `step_rank` (every
+   non-halting transition drops the rank `2*(|ep|-k)+fuelRank` by at least one)
+   and `step_k_le` (the cursor stays inside the stream); `FuelSufficient` is the
+   open fuel boundary: the whole run's outcome is never the fuel word.
+   `recordToken_tag_le` is the decoder's
+   range fact and `NativeWords.decode` is the token view of a buffer assumed to
+   hold the records (extent `16 + 8*count`); `NativeWords` has no constructed
+   inhabitant here.  The reference-token link remains the named boundary
+   `StagedTokensRefine`, consumed by `producer_native_refinement`.  No code
+   below is changed by those statements: they are about this text's model.
+
    The grammar, the refusals and the certified helpers are `tape_walk.c`'s
    text.  What changes is the position source and the output surface:
 

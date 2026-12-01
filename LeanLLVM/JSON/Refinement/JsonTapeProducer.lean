@@ -42,7 +42,14 @@ stream, `kEscapePositions` the concatenation its per-block escape calls write,
 `kAnyHi` its prefilter, and `kStage_eq` says the loop's staging equals the
 model's for every document and every limit.  The capture below is then a
 corroboration: `fixture_staging` still checks the universal statement's instance
-against the bytes the producer wrote.
+against the bytes the producer wrote.  The walk's rank decrease (`step_rank`),
+cursor bound (`step_k_le`), the native token-view implication
+(`NativeWords.decode`, conditional on the assumed buffer shape `NativeWords`),
+and the producer theorem (`producer_native_refinement`, which consumes
+`StagedTokensRefine`) are stated for every document.  `FuelSufficient` is the
+open fuel boundary (the halt word's separation from the fuel word), and no
+inhabitant of `NativeWords` is constructed, so the token view is not claimed as
+delivered.
 
 `parseBytes` does not reduce in the kernel — `tests/counterexamples/parser-half-outcome.lean`
 records the fact — so no proof below evaluates the reference parser.  The
@@ -71,10 +78,21 @@ are the producer's own, the certified one.
 # The gaps, stated
 
 * **The records, not the universe.**  The staging is universal (`kStage_eq`),
-  but the grammar and the refinement stay pinned: `fixture_producer`,
-  `fixture_steps` and `fixture_refinement` are about the pinned document, and
-  `refusal_pins` and `refusal_rows` about the sixteen minimized ones.  No
-  statement about the record stream quantifies over all documents.
+  and so are the walk's rank and cursor statements (`step_rank`,
+  `step_k_le`) and the decoder-level token view
+  (`NativeWords.decode`, whose premise `NativeWords` has no constructed
+  inhabitant).  The token-by-token agreement with the reference parse is not
+  proved for all documents: `producer_native_refinement` consumes
+  `StagedTokensRefine` as its exact assumption, and `fixture_producer`,
+  `fixture_steps` and `fixture_refinement` remain the pinned instances, with
+  `refusal_pins` and `refusal_rows` on the sixteen minimized ones.
+* **The fuel's last separation.**  `step_rank` and `step_k_le` bound a run by
+  the start's rank `2 * |ep|`, so `2 * |ep| + 1` steps reach a halt.  What is
+  open is that the halting `step` is never the fuel's word: the body branch's
+  error word is a `walkBody` result, and its reason field is not case-split
+  here.  `FuelSufficient` states exactly that assumption with the real fuel-0
+  word.  The regression `#guard`s pin the accepted ladders and the refused
+  all-opens runs at the bound.
 * **The staging's named semantics.**  The six block words are the classifier's
   `spec*64` masks, which `s1_masks_refines` relates to the extracted mask unit
   and `specMask64_getLsbD_lo`/`_hi` read lane by lane; the emitters are
@@ -110,6 +128,7 @@ are the producer's own, the certified one.
   reference's either way, since a refusal is replayed.
 -/
 import LeanLLVM.JSON.ParseNative
+import LeanLLVM.JSON.TapePacked
 import LeanLLVM.JSON.Refinement.JsonEntSpec
 import LeanLLVM.JSON.Refinement.JsonEscapeSpec
 import LeanLLVM.JSON.Refinement.JsonUtf8Spec
@@ -144,10 +163,11 @@ inductive POut where
   | refused (r : PRefusal)
 deriving DecidableEq, Repr
 
-/-- One record, `TapePacked.enc tag start stop` as one word, spelled the way
-`tape_flat_walk.c`'s `TW_REC` spells it. -/
+/-- One record, `TapePacked.enc tag start stop` as one word.  `TW_REC` in
+`tape_flat_walk.c` writes the same fields with `|`; the two forms agree inside
+the 30-bit offset bound because the fields are disjoint there. -/
 def recWord (tag start stop : Nat) : UInt64 :=
-  UInt64.ofNat tag ||| (UInt64.ofNat start <<< 4) ||| (UInt64.ofNat stop <<< 34)
+  enc tag start stop
 
 /-- The ABI's status words. -/
 def statusOk : Nat := 0
@@ -1101,6 +1121,222 @@ def producerHead : POut → PRefusal
   | .ok ws => { status := statusOk, reason := 0, offset := 0, count := ws.length }
   | .refused r => r
 
+/-! ### The native tape's token view
+
+`parseBytesNativeTape` returns a packed buffer whose header names a record
+count and whose tail is one little-endian word per record.  The record's own
+algebra is `TapePacked`'s; the producer writes the same word with `recWord`.
+The statements below say that a packed buffer holding the walk's records decodes
+through `NativeTape.token` to those records' tokens and that its extent is
+exactly `16 + 8 * count`.  `NativeWords` is an **open premise**: no inhabitant
+is constructed here, and it is not linked to `parseBytesNativeTape`'s allocated
+object.  The kind bound is a property of the decoder (an unknown tag decodes to
+`null`), not of the format; the spans are not tied to the input. -/
+
+/-- The entry's `recordToken` is the record module's `tokenOf`. -/
+theorem recordToken_eq_tokenOf (w : UInt64) :
+    recordToken w = tokenOf w := rfl
+
+/-- **The decoder's kind range.**  Every 64-bit word decodes to a token whose
+kind is one of the reference grammar's eleven (six punctuation kinds, three
+literals, the number and the string).  This is the decoder's image for an
+*arbitrary* word — tags 11–15 fall to `null` — not a format constraint on the
+producer's records.  The corresponding property of the walk's own words (that
+`step` emits tags in 0..10) is the open claim here, not this theorem. -/
+theorem recordToken_tag_le (w : UInt64) : (recordToken w).tag ≤ 10 := by
+  rw [recordToken_eq_tokenOf]
+  unfold tokenOf tokenOfKind
+  split <;> simp [Token.tag]
+
+/-- A packed tape's words, named: the count, the extent `16 + 8 * count`, and
+the record at every counted offset.  This is an **open premise**, an assumed
+buffer shape with no provenance claim: nothing here constructs an inhabitant,
+derives the extent from a decode, or relates the buffer to
+`parseBytesNativeTape`'s allocation. -/
+structure NativeWords (t : NativeTape) (ws : List UInt64) : Prop where
+  /-- The header's count is the record list's length. -/
+  count_eq : t.count = ws.length
+  /-- Assumed, not derived: the object's bytes are the header and the records.
+  Nothing here relates `t` to `decodeNativeOut` or `parseBytesNativeTape`'s
+  allocation; the predicate is a buffer-shape premise. -/
+  extent : t.buffer.size = 16 + 8 * t.count
+  /-- Record `i` is the `i`-th word. -/
+  words_eq : ∀ (i : Nat) (h : i < ws.length), t.word i = ws[i]'h
+
+/-- **The token view.**  A packed tape whose records are `ws` exposes exactly
+`ws` decoded by `recordToken`, in document order. -/
+theorem NativeWords.tokens_eq {t : NativeTape} {ws : List UInt64}
+    (h : NativeWords t ws) : t.tokens = ws.map recordToken := by
+  unfold NativeTape.tokens
+  apply List.ext_getElem
+  · simp [h.count_eq]
+  · intro i hi₁ hi₂
+    have hi : i < ws.length := by simpa [h.count_eq, List.length_range] using hi₁
+    simp only [List.getElem_map, List.getElem_range]
+    rw [NativeTape.token, h.words_eq i hi]
+
+/-- The extent is `recordOffset` of the count: the records are the object's
+tail. -/
+theorem NativeWords.extent_eq {t : NativeTape} {ws : List UInt64}
+    (h : NativeWords t ws) : t.buffer.size = recordOffset t.count := by
+  unfold recordOffset
+  rw [h.extent]
+
+/-- **Successful writes decode through the native token view.**  The tape's
+tokens are the records' tokens; the record count is the token count; the buffer
+is exactly the header followed by the records.  The kind clause is the
+decoder's range fact (`recordToken_tag_le`), vacuous as a format statement, and
+the spans are not tied to the input here; extent and record count are the
+substantive content. -/
+theorem NativeWords.decode {t : NativeTape} {ws : List UInt64}
+    (h : NativeWords t ws) :
+    t.tokens = ws.map recordToken ∧ t.buffer.size = recordOffset t.count ∧
+      t.tokens.length = t.count ∧ ∀ tok ∈ t.tokens, tok.tag ≤ 10 := by
+  refine ⟨h.tokens_eq, h.extent_eq, ?_, ?_⟩
+  · rw [h.tokens_eq, List.length_map, h.count_eq]
+  · intro tok htok
+    rw [h.tokens_eq, List.mem_map] at htok
+    obtain ⟨w, -, rfl⟩ := htok
+    exact recordToken_tag_le w
+
+/-! ### The walk's fuel
+
+`walkRun` gives the walk `2 * |ep| + 1` steps.  The bound is not a budget the
+walk could exceed: the rank below drops on every non-halting transition, and the
+start's rank is `2 * |ep|`, so the `+ 1` is the halting call.  The three
+non-consuming phases carry a weight of one, which is what makes the
+value/first-element alternation of an opening array drop the rank. -/
+
+/-- The non-consuming phases' weight: `arrFirst` tests its first entry without
+consuming it, and the two close phases turn the stack without reading an entry.
+Every other phase consumes (or halts). -/
+def fuelRank : Phase → Nat
+  | .arrFirst | .closeObj | .closeArr => 1
+  | _ => 0
+
+/-- The entry value past the stream's end is the document's length. -/
+theorem epAt_of_le {ep : List Nat} {n k : Nat} (h : ep.length ≤ k) :
+    epAt ep n k = n := by
+  unfold epAt
+  rw [List.getD_eq_getElem?_getD, List.getElem?_eq_none_iff.mpr h]
+  rfl
+
+/-- The byte past the document is the zero padding the producer reads. -/
+theorem atB_of_le {bs : List UInt8} {i : Nat} (h : bs.length ≤ i) :
+    atB bs i = 0 := by
+  unfold atB
+  rw [List.getD_eq_getElem?_getD, List.getElem?_eq_none_iff.mpr h]
+  rfl
+
+/-- The out-of-fuel outcome: exactly the word `walkGo` returns at fuel zero. -/
+def fuelFallback : POut :=
+  .refused { status := statusInvalid, reason := 0, offset := 0,
+             found := 0, lit := 0, count := 0 }
+
+/-- **A step is a rank decrease.**  From a state whose cursor is inside the
+stream, every non-halting transition drops `2 * (|ep| - k) + fuelRank` by at
+least one: a consuming step drops two (three when it leaves `value`), an
+opening array turns `value` into `arrFirst` for a single entry's drop, a close
+drops the phase's weight or the stack, and `arrFirst`'s first-element switch
+drops its weight. -/
+theorem step_rank (l : Limits) (bs : List UInt8) (ep xp : List Nat) (hi : Bool)
+    (n : Nat) (ph : Phase) (s : WSt) (ph' : Phase) (s' : WSt)
+    (hk : s.k ≤ ep.length) (hn : bs.length ≤ n)
+    (h : step l bs ep xp hi n ph s = .cont ph' s') :
+    2 * (ep.length - s'.k) + fuelRank ph' + 1 ≤
+      2 * (ep.length - s.k) + fuelRank ph := by
+  rcases s with ⟨k, sp, frame, stk, p, out⟩
+  have hk' : k ≤ ep.length := hk
+  by_cases hkm : k < ep.length
+  · cases ph <;>
+      simp only [step, scalarStep] at h <;>
+      (try (split at h)) <;> (try (split at h)) <;> (try (split at h)) <;> (try (split at h)) <;> (try (split at h)) <;> (try (split at h)) <;> (try (split at h)) <;> (try (split at h)) <;> (try (split at h)) <;> (try (split at h)) <;>
+      (try (cases h)) <;>
+      simp only [fuelRank, WSt.k] at * <;>
+      omega
+  · have hk_eq : k = ep.length := by omega
+    subst k
+    cases ph <;>
+      simp only [epAt_of_le (Nat.le_refl _), atB_of_le hn, step, scalarStep,
+        walkBody, refAt, keywordOf, isWsB, IsDigitB, depthLimit] at h <;>
+      (try (split at h)) <;> (try (split at h)) <;> (try (split at h)) <;> (try (split at h)) <;> (try (split at h)) <;> (try (split at h)) <;> (try (split at h)) <;> (try (split at h)) <;> (try (split at h)) <;> (try (split at h)) <;>
+      (try (cases h)) <;>
+      simp only [fuelRank] at * <;>
+      (try omega) <;> (try simp_all)
+
+/-- A non-halting step keeps the cursor inside the stream. -/
+theorem step_k_le (l : Limits) (bs : List UInt8) (ep xp : List Nat) (hi : Bool)
+    (n : Nat) (ph : Phase) (s : WSt) (ph' : Phase) (s' : WSt)
+    (hk : s.k ≤ ep.length) (hn : bs.length ≤ n)
+    (h : step l bs ep xp hi n ph s = .cont ph' s') : s'.k ≤ ep.length := by
+  rcases s with ⟨k, sp, frame, stk, p, out⟩
+  have hk' : k ≤ ep.length := hk
+  by_cases hkm : k < ep.length
+  · cases ph <;>
+      simp only [step, scalarStep] at h <;>
+      (try (split at h)) <;> (try (split at h)) <;> (try (split at h)) <;> (try (split at h)) <;> (try (split at h)) <;> (try (split at h)) <;> (try (split at h)) <;> (try (split at h)) <;> (try (split at h)) <;> (try (split at h)) <;>
+      (try (cases h)) <;>
+      simp only [WSt.k] at * <;>
+      omega
+  · have hk_eq : k = ep.length := by omega
+    subst k
+    cases ph <;>
+      simp only [epAt_of_le (Nat.le_refl _), atB_of_le hn, step, scalarStep,
+        walkBody, refAt, keywordOf, isWsB, IsDigitB, depthLimit] at h <;>
+      (try (split at h)) <;> (try (split at h)) <;> (try (split at h)) <;> (try (split at h)) <;> (try (split at h)) <;> (try (split at h)) <;> (try (split at h)) <;> (try (split at h)) <;> (try (split at h)) <;> (try (split at h)) <;>
+      (try (cases h)) <;>
+      (try omega) <;> (try simp_all)
+
+
+/-- **The one open fuel obligation, exactly stated.**  The rank lemmas above
+prove that a run starting at rank `2 * |ep|` is bounded by `2 * |ep| + 1` steps:
+`step_rank` drops `2 * (|ep| - k) + fuelRank` by at least one on every
+non-halting transition, and `step_k_le` keeps the cursor inside the stream.
+What is not closed here is the last separation: a leaving `step` must not return
+the fuel's word.  Its refusals carry status 3 or a nonzero reason and count
+zero, and the fuel word is status 1 with reason zero, but the key/string body
+branch's error word is a `walkBody` result, and case-splitting that transcription
+to read its count is not done in this module.  This predicate is that exact
+assumption, with the real fuel-0 word (count 0), not a renamed hypothesis. -/
+def FuelSufficient (l : Limits) (bs : List UInt8) (st : Staged) : Prop :=
+  walkRun l bs st ≠ fuelFallback
+
+/-- **The boundary the reference tape's tokens need.**  The staged stream is
+the reference parse's token sequence: on every document the reference accepts,
+its tokens are the records the walk writes, decoded by `recordToken`.  This is
+the staging-to-grammar link `JsonTapeValidate`'s body sentence and
+`JsonTapeSegment`'s span transfer do not supply; it is stated exactly and taken
+as the theorem's hypothesis.  Its only real instance above is the fixture (`#guard`): on the
+sixteen minimized documents the reference refuses, so they exercise the
+refusal rows, not this implication. -/
+def StagedTokensRefine (l : Limits) (bs : List UInt8) (ws : List UInt64) : Prop :=
+  ∀ t, parseBytes l (ByteString.literal bs) = .ok t → t.tokens = ws.map recordToken
+
+/-- **The producer theorem.**  From the staged run's success, the producer's
+outcome is that success; the native tape holding its records (`NativeWords`)
+decodes through `NativeTape.token` to the reference parser's tokens, its buffer
+is exactly the header and the records, and every decoded kind is one of the
+grammar's eleven.  It consumes `NativeWords.decode` (the token view, extent and
+kinds) and the reference-side boundary `StagedTokensRefine`; the run's outcome
+is in the conclusion, not assumed away. -/
+theorem producer_native_refinement (l : Limits) (bs : List UInt8) (st : Staged)
+    (ws : List UInt64) (t : NativeTape) (rt : Tape)
+    (hstage : stage l bs = .ok st)
+    (hprod : walkRun l bs st = .ok ws)
+    (hnat : NativeWords t ws)
+    (href : parseBytes l (ByteString.literal bs) = .ok rt)
+    (halign : StagedTokensRefine l bs ws) :
+    producer l bs = .ok ws ∧ t.tokens = rt.tokens ∧
+      t.buffer.size = recordOffset t.count ∧
+      t.tokens.length = t.count ∧ ∀ tok ∈ t.tokens, tok.tag ≤ 10 := by
+  have hrun : producer l bs = .ok ws := by
+    unfold producer
+    rw [hstage]
+    exact hprod
+  have hview := hnat.decode
+  refine ⟨hrun, ?_, hview.2.1, hview.2.2.1, hview.2.2.2⟩
+  rw [hview.1, halign rt href]
+
 /-! ### The reference observation
 
 `parseBytes` does not reduce in the kernel, so the reference side is evaluated
@@ -1408,6 +1644,14 @@ theorem fixture_decoded_count : (fixtureWords.map recordToken).length = 21 := by
 #print axioms fixture_record_count
 #print axioms refusal_set_size
 #print axioms fixture_decoded_count
+
+-- The walk's universal statements: the rank decrease and cursor bound, the
+-- native token view, and the producer theorem.
+#print axioms step_rank
+#print axioms step_k_le
+#print axioms recordToken_tag_le
+#print axioms NativeWords.decode
+#print axioms producer_native_refinement
 
 -- The universal staging pins: the compiled loop's words, streams and result.
 #print axioms kEntryWords_eq
