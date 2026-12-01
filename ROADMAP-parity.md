@@ -108,7 +108,9 @@ performance records named in `docs/json-competitor-remeasure.md`.
       "dependsOn": [],
       "ownedPaths": [
         "probes/bench/python-delivery/",
-        "kernel/json/tape_walk.c"
+        "kernel/json/tape_walk.c",
+        "probes/bench/python-delivery/build.sh",
+        "probes/bench/python-delivery/ablate/walk_diag.c"
       ],
       "profile": "Standard",
       "workflow": "build-first",
@@ -186,7 +188,6 @@ performance records named in `docs/json-competitor-remeasure.md`.
         "P8"
       ],
       "ownedPaths": [
-        "kernel/json/tape_abi.c",
         "LeanLLVM/JSON/ParseNative.lean",
         "LeanLLVM/JSON/Refinement/NativeEntry.lean",
         "LeanLLVM.lean"
@@ -248,7 +249,8 @@ performance records named in `docs/json-competitor-remeasure.md`.
       "outcome": "The walk never dereferences the sentinel at or past the input's length: every read of the staged stream is bounded, with the end-of-input states reached without a load, and the shipped configurations unchanged in acceptance on the corpus plus the counterexamples that exercise the bound.",
       "dependsOn": [],
       "ownedPaths": [
-        "kernel/json/tape_flat_walk.c"
+        "kernel/json/tape_flat_walk.c",
+        "kernel/json/tape_abi.c"
       ],
       "profile": "Assurance",
       "workflow": "build-first",
