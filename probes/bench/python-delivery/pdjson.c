@@ -1984,6 +1984,208 @@ static PyObject *py_build_deliver_legacy(PyObject *self, PyObject *args) {
 }
 #endif
 
+#ifdef PDJSON_DUMP_DELIVER
+/* A capture hook that exists only in a diagnostic build: no normal object of
+   this module defines or exports it.  It prints the delivery entry's own record
+   words, the arena bytes it wrote, and a canonical rendering of the object
+   `deliver_value_fast` built from them.  The rendering is ASCII and
+   unambiguous -- an int is its decimal digits, a float its IEEE bit pattern, a
+   str its code points, a dict its members in insertion order -- so the Lean
+   model's fixture can be pinned against the producer and the builder rather
+   than against the model's own output. */
+
+typedef struct {
+    char *p;
+    size_t n, cap;
+    int failed;
+} PdDumpBuf;
+
+static void pd_dump_put(PdDumpBuf *b, const char *s, size_t n) {
+    if (b->failed) return;
+    if (b->n + n > b->cap) {
+        size_t cap = b->cap ? b->cap : 256;
+        char *np;
+        while (cap < b->n + n) cap *= 2;
+        np = (char *)PyMem_Realloc(b->p, cap);
+        if (!np) {
+            b->failed = 1;
+            return;
+        }
+        b->p = np;
+        b->cap = cap;
+    }
+    memcpy(b->p + b->n, s, n);
+    b->n += n;
+}
+
+static void pd_dump_lit(PdDumpBuf *b, const char *s) {
+    pd_dump_put(b, s, strlen(s));
+}
+
+static void pd_dump_hex(PdDumpBuf *b, uint64_t v) {
+    char s[17];
+    int i;
+    for (i = 15; i >= 0; i--) {
+        s[i] = "0123456789abcdef"[v & 0xFu];
+        v >>= 4;
+    }
+    s[16] = '\0';
+    pd_dump_put(b, s, 16);
+}
+
+static void pd_dump_num(PdDumpBuf *b, uint64_t v) {
+    char s[24];
+    int n = snprintf(s, sizeof s, "%llu", (unsigned long long)v);
+    if (n > 0) pd_dump_put(b, s, (size_t)n);
+}
+
+static int pd_dump_cps(PdDumpBuf *b, PyObject *s) {
+    Py_ssize_t i, len = PyUnicode_GET_LENGTH(s);
+    Py_UCS4 *cps = PyUnicode_AsUCS4Copy(s);
+    if (!cps) return -1;
+    for (i = 0; i < len; i++) {
+        if (i) pd_dump_lit(b, ",");
+        pd_dump_num(b, (uint64_t)cps[i]);
+    }
+    PyMem_Free(cps);
+    return b->failed ? -1 : 0;
+}
+
+static int pd_dump_value(PdDumpBuf *b, PyObject *v) {
+    if (v == Py_None) {
+        pd_dump_lit(b, "n");
+        return 0;
+    }
+    if (v == Py_True) {
+        pd_dump_lit(b, "t");
+        return 0;
+    }
+    if (v == Py_False) {
+        pd_dump_lit(b, "f");
+        return 0;
+    }
+    if (PyLong_Check(v)) {
+        PyObject *s = PyObject_Str(v);
+        const char *t;
+        if (!s) return -1;
+        t = PyUnicode_AsUTF8(s);
+        if (!t) {
+            Py_DECREF(s);
+            return -1;
+        }
+        pd_dump_lit(b, "i");
+        pd_dump_lit(b, t);
+        Py_DECREF(s);
+        return b->failed ? -1 : 0;
+    }
+    if (PyFloat_Check(v)) {
+        double x = PyFloat_AS_DOUBLE(v);
+        uint64_t bits;
+        memcpy(&bits, &x, sizeof bits);
+        pd_dump_lit(b, "d");
+        pd_dump_hex(b, bits);
+        return b->failed ? -1 : 0;
+    }
+    if (PyUnicode_Check(v)) {
+        pd_dump_lit(b, "s");
+        return pd_dump_cps(b, v);
+    }
+    if (PyList_Check(v)) {
+        Py_ssize_t i, len = PyList_GET_SIZE(v);
+        pd_dump_lit(b, "[");
+        for (i = 0; i < len; i++) {
+            if (i) pd_dump_lit(b, ",");
+            if (pd_dump_value(b, PyList_GET_ITEM(v, i)) < 0) return -1;
+        }
+        pd_dump_lit(b, "]");
+        return b->failed ? -1 : 0;
+    }
+    if (PyDict_Check(v)) {
+        Py_ssize_t pos = 0, i = 0;
+        PyObject *k, *val;
+        pd_dump_lit(b, "{");
+        while (PyDict_Next(v, &pos, &k, &val)) {
+            if (i++ != 0) pd_dump_lit(b, ",");
+            pd_dump_lit(b, "k");
+            if (pd_dump_cps(b, k) < 0) return -1;
+            pd_dump_lit(b, ":");
+            if (pd_dump_value(b, val) < 0) return -1;
+        }
+        pd_dump_lit(b, "}");
+        return b->failed ? -1 : 0;
+    }
+    pd_dump_lit(b, "?");
+    return 0;
+}
+
+static PyObject *py_dump_deliver(PyObject *self, PyObject *arg) {
+    Py_ssize_t n;
+    uint64_t *rec, count, arena_used = 0, i;
+    uint8_t *arena = NULL;
+    TapeCursor c;
+    PyObject *v, *out;
+    PdDumpBuf b = {NULL, 0, 0, 0};
+    char head[64];
+    (void)self;
+
+    if (!PyBytes_Check(arg)) {
+        PyErr_Format(PyExc_TypeError, "argument must be bytes, not %.200s",
+                     Py_TYPE(arg)->tp_name);
+        return NULL;
+    }
+    n = PyBytes_GET_SIZE(arg);
+    if (tape_records((const uint8_t *)PyBytes_AS_STRING(arg), (size_t)n, &rec,
+                     &count, &arena, &arena_used, 1) < 0)
+        return NULL;
+    c.doc = (const uint8_t *)PyBytes_AS_STRING(arg);
+    c.n = (uint64_t)n;
+    c.rec = rec;
+    c.count = count;
+    c.ip = 0;
+    c.arena = arena;
+    c.arena_used = arena_used;
+    v = deliver_build(&c);
+    if (!v) {
+        PyMem_Free(rec);
+        PyMem_Free(arena);
+        return NULL;
+    }
+    snprintf(head, sizeof head, "ok %llu %llu\n",
+             (unsigned long long)count, (unsigned long long)arena_used);
+    pd_dump_lit(&b, head);
+    for (i = 0; i < count; i++) {
+        char line[40];
+        snprintf(line, sizeof line, "w %016llx\n",
+                 (unsigned long long)rec[i]);
+        pd_dump_lit(&b, line);
+    }
+    pd_dump_lit(&b, "a ");
+    for (i = 0; i < arena_used; i++) {
+        char hx[3];
+        snprintf(hx, sizeof hx, "%02x", arena[i]);
+        pd_dump_lit(&b, hx);
+    }
+    pd_dump_lit(&b, "\n");
+    pd_dump_lit(&b, "v ");
+    /* A failed render must not leave a truncated "v" line as the capture:
+       mark the buffer failed so the function returns NULL, and keep the
+       renderer's own exception rather than replacing it with memory's. */
+    if (!b.failed && pd_dump_value(&b, v) < 0) b.failed = 1;
+    pd_dump_lit(&b, "\n");
+    Py_DECREF(v);
+    PyMem_Free(rec);
+    PyMem_Free(arena);
+    if (b.failed) {
+        PyMem_Free(b.p);
+        if (PyErr_Occurred()) return NULL;
+        return PyErr_NoMemory();
+    }
+    out = PyBytes_FromStringAndSize(b.p ? b.p : "", (Py_ssize_t)b.n);
+    PyMem_Free(b.p);
+    return out;
+}
+#endif /* PDJSON_DUMP_DELIVER */
+
 static PyObject *py_loads_yyjson(PyObject *self, PyObject *arg) {
     yyjson_doc *doc;
     PyObject *v;
@@ -2313,6 +2515,12 @@ static PyMethodDef methods[] = {
     {"loads_yyjson", py_loads_yyjson, METH_O, loads_yyjson_doc},
     {"parse_yyjson", py_parse_yyjson, METH_O, parse_yyjson_doc},
     {"build_yyjson", py_build_yyjson, METH_O, build_yyjson_doc},
+#ifdef PDJSON_DUMP_DELIVER
+    {"dump_deliver", py_dump_deliver, METH_O,
+     "dump_deliver(data, /) -> bytes\n--\n\n"
+     "The delivery entry's record words, its arena bytes and the canonical "
+     "rendering of the built object.  Capture builds only."},
+#endif
 #ifdef PDJSON_STATS
     {"build_deliver_legacy", py_build_deliver_legacy, METH_VARARGS,
      "build_deliver_legacy(data, tape, /)"},
