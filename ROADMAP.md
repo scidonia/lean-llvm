@@ -24,6 +24,29 @@ proof targets.
 ```json
 {
   "version": 1,
+  "amendments": [
+    {
+      "revision": 2,
+      "source": "#proposal",
+      "reason": "The builder model was developed against the semantic record stream in its own module; C3 owns that module.",
+      "changes": [
+        {
+          "item": "C3",
+          "field": "ownedPaths",
+          "kind": "scope",
+          "from": [
+            "LeanLLVM/JSON/Refinement/JsonBuild.lean",
+            "probes/bench/python-delivery/pdjson.c"
+          ],
+          "to": [
+            "LeanLLVM/JSON/Refinement/JsonDeliveryBuild.lean",
+            "LeanLLVM/JSON/Refinement/JsonBuild.lean",
+            "probes/bench/python-delivery/pdjson.c"
+          ]
+        }
+      ]
+    }
+  ],
   "collector": "dag/json-correctness",
   "base": "origin/main",
   "merge": "merge",
@@ -80,6 +103,7 @@ proof targets.
         "C1"
       ],
       "ownedPaths": [
+        "LeanLLVM/JSON/Refinement/JsonDeliveryBuild.lean",
         "LeanLLVM/JSON/Refinement/JsonBuild.lean",
         "probes/bench/python-delivery/pdjson.c"
       ],
