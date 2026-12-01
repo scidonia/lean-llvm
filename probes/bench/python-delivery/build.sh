@@ -39,8 +39,8 @@ kdir=$src/kernel/json
 ydir=$src/probes/bench/yyjson/build/yyjson-0.13.0/src
 mkdir -p "$out"
 
-# Sources this extension depends on, at 5679958.  A mismatch is a different
-# producer and stops the build rather than silently measuring it.
+# Sources this extension depends on.  A mismatch is a different producer and
+# stops the build rather than silently measuring it.
 check_sum() {
   local want=$1 file=$2 actual
   actual=$(sha256sum "$file" | cut -d' ' -f1)
@@ -54,7 +54,7 @@ check_sum 91cf17437c104a52d310067afd62ffa71a28848cb2370be304e6cded6af6e2d0 "$kdi
 check_sum 3dda2c9f5b926681a93ca135c11b3f7f584c52a9ad69dd37b41b7793a4820834 "$kdir/escape.c"
 check_sum 382a933422f19c36e54f24f260af6ce9a347cea8763639d95e99d75b15221793 "$kdir/utf8.c"
 check_sum b27ca8229b437ad85569f39312b993c85b789efd55264a42b1cdd9318083cb8a "$kdir/tape_native.c"
-check_sum d45f16d0064f728cd0aa650a0e3cadf2b86568c31f847f9b7eeecb324e0f591d "$kdir/tape_flat.c"
+check_sum e7a30db0da7edf0e0718a747b7264291dc43ea05f47dfddd8ccfc98db5cd0016 "$kdir/tape_flat.c"
 check_sum 67375b89f5bffb1998c8f7c3095b92b1af3a93798b493a24c4c9c1de47d58601 "$kdir/tape_flat_walk.c"
 check_sum 02cb5f76a362ed0e8cf279d136d595fbf191620767a09c10a3a4c1e49a689aa6 "$kdir/tape_deliver.h"
 check_sum d2d58ef0a3b2267862dc363832c4f3185fd375aea933d5d3419d1a940d6ece2e "$ydir/yyjson.c"

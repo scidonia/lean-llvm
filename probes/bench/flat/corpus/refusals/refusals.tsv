@@ -9,6 +9,8 @@ utf8-lead-f5.json	refuse	bad UTF-8
 utf8-lead-ff.json	refuse	bad UTF-8
 utf8-noncharacter-fdd0.json	refuse	noncharacter
 utf8-noncharacter-ffff.json	refuse	noncharacter
+utf8-ee-clean.json	accept	-
+utf8-ee-noncharacter.json	refuse	noncharacter
 escape-noncharacter-fdd0.json	refuse	noncharacter
 escape-noncharacter-ffff.json	refuse	noncharacter
 escape-lone-high.json	refuse	lone surrogate

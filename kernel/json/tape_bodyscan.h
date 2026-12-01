@@ -14,7 +14,34 @@
    reads the same bytes, so it is folded into that pass instead of run again.
    Offsets are body-relative byte indices; a returned `TW_BODY_*` bit says what
    was found.  A decoded body is valid UTF-8 apart from the surrogate the
-   expander may encode, so a byte at or above 0xED is always a lead byte. */
+   expander may encode, so a byte at or above 0xED is always a lead byte.
+
+   RFC 3629's lead ranges are `C2..DF` (two bytes), `E0..EF` (three, with `ED`
+   restricted to `80..9F` in its second byte for a scalar) and `F0..F4` (four).
+   The candidate filter admits `ED..FF`, so the switch below names only the
+   ranges that can reach it: `ED` is the surrogate check, `EE..EF` the
+   three-byte noncharacter check, `F0..F4` the four-byte one, and `F5..FF` — not
+   a lead — steps one byte to stay total.
+
+   Both candidate finders are the same predicate.  The 32-byte loop and the
+   `TW_BODY_VECTOR_TAIL` partial block find the first byte at or above `0xED`;
+   the scalar tail advances one byte at a time until it does.  A three-byte lead
+   `E0..EC` is below the filter, so it is stepped over (its lead and its
+   continuation bytes are all below `0xED`), and a lead `ED..EF` is found and
+   advanced by exactly three bytes; `F0..F4` by four.  With
+   `TW_BODY_VECTOR_TAIL=1` a partial block with no candidate breaks the scan,
+   which is sound for the same reason: no byte below `0xED` starts a
+   noncharacter or a surrogate encoding.
+
+   The four-byte arm also tests its value for a surrogate.  A UTF-8-gated body
+   cannot reach that test: RFC 3629's four-byte forms encode only U+10000 and
+   above.  The body's code-point reading also admits overlong forms, where a
+   four-byte lead can spell `U+D800..DFFF`, so the test is reachable in the
+   reading the refinement is stated over and is kept rather than dropped.
+
+   Reading `EE` as the four-byte branch's lead is the defect this switch fixes:
+   it consumed the next character's first byte, so a clean `U+E3FF` body was
+   refused and a `U+FFFE` body was accepted. */
 
 #ifndef LEANLLVM_KERNEL_JSON_TAPE_BODYSCAN_H
 #define LEANLLVM_KERNEL_JSON_TAPE_BODYSCAN_H
@@ -113,7 +140,8 @@ candidate:
                     return found | TW_BODY_SURROGATE;
                 }
                 i += 3;
-            } else if (c == 0xEF) {
+            } else if (c < 0xF0) {
+                /* 0xEE..0xEF: a three-byte lead. */
                 if (i + 2 < n) {
                     uint32_t cp = ((uint32_t)(c & 0x0F) << 12) |
                                   ((uint32_t)(p[i + 1] & 0x3F) << 6) |
@@ -127,13 +155,19 @@ candidate:
                     }
                 }
                 i += 3;
-            } else {
+            } else if (c < 0xF5) {
+                /* 0xF0..0xF4: a four-byte lead. */
                 if (i + 3 < n) {
                     uint32_t cp = ((uint32_t)(c & 0x07) << 18) |
                                   ((uint32_t)(p[i + 1] & 0x3F) << 12) |
                                   ((uint32_t)(p[i + 2] & 0x3F) << 6) |
                                   (uint32_t)(p[i + 3] & 0x3F);
-                    if ((cp & 0xFFFE) == 0xFFFE) {
+                    if (cp >= 0xD800 && cp <= 0xDFFF) {
+                        *sur = i;
+                        return found | TW_BODY_SURROGATE;
+                    }
+                    if ((cp >= 0xFDD0 && cp <= 0xFDEF) ||
+                        (cp & 0xFFFE) == 0xFFFE) {
                         if (!(found & TW_BODY_NONCHARACTER)) {
                             *nc = i;
                             found |= TW_BODY_NONCHARACTER;
@@ -141,6 +175,10 @@ candidate:
                     }
                 }
                 i += 4;
+            } else {
+                /* 0xF5..0xFF is not a UTF-8 lead; a validated body never holds
+                   one, and a one-byte step keeps the loop total. */
+                i += 1;
             }
         }
     }

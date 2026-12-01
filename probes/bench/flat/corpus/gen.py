@@ -424,6 +424,14 @@ REFUSALS = (
     ("utf8-lead-ff", b'["\xff"]', "refuse", "bad UTF-8"),
     ("utf8-noncharacter-fdd0", b'["\xef\xb7\x90"]', "refuse", "noncharacter"),
     ("utf8-noncharacter-ffff", b'["\xef\xbf\xbf"]', "refuse", "noncharacter"),
+    # A three-byte lead 0xEE followed by two continuations and an ASCII byte:
+    # U+E3FF then `~`, clean.  Reading the 0xEE lead as four bytes consumes the
+    # next character's first byte and invents a noncharacter.
+    ("utf8-ee-clean", b'["\xee\x8f\xbf~"]', "accept", "-"),
+    # U+E000 then U+FFFE: the noncharacter's lead is byte 5 of the document.
+    # Reading the 0xEE lead as four bytes lands on U+FFFE's first continuation
+    # and misses the noncharacter.
+    ("utf8-ee-noncharacter", b'["\xee\x80\x80\xef\xbf\xbe"]', "refuse", "noncharacter"),
     ("escape-noncharacter-fdd0", b'["\\uFDD0"]', "refuse", "noncharacter"),
     ("escape-noncharacter-ffff", b'["\\uFFFF"]', "refuse", "noncharacter"),
     ("escape-lone-high", b'["\\uD800"]', "refuse", "lone surrogate"),

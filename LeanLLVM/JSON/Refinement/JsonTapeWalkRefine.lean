@@ -283,13 +283,15 @@ Three obligations, none of them stated here as proved:
    theorem that its run writes `*xj`, `*reason`, `*off` as `validatePositions` names
    them.  This is the only place the C's control flow enters the body verdict.
 
-2. **The source-body scan's kernel.**  `tw_body_scan` is not the policy: its
-   `0xEE` lead is read as a four-byte lead, which refuses a clean body and misses a
-   real noncharacter (`JsonTapeBodyScan.twBodyScan_refuses_clean_body`,
-   `twBodyScan_not_policy_sound`).  Until the kernel's advance is fixed, the
-   premise `tw_body_scan body = 0 → every code point clean` is false of the C, so
-   the assembled body sentence (`bodySentence_of_gates`) cannot be applied to a
-   source span by the sink.
+2. **The source-body scan's kernel.**  The scan's verdicts are now the policy's:
+   `JsonTapeBodyScan.twBodyScan_nonchar_iff` and `twBodyScan_surrogate_iff` prove
+   the transcription against `escapeCodePoints`, with a surrogate ending the scan
+   (so the noncharacter verdict is taken over the reading's prefix before it).  The
+   model is the kernel's byte-wise loop; the 32-byte candidate finder and the
+   `TW_BODY_VECTOR_TAIL` partial block are the same `>= 0xED` predicate, so their
+   equality to it is the mechanical remainder, and the premise
+   `tw_body_scan body = 0 → every code point clean` follows for a body the UTF-8
+   gate admitted (`bodySentence_of_gates`).
 
 3. **The document's `Utf8Chars` at the body's span, and the number's value.**  The
    reading-level transfer is `bodyReads_of_document_between_quotes`; the pipeline's
