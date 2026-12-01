@@ -9,13 +9,15 @@ opaque `nativeTapeRun` unconstrained:
 * the **input-memory relation**, at the two `FLAT_PADDED_BASE` arms.  The
   shipped recipes compile `FLAT_PADDED_BASE=0` (`native-tape.sh`'s default and
   `tape_flat_walk.c`'s), where the walk's base is the caller's `doc`: it reads
-  `doc[0, n)` and the sentinel at `doc[n]`, which is **outside the caller's
-  `n`-byte frame**; `ShippedReadFrame` states that read and the byte the
-  allocation must provide, and `P12` ("Bound the walk's sentinel read") owns the
-  bound.  The alternative `FLAT_PADDED_BASE=1` arm reads the staged
-  `producerWindow` (three zero bytes, the document, 128 zero bytes), where the
-  sentinel is the window's zero; `PaddedInputFrame` is that branch.  `WalkBase`
-  and `BuildReads` select the arm and say which build each branch describes;
+  `doc[0, n)` only, because each of the six end-of-input states compares the
+  sentinel position `n` with the document's length and refuses without loading
+  `doc[n]`; `ShippedReadFrame` states the caller-byte relation, and the sentinel
+  needs no byte.  The alternative `FLAT_PADDED_BASE=1` arm reads the staged
+  `producerWindow` (three zero bytes, the document, 128 zero bytes), which
+  provides the window's zero at `n`; the walk compares that position without
+  loading it, as it does in the shipped arm.  `PaddedInputFrame` is that
+  branch.  `WalkBase` and `BuildReads` select the arm and say which build each
+  branch describes;
 * the **header**, on every outcome: the packed object's size is
   `16 + 8 * count` and its first two words are the status word (status, reason,
   found, literal) and the offset (`PackedResult`, `statusOf`, `reasonOf`,
@@ -94,17 +96,14 @@ walk's base is the caller's `doc`; the alternative arm (`1`) reads the staged
 window.  `BuildReads` is that choice, and the two structures below are its
 relations.
 
-The shipped arm reads `doc[0, n)` and the sentinel at `doc[n]`: the sentinel
-index is outside the caller's `n`-byte frame, and the walk's load there is
-unguarded (`tape_flat_walk.c`'s `value`, `obj_first`, `obj_key`,
-`expect_colon`, `arr_first` and `after_value` all load `b[p]` at `p = ep[k]`,
-and the out-of-frame load is that `b[p]`).  `P12`, "Bound the walk's sentinel read", owns
-the bound and the walk file; this module states the read relation and the
-condition the shipped call needs until that bound lands
-(`ShippedReadFrame.sentinel_available`).  The defect is visible on `[`: the walk
-reads `doc[1]`, and a `0x5D` there is read as the array's close.  The
-`FLAT_PADDED_BASE=1` arm does not have this read: its sentinel is the first
-trailing zero of `producerWindow`. -/
+The shipped arm reads `doc[0, n)` only.  Its entry stream ends in the sentinel
+position `n`, and each of the six states that would read a position (`value`,
+`obj_first`, `obj_key`, `expect_colon`, `arr_first`, `after_value`) compares it
+with the document's length first: at `n` the state refuses without a load, so
+the walk never touches `doc[n]`.  `ShippedReadFrame` is the caller-byte
+relation; the sentinel requires no memory.  The `FLAT_PADDED_BASE=1` arm reads
+the staged window, which provides the window's zero at `n`; the walk compares
+that position without loading it. -/
 
 /-- The three zero bytes the staged window carries before the document
 (`TAPE_PAD_BEFORE`), used by the `FLAT_PADDED_BASE=1` arm. -/
@@ -150,7 +149,7 @@ theorem producerWindow_caller {bs : List UInt8} {i : Nat} (hi : i < bs.length) :
   simp
 
 /-- A byte the padded-base entry reads from the trailing padding is the staged
-zero; in particular the sentinel index `n` reads zero. -/
+zero; in particular the window's byte at the sentinel index `n` is zero. -/
 theorem producerWindow_padAfter {bs : List UInt8} {j : Nat}
     (hj : j < tapePadAfter) :
     (producerWindow bs).getD (tapePadBefore + bs.length + j) 0 = 0 := by
@@ -164,9 +163,9 @@ theorem producerWindow_padAfter {bs : List UInt8} {j : Nat}
   rfl
 
 /-- The `FLAT_PADDED_BASE=1` input-memory relation: the walk's base is the
-staged window, and its sentinel read at `n` is the window's first trailing
-zero.  This is the alternative build; the shipped recipes compile
-`FLAT_PADDED_BASE=0` and use `ShippedReadFrame`. -/
+staged window, which provides the window's zero at `n`; the walk compares that
+position and never loads it.  This is the alternative build; the shipped
+recipes compile `FLAT_PADDED_BASE=0` and use `ShippedReadFrame`. -/
 structure PaddedInputFrame (bs : List UInt8) (window : List UInt8) : Prop where
   /-- The window is the padding, the document and the padding. -/
   window_eq : window = producerWindow bs
@@ -186,26 +185,23 @@ theorem PaddedInputFrame.padding {bs window : List UInt8}
   exact producerWindow_padAfter hj
 
 /-- The `FLAT_PADDED_BASE=0` (shipped) input-memory relation.  The caller's
-frame is `[0, input.size)`; the walk's sentinel load at `input.size` is outside
-it, so a memory-safe call needs the allocation to provide a readable byte there.
-`P12` is the item that bounds the read; `sentinel_available` is the condition
-this module states until then. -/
+frame is `[0, input.size)`, and every in-frame read is the caller's byte.  The
+sentinel position `input.size` is compared with the document's length, never
+loaded, so the relation says nothing about a byte past the frame. -/
 structure ShippedReadFrame (input : ByteArray) (mem : List UInt8) : Prop where
   /-- Reads at `[0, input.size)` are the caller's bytes. -/
   caller : ∀ i : Nat, i < input.size → mem.getD i 0 = input.get! i
-  /-- The sentinel read at `input.size` is outside the caller's frame and needs
-  a byte past it; `P12` is the bound. -/
-  sentinel_available : input.size < mem.length
 
-/-- In the padded-base arm the sentinel index `n` reads the window's zero; the
-shipped arm's read at `n` is the one outside the frame. -/
+/-- In the padded-base arm the window provides the zero at `n`; the walk
+compares that position and never loads it. -/
 theorem PaddedInputFrame.sentinel_zero {bs window : List UInt8}
     (h : PaddedInputFrame bs window) :
     window.getD (tapePadBefore + bs.length) 0 = 0 := by
   rw [h.window_eq]
   simpa using producerWindow_padAfter (bs := bs) (j := 0) (by decide : 0 < tapePadAfter)
 
-/-- The shipped walk's sentinel index is outside the caller's frame. -/
+/-- The sentinel position the shipped walk compares, and never loads, is outside
+the caller's frame. -/
 theorem shippedSentinel_outside (input : ByteArray) :
     input.size ∉ List.range input.size := by
   simp
@@ -217,18 +213,20 @@ inductive WalkBase
   | shipped
 
 /-- The read relation of each build arm.  The `padded` branch reads
-`producerWindow bs`, whose sentinel at `n` is the first trailing zero; the
-`shipped` branch reads the caller's `[0, n)` and the sentinel at `n`, which is
-outside that frame and conditional on `P12`'s bound. -/
+`producerWindow bs`, which provides the window's zero at `n`; the `shipped`
+branch reads the caller's `[0, n)`.  Both compare the sentinel position `n`
+without loading it, so the shipped relation is the caller's bytes. -/
 inductive BuildReads : WalkBase → List UInt8 → List UInt8 → Prop
   | padded (bs : List UInt8) : BuildReads .padded bs (producerWindow bs)
   | shipped (bs mem : List UInt8)
-      (hcaller : ∀ i : Nat, i < bs.length → mem.getD i 0 = bs.getD i 0)
-      (hsentinel : bs.length < mem.length) : BuildReads .shipped bs mem
+      (hcaller : ∀ i : Nat, i < bs.length → mem.getD i 0 = bs.getD i 0) :
+      BuildReads .shipped bs mem
 
-/-- The shipped arm's sentinel read is exactly the condition `P12` removes. -/
-theorem BuildReads.shipped_sentinel {bs mem : List UInt8}
-    (h : BuildReads .shipped bs mem) : bs.length < mem.length := by
+/-- The shipped arm's relation is its caller-byte equality; the sentinel position
+is compared, not read. -/
+theorem BuildReads.shipped_caller {bs mem : List UInt8}
+    (h : BuildReads .shipped bs mem) :
+    ∀ i : Nat, i < bs.length → mem.getD i 0 = bs.getD i 0 := by
   cases h
   assumption
 
@@ -417,11 +415,11 @@ committed producer's delegate in `kernel/json/tape_flat.c` up to
 conservative there, and the relation's content is false only in the delegate band.
 
 The relation is asserted for the read frame that matches the producer model: the
-`FLAT_PADDED_BASE=1` arm, whose sentinel at `n` is the window's zero, or the
-`FLAT_PADDED_BASE=0` arm once `P12` bounds the sentinel load.  On the shipped
-`0` arm today the walk's load at `n` is outside the caller's frame and can
-differ from the model's zero padding; this relation does not claim that arm's
-memory safety. -/
+`FLAT_PADDED_BASE=1` arm, which provides the window's zero at `n`, and the
+`FLAT_PADDED_BASE=0` arm.  In both, the six end-of-input states compare the
+sentinel position with the document's length and never load it.  Both arms
+drive the same model, so the relation needs no byte past the caller's frame on
+either. -/
 structure NativeRunRefines (l : Limits) : Prop where
   /-- Every outcome has the adapter's header and extent. -/
   header : ∀ input : ByteArray,
@@ -531,9 +529,11 @@ def WalkDecidesLikeReference (l : Limits) : Prop :=
     ((∃ ws : List UInt64, walkRun l bs st = .ok ws) ↔
       (∃ t : Tape, parseBytes l (ByteString.literal bs) = .ok t))
 
-/-- The staged records decode to the reference's tokens, for every document. -/
+/-- The staged records decode to the reference's tokens, for the words a
+successful producer outcome returned. -/
 def StagedTokensAgree (l : Limits) : Prop :=
-  ∀ (bs : List UInt8) (ws : List UInt64), StagedTokensRefine l bs ws
+  ∀ (bs : List UInt8) (ws : List UInt64),
+    producer l bs = .ok ws → StagedTokensRefine l bs ws
 
 /-- Every refusal the producer model constructs carries a non-zero status, so
 `decodeNativeOut` takes its replay branch on it.  This is a property of the
@@ -588,15 +588,15 @@ theorem producerSound_of_parts (l : Limits)
           cases he
       | ok st =>
           simpa only [hst] using (hwalk bs st hst).2 ⟨t, href⟩
-  · intro bs ws _
-    exact halign bs ws
+  · intro bs ws hp
+    exact halign bs ws hp
 
 /-! ### The entry-level contract, inhabited -/
 
 /-- The entry-level contract at a limit tuple: every byte array's native outcome
 is the reference's.  `NativeParserCorrect` is this at `Limits.default`.  The
-inhabitant below is conditional on `NativeRunRefines`, hence on the
-`FLAT_PADDED_BASE=1` arm or on `P12`'s sentinel bound for the shipped `0` arm. -/
+inhabitant below is conditional on `NativeRunRefines`, hence on either read
+frame; the shipped `0` arm's sentinel position is guarded. -/
 def NativeParserCorrectAt (l : Limits) : Prop :=
   ∀ input : ByteArray,
     match parseBytesNativeTape l input, parseBytes l input with
@@ -764,9 +764,9 @@ proof that grows one fails its guard.  The module's ceiling is
 #guard_msgs in
 #print axioms PaddedInputFrame.sentinel_zero
 
-/-- info: 'LeanLLVM.JSON.Refinement.BuildReads.shipped_sentinel' depends on axioms: [propext] -/
+/-- info: 'LeanLLVM.JSON.Refinement.BuildReads.shipped_caller' depends on axioms: [propext] -/
 #guard_msgs in
-#print axioms BuildReads.shipped_sentinel
+#print axioms BuildReads.shipped_caller
 
 /-- info: 'LeanLLVM.JSON.Refinement.shippedSentinel_outside' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in

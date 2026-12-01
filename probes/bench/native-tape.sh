@@ -226,6 +226,16 @@ if [ "$check_only" = 0 ] && [ "$bench_only" = 0 ] || [ "$check_only" = 1 ]; then
       printf '\n'
     fi
   fi
+
+  # The counterexamples for the walk's end-of-input read.  The build is at the
+  # shipped padded-base setting with AddressSanitizer, where a load at `doc[n]`
+  # is a heap-buffer-overflow; each document is a heap block of exactly its
+  # own length.  It is a separate build from the differential's.
+  printf '# regression: the sentinel bound (AddressSanitizer)\n'
+  WORK=$work/sentinel-bound bash "$here/flat/sentinel-bound.sh"
+  s=$?
+  [ "$s" = 0 ] || rc=1
+  printf '\n'
 fi
 
 if [ "$check_only" = 0 ]; then

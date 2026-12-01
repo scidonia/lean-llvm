@@ -16,12 +16,11 @@
    `kernel/json/tape_flat_walk.c`; the shipped recipes compile it at 0
    (`probes/bench/native-tape.sh`), so the walk's base is the caller's `doc`:
 
-     - base 0 (shipped): the walk reads `doc[0, n)` and the sentinel at
-       `doc[n]`.  The sentinel index is outside the caller's `n`-byte frame,
-       and the load is unguarded: it is the defect bounded by item P12,
-       "Bound the walk's sentinel read" (`kernel/json/tape_flat_walk.c`).
-       `tape_flat.c` writes the sentinel value `n` into the entry stream and
-       the arm does not use the padded window as its base (`b = doc`).
+     - base 0 (shipped): the walk reads `doc[0, n)` only.  `tape_flat.c`
+       writes the sentinel value `n` into the entry stream, and the arm keeps
+       the caller's document as its base (`b = doc`), but at each of the six
+       end-of-input states the walk compares the sentinel position with `n`
+       before loading it: those states refuse without indexing `doc[n]`.
      - base 1: the walk reads the staged window of `TAPE_PAD_BEFORE` zero
        bytes, the document, and `TAPE_PAD_AFTER` zero bytes; the sentinel there
        is the window's first trailing zero.

@@ -16,10 +16,10 @@
    text.  What changes is the position source and the output surface:
 
      - the entry stream is the staged `ep` array, read with no per-event bound
-       test.  The producer writes `n` into the slots past the last entry (the
-       document's zero padding follows at `b[n]`), so the stream's end is a
-       byte no token can start with and the walk refuses it without first
-       asking whether `k < nep`;
+       test.  The producer writes `n` into the slots past the last entry, so
+       the stream's end is a position no token can start at; each state
+       compares that position with the document's length and refuses it
+       without first asking whether `k < nep`;
      - the token limit is not counted per event: the entry takes this path only
        when `max_tokens >= n`, and a document of `n` bytes has at most `n`
        events;
@@ -30,11 +30,18 @@
      - a body whose span holds no stage-1 escape-list entry is delivered as its
        source bytes without entering the expander at all.
 
+   The sentinel is a position, not a byte the walk may load: at each of the six
+   states that would read `b[ep[k]]` (`value`, `obj_first`, `obj_key`,
+   `expect_colon`, `arr_first`, `after_value`) the position is compared with
+   `n` first, so the base may be the caller's `doc` (`FLAT_PADDED_BASE=0`, the
+   shipped build) without indexing `doc[n]`.
+
    The remaining refusal paths (`od_gap_recover`, the closing-quote bound) are
    the committed walk's.  On an invalid document this walk can name a different
-   `reason` or `offset` from `tape_walk.c` because the sentinel is a byte
-   rather than an empty stream; acceptance is unchanged, which is the property
-   the entry's reference replay depends on.
+   `reason` or `offset` from `tape_walk.c` because the end-of-input states are
+   this walk's own (a position in the staged stream) rather than an empty
+   stream; acceptance is unchanged, which is the property the entry's
+   reference replay depends on.
 
    Compile-time knobs, all defaulting to the flat producer:
      FLAT_SEP=0            keep the sink's separator gap recovery
@@ -1210,6 +1217,7 @@ loads_result FLAT_WALK_NAME(const uint8_t *doc, const uint8_t *win, uint64_t n,
 
 value:
     p = ep[k++];
+    if (p >= n) return walk_invalid(&w, LOADS_REASON_UNEXPECTED_BYTE, p);
     if (b[p] == '{') {
         if ((uint64_t)sp >= depth_lim)
             return walk_limit(&w, LOADS_REASON_DEPTH_EXCEEDED, p);
@@ -1239,6 +1247,7 @@ value:
 
 obj_first:
     p = ep[k];
+    if (p >= n) return walk_invalid(&w, LOADS_REASON_UNEXPECTED_BYTE, p);
     if (b[p] == '}') {
         k++;
         {
@@ -1253,6 +1262,7 @@ obj_first:
 
 obj_key:
     p = ep[k];
+    if (p >= n) return walk_invalid(&w, LOADS_REASON_UNEXPECTED_BYTE, p);
     if (b[p] != '"') return walk_invalid(&w, LOADS_REASON_UNEXPECTED_BYTE, p);
     k++;
 key_body:
@@ -1291,12 +1301,14 @@ string_value:
 
 expect_colon:
     p = ep[k++];
+    if (p >= n) return walk_invalid(&w, LOADS_REASON_EXPECTED_COLON, p);
     if (b[p] != ':') return walk_invalid(&w, LOADS_REASON_EXPECTED_COLON, p);
     tw_sep(&tw, 5, p);
     goto value;
 
 arr_first:
     p = ep[k];
+    if (p >= n) return walk_invalid(&w, LOADS_REASON_UNEXPECTED_BYTE, p);
     if (b[p] == ']') {
         k++;
         {
@@ -1324,6 +1336,7 @@ after_value:
         goto accept;
     }
     p = ep[k++];
+    if (p >= n) return walk_invalid(&w, LOADS_REASON_EXPECTED_COMMA, p);
     if (frame == 0) {
         if (b[p] == '}') {
             loads_result r = walk_sink(&w, WALK_CLOSE_OBJECT(&w, p), p);
