@@ -8,27 +8,44 @@ fast-path conversion is the correctly rounded one.
 `num_carried_slow` for the rest.  Two claims about it are proved here, not
 measured:
 
-1. **the check is `RfcNumber`.**  `numCarriedFast` below is the word path's
-   decision as a function over the lexeme's bytes.  Its accepted lexemes are a
-   subset of the grammar's (`numCarriedFast_sound`), and the general form's
-   reader (`StrtodReader.reader`, the model of the same three loops) accepts
-   every grammatical lexeme (`reader_complete`).  `numCarriedValidator_iff`
-   composes them: the consumer accepts a lexeme if and only if
-   `Spec.RfcNumber` derives it — on every byte string, including the empty
-   string, a bare sign, a leading zero, an incomplete exponent and a trailing
-   byte.
+1. **the check is `RfcNumber`.**  `fastModel` below is the word path's decision
+   as a function over the lexeme's bytes.  Its accepted lexemes are a subset of
+   the grammar's (`fastModel_sound`), and the general form's reader
+   (`StrtodReader.reader`, the model of `num_scan`'s three loops) accepts every
+   grammatical lexeme (`reader_complete`).  `numCarriedValidator_iff` composes
+   them: the consumer accepts a lexeme if and only if `Spec.RfcNumber` derives
+   it — on every byte string, including the empty string, a bare sign, a leading
+   zero, an incomplete exponent and a trailing byte.  The reader is the model,
+   not the C: `num_carried_slow` is a separate copy of the same loops with no
+   refinement theorem in this tree, and the statement reads the slow path
+   through the model (see the gaps below).
 
 2. **the converted binary64 is `strtodSpec`.**  On the fast path's decimal
-   class the emitted expression is `(double)mant / NUMF_EL1_POW10[fdig]`, whose
-   operands are exact (`mant < 10 ^ 15 < 2 ^ 53`, `10 ^ fdig` for `fdig ≤ 22`)
-   and whose exact quotient is the lexeme's value.  `fastBinary` is that one
-   rounding; `fastBinary_eq_strtodSpec` proves it is `Spec`'s reading.  The two
-   steps the tree does not model are named, not hidden: the emitted packed
-   digit run (`PackedDigitRun`, the C's `numf_digits8` arithmetic) and the
-   platform's single correctly rounded division (the same step
-   `StrtodTier1.emittedRefinesOn_tier1` names).  `numf_digits8_formula` proves
-   the arithmetic the two instructions perform, so the packed run's pin is the
-   instruction semantics alone.
+   class the emitted expression is `(double)mant / NUMF_EL1_POW10[fdig]`.  That
+   is the `#else` arm of `num_carried_fast`: the build is `FLAT_NUM_EL = 0`, and
+   the `FLAT_NUM_EL = 1` build calls `num_el_el1`, a different expression
+   modelled by the stage-2 Eisel-Lemire modules and not here.  Both operands are
+   exact at the class the word path reaches — `mant < 2 ^ 53` by
+   `StrtodTier1.mantissa_lt`, `10 ^ fdig` for `fdig ≤ 22` by
+   `StrtodTier1.five_pow_lt` — so the expression is one rounding of the lexeme's
+   value.  `emittedDiv` is that expression, defined in the tree's vocabulary
+   (`roundMag` for each conversion and for the divide);
+   `emittedDiv_eq_fastBinary` proves it is `fastBinary`'s one rounding on that
+   exact-operand class, which contains the class the C's own guard admits
+   (`idig + fdig ≤ 15`, `fdig ≤ 22`).  Above `2 ^ 53` the emitted conversion
+   rounds before the divide and the equality is not true of the C, so the
+   quantifier is restricted to the exact-operand class.
+   `fastBinary_eq_strtodSpec` is the model's rounding, unconditionally.
+
+   The packed digit run is an obligation, not a citation.  `PackedDigitRun`
+   states that `numf_digits8`'s paired-multiply sequence returns the decimal
+   value the model reads, and no declaration in this tree states that sequence
+   for the form the walk emits — the `NUMF_DIGIT_BIAS[n]` subtraction after the
+   multiply, on a shifted word of `n` lanes.  The stage-2 `num_d8_el1` result
+   (`JsonStage2NumFastCalleeD8.numD8Product_eq`,
+   `numD8_d8Value_of_digits`) is a different sequence — the bias is subtracted
+   per byte before the multiply, on eight unshifted lanes — so it is
+   corroboration, not this statement.
 
 The measured differential is corroboration, never proof:
 `docs/json-python-delivery.md` records 167,744 corpus numbers, 200,572
@@ -40,6 +57,13 @@ numbers agreeing with CPython bit for bit.  None of it is used below.
 import LeanLLVM.JSON.NumScan
 import LeanLLVM.StrtodReader
 import LeanLLVM.StrtodTier1
+import LeanLLVM.JSON.Refinement.JsonStage2NumFastTier1
+
+-- `2 ^ 1074` appears in the divide's definition and in the equality's
+-- hypotheses, and with the default threshold the elaborator leaves the numeral
+-- unevaluated and warns at each site.  Evaluating a 1074-bit numeral is what is
+-- intended here, so the threshold is raised for this module.
+set_option exponentiation.threshold 2048
 
 set_option autoImplicit false
 set_option maxHeartbeats 1000000
@@ -578,8 +602,10 @@ theorem fastModel_tier1 {l : List UInt8} {d : Decimal}
     | some fs => exact ⟨fs, rfl⟩
   exact hcl fs hfsr
 
-/-- The emitted expression's one rounding, at the tier-1 operands: the packed
-mantissa over the exact power of ten. -/
+/-- The one rounding of the exact value `mant / 10 ^ fdig`, in the
+specification's encoding.  This is the emitted expression's arithmetic once both
+operands are exact; that the emitted expression *is* this rounding is
+`emittedDiv_eq_fastBinary`, at the class where the C's guard puts it. -/
 def fastBinary (neg : Bool) (mant fdig : Nat) : Binary64 :=
   StrtodTier1.binOf (roundMag (mant * 2 ^ 1074) (10 ^ fdig)) neg
 
@@ -605,14 +631,19 @@ theorem fastBinary_eq_strtodSpec (d : Decimal) (hex : d.ex = none) :
 The definition is not given: the C is `numf_digits8`'s packed multiply. -/
 opaque emittedMantissa : List UInt8 → Nat
 
-/-- **The pinned packed digit run.**  The emitted `numf_digits8` — the
-`_mm_maddubs_epi16`/`_mm_madd_epi16` pair and the `NUMF_DIGIT_BIAS`
-subtraction — returns the decimal value of the digit run the model reads.
-The pinned content is the emitted function's own arithmetic — the packed
-multiply, the shifts and the `NUMF_DIGIT_BIAS` subtraction — not the decimal
-value it denotes; the decimal value is the model's `Decimal.mantissa`.
-The measured agreement over 568,888 lexemes (`docs/json-python-delivery.md`)
-is corroboration for this sentence, not a proof of it. -/
+/-- **The packed digit run.**  `numf_digits8`'s `_mm_maddubs_epi16`/
+`_mm_madd_epi16` pair, the `raw = low * 10000 + high` pack and the
+`NUMF_DIGIT_BIAS[n]` subtraction return the decimal value of the digit run the
+model reads.  The proposition is the value identity — `emittedMantissa l`, the
+C's arithmetic, equals `d.mantissa`, the model's — and what would prove it is
+that instruction sequence's semantics.  No declaration in this tree states that
+sequence for this form: the bias is subtracted after the multiply, and the
+operand is a shifted word of `n` lanes.  The stage-2 `num_d8_el1` proof
+(`JsonStage2NumFastCalleeD8.numD8Product_eq`,
+`numD8_d8Value_of_digits`) is the same multiply pair with the bias subtracted
+per byte before it, on eight unshifted lanes, so it does not close this
+obligation.  The measured agreement over 568,888 lexemes
+(`docs/json-python-delivery.md`) is corroboration, not a proof. -/
 def PackedDigitRun : Prop :=
   ∀ (l : List UInt8) (d : Decimal), fastModel l = some d →
     emittedMantissa l = d.mantissa
@@ -659,46 +690,190 @@ theorem numCarriedValidator_iff (bs : Bytes) :
   · intro hr
     exact Or.inr (reader_complete hr)
 
-/-! ### The two pins, at the emitted expression
+/-! ### The emitted expression, at the `#else` arm
 
-`fastBinary` is the one correctly rounded operation the emitted literals name.
-The C is `(double)mant / NUMF_EL1_POW10[fdig]`; that the hardware division is
-the one rounding `roundMag` names is not modelled in this tree (the same step
-`StrtodTier1` states), so it is named here rather than assumed silently. -/
+`num_carried_fast` converts `mant` to `double`, indexes the double table
+`NUMF_EL1_POW10` at `neg_frac`, divides, and negates on the sign.  This is the
+`#else` arm of the C (`FLAT_NUM_EL = 0`, `tape_flat_walk.c:522-526`).  The
+`FLAT_NUM_EL = 1` build calls `num_el_el1` instead and is a different
+expression: the stage-2 Eisel-Lemire modules model it, not this one.
 
-/-- The emitted division's result, `(double)mant / NUMF_EL1_POW10[fdig]`. -/
-opaque emittedDiv : Bool → Nat → Nat → Binary64 := fun _ _ _ => .inf false
+`emittedDiv` below is that expression in the tree's vocabulary: the integer
+conversion and the table entry are `roundMag` at their exact tick values, the
+divide is the quotient of the two converted operands' values rounded once, and
+the sign is applied to the encoding.  `LeanLLVM.Binary64`'s `fdivBits` performs
+the same division at bit level.
 
-/-- **The pinned platform rounding.**  The emitted divide of the exact
-operands is the single correctly rounded binary64 operation.  The operands'
-exactness is proved (`StrtodTier1.mantissa_lt`, `StrtodTier1.five_pow_lt`); the
-platform's IEEE 754 conformance is not modelled. -/
-def PlatformDivRounds : Prop :=
-  ∀ (neg : Bool) (mant fdig : Nat), emittedDiv neg mant fdig = fastBinary neg mant fdig
+The operand class matters.  At `mant < 2 ^ 53` and `fdig ≤ 22` both conversions
+are exact, so the expression is one rounding of `mant / 10 ^ fdig` and
+`emittedDiv_eq_fastBinary` proves it is `fastBinary`'s rounding.  Above `2 ^ 53`
+the conversion of `mant` rounds before the divide, and the equality is not true
+of the C; the emitted code does not reach that class, because its own guard
+rejects `idig + fdig > 15` and `fdig > 22` before the expression
+(`tape_flat_walk.c:505`). -/
 
-/-- **The emitted conversion is `strtodSpec`**, under the packed digit run and
-the platform rounding.  This is `fastBinary_eq_strtodSpec` at the emitted
-expression. -/
-theorem emittedConversion_eq_strtodSpec (hpack : PackedDigitRun)
-    (hdiv : PlatformDivRounds) {l : List UInt8} {d : Decimal}
+/-- `(double)mant`: the emitted integer-to-double conversion, as a magnitude.
+`roundMag` at the integer's tick value is one correctly rounded conversion, and
+below `2 ^ 53` there is nothing to round (`roundMag_exact`). -/
+def toDoubleMag (mant : Nat) : Mag := roundMag (mant * 2 ^ 1074) 1
+
+/-- `NUMF_EL1_POW10[fdig]`: the table entry, as a magnitude.  The entry is the
+decimal literal `10 ^ fdig` converted once, which for `fdig ≤ 22` is exact
+(`roundMag_exact_pow10`, `StrtodTier1.five_pow_lt`). -/
+def pow10Mag (fdig : Nat) : Mag := roundMag (10 ^ fdig * 2 ^ 1074) 1
+
+/-- The exact tick pair of a finite magnitude.  The callers use finite operands
+only, and the equality below establishes that for the emitted class. -/
+def magTicks : Mag → Nat × Nat
+  | .inf => (0, 1)
+  | .fin c => (c.ticks, 1)
+
+/-- The emitted divide: the quotient of the two converted operands' values,
+rounded once.  The quotient's tick count is `Pa * 2 ^ 1074 * Db / (Da * Pb)`,
+the same tick shift `fdivBits` carries. -/
+def divMag (a b : Mag) : Mag :=
+  roundMag ((magTicks a).1 * 2 ^ 1074 * (magTicks b).2)
+    ((magTicks a).2 * (magTicks b).1)
+
+/-- The `#else` arm's value: `(double)mant / NUMF_EL1_POW10[fdig]`, negated on
+the sign. -/
+def emittedDiv (neg : Bool) (mant fdig : Nat) : Binary64 :=
+  StrtodTier1.binOf (divMag (toDoubleMag mant) (pow10Mag fdig)) neg
+
+/-- Below `2 ^ 53` the integer conversion rounds nothing. -/
+theorem magTicks_toDoubleMag {mant : Nat} (hm : mant < 2 ^ 53) :
+    magTicks (toDoubleMag mant) = (mant * 2 ^ 1074, 1) := by
+  rcases Nat.eq_zero_or_pos mant with rfl | hpos
+  · have h : toDoubleMag 0 = .fin ⟨0, 0⟩ := by
+      unfold toDoubleMag
+      rw [Nat.zero_mul]
+      exact roundMag_zero (by decide)
+    rw [h]
+    show ((⟨0, 0⟩ : Code).ticks, 1) = (0 * 2 ^ 1074, (1 : Nat))
+    simp [Code.ticks]
+  · obtain ⟨c, hc, -, ht⟩ := LeanLLVM.Refinement.NumFastTier1.roundMag_exact hpos hm
+    unfold toDoubleMag
+    rw [hc]
+    show (c.ticks, 1) = (mant * 2 ^ 1074, (1 : Nat))
+    rw [ht]
+
+/-- For `fdig ≤ 22` the table entry rounds nothing. -/
+theorem magTicks_pow10Mag {fdig : Nat} (hk : fdig ≤ 22) :
+    magTicks (pow10Mag fdig) = (10 ^ fdig * 2 ^ 1074, 1) := by
+  obtain ⟨c, hc, -, ht⟩ := LeanLLVM.Refinement.NumFastTier1.roundMag_exact_pow10 hk
+  unfold pow10Mag
+  rw [hc]
+  show (c.ticks, 1) = (10 ^ fdig * 2 ^ 1074, (1 : Nat))
+  rw [ht]
+
+/-- **The emitted expression is `fastBinary` at the emitted class.**  Both
+conversions are exact, so the divide is one rounding of `mant / 10 ^ fdig` and
+`fastBinary` is that rounding.  This is the platform statement restricted to
+where the C's own guard admits: above `2 ^ 53` the emitted conversion rounds
+first and the equality is not a fact about the C. -/
+theorem emittedDiv_eq_fastBinary (neg : Bool) {mant fdig : Nat}
+    (hm : mant < 2 ^ 53) (hk : fdig ≤ 22) :
+    emittedDiv neg mant fdig = fastBinary neg mant fdig := by
+  unfold emittedDiv fastBinary divMag
+  rw [magTicks_toDoubleMag hm, magTicks_pow10Mag hk]
+  have hd1 : 0 < 1 * (10 ^ fdig * 2 ^ 1074) := by
+    have h10 : 0 < (10 : Nat) ^ fdig := Nat.pow_pos (by decide)
+    have h2 : 0 < (2 : Nat) ^ 1074 := Nat.two_pow_pos 1074
+    exact Nat.mul_pos (by decide : 0 < 1) (Nat.mul_pos h10 h2)
+  have hd2 : 0 < (10 : Nat) ^ fdig := Nat.pow_pos (by decide)
+  have hratio : ((mant * 2 ^ 1074) * 2 ^ 1074 * 1) * 10 ^ fdig =
+      (mant * 2 ^ 1074) * (1 * (10 ^ fdig * 2 ^ 1074)) := by
+    rw [Nat.mul_one, Nat.one_mul,
+      Nat.mul_assoc (mant * 2 ^ 1074) (2 ^ 1074) (10 ^ fdig),
+      Nat.mul_comm (2 ^ 1074) (10 ^ fdig)]
+  exact congrArg (fun m => StrtodTier1.binOf m neg)
+    (roundMag_eq_of_ratio (P₁ := (mant * 2 ^ 1074) * 2 ^ 1074 * 1)
+      (d₁ := 1 * (10 ^ fdig * 2 ^ 1074)) (P₂ := mant * 2 ^ 1074)
+      (d₂ := 10 ^ fdig) hd1 hd2 hratio)
+
+/-- The word path's decimals sit in the emitted expression's exact-operand
+class: at most fifteen digits make `mant < 2 ^ 53` (`StrtodTier1.mantissa_lt`),
+and with no exponent `eff ≥ -22` makes the fraction's digit count at most 22. -/
+theorem fastModel_emittedClass {l : List UInt8} {d : Decimal}
     (h : fastModel l = some d) (hf : d.fr.isSome) :
+    d.mantissa < 2 ^ 53 ∧ fracDigits d ≤ 22 := by
+  obtain ⟨hex, hwf, hcl⟩ := fastModel_facts h
+  obtain ⟨fs, hfs⟩ : ∃ fs, d.fr = some fs := by
+    cases hfr : d.fr with
+    | none => simp [hfr] at hf
+    | some fs => exact ⟨fs, rfl⟩
+  obtain ⟨hnd, hlo, -⟩ := hcl fs hfs
+  have hmant : d.mantissa < 2 ^ 53 := StrtodTier1.mantissa_lt hwf hnd
+  have hfdig : fracDigits d = fs.length := by
+    unfold fracDigits
+    rw [hfs]
+    rfl
+  have heff : eff d = -(fracDigits d : Int) := by
+    unfold eff expValue
+    rw [hex]
+    simp
+  have h22 : (fracDigits d : Int) ≤ 22 := by omega
+  exact ⟨hmant, by omega⟩
+
+/-- **The emitted conversion is `strtodSpec`**, under the packed digit run.
+This is `fastBinary_eq_strtodSpec` at the emitted expression, with the operand
+class the C's guard establishes: `digitCount ≤ 15` gives `mant < 2 ^ 53`
+(`StrtodTier1.mantissa_lt`) and `eff ≥ -22` gives `fdig ≤ 22`. -/
+theorem emittedConversion_eq_strtodSpec (hpack : PackedDigitRun)
+    {l : List UInt8} {d : Decimal} (h : fastModel l = some d)
+    (hf : d.fr.isSome) :
     emittedDiv d.neg (emittedMantissa l) (fracDigits d) = strtodSpec d := by
-  rw [hdiv]
-  exact fastConversion_eq_strtodSpec hpack h hf
+  obtain ⟨hm, hk⟩ := fastModel_emittedClass h hf
+  rw [hpack l d h, emittedDiv_eq_fastBinary d.neg hm hk]
+  exact fastBinary_eq_strtodSpec d (fastModel_ex_none h)
 
 /-
-**The precise gap for the shapes the word path does not decide.**  The general
-form's tier 2 (the 128-bit Eisel-Lemire product, `num_el_el1`) and tier 3
-(`to_double`) are not proved here.  `StrtodRefine.EmittedConversionRefines` is
-the obligation, its tier-1 clause is `StrtodTier1.emittedRefinesOn_tier1`, and
-its tier-2/tier-3 clauses are named but not proved.  The witnesses that make
-tier 2 *not* a single rounding are `1.0000000000000002` (17 digits,
-`window = 0`, decided from the high half alone), `4503599627370496.5` (a
-`q < 0` tie the kernel refuses to tier 3) and `2.4703282292062327e-324` (the
-subnormal range).  They are not counterexamples to the conversion's value —
-the measured comparisons find none — but no single-rounding argument proves
-tier 2.  The theorem below is therefore stated for the word path's class and
-not beyond it.
+**The gaps, named rather than hidden.**
+
+*The packed digit run.*  `PackedDigitRun` is the obligation
+`emittedMantissa l = d.mantissa`; the definition says why no in-tree
+declaration discharges it for the emitted form.
+
+*The slow path's text is not related to the model.*  `num_carried_slow`
+(`tape_flat_walk.c:547`) is a separate copy of `num_scan`'s three loops, and
+`StrtodReader.reader` is the model of `num_scan`.  No theorem in this tree
+relates the copy to the model, so `numCarriedValidator_iff` reads the slow path
+through the model: the assumption is that the copy accepts exactly the model's
+lexemes with the same carried decomposition.  The copy's refusal index is not
+modelled either.  The measured differential exercises the emitted copy
+(`docs/json-python-delivery.md`), which is corroboration, not a proof of the
+assumption.
+
+*The infinite-operand convention.*  `magTicks .inf = (0, 1)` and `divMag` on an
+infinite operand are a convention outside the proved class; the emitted class
+never reaches them because `toDoubleMag` and `pow10Mag` return `.fin` there, but
+the definitions are total and the convention is not the emitted quotient.
+
+*The fast path's padded load is informal.*  `win` reads the run with
+`takeWhile` on the lexeme, while `numf_leading_digits` counts an eight-byte load;
+the two agree because zeros and non-ASCII bytes end the run, and that agreement
+is argued, not proved against the emitted load.
+
+*One modelling step is shared with `StrtodTier1`.*  The divide inside
+`emittedDiv` is `roundMag`, this tree's name for one correctly rounded binary64
+operation; that the hardware's `divsd` returns it is not proved in this tree,
+and a proof would need a model of IEEE division that neither module has
+(`StrtodTier1`'s header states the same step).  The equality the module now
+uses, `emittedDiv_eq_fastBinary`, is proved rather than assumed, and only on
+`mant < 2 ^ 53 ∧ fdig ≤ 22` — a superset of the class the C's guard admits, not
+every operand.
+
+*Tier 2 and tier 3.*  The general form's tier 2 (the 128-bit Eisel-Lemire
+product, `num_el_el1`) and tier 3 (`to_double`) are not proved here.
+`StrtodRefine.EmittedConversionRefines` is the obligation, its tier-1 clause is
+`StrtodTier1.emittedRefinesOn_tier1`, and its tier-2/tier-3 clauses are named
+but not proved.  The witnesses that make tier 2 *not* a single rounding are
+`1.0000000000000002` (17 digits, `window = 0`, decided from the high half
+alone), `4503599627370496.5` (a `q < 0` tie the kernel refuses to tier 3) and
+`2.4703282292062327e-324` (the subnormal range).  They are not counterexamples
+to the conversion's value — the measured comparisons find none — but no
+single-rounding argument proves tier 2.  The theorem above is therefore stated
+for the word path's class and not beyond it.
 -/
 
 /-! ### Checks
@@ -726,15 +901,66 @@ theorem validator_accept_witness :
 theorem validator_reject_witness :
     numCarriedValidator (ByteString.literal [0x30, 0x30]) = false := by decide
 
-/-! ### Axiom footprint -/
+/-! ### Axiom footprint
 
+The principal results are pinned by a `#guard_msgs` immediately after them;
+every helper they rest on is covered by those pins transitively, so a new
+theorem added without a pin is not covered.  A build that admits an axiom
+outside `propext`, `Classical.choice` and `Quot.sound` fails here rather than
+leaving the claim to a build-log reading. -/
+
+/-- info: 'LeanLLVM.JSON.fastModel_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
 #print axioms LeanLLVM.JSON.fastModel_sound
+
+/-- info: 'LeanLLVM.JSON.fastAccepts_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
 #print axioms LeanLLVM.JSON.fastAccepts_sound
+
+/-- info: 'LeanLLVM.JSON.numCarriedValidator_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
 #print axioms LeanLLVM.JSON.numCarriedValidator_iff
+
+/-- info: 'LeanLLVM.JSON.fastBody_facts' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
 #print axioms LeanLLVM.JSON.fastBody_facts
+
+/-- info: 'LeanLLVM.JSON.fastModel_tier1' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
 #print axioms LeanLLVM.JSON.fastModel_tier1
+
+/-- info: 'LeanLLVM.JSON.fastBinary_eq_strtodSpec' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
 #print axioms LeanLLVM.JSON.fastBinary_eq_strtodSpec
+
+/-- info: 'LeanLLVM.JSON.fastConversion_eq_strtodSpec' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
 #print axioms LeanLLVM.JSON.fastConversion_eq_strtodSpec
+
+/-- info: 'LeanLLVM.JSON.magTicks_toDoubleMag' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms LeanLLVM.JSON.magTicks_toDoubleMag
+
+/-- info: 'LeanLLVM.JSON.magTicks_pow10Mag' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms LeanLLVM.JSON.magTicks_pow10Mag
+
+/-- info: 'LeanLLVM.JSON.emittedDiv_eq_fastBinary' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms LeanLLVM.JSON.emittedDiv_eq_fastBinary
+
+/-- info: 'LeanLLVM.JSON.fastModel_emittedClass' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms LeanLLVM.JSON.fastModel_emittedClass
+
+/-- info: 'LeanLLVM.JSON.emittedConversion_eq_strtodSpec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
 #print axioms LeanLLVM.JSON.emittedConversion_eq_strtodSpec
+
+/-- info: 'LeanLLVM.JSON.validator_accept_witness' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
 #print axioms LeanLLVM.JSON.validator_accept_witness
+
+/-- info: 'LeanLLVM.JSON.validator_reject_witness' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
 #print axioms LeanLLVM.JSON.validator_reject_witness
