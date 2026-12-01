@@ -430,3 +430,4 @@ import LeanLLVM.JSON.Refinement.JsonTapeWalkRefine
 import LeanLLVM.JSON.Refinement.JsonTapeValidateIR
 import LeanLLVM.JSON.Refinement.JsonDeliveryBuild
 import LeanLLVM.JSON.Refinement.JsonDeliveryProducer
+import LeanLLVM.JSON.Refinement.NativeContract
