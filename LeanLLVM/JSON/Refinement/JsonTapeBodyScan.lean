@@ -1410,6 +1410,19 @@ theorem tail_before_candidate (p : Nat → UInt8) (i n : Nat)
     have := tail_cttz_lt p i n h
     omega
 
+/-! ### One strict advance, one unit of remaining bytes
+
+A loop over a byte string whose cursor advances strictly at every step needs no
+more iterations than the bytes that remain.  Both the finder's block step and the
+scan's `j + 1` / `j + 3` / `j + 4` advances are this one inequality. -/
+
+/-- A strict advance past the cursor consumes one unit of the remaining-bytes
+fuel. -/
+theorem fuel_strict_advance {n i next f : Nat}
+    (hi : i < n) (hnext : i < next) (hf : n - i ≤ f + 1) :
+    n - next ≤ f := by
+  omega
+
 /-- The finder returns the first index at or above `0xED`, and `n` when there is
 none.  Its four clauses are the sequential scan's: the cursor bracket, no
 candidate before the answer, and the answer's own byte. -/
@@ -1430,7 +1443,7 @@ theorem findGeF_spec (p : Nat → UInt8) (tail : Bool) :
       intro i n hi hf
       by_cases hblk : i + 32 ≤ n
       · by_cases hz : candWord p i = 0
-        · have hnext : n - (i + 32) ≤ f := by omega
+        · have hnext : n - (i + 32) ≤ f := fuel_strict_advance (by omega) (by omega) hf
           obtain ⟨h1, h2, h3, h4⟩ := ih (i + 32) n (by omega) hnext
           have hstep : findGeF p tail (f + 1) i n = findGeF p tail f (i + 32) n := by
             simp only [findGeF]
@@ -1496,7 +1509,7 @@ theorem findGeF_spec (p : Nat → UInt8) (tail : Bool) :
             · have hstep : findGeF p tail (f + 1) i n = findGeF p tail f (i + 1) n := by
                 simp only [findGeF]
                 rw [ite_eq_right hblk, ite_eq_left hin, ite_eq_right ht, ite_eq_right hc]
-              have hnext : n - (i + 1) ≤ f := by omega
+              have hnext : n - (i + 1) ≤ f := fuel_strict_advance hin (by omega) hf
               obtain ⟨h1, h2, h3, h4⟩ := ih (i + 1) n (by omega) hnext
               rw [hstep]
               refine ⟨by omega, h2, ?_, ?_⟩
@@ -1859,15 +1872,9 @@ theorem kScanFrom_reported (bs : List UInt8) (tail : Bool) :
             (fun k hk1 hk2 => hlo k hk1 (by omega))
           simpa [show i + (j - i) = j from by omega] using h
         rw [hskip]
-        have hfuel3 : bs.length - (j + 3) ≤ f := by
-          have h1 := Nat.sub_lt_sub_left hin (show i < j + 3 from by omega)
-          omega
-        have hfuel4 : bs.length - (j + 4) ≤ f := by
-          have h1 := Nat.sub_lt_sub_left hin (show i < j + 4 from by omega)
-          omega
-        have hfuel1 : bs.length - (j + 1) ≤ f := by
-          have h1 := Nat.sub_lt_sub_left hin (show i < j + 1 from by omega)
-          omega
+        have hfuel3 : bs.length - (j + 3) ≤ f := fuel_strict_advance hin (by omega) hf
+        have hfuel4 : bs.length - (j + 4) ≤ f := fuel_strict_advance hin (by omega) hf
+        have hfuel1 : bs.length - (j + 1) ≤ f := fuel_strict_advance hin (by omega) hf
         by_cases hjlt : j < bs.length
         · have hcand : (0xED : UInt8) ≤ bodyAt bs j := hhi hjlt
           by_cases hced : bodyAt bs j = (0xED : UInt8)
@@ -2014,6 +2021,10 @@ end LeanLLVM.Refinement
 /-- info: 'LeanLLVM.Refinement.twBodyScan_surrogate_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms LeanLLVM.Refinement.twBodyScan_surrogate_iff
+
+/-- info: 'LeanLLVM.Refinement.fuel_strict_advance' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms LeanLLVM.Refinement.fuel_strict_advance
 
 /-- info: 'LeanLLVM.Refinement.findGeF_spec' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in

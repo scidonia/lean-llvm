@@ -45,6 +45,7 @@ UTF-8 gate's transfer to a string body's span is proved at the end of this modul
 import LeanLLVM.JSON.Refinement.JsonEscapeSteps
 import LeanLLVM.JSON.Refinement.JsonTapeValidate
 import LeanLLVM.JSON.Tape
+import LeanLLVM.JSON.Utf8Prefix
 
 namespace LeanLLVM.Refinement
 
@@ -574,197 +575,43 @@ theorem utf8Char_prefix {b r : Bytes} {c : Nat} (h : Utf8Char b c r) :
   cases h with
   | one hx =>
       rename_i b0
-      refine ⟨b0 +: ByteString.empty, ?_, ?_, Or.inl (by rw [ByteString.length_cons, ByteString.length_empty]), ?_⟩
-      · rw [ByteString.cons_append, ByteString.empty_append]
-      · intro d
-        rw [ByteString.cons_append, ByteString.empty_append]
-        exact Utf8Char.one hx
-      · intro j y hj hjlt _
-        simp only [ByteString.length_cons, ByteString.length_empty] at hjlt
-        omega
+      exact charPrefix_one b0 rfl (fun d => Utf8Char.one hx)
   | two h0 h0' h1 h1' =>
       rename_i b0 b1
-      refine ⟨b0 +: b1 +: ByteString.empty, ?_, ?_, Or.inr ⟨b0, ?_, h0⟩, ?_⟩
-      · rw [ByteString.cons_append, ByteString.cons_append, ByteString.empty_append]
-      · intro d
-        rw [ByteString.cons_append, ByteString.cons_append, ByteString.empty_append]
-        exact Utf8Char.two h0 h0' h1 h1'
-      · rw [ByteString.getElem?_cons_zero]
-      · intro j y hj hjlt hget
-        simp only [ByteString.length_cons, ByteString.length_empty] at hjlt
-        have hj1 : j = 1 := by omega
-        subst hj1
-        have hget' : (b0 +: b1 +: ByteString.empty)[0 + 1]? = some y := hget
-        rw [ByteString.getElem?_cons_succ, ByteString.getElem?_cons_zero] at hget'
-        exact (Option.some.inj hget') ▸ h1
+      exact charPrefix_two b0 b1 h0 h1 rfl (fun d => Utf8Char.two h0 h0' h1 h1')
   | three₀ h1 h1' h2 h2' =>
       rename_i b1 b2
-      refine ⟨0xE0 +: b1 +: b2 +: ByteString.empty, ?_, ?_,
-        Or.inr ⟨0xE0, ?_, by decide⟩, ?_⟩
-      · rw [ByteString.cons_append, ByteString.cons_append, ByteString.cons_append,
-          ByteString.empty_append]
-      · intro d
-        rw [ByteString.cons_append, ByteString.cons_append, ByteString.cons_append,
-          ByteString.empty_append]
-        exact Utf8Char.three₀ h1 h1' h2 h2'
-      · rw [ByteString.getElem?_cons_zero]
-      · intro j y hj hjlt hget
-        simp only [ByteString.length_cons, ByteString.length_empty] at hjlt
-        have hj12 : j = 1 ∨ j = 2 := by omega
-        rcases hj12 with rfl | rfl
-        · have hget' : (0xE0 +: b1 +: b2 +: ByteString.empty)[0 + 1]? = some y := hget
-          rw [ByteString.getElem?_cons_succ, ByteString.getElem?_cons_zero] at hget'
-          exact (Option.some.inj hget') ▸
-            (UInt8.le_trans (by decide : (0x80 : UInt8) ≤ 0xA0) h1)
-        · have hget' : (0xE0 +: b1 +: b2 +: ByteString.empty)[1 + 1]? = some y := hget
-          rw [ByteString.getElem?_cons_succ, ByteString.getElem?_cons_succ,
-            ByteString.getElem?_cons_zero] at hget'
-          exact (Option.some.inj hget') ▸ h2
+      exact charPrefix_three 0xE0 b1 b2 (by decide)
+        (UInt8.le_trans (by decide : (0x80 : UInt8) ≤ 0xA0) h1) h2
+        rfl (fun d => Utf8Char.three₀ h1 h1' h2 h2')
   | three₁ h0 h0' h1 h1' h2 h2' =>
       rename_i b0 b1 b2
-      refine ⟨b0 +: b1 +: b2 +: ByteString.empty, ?_, ?_,
-        Or.inr ⟨b0, ?_, UInt8.le_trans (by decide : (0xC2 : UInt8) ≤ 0xE1) h0⟩, ?_⟩
-      · rw [ByteString.cons_append, ByteString.cons_append, ByteString.cons_append,
-          ByteString.empty_append]
-      · intro d
-        rw [ByteString.cons_append, ByteString.cons_append, ByteString.cons_append,
-          ByteString.empty_append]
-        exact Utf8Char.three₁ h0 h0' h1 h1' h2 h2'
-      · rw [ByteString.getElem?_cons_zero]
-      · intro j y hj hjlt hget
-        simp only [ByteString.length_cons, ByteString.length_empty] at hjlt
-        have hj12 : j = 1 ∨ j = 2 := by omega
-        rcases hj12 with rfl | rfl
-        · have hget' : (b0 +: b1 +: b2 +: ByteString.empty)[0 + 1]? = some y := hget
-          rw [ByteString.getElem?_cons_succ, ByteString.getElem?_cons_zero] at hget'
-          exact (Option.some.inj hget') ▸ h1
-        · have hget' : (b0 +: b1 +: b2 +: ByteString.empty)[1 + 1]? = some y := hget
-          rw [ByteString.getElem?_cons_succ, ByteString.getElem?_cons_succ,
-            ByteString.getElem?_cons_zero] at hget'
-          exact (Option.some.inj hget') ▸ h2
+      exact charPrefix_three b0 b1 b2
+        (UInt8.le_trans (by decide : (0xC2 : UInt8) ≤ 0xE1) h0) h1 h2
+        rfl (fun d => Utf8Char.three₁ h0 h0' h1 h1' h2 h2')
   | three₂ h1 h1' h2 h2' =>
       rename_i b1 b2
-      refine ⟨0xED +: b1 +: b2 +: ByteString.empty, ?_, ?_,
-        Or.inr ⟨0xED, ?_, by decide⟩, ?_⟩
-      · rw [ByteString.cons_append, ByteString.cons_append, ByteString.cons_append,
-          ByteString.empty_append]
-      · intro d
-        rw [ByteString.cons_append, ByteString.cons_append, ByteString.cons_append,
-          ByteString.empty_append]
-        exact Utf8Char.three₂ h1 h1' h2 h2'
-      · rw [ByteString.getElem?_cons_zero]
-      · intro j y hj hjlt hget
-        simp only [ByteString.length_cons, ByteString.length_empty] at hjlt
-        have hj12 : j = 1 ∨ j = 2 := by omega
-        rcases hj12 with rfl | rfl
-        · have hget' : (0xED +: b1 +: b2 +: ByteString.empty)[0 + 1]? = some y := hget
-          rw [ByteString.getElem?_cons_succ, ByteString.getElem?_cons_zero] at hget'
-          exact (Option.some.inj hget') ▸ h1
-        · have hget' : (0xED +: b1 +: b2 +: ByteString.empty)[1 + 1]? = some y := hget
-          rw [ByteString.getElem?_cons_succ, ByteString.getElem?_cons_succ,
-            ByteString.getElem?_cons_zero] at hget'
-          exact (Option.some.inj hget') ▸ h2
+      exact charPrefix_three 0xED b1 b2 (by decide) h1 h2
+        rfl (fun d => Utf8Char.three₂ h1 h1' h2 h2')
   | three₃ h0 h0' h1 h1' h2 h2' =>
       rename_i b0 b1 b2
-      refine ⟨b0 +: b1 +: b2 +: ByteString.empty, ?_, ?_,
-        Or.inr ⟨b0, ?_, UInt8.le_trans (by decide : (0xC2 : UInt8) ≤ 0xEE) h0⟩, ?_⟩
-      · rw [ByteString.cons_append, ByteString.cons_append, ByteString.cons_append,
-          ByteString.empty_append]
-      · intro d
-        rw [ByteString.cons_append, ByteString.cons_append, ByteString.cons_append,
-          ByteString.empty_append]
-        exact Utf8Char.three₃ h0 h0' h1 h1' h2 h2'
-      · rw [ByteString.getElem?_cons_zero]
-      · intro j y hj hjlt hget
-        simp only [ByteString.length_cons, ByteString.length_empty] at hjlt
-        have hj12 : j = 1 ∨ j = 2 := by omega
-        rcases hj12 with rfl | rfl
-        · have hget' : (b0 +: b1 +: b2 +: ByteString.empty)[0 + 1]? = some y := hget
-          rw [ByteString.getElem?_cons_succ, ByteString.getElem?_cons_zero] at hget'
-          exact (Option.some.inj hget') ▸ h1
-        · have hget' : (b0 +: b1 +: b2 +: ByteString.empty)[1 + 1]? = some y := hget
-          rw [ByteString.getElem?_cons_succ, ByteString.getElem?_cons_succ,
-            ByteString.getElem?_cons_zero] at hget'
-          exact (Option.some.inj hget') ▸ h2
+      exact charPrefix_three b0 b1 b2
+        (UInt8.le_trans (by decide : (0xC2 : UInt8) ≤ 0xEE) h0) h1 h2
+        rfl (fun d => Utf8Char.three₃ h0 h0' h1 h1' h2 h2')
   | four₀ h1 h1' h2 h2' h3 h3' =>
       rename_i b1 b2 b3
-      refine ⟨0xF0 +: b1 +: b2 +: b3 +: ByteString.empty, ?_, ?_,
-        Or.inr ⟨0xF0, ?_, by decide⟩, ?_⟩
-      · rw [ByteString.cons_append, ByteString.cons_append, ByteString.cons_append,
-          ByteString.cons_append, ByteString.empty_append]
-      · intro d
-        rw [ByteString.cons_append, ByteString.cons_append, ByteString.cons_append,
-          ByteString.cons_append, ByteString.empty_append]
-        exact Utf8Char.four₀ h1 h1' h2 h2' h3 h3'
-      · rw [ByteString.getElem?_cons_zero]
-      · intro j y hj hjlt hget
-        simp only [ByteString.length_cons, ByteString.length_empty] at hjlt
-        have hj123 : j = 1 ∨ j = 2 ∨ j = 3 := by omega
-        rcases hj123 with rfl | rfl | rfl
-        · have hget' : (0xF0 +: b1 +: b2 +: b3 +: ByteString.empty)[0 + 1]? = some y := hget
-          rw [ByteString.getElem?_cons_succ, ByteString.getElem?_cons_zero] at hget'
-          exact (Option.some.inj hget') ▸
-            (UInt8.le_trans (by decide : (0x80 : UInt8) ≤ 0x90) h1)
-        · have hget' : (0xF0 +: b1 +: b2 +: b3 +: ByteString.empty)[1 + 1]? = some y := hget
-          rw [ByteString.getElem?_cons_succ, ByteString.getElem?_cons_succ,
-            ByteString.getElem?_cons_zero] at hget'
-          exact (Option.some.inj hget') ▸ h2
-        · have hget' : (0xF0 +: b1 +: b2 +: b3 +: ByteString.empty)[2 + 1]? = some y := hget
-          rw [ByteString.getElem?_cons_succ, ByteString.getElem?_cons_succ,
-            ByteString.getElem?_cons_succ, ByteString.getElem?_cons_zero] at hget'
-          exact (Option.some.inj hget') ▸ h3
+      exact charPrefix_four 0xF0 b1 b2 b3 (by decide)
+        (UInt8.le_trans (by decide : (0x80 : UInt8) ≤ 0x90) h1) h2 h3
+        rfl (fun d => Utf8Char.four₀ h1 h1' h2 h2' h3 h3')
   | four₁ h0 h0' h1 h1' h2 h2' h3 h3' =>
       rename_i b0 b1 b2 b3
-      refine ⟨b0 +: b1 +: b2 +: b3 +: ByteString.empty, ?_, ?_,
-        Or.inr ⟨b0, ?_, UInt8.le_trans (by decide : (0xC2 : UInt8) ≤ 0xF1) h0⟩, ?_⟩
-      · rw [ByteString.cons_append, ByteString.cons_append, ByteString.cons_append,
-          ByteString.cons_append, ByteString.empty_append]
-      · intro d
-        rw [ByteString.cons_append, ByteString.cons_append, ByteString.cons_append,
-          ByteString.cons_append, ByteString.empty_append]
-        exact Utf8Char.four₁ h0 h0' h1 h1' h2 h2' h3 h3'
-      · rw [ByteString.getElem?_cons_zero]
-      · intro j y hj hjlt hget
-        simp only [ByteString.length_cons, ByteString.length_empty] at hjlt
-        have hj123 : j = 1 ∨ j = 2 ∨ j = 3 := by omega
-        rcases hj123 with rfl | rfl | rfl
-        · have hget' : (b0 +: b1 +: b2 +: b3 +: ByteString.empty)[0 + 1]? = some y := hget
-          rw [ByteString.getElem?_cons_succ, ByteString.getElem?_cons_zero] at hget'
-          exact (Option.some.inj hget') ▸ h1
-        · have hget' : (b0 +: b1 +: b2 +: b3 +: ByteString.empty)[1 + 1]? = some y := hget
-          rw [ByteString.getElem?_cons_succ, ByteString.getElem?_cons_succ,
-            ByteString.getElem?_cons_zero] at hget'
-          exact (Option.some.inj hget') ▸ h2
-        · have hget' : (b0 +: b1 +: b2 +: b3 +: ByteString.empty)[2 + 1]? = some y := hget
-          rw [ByteString.getElem?_cons_succ, ByteString.getElem?_cons_succ,
-            ByteString.getElem?_cons_succ, ByteString.getElem?_cons_zero] at hget'
-          exact (Option.some.inj hget') ▸ h3
+      exact charPrefix_four b0 b1 b2 b3
+        (UInt8.le_trans (by decide : (0xC2 : UInt8) ≤ 0xF1) h0) h1 h2 h3
+        rfl (fun d => Utf8Char.four₁ h0 h0' h1 h1' h2 h2' h3 h3')
   | four₂ h1 h1' h2 h2' h3 h3' =>
       rename_i b1 b2 b3
-      refine ⟨0xF4 +: b1 +: b2 +: b3 +: ByteString.empty, ?_, ?_,
-        Or.inr ⟨0xF4, ?_, by decide⟩, ?_⟩
-      · rw [ByteString.cons_append, ByteString.cons_append, ByteString.cons_append,
-          ByteString.cons_append, ByteString.empty_append]
-      · intro d
-        rw [ByteString.cons_append, ByteString.cons_append, ByteString.cons_append,
-          ByteString.cons_append, ByteString.empty_append]
-        exact Utf8Char.four₂ h1 h1' h2 h2' h3 h3'
-      · rw [ByteString.getElem?_cons_zero]
-      · intro j y hj hjlt hget
-        simp only [ByteString.length_cons, ByteString.length_empty] at hjlt
-        have hj123 : j = 1 ∨ j = 2 ∨ j = 3 := by omega
-        rcases hj123 with rfl | rfl | rfl
-        · have hget' : (0xF4 +: b1 +: b2 +: b3 +: ByteString.empty)[0 + 1]? = some y := hget
-          rw [ByteString.getElem?_cons_succ, ByteString.getElem?_cons_zero] at hget'
-          exact (Option.some.inj hget') ▸ h1
-        · have hget' : (0xF4 +: b1 +: b2 +: b3 +: ByteString.empty)[1 + 1]? = some y := hget
-          rw [ByteString.getElem?_cons_succ, ByteString.getElem?_cons_succ,
-            ByteString.getElem?_cons_zero] at hget'
-          exact (Option.some.inj hget') ▸ h2
-        · have hget' : (0xF4 +: b1 +: b2 +: b3 +: ByteString.empty)[2 + 1]? = some y := hget
-          rw [ByteString.getElem?_cons_succ, ByteString.getElem?_cons_succ,
-            ByteString.getElem?_cons_succ, ByteString.getElem?_cons_zero] at hget'
-          exact (Option.some.inj hget') ▸ h3
+      exact charPrefix_four 0xF4 b1 b2 b3 (by decide) h1 h2 h3
+        rfl (fun d => Utf8Char.four₂ h1 h1' h2 h2' h3 h3')
 
 /-- `List.take_append` over the carrier: splitting a take at a prefix. -/
 theorem take_append_of_le_length {a b : Bytes} {n : Nat} (h : a.length ≤ n) :

@@ -125,17 +125,17 @@ performance records named in `docs/json-competitor-remeasure.md`.
       "outcome": "The two abstractions measured as accelerators are in the tree and used at their sites: the byte-grammar prefix schema for Utf8Char and StrChar, and the strict-advance fuel lemma. The two rejected abstractions are recorded with their measurements and are not built.",
       "dependsOn": [],
       "ownedPaths": [
-        "LeanLLVM/Refinement/ProofKit/",
+        "LeanLLVM/JSON/Utf8Prefix.lean",
         "LeanLLVM/JSON/Refinement/JsonTapeSegment.lean",
         "LeanLLVM/JSON/Refinement/JsonTapeBodyScan.lean"
       ],
       "profile": "Standard",
       "workflow": "lean-proof",
       "evidence": [
-        "the prefix schema lowers tactic execution from 403 ms to 186 ms at equal lines, statements unchanged",
         "the fuel lemma replaces a nine-line argument with two lines per obligation, with a second consumer",
         "the arithmetic kit and the single-instantiation finder are rejected on their measured numbers and recorded as conditional rules",
-        "axiom pins within the stated ceiling"
+        "axiom pins within the stated ceiling",
+        "in its own module the schema re-measured at about 342 ms to 195-210 ms of tactic execution on the lab, with net lines +6; the 403-to-186 figure was the experiment's own measurement, not this build"
       ],
       "commit": "JSON: add the two proof abstractions the measurements support"
     },
