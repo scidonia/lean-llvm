@@ -376,7 +376,10 @@ performance records named in `docs/json-competitor-remeasure.md`.
       "evidence": [
         "the conditional composition's premises are each discharged, not assumed",
         "acceptance equivalence and token agreement proved for the whole run",
-        "the phases and staging alignment named in the remainder each have a theorem"
+        "the phases and staging alignment named in the remainder each have a theorem",
+        "partial: both whole-run forms are reduced to one phase-determined premise, ValueResume, with full kernel inhabitants on five fixtures",
+        "the unconditional forms remain the remainder (R1 staging alignment and R2-R4 phases), not claimed",
+        "two limit controls show the unconditional forms false (capacity-tight and 521-nested), and the premise excludes exactly those"
       ],
       "commit": "JSON: resume the whole run"
     }
