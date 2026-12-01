@@ -60,7 +60,6 @@ performance records named in `docs/json-competitor-remeasure.md`.
         "P2"
       ],
       "ownedPaths": [
-        "LeanLLVM/JSON/Refinement/JsonTapeProducer.lean",
         "kernel/json/tape_flat.c"
       ],
       "profile": "Assurance",
@@ -76,11 +75,14 @@ performance records named in `docs/json-competitor-remeasure.md`.
     {
       "id": "P4",
       "title": "The fast build as the certified default",
-      "outcome": "With the owed links discharged, the fast build becomes the certified default, and every number the repository quotes names the build it measured.",
+      "outcome": "With the contract, walk and entry defined, the fast build becomes the certified default, and every number the repository quotes names the build it measured.",
       "dependsOn": [
         "P1",
         "P2",
-        "P3"
+        "P3",
+        "P7",
+        "P8",
+        "P9"
       ],
       "ownedPaths": [
         "docs/json-validate-only-obligation.md",
@@ -136,6 +138,86 @@ performance records named in `docs/json-competitor-remeasure.md`.
         "axiom pins within the stated ceiling"
       ],
       "commit": "JSON: add the two proof abstractions the measurements support"
+    },
+    {
+      "id": "P7",
+      "title": "The native parser contract",
+      "outcome": "The entry-level contract is elaborated and its corollaries derived for a call on arbitrary bytes: success agrees with the reference tape, refusals equal the reference's error, mixed outcomes are impossible, and each resource limit keeps its own public result.",
+      "dependsOn": [],
+      "ownedPaths": [
+        "LeanLLVM/JSON/Refinement/NativeContract.lean"
+      ],
+      "profile": "Assurance",
+      "workflow": "lean-proof",
+      "evidence": [
+        "the module elaborates verbatim, with the skeleton proved on the reference theorem",
+        "success and error corollaries for every outcome arm",
+        "an inhabitant is not claimed until the producer, walk and ABI items provide one"
+      ],
+      "commit": "JSON: state the native parser's contract at the entry"
+    },
+    {
+      "id": "P8",
+      "title": "The walk universalized",
+      "outcome": "The walk's reachable cursors, grammar stack and emitted prefix are related to the reference parse, and successful writes decode through the native tape's token view including the buffer extent and the record tags.",
+      "dependsOn": [
+        "P1",
+        "P3"
+      ],
+      "ownedPaths": [
+        "LeanLLVM/JSON/Refinement/JsonTapeProducer.lean",
+        "kernel/json/tape_flat_walk.c"
+      ],
+      "profile": "Assurance",
+      "workflow": "lean-proof",
+      "evidence": [
+        "a generic preservation and termination statement consumed by the producer theorem",
+        "the five nested empty arrays and the refused all-opens runs in the regression suite",
+        "axiom pins within the stated ceiling"
+      ],
+      "commit": "JSON: universalize the walk's grammar and writes"
+    },
+    {
+      "id": "P9",
+      "title": "The native entry defined",
+      "outcome": "A defined native execution at the entry Lean calls: the input-memory relation, the helper contracts, the returned status, the header extent on every path, and the owned result buffer, with replay shown unable to hide a false refusal.",
+      "dependsOn": [
+        "P7",
+        "P8"
+      ],
+      "ownedPaths": [
+        "kernel/json/tape_abi.c",
+        "LeanLLVM/JSON/ParseNative.lean",
+        "LeanLLVM/JSON/Refinement/NativeEntry.lean"
+      ],
+      "profile": "Assurance",
+      "workflow": "lean-proof",
+      "evidence": [
+        "every observable read in bounds, with the allocation and runtime assumptions explicit",
+        "the producer and the reference agree on whether to refuse before replay",
+        "axiom pins within the stated ceiling"
+      ],
+      "commit": "JSON: define the native entry's execution"
+    },
+    {
+      "id": "P10",
+      "title": "One kernel as direct IR",
+      "outcome": "A hot kernel is integrated as the direct IR the backend consumes, imported by Lean, linked into the validated entry, and benchmarked on the corresponding executable, with the IR, compiler, flags, objects and comparator run recorded.",
+      "dependsOn": [
+        "P9"
+      ],
+      "ownedPaths": [
+        "probes/install/",
+        "probes/bench/direct-ir/"
+      ],
+      "profile": "Standard",
+      "workflow": "build-first",
+      "evidence": [
+        "the exact optimized module Lean imports is the one linked",
+        "the proof module re-elaborates and the executable relinks when its IR changes",
+        "same-session ratios against the comparator at matching validation and output work"
+      ],
+      "commit": "JSON: link one hot kernel from its direct IR"
     }
   ]
 }
