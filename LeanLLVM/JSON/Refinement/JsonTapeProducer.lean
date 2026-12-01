@@ -34,8 +34,9 @@ fixture pinned from the producer itself.
 records the fact — so no proof below evaluates the reference parser.  The
 reference side of every row is therefore a `#guard`: the compiled evaluator runs
 `parseBytes` when this module elaborates, and the producer side is proved from
-the model.  The division is the roadmap item's own: a `#guard`-pinned fixture,
-and a theorem from that fixture to the reference's tokens.
+the model.  The split is deliberate: a `#guard`-pinned fixture, and a theorem
+over the producer's side; what ties it to the reference tokens is the guard's
+observation, not the theorem.
 
 The pins are produced by `probes/bench/native-tape/capture.sh`, which compiles
 `tape_flat.c` with `FLAT_DUMP_IR` and reads the staged stream and the record
@@ -55,7 +56,7 @@ are the producer's own, the certified one.
 
 # The gaps, stated
 
-* **The fixture, not the universe.**  The item's outcome is a theorem over a
+* **The fixture, not the universe.**  The statement is a theorem over a
   pinned fixture and a model, and that is what is proved: `fixture_staging`,
   `fixture_producer`, `fixture_steps` and `fixture_refinement` are about the
   pinned document, and `refusal_pins` and `refusal_rows` about the sixteen
@@ -65,8 +66,12 @@ are the producer's own, the certified one.
   this module elaborates; the theorems' premises name those observations and
   the producer side is proved.
 * **The fast path only.**  The model is the entry's `cap >= n` and
-  `max_tokens >= n` branch.  The delegate branch under those bounds is the
-  committed producer's and is not modelled.
+  `max_tokens >= n` branch.  The delegate branch, taken when those bounds are
+  not met, is the committed producer's and is not modelled.
+* **The body scan is a transcription.**  `bodyScanGo` follows
+  `tape_bodyscan.h`; the `0xEE`-as-four-byte advance it once carried was
+  refuted in `JsonTapeBodyScan` and is corrected here with the kernel.  None of
+  the pinned bodies reaches that lead.
 * **`od_gap_recover` is not modelled.**  On a failing scalar with internal
   whitespace (e.g. `1 x`) the committed walk re-scans to the second token and
   reports that offset; the model refuses at the grammar's own index.  None of
@@ -365,7 +370,7 @@ def bodyScanGo (p : List UInt8) : Nat → Nat → BodyScan → BodyScan
               decide (atB p (j + 1) ≤ 0xBF) then
             { acc with sur := some j }
           else bodyScanGo p f (j + 3) acc
-        else if c = 0xEF then
+        else if c < 0xF0 then
           let acc :=
             if decide (j + 2 < n) then
               let cp := cp3 c (atB p (j + 1)) (atB p (j + 2))
@@ -374,15 +379,19 @@ def bodyScanGo (p : List UInt8) : Nat → Nat → BodyScan → BodyScan
               else acc
             else acc
           bodyScanGo p f (j + 3) acc
-        else
+        else if c < 0xF5 then
           let acc :=
             if decide (j + 3 < n) then
               let cp := cp4 c (atB p (j + 1)) (atB p (j + 2)) (atB p (j + 3))
-              if (cp &&& 0xFFFE) = 0xFFFE then
+              if 0xD800 ≤ cp && cp ≤ 0xDFFF then
+                { acc with sur := some j }
+              else if (cp ≥ 0xFDD0 && cp ≤ 0xFDEF) || (cp &&& 0xFFFE) = 0xFFFE then
                 if acc.nc.isSome then acc else { acc with nc := some j }
               else acc
             else acc
           bodyScanGo p f (j + 4) acc
+        else
+          bodyScanGo p f (j + 1) acc
       else acc
 
 /-- The scan of a whole body. -/
