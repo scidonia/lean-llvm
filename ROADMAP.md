@@ -119,7 +119,10 @@ proof targets.
         "C4"
       ],
       "ownedPaths": [
-        "docs/json-proof-obligations.md"
+        "docs/json-proof-obligations.md",
+        "docs/json-native-tape-pipeline.md",
+        "docs/json-validate-only-obligation.md",
+        "docs/json-arm-a-phase-attribution-after-fix.md"
       ],
       "profile": "Focused",
       "workflow": "build-first",
