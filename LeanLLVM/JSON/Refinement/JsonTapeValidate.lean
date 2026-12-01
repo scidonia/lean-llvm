@@ -1593,9 +1593,9 @@ The three producer facts, and exactly where each is used:
 
 * **UTF-8 validity** is used: `escapeCodePoints_of_utf8Chars` turns the gate's
   `Utf8Chars` into a code-point reading, and every code point it yields is a
-  scalar (`utf8_scalar`).  It is the *body's* validity the theorem consumes; the
-  transfer from the document to the body slice (a quote-delimited span of
-  `StrChars`) is not stated in the Lean vocabulary.
+  scalar (`utf8_scalar`).  The gate's facts reach the body through
+  `utf8Chars_of_stringAt_span` (`JsonTapeSegment.lean`), which transports the
+  document's validity across the two ASCII quotes of the tape's string span.
 * **No raw quote or backslash** is used only by the segment step, and it is used
   as the stronger "the position list is the body's lanes": a body that reads
   cleanly can still fail `RawSegmentsClean` at a list whose head is not a lane,
@@ -1627,9 +1627,9 @@ or more bytes consumes only continuation bytes, so no ASCII byte sits inside a
 character and every raw copy ends on a character boundary.  `segmentsNeedPositions`
 shows the position list carries that fact and not the body's text.  What the stage
 facts still owe is named in `JsonTapeSegment.lean` and in
-`docs/json-validate-only-obligation.md`: a Lean statement and refinement of the
-source-body scan (`tw_body_scan`), and the document-level UTF-8 gate's transfer to
-a string body's span. -/
+`docs/json-validate-only-obligation.md`: a specification and refinement of the
+source-body scan (`tw_body_scan`); the document-level gate's transfer to a string
+body's span is `utf8Chars_of_stringAt_span`. -/
 
 /-- **A UTF-8 character is one `decodeHead` step.**  RFC 3629's `Utf8Char` reads
 back through the body decoder as the same code point, leaving the same bytes.
