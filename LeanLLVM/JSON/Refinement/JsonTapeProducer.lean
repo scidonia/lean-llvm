@@ -47,8 +47,9 @@ cursor bound (`step_k_le`), the native token-view implication
 (`NativeWords.decode`, conditional on the assumed buffer shape `NativeWords`),
 and the producer theorem (`producer_native_refinement`, which consumes
 `StagedTokensRefine`) are stated for every document.  `FuelSufficient` is the
-open fuel boundary (the halt word's separation from the fuel word), and no
-inhabitant of `NativeWords` is constructed, so the token view is not claimed as
+open fuel boundary (the halt word's separation from the fuel word), and the
+only inhabitant of `NativeWords` is `NativeEntry.nativeWords_of_run`, which
+rests on the refused `NativeRunRefines`, so the token view is not claimed as
 delivered.
 
 `parseBytes` does not reduce in the kernel — `tests/counterexamples/parser-half-outcome.lean`
@@ -80,8 +81,9 @@ are the producer's own, the certified one.
 * **The records, not the universe.**  The staging is universal (`kStage_eq`),
   and so are the walk's rank and cursor statements (`step_rank`,
   `step_k_le`) and the decoder-level token view
-  (`NativeWords.decode`, whose premise `NativeWords` has no constructed
-  inhabitant).  The token-by-token agreement with the reference parse is not
+  (`NativeWords.decode`, whose premise `NativeWords` is inhabited only from the
+  refused `NativeRunRefines`, via `NativeEntry.nativeWords_of_run`).  The
+  token-by-token agreement with the reference parse is not
   proved for all documents: `producer_native_refinement` consumes
   `StagedTokensRefine` as its exact assumption, and `fixture_producer`,
   `fixture_steps` and `fixture_refinement` remain the pinned instances, with

@@ -56,14 +56,21 @@ validator is the same decision procedure.
 proved in `JsonTapeValidate` under a **corrected premise**: the original statement premised on
 `RawBodyClean` is false, with the counterexample `[0x22, 0xFF]` (the masked scan stops at a raw
 quote and leaves escape payload bytes in the masked text), so the sentence now stands at
-`RawSegmentsClean`. Still owed: that the pipeline **establishes** `RawSegmentsClean`, the C
-refinement `flatValidateBody_refines` over a pinned fixture, and `tape_flat.c`'s staging loop,
-which has never been proved.
-The materialising build selects none of these macros and remains the certified default at 1.88.
+`RawSegmentsClean`.  What the proof lane has since added: `RawSegmentsClean` from the two gates
+(`rawSegmentsClean_nil_of_gates`, `segmentPremise`), the source scan at its named lane semantics
+(`kBodyScan_reported`), and `tape_flat.c`'s staging universally (`kStage_eq`).  What is still
+owed is the C refinement `flatValidateBody_refines` over the pinned body check
+(`docs/json-validate-only-obligation.md` §5).
+The materialising build selects none of these macros; its 1.88 is that build's own number.  That it
+was "the certified default" is **superseded**: the certified route in `docs/contract.md` §7.15
+remains `leanllvm_json_pipeline`, nothing about the validate-only lane is certified, and its
+body-level assembly is still owed (`docs/json-validate-only-obligation.md` §5).
 
 **So parity is measured, on a build whose escape unit is proved and whose body-level assembly is
-not.** Adopting it as the default is the debt in `docs/json-validate-only-obligation.md`, and the
-number does not settle it.
+not.** Adopting it as the gate endpoint's default is recorded in
+`docs/json-validate-only-obligation.md`; certification of the body check waits on the C
+refinement named there, the producer's end-to-end contract additionally takes the premises that
+page's §6 refuses, and the number does not settle it.
 
 ## Instrument
 

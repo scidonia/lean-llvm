@@ -74,8 +74,8 @@ performance records named in `docs/json-competitor-remeasure.md`.
     },
     {
       "id": "P4",
-      "title": "The fast build as the certified default",
-      "outcome": "With the contract, walk and entry defined, the fast build becomes the certified default, and every number the repository quotes names the build it measured.",
+      "title": "The fast build as the default lane, and the certificate it owes",
+      "outcome": "The fast build becomes the gate endpoint's default lane, every number the repository quotes names the build it measured, and the pages state the certification the lane still owes: the C body refinement `flatValidateBody_refines`, with the producer's end-to-end contract additionally taking the premises the obligation page's §6 refuses. The certified route remains `leanllvm_json_pipeline` until that refinement lands.",
       "dependsOn": [
         "P1",
         "P2",
@@ -100,9 +100,10 @@ performance records named in `docs/json-competitor-remeasure.md`.
         "each measurement record states the build it measured",
         "a reader reaches every claim from the page",
         "the obligation pages name the source scan as reduced to the named lane semantics, not owed",
-        "the pipeline page names the scan as reduced to the named lane semantics, with its two owed-link sentences and their dead citation corrected"
+        "the pipeline page names the scan as reduced to the named lane semantics, with its two owed-link sentences and their dead citation corrected",
+        "the pages state the certification the lane owes rather than asserting it"
       ],
-      "commit": "JSON: make the proved fast build the certified default"
+      "commit": "JSON: make the fast build the default lane and name its certificate"
     },
     {
       "id": "P5",
@@ -353,6 +354,28 @@ performance records named in `docs/json-competitor-remeasure.md`.
         "the lowering correspondence from the captured fixture to the emitted body is stated, not assumed"
       ],
       "commit": "JSON: refine the validate-only body"
+    },
+    {
+      "id": "P17",
+      "title": "Resume the whole run",
+      "outcome": "The grammar resume closes over the whole run: acceptance equivalence and the producer-quantified token agreement hold universally, from the staging alignment (P6's schema) and the value, scalar, string and object phases. The array/object-tail invariant and both nesting theorems are already proved; this item supplies the remaining phase premises the conditional composition names.",
+      "dependsOn": [
+        "P3",
+        "P6",
+        "P13"
+      ],
+      "ownedPaths": [
+        "LeanLLVM/JSON/Refinement/JsonTapeResumeWhole.lean",
+        "tests/tape-resume-whole.lean"
+      ],
+      "profile": "Assurance",
+      "workflow": "build-first",
+      "evidence": [
+        "the conditional composition's premises are each discharged, not assumed",
+        "acceptance equivalence and token agreement proved for the whole run",
+        "the phases and staging alignment named in the remainder each have a theorem"
+      ],
+      "commit": "JSON: resume the whole run"
     }
   ]
 }

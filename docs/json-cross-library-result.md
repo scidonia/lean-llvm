@@ -55,7 +55,12 @@ Worst workload per comparator: simdjson's worst is `unicode-32k` at **1.136**; y
   runs; the margin is a few percent, not a tier.
 - **Our endpoint is the validate-only build**, whose escape unit is proved
   (`validatePositions_ok_iff`) and whose body-level assembly is owed
-  (`docs/json-validate-only-obligation.md`). The certified default is 1.88.
+  (`docs/json-validate-only-obligation.md`).  "The certified default is 1.88" is
+  **superseded**: 1.88 is the old materialising build's number, the certified route in
+  `docs/contract.md` §7.15 remains `leanllvm_json_pipeline`, and this lane is the gate
+  endpoint's default, with the body check's certification owed
+  (`docs/json-validate-only-obligation.md` §5) and the producer's end-to-end contract
+  additionally taking the premises that page's §6 refuses.
 - **`dense-1m` is a real loss to yyjson** (1.479) and to simdjson (1.043); it is now the worst
   workload and the shape to attack, not a footnote.
 - Comparators differ in their boundaries: simdjson retains its parser and copies inside the clock;

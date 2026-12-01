@@ -30,12 +30,11 @@ replay accepts, the producer's own word is used, and statuses 2/3/4 decode to
 **Not claimed.** A limit outcome is not a statement that the input is or is not valid
 JSON, and nothing here proves the producer's decision under a limit. That decision is the
 producer's; it is sound under `Hpart`, which no theorem states and only the corpus
-observes (`docs/json-native-tape-pipeline.md` §"The trust boundary, which is the whole
-evidence"). Two release-scope conditions bound
-it: the producer refuses a container beyond `min(maxDepth, 520)` nesting and an input of
-`2^30` bytes or more, so a configuration above either is outside the claim
-(`docs/json-native-tape-pipeline.md` §"The trust boundary, which is the whole evidence"); `Limits.default` is inside both
-(`Parse.lean:34-36`).
+observes (`docs/json-native-tape-pipeline.md`, §"The repair: reference replay on the
+refusal path"). Two release-scope conditions bound it: the producer refuses a container
+beyond `min(maxDepth, 520)` nesting and an input of `2^30` bytes or more, so a
+configuration above either is outside the claim (that section); `Limits.default` is inside
+both (`Parse.lean:34-36`).
 
 **Supported by.** `parseRef_sound` states its two clauses only for a successful parse and
 for `.error (.invalid r)`; a limit outcome appears in neither (`Correct.lean:2731-2735`).
@@ -46,15 +45,15 @@ neither the reference nor the replay, so it corroborates the status mapping rath
 checking it (`probes/bench/flat/run-20261130/accept.txt:104`; `flat-accept.c:80-86`). And
 identical decisions, token counts and spans over the 372-document native differential, which
 compares the reference `parseBytes` with the native entry `parseBytesNativeTape`
-(`docs/json-native-tape-pipeline.md` §"The measurement"; `probes/bench/NativeTapeCheck.lean:173-174,316-317`).
+(`docs/json-native-tape-pipeline.md`, §"The differential";
+`probes/bench/NativeTapeCheck.lean:173-174,316-317`).
 `limit_diff` belongs to the flat run only, and increments inside a status-equal branch, so it
 cannot separate the limit constructors.
 
 **Where met.** The declaration and its contract are `decodeNativeOut`
 (`ParseNative.lean:155-186`) and `parseBytesNativeTape` (`ParseNative.lean:190-195`). The
-applied narrative is `docs/json-native-tape-pipeline.md` §"The repair: reference replay
-on the refusal path" (§"The trust boundary, which is the whole evidence"), and the refusal channel the validate-only arm relies
-on is `docs/json-validate-only-obligation.md` §"Observability, which is what bounds the exposure".
+applied narrative is `docs/json-native-tape-pipeline.md`, §"The repair: reference replay
+on the refusal path".
 
 ## 2. The Python delivery yields values, not lexemes
 
@@ -103,7 +102,7 @@ observation.
 **Where met.** `toPy` and `buildVal` (`JsonDeliveryBuild.lean:244-273,374-382`), the
 delivery entry's declaration (`ParseNative.lean:209-224`), and the capture output
 (`probes/bench/python-delivery/capture-delivery.txt`). The parse-side entry this one sits
-beside is described in `docs/json-native-tape-pipeline.md` §"What it is".
+beside is described in `docs/json-native-tape-pipeline.md`, §"What it is".
 
 ## 3. A memoised key is a shared object
 

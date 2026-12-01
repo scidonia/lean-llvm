@@ -11,10 +11,10 @@ emitter**; the `ep` event array is never allocated, written or read; the walk's 
 it read only a monotone sequence of byte offsets from `ep`, never a kind, and every one of those reads
 becomes a cursor operation. Escape list and string spans are untouched.
 
-Gates: object digest equal across **stdlib / certified / staged / fused / yyjson** on all ten;
+Gates: object digest equal across **stdlib / product / staged / fused / yyjson** on all ten;
 16/16 refusals three ways; and — stronger than the Python gate — a C comparator over **outcome words,
 count, every record word and the arena**, agreeing on 26 corpus/refusal files and **240,000 fuzz
-mutations** aimed at grammar paths the corpus never reaches. The certified archive is byte-identical.
+mutations** aimed at grammar paths the corpus never reaches. The product archive is byte-identical.
 
 ## The result
 

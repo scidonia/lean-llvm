@@ -1,12 +1,70 @@
 # Python delivery: 1.34x behind yyjson, and 95% of it is one term
 
-**30 November 2026 · base `5679958` · host EPYC 9B45 · same corpus manifest `890bda80…`.**
+**30 November 2026 · base `dd15f86` · host EPYC 9B45 · same corpus manifest `890bda80…`.**
 The requirement is delivery — bytes to ordinary Python objects — faster than yyjson. Measured
 through one CPython extension holding both arms, the same builder helpers and the same object
 shape, with a type-strict digest over the delivered objects agreeing on all ten documents:
 **ours is 1.339x yyjson's time** (second session 1.335; held-out six 1.370, shapes 1.294).
 
+## The builds behind these numbers
+
+Every ratio below comes from the same harness, and each run records its own build. For the
+sessions that carry them, `probes/bench/python-delivery/results/<run>/meta.txt` states the
+host and kernel, the CPU model, `affinity=[0]`, `reps`, `rounds`, the manifest's hash and the
+loaded extension's `module_sha256`; the arm fields (`deliver_builder`, `ablate_label`)
+appear in the two-arm and ablation sessions that record them (`run-ab*`, `run-merged*`,
+`run-nocount-*`, `merge-ae7e0d1-*`, `numfast-*`, `base-ablate2`), while a record without
+them identifies the arm by the extension's module hash and the section's own description.
+`bracket-6` and `bracket-7` are build-bracket summaries and carry per-arm totals
+only.  `probes/bench/python-delivery/results/build-info.txt` carries the compiler
+(`clang 21.1.8`), the kernel flags (`-O3 -march=x86-64-v3 -mpclmul`), the four kernel sources'
+hashes, the product and delivery archive hashes, the yyjson version (`0.13.0`) and the
+recorded `flat_validate` switch.  The host is an EPYC 9B45 (kernel 6.18.64, eight cores), the
+interpreter CPython 3.14.10, and the ten documents and the manifest are the ones the digest
+gates check, not a regenerated corpus.
+
+The commits this page names, and the sections they cover:
+
+| commit | what it is |
+|---|---|
+| `dd15f86` | the first measurement and its two sessions (§"Where the loss is", `run-c`/`run-d`) |
+| `80df2bb` | builder fast paths and carried numbers in one binary (§"The merged tree") |
+| `ae7e0d1` | string work and the digits pack in one tree (§"Merged and confirmed") |
+
+An iteration that names a run and no commit — `run-e` in the second, `run-visit-4` and
+`run-visit-ablate-1/2` in the fifth — is identified by that run's `meta.txt` and its module
+hash; the commit was not recorded in the run.  Where a section quotes a number without a
+recorded commit, the run directory it names is the build, and its `meta.txt` is what a reader
+reaches it through.
+
+**The arms, and the certificate.**  Every ratio below pits one arm against another in one
+extension: the **product arm** — `leanllvm_json_tape_flat` built with `flat_validate=1`, the
+validate-only configuration — and, where a section adds it, the **delivery arm**, which
+materialises escaped bodies and carries converted numbers.  The archive the tables call
+byte-identical is the **product archive `766222930…` (validate-only arm; certification
+pending)**: the certificate that label presumes is the one
+`docs/json-validate-only-obligation.md` §5 owes, the C refinement `flatValidateBody_refines`,
+so nothing about this lane is certified here. The producer's end-to-end contract
+additionally takes the premises `docs/json-validate-only-obligation.md` §6 refuses;
+the body check is the one §5 owes.
+
+**Pending re-measurement.**  Each run's walk text has its own digest, and they differ: the
+page's base `dd15f86` carries `0fa8b34b…` for `kernel/json/tape_flat_walk.c`;
+`probes/bench/python-delivery/build.sh:58` pins `67375b89…`, the value the
+`merge-ae7e0d1-gates` record also carries, while `results/build-info.txt` records
+`c6064300…` for its own session; this base (`6fda4b1`) has `86a78eff…`; and the change that
+bounds the sentinel read produced `93bb66f3…`.  So the figures below are measurements of
+earlier walk texts, not of the bounded one.  That change rewrites the same translation unit
+and therefore the product archive, so `766222930…` is the pre-change build's, and every ratio
+here waits on a re-measurement whose first step is moving `build.sh:58`'s pin to the bounded
+hash.  Where a section says "the product archive is byte-identical", it means one artifact —
+not a fresh one per iteration; a section quoting another hash names it in place.
+
 ## Where the loss is
+
+**Build.** `run-c` and `run-d` in `probes/bench/python-delivery/results/`
+(`module_sha256=e233ba14…`), the ten-document corpus at manifest `890bda80…`: their
+all-ten full-call geomeans are 1.3390 and 1.3346, the two sessions this section quotes.
 
 | term | share of the absolute gap |
 |---|---:|
@@ -50,6 +108,9 @@ Harness committed at `probes/bench/python-delivery/` (`pdjson.c`, `build.sh`, `d
 
 ## Second iteration: 1.335 -> 1.2318, and the measured floor
 
+**Build.** `run-e` (all ten 1.2318) and its confirmation `run-f` (1.2328), both
+`module_sha256=24417e23…`: one extension, so the pair differs by session, not by code.
+
 The fast number path (8-byte word parse, Clinger's exact-power rule for decimals, general fallback) has
 **fallback rate 0** on the corpus — 117,004 numbers on `numeric-1m`, 6,886 on `geo`, 32,605 on
 `dense`, all fast — and 41/41 adversarial vectors agree with the stdlib. Word-at-a-time escape
@@ -77,12 +138,16 @@ a tuning change.
 
 ## Third iteration: the delivery record shape, and the irreducible floor
 
+**Build.** `run-deliver-2` and `run-deliver-3` (`module_sha256=1cbafa93…`): the
+product arm reads 1.2442 and 1.2398 and the delivery arm 1.2161 and 1.2194, which
+are the two columns the table below compares.
+
 A separate delivery entry (`leanllvm_json_tape_deliver`) emits the same records minus `,`/`:` and
 with number tag `9`/`13` (a type bit), decided in the producer's grammar pass. Same verdicts, same
-reason and offset on all 16 refusal documents; the certified archive is gated **byte-identical** to
+reason and offset on all 16 refusal documents; the product archive is gated **byte-identical** to
 the previous run (`f004b8f3…`), so the experiment cannot have changed the product path.
 
-| | certified | delivery | ratio |
+| | product | delivery | ratio |
 |---|---:|---:|---:|
 | **full, all ten** | 1.2442 / 1.2398 | **1.2161 / 1.2194** | **0.977 / 0.984** |
 | parse | 1.2365 | 1.1778 | −4.7% |
@@ -119,13 +184,18 @@ by the 4 points we are behind. That is a different tape contract, not a tuning r
 
 ## Fourth iteration: carried values, and the question is closed
 
+**Build.** `run-carried-5` (`module_sha256=64c1b826…`) at 1.2443 product and 1.2114
+carried; the ablation rows are `run-ablate-carry-1` (`10ecea09…`, conversion free with
+the allocation kept, 1.1154) and `run-ablate-carry-2` (`ee9c5074…`, every number as
+`None`, 1.0665).
+
 A carried-value delivery entry gives Python what a tree builder gives it — converted numbers and
 decoded strings — with the trade stated at the entry: **`int`/`float` values, not lexemes**; the
-certified tape and the Lean paths keep theirs. Integer lexemes outside int64 keep a span, so
+product tape and the Lean paths keep theirs. Integer lexemes outside int64 keep a span, so
 acceptance is unchanged; escaped strings are decoded once into an arena; the entry requires
 `cap >= 2n` and refuses rather than falling back.
 
-| | certified | carried | carried / yyjson |
+| | product | carried | carried / yyjson |
 |---|---:|---:|---:|
 | full, all ten | 1.2443 | **1.2114** | **1.2114** |
 | full, held-out six | 1.2615 | **1.2396** | 1.2396 |
@@ -151,16 +221,20 @@ non-number delivery path is already 6.7 points behind yyjson. So:
 
 The requirement is therefore **not met**, with its cause measured rather than argued: **1.2114** on
 all ten, **1.2396** held-out. The carried entry is nevertheless the best Python arm we have
-(1.2114 against 1.2443 certified and 1.216 for the span contract) and is adopted as such.
+(1.2114 against 1.2443 product and 1.216 for the span contract) and is adopted as such.
 
-Verification: object digest equal across stdlib, certified tape, carried delivery and yyjson on all
-ten; all 16 refusal documents match the certified reason and offset; the certified archive is
+Verification: object digest equal across stdlib, product tape, carried delivery and yyjson on all
+ten; all 16 refusal documents match the product reason and offset; the product archive is
 byte-identical to a pristine rebuild (`766222930…`).
 
 ## Fifth iteration: the visitor, rejected — removing the tape raises the floor
 
+**Build.** the three runs the table cites, `run-visit-4` (`module_sha256=9944c189…`)
+and the ablation runs `run-visit-ablate-1` (`3b136bbf…`) and `run-visit-ablate-2`
+(`c8187980…`), each holding the visitor and carried arms in one extension.
+
 The thesis said "if the tape is read once, do not build it". Built as a visitor that constructs the
-Python objects during the walk, with the certified tape untouched and the object digest and all
+Python objects during the walk, with the product tape untouched and the object digest and all
 refusals verified equal:
 
 | | all ten | held-out six | shapes |
@@ -195,6 +269,11 @@ The visitor's sources are kept as evidence at `probes/bench/python-delivery/visi
 are not in the kernel and not built.
 
 ## The profile: what the remaining gap is made of
+
+**Build.** the diagnostic walk image byte-equal to the product walk and the yyjson copy
+byte-equal to its pinned source, in the session the ratios above come from; the phase
+breakdown is that session's per-stage instrumentation, and the run is not one of the
+tracked result directories.
 
 Decomposed in one session, one extension, with the diagnostic walk image byte-equal to the product
 walk and the yyjson copy byte-equal to its pinned source; product parse reproduced to 0–2%.
@@ -237,6 +316,10 @@ stores (~0.97). **There is no single-term path to Python parity.**
 
 ## Sixth iteration: the builder's call shapes — 1.161 → 1.063, bar met
 
+**Build.** `run-ab-legacy`/`run-ab2-legacy` (legacy builder, all ten 1.1608 and
+1.1614) and `run-ab-fast`/`run-ab2-fast` (fast builder, 1.0634 and 1.0652), all four
+`module_sha256=71a6ee8f…`: one extension per session, so the A/B is same-binary.
+
 The profile put ~4-5 points in the builder. The fix is call shape, not algorithm, and the isolated
 costs say why:
 
@@ -276,16 +359,22 @@ growth they remove.
 was 1.2112 — a session difference, not a code one. The claim is the **same-binary A/B** (9.2%
 improvement), and the parity comparison is this session's yyjson arm.
 
-Integrity: certified archive byte-identical (`766222930…`), deliver archive `974dd0a7…`, digests equal
-across stdlib/certified/deliver/yyjson on all ten, 16/16 refusals matching reason and offset. The
+Integrity: product archive byte-identical (`766222930…`), deliver archive `974dd0a7…`, digests equal
+across stdlib/product/deliver/yyjson on all ten, 16/16 refusals matching reason and offset. The
 extension builds here (CPython 3.14).
 
 ## Seventh iteration: the number converter, and the two wins have not yet met
 
+**Build.** the after column is `run-final4` (`module_sha256=d29dbc8b…`): all ten
+1.1749, and its per-document delivery ratios are the table's — numeric 1.0222, geo
+1.3714, dense 1.2155.  The before column (1.2111) is not among the tracked results:
+it is the converter lane's session on a tree without the builder fast paths, which is
+exactly the caveat this section states.
+
 A word-at-a-time carry path replaces the scalar digit scan in the delivery walk, with the scalar form
 retained for every shape outside 16-digit integers and ≤15-digit decimals. Fallback rate **0 of
 167,744 corpus numbers**; 200,572 adversarial lexemes agree on acceptance, type, bigint flag and
-payload bits; the certified archive is byte-identical.
+payload bits; the product archive is byte-identical.
 
 | doc | before | after | conversion-free floor |
 |---|---:|---:|---:|
@@ -307,9 +396,16 @@ about Python ≤1.0 should be made from either figure alone.
 
 ## The merged tree: 1.080, gates clean, and where the last 8% sits
 
+**Build.** `80df2bb` from a fresh clone: `run-merged` and `run-merged-2`
+(`module_sha256=d907d2c1…`, all ten 1.0799 and 1.0781) with `run-merged-legacy`
+(1.1827) in the same extension, and the build record in
+`probes/bench/python-delivery/results/build-info.txt` — `clang 21.1.8`,
+`-O3 -march=x86-64-v3 -mpclmul`, `flat_validate=1`, product archive
+`766222930…`, yyjson 0.13.0.
+
 `80df2bb` — builder fast paths **and** word-at-a-time carried numbers, in one binary, from a fresh
-clone. Certified archive byte-identical (`766222930…`, enforced by the build), digests equal across
-stdlib/certified/carried/yyjson on all ten, 16/16 refusals.
+clone. Product archive byte-identical (`766222930…`, enforced by the build), digests equal across
+stdlib/product/carried/yyjson on all ten, 16/16 refusals.
 
 | | run 1 | run 2 |
 |---|---:|---:|
@@ -341,8 +437,13 @@ document where our construction is slower than the comparator's.
 
 ## Carrying container counts: helps dense, costs the small documents
 
+**Build.** the two runs behind this table are not among the tracked results — the page
+labels them `final-1` and `final-2`, and no result directory carries those figures — so
+the build is the record this section itself states: the delivery entry with the count
+patch, the product archive byte-identical, 10/10 digests, 16/16 refusals.
+
 The producer can patch a container's open record with its element count at close, so the builder
-pre-sizes with no scratch growth or copy. Built for the delivery entry only; certified archive
+pre-sizes with no scratch growth or copy. Built for the delivery entry only; product archive
 byte-identical; 10/10 digests; 16/16 refusals.
 
 | run | all ten | held-out | shapes | dense full | dense build |
@@ -367,10 +468,14 @@ count the builder lacks.
 
 ## The string fix alone: 1.070, and dense under 1.25
 
+**Build.** `run-nocount-1` and `run-nocount-2` (`module_sha256=1b2c2062…`, all ten
+1.0700 and 1.0717), with `verify-nocount` the same module re-checking the archive —
+the one-character-body builder fix and nothing else, product archive `766222930…`.
+
 The count machinery is reverted byte-for-byte; the only change is seven lines in the builder — a
 one-character body returns `PyUnicode_FromStringAndSize` (CPython's cached single-character object),
 which is the common case for `dense`'s `"n"` key. Everything else keeps `PyUnicode_New` plus one
-copy, and the certified archive is byte-identical (`766222930…`).
+copy, and the product archive is byte-identical (`766222930…`).
 
 | | run 1 | run 2 | prior merged |
 |---|---:|---:|---:|
@@ -379,7 +484,7 @@ copy, and the certified archive is byte-identical (`766222930…`).
 | shapes four | **1.0484** | **1.0411** | 1.0590 |
 | **dense full** | **1.1935** | **1.1831** | 1.3129 |
 | dense build | 1.0991 | 1.0640 | 1.2428 |
-| deliver/certified | 0.8525 | 0.8556 | 0.8587 |
+| deliver/product | 0.8525 | 0.8556 | 0.8587 |
 
 Per document: api 1.040, config 1.027, log 1.032, unicode 1.021, nested 0.876, numeric **0.998** —
 and the remaining above-1 documents are `geo` 1.263, `escaped-32k` 1.197, `dense` 1.183,
@@ -390,6 +495,11 @@ exactly as predicted. **This is the best measured Python position: 1.070 all ten
 1.048 shapes.**
 
 ## The carried-number scan was the term; Eisel-Lemire is not
+
+**Build.** the before/after session this table reports is not among the tracked result
+directories by its figures; the tracked `numfast-base`, `numfast-base2`, `numfast-base3`
+(`module_sha256=3a2613c1…`) and `numfast-div1`, `numfast-div2` (`ae04dff3…`) runs are the
+walk-kind bracket's arms, not this full-delivery pair.
 
 The walk-kinds bracket put **10.7 ns per number** on `geo` — 3.59 of 4.40 ns/entry, one number per
 three entries — and 5.33 on `numeric`, against yyjson's 0.4-2.2. The named suspect was the
@@ -439,7 +549,7 @@ ordinary form.
 The delivery module is also compared to CPython itself: 333,106 corpus and adversarial numbers and
 164,954 from the second fuzz are delivered with **0 mismatches**, bit for bit (`-0.0` included).
 24,096 and 24,525 of the adversarial lexemes overflow binary64, which the entry refuses by contract
-where `json` returns `inf`; those refusals are counted separately. Certified archive byte-identical
+where `json` returns `inf`; those refusals are counted separately. Product archive byte-identical
 (`766222930…`); delivery archive `a08ccaf9…`; 10/10 object digests; 16/16 refusals.
 
 ### What it moved
@@ -478,6 +588,9 @@ walk's own byte-at-a-time floor.
 
 ## Eisel-Lemire tried and rejected; the digits pack helps, allocation caps it
 
+The build is the one named in the section above: the same session's before/after arms,
+with the Eisel-Lemire fast path selectable at `FLAT_NUM_EL=1` and off by default.
+
 An Eisel-Lemire fast path was implemented, measured and **rejected on speed**: 4.46–5.36 ns per
 lexeme against the exact-power division's 2.65, with its guard window firing on 14 of `geo`'s 6,886
 floats and 4 undecidable ties in 200,572 fuzz lexemes. It remains selectable (`FLAT_NUM_EL=1`,
@@ -502,9 +615,14 @@ conversion buys ~1 point; it cannot take the average under 1.0 on its own.
 Bit-exactness was gated three ways: against the scalar converter (167,744 corpus + 200,572
 adversarial + 200,572 fresh lexemes, **0 mismatches**), against CPython's binary64 (333,106 + 164,954
 delivered numbers, `-0.0` included, **0 mismatches**), and on the overflow-refusal class
-(24,096/24,525 as contracted). Certified archive byte-identical; 10/10 digests; 16/16 refusals.
+(24,096/24,525 as contracted). Product archive byte-identical; 10/10 digests; 16/16 refusals.
 
 ## Seventh-plus iteration: key memoisation and the direct body record — 0.898
+
+**Build.** this iteration's figures are not among the tracked result directories: the
+gates it states are the build's record — product archive byte-identical, digests across
+all actors twice, 16/16 refusals, the C record/arena comparator over 270,000 grammar-aimed
+mutations plus 110,000 under AddressSanitizer, and 8,000 Python-side mutations.
 
 Three delivery-only changes, and one of them answers a question the bracket had left open:
 
@@ -532,7 +650,7 @@ Three delivery-only changes, and one of them answers a question the bracket had 
 | geo-64k | 1.2427 | 1.2805 | session noise |
 | **all ten** | **1.0741** | **0.8976 / 0.8974** | string change alone |
 
-**The average is under 1.0 with this change alone**, before the converter is added. Gates: certified
+**The average is under 1.0 with this change alone**, before the converter is added. Gates: product
 archive byte-identical, digests across all actors twice, 16/16 refusals, the C record/arena comparator
 over 270,000 grammar-aimed mutations plus 110,000 under AddressSanitizer with no report, and 8,000
 Python-side mutations.
@@ -544,6 +662,10 @@ left alone — rewriting it would be a new decoder with its own refusal-offset o
 
 ## Merged and confirmed: the average is under 1.0
 
+**Build.** `merge-ae7e0d1-1` and `merge-ae7e0d1-2` (`module_sha256=439e5769…`, all ten
+0.8993 and 0.9006) with `merge-ae7e0d1-gates` the gates run over the same module; the
+product archive is `766222930…` and the yyjson arm is the session's own.
+
 `ae7e0d1` — string work and the digits pack in one tree, clean clone, this session's own yyjson arm.
 
 | | run 1 | run 2 |
@@ -554,7 +676,7 @@ left alone — rewriting it would be a new decoder with its own refusal-offset o
 | parse | 1.7108 | 1.7056 |
 | build | **0.7383** | 0.7371 |
 
-Deliver is **0.711 of the certified arm in the same binary**.
+Deliver is **0.711 of the product arm in the same binary**.
 
 Per document, only two remain above 1.0 and **both on parse**:
 
@@ -564,12 +686,12 @@ Per document, only two remain above 1.0 and **both on parse**:
 | escaped-32k | **1.016** | 2.228 | 0.744 |
 | api 0.833, config 0.805, log 0.786, unicode 0.710, dense 0.989, escaped-1m 0.907, nested 0.887, numeric 0.950 | | | |
 
-Gates: certified archive byte-identical and build-enforced, digests across all four actors on 10/10,
+Gates: product archive byte-identical and build-enforced, digests across all four actors on 10/10,
 16/16 refusals, the record/arena comparator over 270,000 mutations and 110,000 under ASan, 8,000
 Python-side mutations.
 
 **One pre-existing observation, recorded rather than hidden**: 20 of the 8,000 malformed inputs are
 refused by both arms with a *different reason and offset* (e.g. `"\ud83d\ud}}}"` → `unpaired_surrogate`
-vs `bad_escape`). The delivery outcome equals the base walk's on those bytes and the certified archive
+vs `bad_escape`). The delivery outcome equals the base walk's on those bytes and the product archive
 is byte-identical, so this tree did not introduce it and no corpus refusal row is affected — but it is
 a real difference between the two refusal paths and belongs in the record.

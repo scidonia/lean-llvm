@@ -38,5 +38,5 @@ staged stream** (~1.0 ns/entry, +1.07 ms on `nested`), so:
 
 So "faster than yyjson in Python" needs a **number conversion ~5× faster** (10.7 → ~2 ns/number) on
 geo and numeric, and **cheaper string-body work** on the escaped and dense documents — not a
-rearranged entry stream. Gates held throughout: certified archive byte-identical, 10/10 digests,
+rearranged entry stream. Gates held throughout: product archive byte-identical, 10/10 digests,
 16/16 refusals, and the C comparator over records and arena across 240,000 fuzz mutations.
