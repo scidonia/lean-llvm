@@ -89,7 +89,9 @@ performance records named in `docs/json-competitor-remeasure.md`.
         "docs/json-native-tape-pipeline.md",
         "docs/json-python-delivery.md",
         "probes/bench/flat/endpoint-build.sh",
-        "docs/json-proof-obligations.md"
+        "docs/json-proof-obligations.md",
+        "docs/json-endpoint-parity.md",
+        "docs/json-cross-library-result.md"
       ],
       "profile": "Assurance",
       "workflow": "build-first",
@@ -210,7 +212,7 @@ performance records named in `docs/json-competitor-remeasure.md`.
         "P9"
       ],
       "ownedPaths": [
-        "probes/install/",
+        "probes/install/direct-ir/",
         "probes/bench/direct-ir/"
       ],
       "profile": "Standard",
@@ -329,6 +331,28 @@ performance records named in `docs/json-competitor-remeasure.md`.
         "the release decision names which of the three release conditions each result satisfies"
       ],
       "commit": "JSON: measure the repaired binary against the comparators"
+    },
+    {
+      "id": "P16",
+      "title": "The validate-only body's refinement",
+      "outcome": "`flatValidateBody_refines` is proved: the validate-only C body's gate outcome is the model's, so the fast lane's certification no longer rests on an unproved body check; the lowering gap between the captured fixture and the emitted body is closed or stated where the theorem reads it.",
+      "dependsOn": [
+        "P2",
+        "P4"
+      ],
+      "ownedPaths": [
+        "LeanLLVM/JSON/Refinement/JsonTapeValidateBodyIR.lean",
+        "probes/install/ir/json-tape-validate.strip.tsv",
+        "probes/install/ir/json-tape-validate.rewrites.tsv"
+      ],
+      "profile": "Assurance",
+      "workflow": "build-first",
+      "evidence": [
+        "the refinement theorem and its axiom pin",
+        "both validation arms and the corpus unchanged by the proof's target",
+        "the lowering correspondence from the captured fixture to the emitted body is stated, not assumed"
+      ],
+      "commit": "JSON: refine the validate-only body"
     }
   ]
 }
