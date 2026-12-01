@@ -34,6 +34,9 @@ def constStr : Const → String
   | .null => "Const.null" | .undef => "Const.undef" | .poison => "Const.poison"
   | .splat n w v => s!"(Const.splat {n} {w} {hexOf w v})"
   | .vector w lanes => s!"(Const.vector {w} [{String.intercalate ", " (lanes.map (hexOf w))}])"
+  | .vectorPoison w lanes =>
+      s!"(Const.vectorPoison {w} [{String.intercalate ", " (lanes.map fun l =>
+        match l with | some v => s!"(some {hexOf w v})" | none => "none")}])"
   | .float b => s!"(Const.float {hexOf 64 b})"
 
 def opStr : Operand → String
