@@ -73,6 +73,16 @@
 #define FLAT_WALK_POL leanllvm_json_walk_flat_pol
 #endif
 
+/* A capture hook for the staging fixture: when the translation unit is built
+   with `FLAT_DUMP_IR` the entry hands the staged stream to this function just
+   before the walk.  The build without the macro has no reference to it. */
+#ifdef FLAT_DUMP_IR
+void leanllvm_json_tape_flat_dump_ir(const uint8_t *doc, uint64_t n,
+                                     const uint32_t *ep, uint64_t nep,
+                                     const uint32_t *xp, uint64_t nxp,
+                                     int any_hi, int has_xp);
+#endif
+
 /* Diagnostic ablations of the staging pass.  `UTF8` skips the whole-document
    validation call; `ESCLIST` skips the escape-list build.  `ESCLIST_GATE`
    skips a block's escape-list call when the block holds neither a control nor
@@ -505,6 +515,11 @@ uint64_t FLAT_ENTRY_NAME(const uint8_t *data, uint64_t n,
     any_hi = !ascii_doc && tw_has_nonchar_byte(data, n);
 #else
     any_hi = nquote != 0 && tw_has_nonchar_byte(data, n);
+#endif
+
+#ifdef FLAT_DUMP_IR
+    leanllvm_json_tape_flat_dump_ir(data, n, ep, k, xp, nxp, any_hi,
+                                    !FLAT_ABLATE_ESCLIST);
 #endif
 
 #ifdef FLAT_STAGE1_ONLY
