@@ -73,7 +73,9 @@ def recordToken (w : UInt64) : Token :=
   | 10 => .string s
   | _ => .null s
 
-/-- The producer's input bound: a record holds 30-bit offsets. -/
+/-- The producer's input bound, `kernel/json/tape_native.h`'s
+`TAPE_INPUT_BOUND`: a record holds 30-bit offsets.  This is the one constant
+both the Lean entry and the C entry name. -/
 def nativeInputBound : Nat := 2 ^ 30 - 1
 
 /-! ### The result -/
@@ -183,6 +185,54 @@ def decodeNativeOut (l : Limits) (input out : ByteArray) : Except ParseError Nat
       match parseBytes l input with
       | .error e => .error e
       | .ok _ => .error (producerRefusal status reason offset found lit)
+
+/-! ### The packed object's header
+
+The adapter writes two 64-bit words before the records
+(`kernel/json/tape_abi.c`): the outcome word
+`status | reason << 8 | found << 16 | lit << 24`, and the refusal's offset.  The
+accessors below are `decodeNativeOut`'s reads of those words, named so the
+execution's header is a definition rather than an expression repeated at every
+consumer.  `tapeHeaderBytes` and `tapeRecordBytes` are the adapter's
+`TAPE_ABI_HEADER_BYTES` and `TAPE_ABI_RECORD_BYTES`. -/
+
+/-- The packed object's header size, the adapter's first two 64-bit words. -/
+def tapeHeaderBytes : Nat := 16
+
+/-- The packed object's record size, one little-endian 64-bit word. -/
+def tapeRecordBytes : Nat := 8
+
+/-- The returned status: the low byte of the header word. -/
+@[inline] def statusOf (out : ByteArray) : Nat := (readWord out 0 &&& 0xFF).toNat
+
+/-- The refusal reason: the second byte of the header word. -/
+@[inline] def reasonOf (out : ByteArray) : Nat := ((readWord out 0 >>> 8) &&& 0xFF).toNat
+
+/-- The offending byte: the third byte of the header word. -/
+@[inline] def foundOf (out : ByteArray) : UInt8 :=
+  ((readWord out 0 >>> 16) &&& 0xFF).toUInt8
+
+/-- The literal discriminator: the fourth byte of the header word. -/
+@[inline] def litOf (out : ByteArray) : Nat :=
+  ((readWord out 0 >>> 24) &&& 0xFF).toNat
+
+/-- The refusal's offset: the second header word. -/
+@[inline] def offsetOf (out : ByteArray) : UInt64 := readWord out 8
+
+/-- `decodeNativeOut` as its four header reads and its two branches.  The
+success branch reads no reference; the refusal branch replays it. -/
+theorem decodeNativeOut_unfold (l : Limits) (input out : ByteArray) :
+    decodeNativeOut l input out =
+      match statusOf out with
+      | 0 => .ok { input := input, buffer := out, count := (out.size - 16) / 8 }
+      | _ =>
+          match parseBytes l input with
+          | .error e => .error e
+          | .ok _ =>
+              .error (producerRefusal (statusOf out) (reasonOf out)
+                (offsetOf out) (foundOf out) (litOf out)) := by
+  unfold decodeNativeOut statusOf reasonOf foundOf litOf offsetOf
+  rfl
 
 /-- **The native entry.**  One call to the native producer, and the packed tape
 or the reference parser's refusal of the same bytes, decoded by

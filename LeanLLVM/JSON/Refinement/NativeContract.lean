@@ -25,9 +25,10 @@ fallback, where the replay accepted, so it is the producer's reason word rather
 than the reference's judgment.  That fallback is reached only when the replay
 accepts, which `NativeParserCorrect` rules out for a producer refusal.
 
-What is not claimed.  `NativeParserCorrect` is not inhabited: no theorem here
-mentions `nativeTapeRun`, and the producer, the walk and the ABI entry are what
-would discharge the hypothesis.  A limit outcome is a policy verdict, not a
+What is not claimed unconditionally.  `NativeParserCorrect` is not inhabited
+without premises: no theorem here mentions `nativeTapeRun`; `NativeEntry`'s
+`nativeParserCorrect_of_sound` inhabits it from `NativeRunRefines` and
+`ProducerSound`.  A limit outcome is a policy verdict, not a
 validity verdict — `inputTooLong`, `depthExceeded` and `outOfCapacity` say
 nothing about whether the bytes are valid JSON, exactly as in `parseRef_sound`,
 whose two clauses cover a successful parse and `.invalid` only.  Only `invalid`
