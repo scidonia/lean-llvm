@@ -88,7 +88,8 @@ performance records named in `docs/json-competitor-remeasure.md`.
         "docs/json-validate-only-obligation.md",
         "docs/json-native-tape-pipeline.md",
         "docs/json-python-delivery.md",
-        "probes/bench/flat/endpoint-build.sh"
+        "probes/bench/flat/endpoint-build.sh",
+        "docs/json-proof-obligations.md"
       ],
       "profile": "Assurance",
       "workflow": "build-first",
@@ -189,7 +190,6 @@ performance records named in `docs/json-competitor-remeasure.md`.
       ],
       "ownedPaths": [
         "LeanLLVM/JSON/ParseNative.lean",
-        "LeanLLVM/JSON/Refinement/NativeEntry.lean",
         "LeanLLVM.lean"
       ],
       "profile": "Assurance",
@@ -250,7 +250,12 @@ performance records named in `docs/json-competitor-remeasure.md`.
       "dependsOn": [],
       "ownedPaths": [
         "kernel/json/tape_flat_walk.c",
-        "kernel/json/tape_abi.c"
+        "kernel/json/tape_abi.c",
+        "probes/bench/flat/sentinel-bound.sh",
+        "probes/bench/flat/sentinel_check.c",
+        "probes/bench/flat/sentinel-bound/",
+        "probes/bench/native-tape.sh",
+        "LeanLLVM/JSON/Refinement/NativeEntry.lean"
       ],
       "profile": "Assurance",
       "workflow": "build-first",
@@ -260,6 +265,70 @@ performance records named in `docs/json-competitor-remeasure.md`.
         "both validation arms and the corpus stay green, refusals included"
       ],
       "commit": "JSON: bound the walk's reads at the input's end"
+    },
+    {
+      "id": "P13",
+      "title": "The walk resumes the reference grammar",
+      "outcome": "The native frames are interpreted as pending reference array or object tails: after a successful array element, with any valid outer stack and prior output, the reference continuation resumes at the correct byte and its output gains exactly the records consumed. A comma, a closing bracket, a refusal and end of input are covered, nesting follows by instantiation, and the invariant yields acceptance equivalence and token agreement for the words the producer returned.",
+      "dependsOn": [
+        "P1",
+        "P3",
+        "P8"
+      ],
+      "ownedPaths": [
+        "LeanLLVM/JSON/Refinement/JsonTapeArrayResume.lean",
+        "tests/tape-array-resume.lean"
+      ],
+      "profile": "Assurance",
+      "workflow": "build-first",
+      "evidence": [
+        "the driver lemma resumes at the correct byte with exactly the consumed records",
+        "a nested array inside an object follows by instantiation",
+        "acceptance equivalence and token agreement for produced words are stated from the invariant"
+      ],
+      "commit": "JSON: resume the reference grammar from the walk's frames"
+    },
+    {
+      "id": "P14",
+      "title": "Genuine halts and genuine refusals",
+      "outcome": "Using the landed step_rank and cursor bound, actual halt outcomes differ from the fuel fallback, including errors propagated by walkBody; and every genuine model refusal carries a non-zero status, so ModelRefusalStatus is a theorem rather than a premise. The two statements stay distinct: the fuel fallback already has non-zero status.",
+      "dependsOn": [
+        "P3",
+        "P8"
+      ],
+      "ownedPaths": [
+        "LeanLLVM/JSON/Refinement/JsonTapeOutcome.lean",
+        "tests/tape-outcome.lean"
+      ],
+      "profile": "Assurance",
+      "workflow": "build-first",
+      "evidence": [
+        "fuel adequacy proved from step_rank and the cursor bound",
+        "ModelRefusalStatus proved from the refusal constructors",
+        "the fallback and genuine refusal statements are separate theorems"
+      ],
+      "commit": "JSON: prove the genuine halts and the genuine refusals"
+    },
+    {
+      "id": "P15",
+      "title": "The held-out comparison on the repaired binary",
+      "outcome": "The fixed validated entry is run on the same host and in the same session as the comparators with matching output work, and the release decision cites that run's source revision, flags, linked object and executable hashes, per-document ratios and suite aggregate. The historical ratios 0.910 and 0.895 are named as history, not as the repaired binary's result.",
+      "dependsOn": [
+        "P4",
+        "P12"
+      ],
+      "ownedPaths": [
+        "probes/bench/heldout-run.sh",
+        "docs/json-competitor-remeasure.md"
+      ],
+      "profile": "Assurance",
+      "workflow": "build-first",
+      "evidence": [
+        "the run records revision, flags, object and executable hashes",
+        "per-document ratios and aggregate are from the repaired binary",
+        "the release decision names which of the three release conditions each result satisfies"
+      ],
+      "commit": "JSON: measure the repaired binary against the comparators"
     }
   ]
 }
