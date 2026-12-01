@@ -287,7 +287,10 @@ performance records named in `docs/json-competitor-remeasure.md`.
       "evidence": [
         "the driver lemma resumes at the correct byte with exactly the consumed records",
         "a nested array inside an object follows by instantiation",
-        "acceptance equivalence and token agreement for produced words are stated from the invariant"
+        "acceptance equivalence and token agreement for produced words are stated from the invariant",
+        "the item lands partial: the after-value drivers, reverse-tail lemmas, both nesting theorems and the from-invariant local results are proved",
+        "the unconditional whole-run acceptance equivalence and producer-quantified token agreement remain P17, not claimed",
+        "a conditional composition was withdrawn after review found its premise refutable on the fixture"
       ],
       "commit": "JSON: resume the reference grammar from the walk's frames"
     },
