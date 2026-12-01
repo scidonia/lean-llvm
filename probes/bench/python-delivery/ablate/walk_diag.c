@@ -61,6 +61,23 @@
 #ifndef FLAT_ABLATE_BODYVALID
 #define FLAT_ABLATE_BODYVALID 0
 #endif
+/* Diagnostic: deliver every key and string as a fixed one-character source
+   span, skipping the whole body path (classification, expansion, policy).
+   The records differ, so only a labelled timing run may use it; it prices the
+   per-body work the walk does for a document whose bodies need none. */
+#ifndef FLAT_ABLATE_BODY
+#define FLAT_ABLATE_BODY 0
+#endif
+/* Diagnostic: skip the arena expansion of an escaped body (deliver its source
+   bytes instead) or the decoded-body policy scan.  Both change the delivered
+   records or the policy verdicts, so only a labelled timing run may use
+   them. */
+#ifndef FLAT_ABLATE_DECODE
+#define FLAT_ABLATE_DECODE 0
+#endif
+#ifndef FLAT_ABLATE_DECODEDSCAN
+#define FLAT_ABLATE_DECODEDSCAN 0
+#endif
 #ifndef FLAT_BODYVAL_TABLE
 #define FLAT_BODYVAL_TABLE 0
 #endif
@@ -149,6 +166,15 @@
 #define FLAT_ABLATE_CARRY 0
 #endif
 
+/* Diagnostic: the unescaped body is handled at the call site.  The escape
+   list's step and the one-word record are the same expressions `walk_body`
+   executes for a body it does not expand; only the call and its frame are
+   removed.  When the body does carry an escape entry the call is made as
+   before, so the arm's records are the product's byte for byte. */
+#ifndef FLAT_INLINE_BODY_FAST
+#define FLAT_INLINE_BODY_FAST 0
+#endif
+
 /* The stage-2 unit's entry is renamed so the inclusion does not collide with
    the standalone `stage2.o`, exactly as `tape_walk.c` does. */
 #ifndef FLAT_STAGE2_NAME
@@ -198,6 +224,10 @@ static inline void tw_push2(FlatWriter *t, uint64_t a, uint64_t b) {
     t->rec[t->count++] = a;
     t->rec[t->count++] = b;
 #else
+    /* Diagnostic: the carried-number record's two stores are priced with the
+       same switch as the one-word records, so `nostore` removes every store
+       the walk makes.  The macro is 0 in the identity build, which is why
+       this text still produces the product walk object. */
     (void)a;
     (void)b;
     t->count += 2;
@@ -327,13 +357,220 @@ static inline loads_sink_status tw_number_carried(FlatWriter *t, uint64_t o,
     return LOADS_SINK_OK;
 }
 
-/* Validate one number lexeme and carry its value in one pass.  The grammar,
-   the type rule and the refusal index are `num_grammar`'s.  An integer that
-   does not fit int64 sets `*bigint`; a decimal uses the certified tier-1
+/* The word-at-a-time carry, for the shapes that dominate documents: an
+   integer of at most sixteen digits, or a decimal whose integer and fraction
+   runs each end inside a single eight-byte load.  The digit runs come from a
+   byte-wise range test and `ctz`, their values from the packed-digit multiply,
+   and the mantissa is the same `ip * 10^fdig + fr` the scalar form builds.
+   A decimal is converted either by the exact-power division or by one 128-bit
+   multiply against the normalised power of ten (`num_el_el1`), which reports
+   when its rounding-bound test cannot decide the last bit so the scalar
+   form's exact tier answers; every variant returns the same binary64.  Every
+   shape this form does not fully decide -- an exponent, a wider run, a leading
+   zero, an integer past sixteen digits -- returns 0 and the scalar form below
+   answers, with its grammar, its payload and its refusal index.  The caller's
+   padded window makes the loads safe: `TAPE_PAD_AFTER` is 128 bytes. */
+#ifndef FLAT_FAST_CARRY
+#define FLAT_FAST_CARRY 1
+#endif
+/* The decimal tier's conversion.  0 keeps the exact-power division, one IEEE
+   divide per lexeme.  1 uses the deferred Eisel-Lemire entry: one 128-bit
+   multiply by the normalised significand of 10^-frac, with the low half
+   recomputed only when the guard slice lands on the rounding bound, and a 0
+   (undecidable tie, or a value outside the table) left to the scalar form's
+   exact tier.  Both return the same binary64.  The division is the default
+   because it measures faster here: on EPYC 9B45 the divide's throughput is
+   below the multiply-and-pack sequence's uop count, and `num_bench` prices
+   the Eisel-Lemire tier 2.7 ns above the division on the short decimals. */
+#ifndef FLAT_NUM_EL
+#define FLAT_NUM_EL 0
+#endif
+#ifndef FLAT_NUM_STATS
+#define FLAT_NUM_STATS 0
+#endif
+
+#if FLAT_NUM_STATS
+/* Diagnostic counters, defined weak in both walk instances so the link keeps
+   one object and the entry's chosen instance adds to it.  The product build
+   defines none of them. */
+__attribute__((weak)) unsigned long long leanllvm_num_fast_total;
+__attribute__((weak)) unsigned long long leanllvm_num_slow_total;
+__attribute__((weak)) unsigned long long leanllvm_num_pow_total;
+__attribute__((weak)) unsigned long long leanllvm_num_el1_total;
+__attribute__((weak)) unsigned long long leanllvm_num_todouble_total;
+__attribute__((weak)) unsigned long long leanllvm_num_bigint_total;
+#endif
+
+#if FLAT_FAST_CARRY
+static inline uint64_t numf_load8(const uint8_t *p) {
+    uint64_t w;
+    __builtin_memcpy(&w, p, sizeof w);
+    return w;
+}
+
+/* One high bit per byte holding an ASCII digit.  A byte at or above 0x80 is
+   excluded before the range test so it cannot carry into a neighbour's
+   test. */
+static inline uint64_t numf_digit_high(uint64_t w) {
+    uint64_t lo = w & 0x7F7F7F7F7F7F7F7FULL;
+    return (lo + 0x5050505050505050ULL) &
+           ~(lo + 0x4646464646464646ULL) & 0x8080808080808080ULL &
+           ~(w & 0x8080808080808080ULL);
+}
+
+static inline unsigned numf_leading_digits(uint64_t w) {
+    uint64_t dh = numf_digit_high(w);
+    if (dh == 0x8080808080808080ULL) return 8;
+    return (unsigned)(__builtin_ctzll(~dh & 0x8080808080808080ULL) >> 3);
+}
+
+/* The low `n` bytes of `w` read as decimal digits, byte 0 most significant,
+   with every byte above the run zero.  maddubs/madd combine all eight lanes
+   in two instructions; the '0' bias of exactly `n` digit lanes is subtracted
+   afterwards, so a zero lane contributes nothing and no lane can saturate. */
+static const uint32_t NUMF_DIGIT_BIAS[9] = {
+    0u, 48u, 528u, 5328u, 53328u, 533328u, 5333328u, 53333328u, 533333328u
+};
+
+__attribute__((always_inline)) static inline uint64_t
+numf_digits8(uint64_t w, unsigned n) {
+    __m128i v = _mm_cvtsi64_si128((long long)w);
+    __m128i t = _mm_maddubs_epi16(v, _mm_set1_epi16(0x010A));
+    __m128i q = _mm_madd_epi16(t, _mm_set1_epi32(100 | (1 << 16)));
+    uint64_t raw = (uint32_t)_mm_cvtsi128_si32(q) * 10000u +
+                   (uint32_t)_mm_extract_epi32(q, 1);
+    return raw - NUMF_DIGIT_BIAS[n];
+}
+
+/* 1 and a complete payload for a lexeme this form decides, 0 otherwise.  A 0
+   leaves every output untouched; the scalar form resets them anyway. */
+__attribute__((always_inline)) static inline int
+num_carried_fast(const uint8_t *p, uint64_t n,
+                 int *is_float, int *bigint, uint64_t *payload) {
+    uint64_t i = 0, mant, idig;
+    unsigned n1, n2, nf;
+    uint64_t w1, w2;
+    int neg = 0, neg_frac = 0;
+
+    if (n == 0 || n > 18) return 0;
+    if (p[0] == '-') {
+        neg = 1;
+        i = 1;
+        if (i == n) return 0;
+    }
+    w1 = numf_load8(p + i);
+    n1 = numf_leading_digits(w1);
+    if (n1 == 0) return 0;
+    /* `0` is the whole integer part, or the lexeme is not this form's. */
+    if (p[i] == '0' && n1 != 1) return 0;
+    if (n1 < 8) {
+        mant = numf_digits8(w1 << (8u * (8u - n1)), n1);
+        idig = n1;
+        i += n1;
+    } else {
+        w2 = numf_load8(p + i + 8);
+        n2 = numf_leading_digits(w2);
+        if (n2 == 8) {
+            /* Exactly sixteen digits; only an integer takes them all. */
+            if (i + 16 != n) return 0;
+            mant = numf_digits8(w1, 8) * 100000000ULL + numf_digits8(w2, 8);
+            idig = 16;
+            i += 16;
+            goto have_digits;
+        }
+        mant = numf_digits8(w1, 8) * NUMF_EL1_P10[n2];
+        if (n2) mant += numf_digits8(w2 << (8u * (8u - n2)), n2);
+        idig = 8 + n2;
+        i += 8 + (uint64_t)n2;
+    }
+
+have_digits:
+    if (i < n && p[i] == '.') {
+        i++;
+        nf = 0;
+        if (i >= n) return 0;
+        {
+            uint64_t wf = numf_load8(p + i);
+            nf = numf_leading_digits(wf);
+            if (nf == 0 || nf == 8) return 0;
+            if (mant > UINT64_MAX / NUMF_EL1_P10[nf]) return 0;
+            mant = mant * NUMF_EL1_P10[nf] +
+                   numf_digits8(wf << (8u * (8u - nf)), nf);
+            neg_frac = (int)nf;
+            i += (uint64_t)nf;
+        }
+    } else if (i != n) {
+        return 0;
+    }
+    if (i != n) return 0;
+
+    if (neg_frac == 0) {
+        /* At most sixteen digits, so no `u64` overflow and no integer past
+           int64: the scalar form's two sign branches only. */
+        if (!neg) {
+            *payload = mant;
+        } else {
+            *payload = (uint64_t)(-(int64_t)mant);
+        }
+        *is_float = 0;
+        *bigint = 0;
+#if FLAT_ABLATE_CARRY == 1
+        /* Diagnostic: the scan and the record are kept, the conversion is
+           skipped, so this arm prices the conversion alone. */
+        *payload = 0;
+#endif
+#if FLAT_NUM_STATS
+        leanllvm_num_fast_total++;
+#endif
+        return 1;
+    }
+    /* Only the tier both conversions decide exactly: at most fifteen digits,
+       so the mantissa is below 2^53, and a decimal exponent of at most 22. */
+    if (idig + (uint64_t)neg_frac > 15 || neg_frac > 22) return 0;
+#if FLAT_FAST_CARRY == 2 || FLAT_ABLATE_CARRY == 1
+    /* Diagnostic: the word path's scan without the conversion, so a run prices
+       the conversion separately from the digit extraction.  The carry
+       ablation reuses the same shape for a decimal. */
+    *payload = 0;
+#elif FLAT_NUM_EL
+    {
+        /* The top slice of the 128-bit product is the correctly rounded
+           significand unless it lands within the rounding-bound window, where
+           `num_el_el1` re-multiplies with the low half.  A 0 there is a tie
+           this form cannot prove, and the scalar form's exact tier answers;
+           no output has been written yet. */
+        double d;
+        if (!num_el_el1(mant, -(int64_t)neg_frac, &d)) return 0;
+        if (neg) d = -d;
+        __builtin_memcpy(payload, &d, sizeof d);
+    }
+#else
+    {
+        double d = (double)mant / NUMF_EL1_POW10[neg_frac];
+        if (neg) d = -d;
+        __builtin_memcpy(payload, &d, sizeof d);
+    }
+#endif
+    *is_float = 1;
+    *bigint = 0;
+#if FLAT_NUM_STATS
+    leanllvm_num_fast_total++;
+    leanllvm_num_pow_total++;
+#endif
+    return 1;
+}
+#endif
+
+/* The general form: validate the grammar, then convert.  It is out of line
+   because the word path above decides the shapes documents carry, and its
+   registers should not be spilled on this frame's account.  The grammar, the
+   type rule and the refusal index are `num_grammar`'s.  An integer that does
+   not fit int64 sets `*bigint`; a decimal uses the certified tier-1
    exact-power conversion when at most 19 digits and an in-range exponent make
    it applicable, and the exact general conversion otherwise. */
-static int num_carried(const uint8_t *p, uint64_t n, size_t *err,
-                       int *is_float, int *bigint, uint64_t *payload) {
+__attribute__((noinline)) static int
+num_carried_slow(const uint8_t *p, uint64_t n, size_t *err,
+                 int *is_float, int *bigint, uint64_t *payload) {
     uint64_t i = 0, ip = 0, idig = 0, fr = 0, fdig = 0;
     int neg = 0, isf = 0, iover = 0, fover = 0, eover = 0;
     int64_t exp10 = 0;
@@ -341,6 +578,9 @@ static int num_carried(const uint8_t *p, uint64_t n, size_t *err,
     *is_float = 0;
     *bigint = 0;
     *payload = 0;
+#if FLAT_NUM_STATS
+    leanllvm_num_slow_total++;
+#endif
     if (i < n && p[i] == '-') { neg = 1; i++; }
     if (i >= n) { *err = (size_t)i; return 0; }
     if (p[i] == '0') {
@@ -401,6 +641,9 @@ static int num_carried(const uint8_t *p, uint64_t n, size_t *err,
     if (!isf) {
         if (iover || idig > 19) {
             *bigint = 1;
+#if FLAT_NUM_STATS
+            leanllvm_num_bigint_total++;
+#endif
         } else if (!neg && ip <= (uint64_t)INT64_MAX) {
             *payload = ip;
         } else if (neg && ip <= (uint64_t)INT64_MAX + 1) {
@@ -409,6 +652,9 @@ static int num_carried(const uint8_t *p, uint64_t n, size_t *err,
                            : (uint64_t)(-(int64_t)ip);
         } else {
             *bigint = 1;
+#if FLAT_NUM_STATS
+            leanllvm_num_bigint_total++;
+#endif
         }
         return 1;
     }
@@ -425,21 +671,70 @@ static int num_carried(const uint8_t *p, uint64_t n, size_t *err,
                                : (double)mant / NUMF_EL1_POW10[-eff];
                 d = neg ? -d : d;
                 memcpy(payload, &d, sizeof d);
+#if FLAT_NUM_STATS
+                leanllvm_num_pow_total++;
+#endif
                 return 1;
             }
             if (num_el_el1(mant, eff, &d)) {
                 d = neg ? -d : d;
                 memcpy(payload, &d, sizeof d);
+#if FLAT_NUM_STATS
+                leanllvm_num_el1_total++;
+#endif
                 return 1;
             }
         }
         /* `to_double` reads the sign itself. */
         d = to_double(p, n);
         memcpy(payload, &d, sizeof d);
+#if FLAT_NUM_STATS
+        leanllvm_num_todouble_total++;
+#endif
     }
     return 1;
 #endif
 }
+
+/* Validate one number lexeme and carry its value in one pass.  The word path
+   decides the shapes documents carry; every other shape -- an exponent, a
+   wider run, a leading zero, a decimal it cannot prove -- is the out-of-line
+   general form's, with its grammar, payload and refusal index. */
+static int num_carried(const uint8_t *p, uint64_t n, size_t *err,
+                       int *is_float, int *bigint, uint64_t *payload) {
+    *is_float = 0;
+    *bigint = 0;
+    *payload = 0;
+#if FLAT_FAST_CARRY
+    if (num_carried_fast(p, n, is_float, bigint, payload)) return 1;
+#endif
+    return num_carried_slow(p, n, err, is_float, bigint, payload);
+}
+
+/* A diagnostic callable for the isolated number benchmark: the same function
+   the walk calls, with the same arguments. */
+#ifdef FLAT_NUM_EXPORT
+int FLAT_NUM_EXPORT(const uint8_t *p, uint64_t n, size_t *err, int *is_float,
+                    int *bigint, uint64_t *payload) {
+    return num_carried(p, n, err, is_float, bigint, payload);
+}
+#endif
+#if FLAT_FAST_CARRY && defined(FLAT_NUM_TRY_EXPORT)
+int FLAT_NUM_TRY_EXPORT(const uint8_t *p, uint64_t n, int *is_float,
+                        int *bigint, uint64_t *payload) {
+    return num_carried_fast(p, n, is_float, bigint, payload);
+}
+#endif
+#ifdef FLAT_NUM_ELSTAT_EXPORT
+/* Diagnostic: how often the deferred entry entered its rounding-bound window
+   and how often the exact re-multiply could not decide. */
+unsigned long long FLAT_NUM_ELSTAT_EXPORT(unsigned long long *undec,
+                                          unsigned long long *range) {
+    *undec = g_el_undec;
+    *range = g_el_range;
+    return g_el_window;
+}
+#endif
 #endif
 static inline loads_sink_status tw_boolean(void *ctx, uint64_t o, int value) {
     return tw_rec((FlatWriter *)ctx, value ? 7 : 8, o,
@@ -777,21 +1072,14 @@ static loads_result walk_body(Walk *w, OdCur *c, const uint8_t *win,
 #elif FLAT_DELIVER
     /* Carried strings: an escaped body is decoded once into the caller's
        arena at the current cursor; an unescaped body stays a source span. */
-#if FLAT_ABLATE_EXPAND
-    /* Diagnostic: price the decode by advancing the escape-list cursor and
-       delivering the source span, writing no decoded bytes. */
     {
         uint64_t pos0 = (uint64_t)quote + 1;
         while (*xj < nxp && (uint64_t)xp[*xj] < pos0) (*xj)++;
-        while (*xj < nxp && (uint64_t)xp[*xj] < pos0 + len) (*xj)++;
-        form = 1;
-        outn = (size_t)len;
-    }
+#if FLAT_ABLATE_DECODE
+        if (0) {
 #else
-    {
-        uint64_t pos0 = (uint64_t)quote + 1;
-        while (*xj < nxp && (uint64_t)xp[*xj] < pos0) (*xj)++;
         if (*xj < nxp && (uint64_t)xp[*xj] < pos0 + len) {
+#endif
             uint64_t off = w->tw->arena_used;
             uint8_t *dst = w->tw->arena + off;
             form = s2_string_body(c, body, len, dst, &outn, xp, xj, nxp,
@@ -799,11 +1087,19 @@ static loads_result walk_body(Walk *w, OdCur *c, const uint8_t *win,
             if (form == 2) w->tw->arena_used = off + outn;
             scratch = dst;
         } else {
+#if !FLAT_POLICY
+            /* No policy instance is compiled for a document the prefilter
+               did not flag, and an unescaped body writes exactly the record
+               the general path would: the source span, tag 10.  Return it
+               here instead of walking the form/span/sink bookkeeping. */
+            c->b = saved;
+            tw_rec(w->tw, 10, quote, (uint64_t)close + 1);
+            return LOADS_OK;
+#endif
             form = 1;
             outn = (size_t)len;
         }
     }
-#endif
 #elif FLAT_ABLATE_EXPAND
     /* Diagnostic: every body is delivered as source bytes and decoded none. */
     form = 1;
@@ -842,7 +1138,10 @@ static loads_result walk_body(Walk *w, OdCur *c, const uint8_t *win,
         span = LOADS_SPAN_INPUT;
     } else {
         size_t nc = 0, sur = 0;
-        unsigned pol = tw_body_scan(scratch, outn, &nc, &sur);
+        unsigned pol = 0;
+#if !FLAT_ABLATE_DECODEDSCAN
+        pol = tw_body_scan(scratch, outn, &nc, &sur);
+#endif
         if (pol & TW_BODY_SURROGATE)
             return walk_invalid(w, LOADS_REASON_UNPAIRED_SURROGATE,
                                 (uint64_t)quote + 1 + (uint64_t)sur);
@@ -976,7 +1275,27 @@ key_body:
         close = ep[k++];
         if (close >= n)
             return walk_invalid(&w, LOADS_REASON_UNEXPECTED_END, p);
+#if FLAT_ABLATE_BODY
+        r = tw_rec(&tw, 10, p, (uint64_t)close + 1);
+        (void)walk_body;
+#else
+#if FLAT_INLINE_BODY_FAST && !FLAT_POLICY
+        {
+            uint64_t pos0 = (uint64_t)p + 1;
+            uint64_t blen = (uint64_t)close - (uint64_t)p - 1;
+            while (xj < nxp && (uint64_t)xp[xj] < pos0) xj++;
+            if (!(xj < nxp && (uint64_t)xp[xj] < pos0 + blen))
+                r = walk_sink(&w,
+                              tw_rec(&tw, 10, p, (uint64_t)close + 1),
+                              (uint64_t)p);
+            else
+                r = walk_body(&w, &c, win, scratch, xp, &xj, nxp, p, close,
+                              1);
+        }
+#else
         r = walk_body(&w, &c, win, scratch, xp, &xj, nxp, p, close, 1);
+#endif
+#endif
         if (r != LOADS_OK) return r;
     }
     goto expect_colon;
@@ -988,7 +1307,27 @@ string_value:
         close = ep[k++];
         if (close >= n)
             return walk_invalid(&w, LOADS_REASON_UNEXPECTED_END, p);
+#if FLAT_ABLATE_BODY
+        r = tw_rec(&tw, 10, p, (uint64_t)close + 1);
+        (void)walk_body;
+#else
+#if FLAT_INLINE_BODY_FAST && !FLAT_POLICY
+        {
+            uint64_t pos0 = (uint64_t)p + 1;
+            uint64_t blen = (uint64_t)close - (uint64_t)p - 1;
+            while (xj < nxp && (uint64_t)xp[xj] < pos0) xj++;
+            if (!(xj < nxp && (uint64_t)xp[xj] < pos0 + blen))
+                r = walk_sink(&w,
+                              tw_rec(&tw, 10, p, (uint64_t)close + 1),
+                              (uint64_t)p);
+            else
+                r = walk_body(&w, &c, win, scratch, xp, &xj, nxp, p, close,
+                              0);
+        }
+#else
         r = walk_body(&w, &c, win, scratch, xp, &xj, nxp, p, close, 0);
+#endif
+#endif
         if (r != LOADS_OK) return r;
     }
     goto after_value;
@@ -1064,10 +1403,14 @@ scalar:
             uint8_t c0 = b[p];
             if (c0 == '-' || (c0 >= '0' && c0 <= '9')) {
                 size_t ei = 0;
-#if !FLAT_ABLATE_NUMVAL
 #if FLAT_DELIVER
+                /* Declared outside the ablation so a diagnostic build that
+                   skips the number work still emits a well-formed record. */
                 int is_float = 0, bigint = 0;
                 uint64_t payload = 0;
+#endif
+#if !FLAT_ABLATE_NUMVAL
+#if FLAT_DELIVER
                 if (!num_carried(b + p, ee - p, &ei, &is_float, &bigint,
                                  &payload)) {
 #else

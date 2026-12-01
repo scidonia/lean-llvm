@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import gc
+import os
 import hashlib
 import json
 import math
@@ -42,6 +43,9 @@ OURS = (
     "nodecode",
     "noconv",
     "skel",
+    "noscan",
+    "nobody",
+    "inlbody",
 )
 YYS = ("base", "full", "nostore", "nodecode", "noconv", "skel")
 
@@ -121,10 +125,18 @@ def main(argv=None):
             caps = abl.parse_yy(d, v)
             del caps
         same = len({counts[v] for v in
-                    ("full", "nostore", "nodecode", "noconv", "skel")}) == 1
+                    ("full", "nostore", "nodecode", "noconv", "skel",
+                     "noscan", "nobody", "inlbody")}) == 1
+        caps_f = abl.parse_ours(d, "full")
+        caps_i = abl.parse_ours(d, "inlbody")
+        inline_same = (abl.tape_bytes(caps_f) == abl.tape_bytes(caps_i) and
+                       abl.arena_bytes(caps_f) == abl.arena_bytes(caps_i))
+        del caps_f, caps_i
         checks.append((name, counts["full"], "yes" if same else "NO"))
         if not same:
             raise SystemExit(f"{name}: ablation changed the record count")
+        if not inline_same:
+            raise SystemExit(f"{name}: inline-body arm changed the tape")
 
     meta = [
         f"host={platform.node()}",
@@ -136,6 +148,7 @@ def main(argv=None):
         f"ablate_module={abl.__file__}",
         f"ablate_module_sha256={sha256_file(Path(abl.__file__))}",
         f"manifest_sha256={sha256_file(manifest)}",
+        f"affinity={sorted(os.sched_getaffinity(0))}",
         f"reps={args.reps}",
         f"rounds={args.rounds}",
         f"docs={','.join(DOCS)}",
@@ -210,6 +223,9 @@ def main(argv=None):
         o_stores = f_ours - m["ours:nostore"]
         o_decode = f_ours - m["ours:nodecode"]
         o_conv = f_ours - m["ours:noconv"]
+        o_numscan = f_ours - m["ours:noscan"]
+        o_body = f_ours - m["ours:nobody"]
+        o_inlbody = f_ours - m["ours:inlbody"]
         o_resid = f_ours - (o_setup + o_stage1 + o_walk + o_stores +
                             o_decode + o_conv)
         y_walk = m["yy:skel"] - y_setup
@@ -226,6 +242,7 @@ def main(argv=None):
             o_stores=o_stores, y_stores=y_stores,
             o_decode=o_decode, y_decode=y_decode,
             o_conv=o_conv, y_conv=y_conv,
+            o_numscan=o_numscan, o_body=o_body, o_inlbody=o_inlbody,
             o_resid=o_resid, y_resid=y_resid,
             s1_noutf8=m["ours:s1_noutf8"] - m["ours:stage1"],
             s1_noesc=m["ours:s1_noesc"] - m["ours:stage1"],
@@ -255,6 +272,9 @@ def main(argv=None):
             ("record/DOM stores", t["o_stores"], t["y_stores"]),
             ("string decode", t["o_decode"], t["y_decode"]),
             ("number conversion", t["o_conv"], t["y_conv"]),
+            ("number scan+conv", t["o_numscan"], 0.0),
+            ("string body path", t["o_body"], 0.0),
+            ("inlined unescaped body", t["o_inlbody"], 0.0),
             ("residual", t["o_resid"], t["y_resid"]),
         ):
             term_rows.append(

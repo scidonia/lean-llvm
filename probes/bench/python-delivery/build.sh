@@ -246,6 +246,8 @@ fi
   echo "deliver_separator_records=0"
   echo "yyjson_o_sha256=$(sha256sum "$out/yyjson.o" | cut -d' ' -f1)"
   echo "module_sha256=$(sha256sum "$out/pdjson$ext" | cut -d' ' -f1)"
+  echo "fast_carry=${FAST_CARRY:-1}"
+  echo "num_el=${NUM_EL:-0}"
   echo "tape_carry_ablate=${TAPE_CARRY_ABLATE:-0}"
   if [ -n "${TAPE_CARRY_ABLATE:-}" ]; then
     echo "ablate_module_sha256=$(sha256sum "$out-ablate-$TAPE_CARRY_ABLATE/pdjson$ext" | cut -d' ' -f1)"

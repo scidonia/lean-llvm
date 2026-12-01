@@ -41,6 +41,9 @@ DECL_ENTRY(leanllvm_json_tape_deliver_diag_nostore);
 DECL_ENTRY(leanllvm_json_tape_deliver_diag_nodecode);
 DECL_ENTRY(leanllvm_json_tape_deliver_diag_noconv);
 DECL_ENTRY(leanllvm_json_tape_deliver_diag_skel);
+DECL_ENTRY(leanllvm_json_tape_deliver_diag_noscan);
+DECL_ENTRY(leanllvm_json_tape_deliver_diag_nobody);
+DECL_ENTRY(leanllvm_json_tape_deliver_diag_inlbody);
 
 typedef struct {
     const char *name;
@@ -59,6 +62,9 @@ static const entry_def entries[] = {
     {"nodecode", leanllvm_json_tape_deliver_diag_nodecode},
     {"noconv", leanllvm_json_tape_deliver_diag_noconv},
     {"skel", leanllvm_json_tape_deliver_diag_skel},
+    {"noscan", leanllvm_json_tape_deliver_diag_noscan},
+    {"nobody", leanllvm_json_tape_deliver_diag_nobody},
+    {"inlbody", leanllvm_json_tape_deliver_diag_inlbody},
 };
 
 typedef yyjson_doc *(*yy_parse_fn)(const char *, size_t);
@@ -255,6 +261,31 @@ static PyObject *py_tape_count(PyObject *self, PyObject *arg) {
     return PyLong_FromUnsignedLongLong((unsigned long long)t->count);
 }
 
+/* The record words and the arena bytes, for an exact comparison between two
+   arms: a timing arm whose records are the product's byte for byte can be
+   read as a change to the work, not to the tape. */
+static PyObject *py_tape_bytes(PyObject *self, PyObject *args) {
+    PyObject *caps;
+    TapeCap *t;
+    (void)self;
+    if (!PyArg_ParseTuple(args, "O:tape_bytes", &caps)) return NULL;
+    t = (TapeCap *)PyCapsule_GetPointer(caps, CAP_TAPE);
+    if (!t) return NULL;
+    return PyBytes_FromStringAndSize((const char *)t->rec,
+                                     (Py_ssize_t)(t->count * 8));
+}
+
+static PyObject *py_arena_bytes(PyObject *self, PyObject *args) {
+    PyObject *caps;
+    TapeCap *t;
+    (void)self;
+    if (!PyArg_ParseTuple(args, "O:arena_bytes", &caps)) return NULL;
+    t = (TapeCap *)PyCapsule_GetPointer(caps, CAP_TAPE);
+    if (!t) return NULL;
+    return PyBytes_FromStringAndSize((const char *)t->arena,
+                                     (Py_ssize_t)t->arena_used);
+}
+
 static PyObject *py_setup_ours(PyObject *self, PyObject *arg) {
     Py_ssize_t nn;
     uint64_t n, nblk, ep_words, xp_words, ent_words, window_bytes, bytes;
@@ -311,6 +342,10 @@ static PyMethodDef methods[] = {
      "parse_yy(data, variant) -> yyjson doc capsule"},
     {"tape_count", py_tape_count, METH_O,
      "tape_count(capsule) -> record count"},
+    {"tape_bytes", py_tape_bytes, METH_VARARGS,
+     "tape_bytes(capsule) -> the record words"},
+    {"arena_bytes", py_arena_bytes, METH_VARARGS,
+     "arena_bytes(capsule) -> the decoded-body arena"},
     {"setup_ours", py_setup_ours, METH_O,
      "setup_ours(data) -> None (producer allocation and window copy)"},
     {"setup_yy", py_setup_yy, METH_O,
