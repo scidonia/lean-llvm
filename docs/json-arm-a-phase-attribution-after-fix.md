@@ -12,11 +12,14 @@ with `steal` 0 in every round and load 0.12–0.51.
 
 **The short answer.**
 
-1. **Both scans the previous attribution found are gone.** The noncharacter
-   policy falls from 123.0 µs to 10.1 µs over the held-out six (23.4% → 2.9%),
-   and record emission from 97.6 µs to 60.6 µs (18.6% → 17.7%). The walk's
-   total cost falls from 430.8 µs to 246.8 µs (−42.7%), and the held-out sum of
-   the six calls from 525.4 µs to 342.2 µs (−34.9%).
+1. **The unguarded policy scan the previous attribution found is gone, and so is
+   the closing-quote re-scan.** The ablatable noncharacter term falls from 123.0 µs
+   to 10.1 µs over the held-out six (23.4% → 2.9%), and record emission from
+   97.6 µs to 60.6 µs (18.6% → 17.7%). It is not the whole noncharacter cost: the
+   fixed walk scans every decoded body in the pass it already makes for the
+   surrogate rule (below), and that pass is inside the walk term, not in the
+   ablation. The walk's total cost falls from 430.8 µs to 246.8 µs (−42.7%), and
+   the held-out sum of the six calls from 525.4 µs to 342.2 µs (−34.9%).
 2. **The largest remaining term is the walk's per-event core: 121.1 µs of
    342.2 µs over the held-out six (35.4%).** On the largest document it is also
    first: 603.0 µs of 1712.5 µs on `dense-1m` (35.2%). On the worst document by
@@ -25,8 +28,9 @@ with `steal` 0 in every round and load 0.12–0.51.
 3. **It is a structural cost, not another redundant scan.** The core is
    3.24 ns per event (8.7 cycles at 2.696 GHz) over the held-out documents'
    37 343 events: the grammar's per-token dispatch, the depth and token checks,
-   and the body hand-off. The two scans that could be removed were removed; what
-   is left is the state machine.
+   and the body hand-off. The scans that could be removed were removed; what is
+   left is the state machine, plus the decoded-body pass the surrogate rule
+   requires.
 4. **Stage 1 is second at 24.3%, and it is the proved path.** A's validate is
    0.33–0.92× simdjson's parse on the held-out documents, and 0.09–0.69× on the
    shapes. It is not the loss and should not be touched for speed.
@@ -35,7 +39,8 @@ with `steal` 0 in every round and load 0.12–0.51.
    (2.3%) and 138.9 µs on `dense-1m` (8.1%), because every priority document
    lacks the byte the prefilter tests for and the guard is what remains. It
    could be selected once per call instead of once per body; that is worth 2.3%
-   of the held-out call, not the gate.
+   of the held-out call, not the gate. The walk's decoded-body pass is not
+   removable this way: the same `tw_body_scan` makes the surrogate check.
 
 ## What was measured, and on what build
 
@@ -51,8 +56,9 @@ counting-only, statistics), each with its own renamed walk and stage-2 entry,
 so a treatment never pays another treatment's branch. `diag_expand.c` replays
 the expander over a call's own records, unchanged.
 
-Treatments: **P** the measured call; **NC** P without the noncharacter policy
-(the document prefilter and the per-body guard); **REC** P with no records
+Treatments: **P** the measured call; **NC** P without the sink's noncharacter
+path (the document prefilter and the guarded per-source-body scan), leaving the
+walk's decoded-body scan in both arms; **REC** P with no records
 written and no gap or span read; **RS/RO/RB** the staging arena, the tape
 buffer, or both retained across calls; **S1** return after stage 1; **S1NE**
 S1 without the escape list; **BARE** the measured entry's own source under a
@@ -121,8 +127,9 @@ the tape buffer's allocation, the adapter's 16-byte header and the buffer's
 free; `s1` the block loop's masks and entry stream; `esc-list` the escape list
 built inside it (a subtraction from `s1`, not a separate phase); `utf8` the
 block scan; `prefilter` the whole-document noncharacter test; `policy` the
-per-body remainder of the policy, so `prefilter + policy` is the whole
-noncharacter term (P − NC); `record` the sink's separator recovery and stores;
+sink's per-body remainder, so `prefilter + policy` is the whole ablated
+noncharacter term (P − NC), not the whole noncharacter work in the call;
+`record` the sink's separator recovery and stores;
 `expand` the expander replayed over the call's own bodies; `core` what remains
 of the walk.
 
@@ -155,21 +162,35 @@ Shares of the same call:
 | numeric-1m | 2.6 | 30.0 | 6.9 | 1.8 | 0.0 | 0.3 | 11.0 | 2.6 | **51.9** |
 
 A negative policy term is the probe's code-layout floor: `geo-64k` has no
-strings at all, so the policy cannot run, and the P − NC difference is −2.1 µs
+strings at all, so the sink's policy cannot run, and the P − NC difference is −2.1 µs
 (−2.5%). On the small documents that floor is the resolution of the policy
 column; on `dense-1m` the term is 138.9 µs and far outside it.
 
-**The policy term is now a guard, not a scan.** Every priority document —
+**The ablatable policy term is now a guard, not a scan — but a scan remains
+elsewhere.** Every priority document —
 `api-64k`, `config-16k`, `escaped-32k`, `unicode-32k`, `dense-1m`,
 `escaped-1m`, and the other shapes — contains zero bytes equal to `0xB7` or
-`0xBF`, so the measured prefilter sets `any_hi = 0` and no body is scanned for
-a noncharacter. What the P − NC difference measures is the sink's per-source-body
-`tw_policy` call and its early return: 8.0 µs over the held-out six (2.3%),
-138.9 µs on `dense-1m` (8.1%, 1.3 ns per source body), and no scan at all on
-escaped documents whose bodies are all decoded: the sink's policy cannot run
-there, so the −17.2 µs on `escaped-1m` is the ablation's code-layout effect,
-with the sign the string-free documents also show. The prefilter itself is
-2.1 µs held-out (0.6%) and 10.9 µs on `dense-1m` (0.6%).
+`0xBF`, so the measured prefilter sets `any_hi = 0` and the sink never scans a
+source body for a noncharacter. That does not mean no body is scanned: the walk
+scans every body the expander decodes, unconditionally, in the pass it already
+makes for the surrogate rule (`kernel/json/tape_walk.c:245` at the measured
+`74af3ba`, `:298` on this tree). That pass runs in P and NC alike and is counted
+inside `core`, not in the policy term. What the P − NC difference measures is
+therefore the sink's per-source-body `tw_policy` call and its early return —
+8.0 µs over the held-out six (2.3%), 138.9 µs on `dense-1m` (8.1%, 1.3 ns per
+source body) — plus the prefilter. On escaped documents whose bodies are all
+decoded the sink's policy cannot run at all, so the −17.2 µs on `escaped-1m` is
+the ablation's code-layout effect, with the sign the string-free documents also
+show; the walk's decoded-body scan is still there, and no bracket in this probe
+separates its cost. The prefilter itself is 2.1 µs held-out (0.6%) and 10.9 µs
+on `dense-1m` (0.6%).
+
+The scan run by both the sink path and the walk's decoded-body pass is the one
+`JsonTapeBodyScan.lean` transcribes and proves against the policy reading
+(`twBodyScan_nonchar_iff`, `twBodyScan_surrogate_iff`, `JsonTapeBodyScan.lean:984,993`);
+the compiled loop's equality to that transcription is owed
+(`JsonTapeWalkRefine.lean:286-294`). The three contract sentences are
+`docs/json-proof-obligations.md`.
 
 ## Held-out aggregates
 
@@ -181,7 +202,7 @@ Six held-out documents, equal weight, sum of the six P calls = 342.2 µs:
 | stage 1 (masks + entry stream + escape list) | 83.19 | 24.3% |
 | record emission (gap + stores) | 60.64 | 17.7% |
 | expander (classify and decode bodies) | 54.91 | 16.0% |
-| noncharacter policy: per-body guard | 8.01 | 2.3% |
+| noncharacter policy: the sink's per-source-body guard | 8.01 | 2.3% |
 | noncharacter policy: document prefilter | 2.08 | 0.6% |
 | UTF-8 | 4.90 | 1.4% |
 | padded copy | 3.15 | 0.9% |
@@ -189,8 +210,9 @@ Six held-out documents, equal weight, sum of the six P calls = 342.2 µs:
 | residual | 3.04 | 0.9% |
 
 The walk is 246.8 µs of the 342.2 (72.1%), partitioned as core 121.1 +
-record 60.6 + expander 54.9 + policy 10.1. The escape list is 11.68 µs (3.4%)
-*inside* stage 1, not in addition to it.
+record 60.6 + expander 54.9 + policy 10.1; the decoded-body scan sits inside
+`core`, because the walk makes it and neither REC nor P − NC removes it. The
+escape list is 11.68 µs (3.4%) *inside* stage 1, not in addition to it.
 
 **The largest single term over the held-out set is the walk's per-event core:
 121.1 µs of 342.2 µs (35.4%).**
@@ -250,7 +272,8 @@ longer has a scan to delete.
   is the same kind of change as the sink selection the probe already uses: pick
   a policy-free sink once per call when `any_hi` is 0, instead of testing it per
   body. It is worth 8.0 µs held-out, so it is listed, not recommended as the
-  next attack.
+  next attack. The walk's decoded-body scan is not in this term and is not
+  removed by a sink choice; it is the surrogate pass.
 - **Record emission is stores, not a re-scan.** At 0.8–2.7 ns per event across
   the documents, with the separators a byte or two from the last stop, the term
   is the packed-record write and the call path; carrying the separator's offset
@@ -272,13 +295,15 @@ longer has a scan to delete.
   save/restore, the token count, the sink call). The wrapper is counted in
   `core`, so the expander's in-walk cost is at least the replay figure and
   `core` is the per-event remainder. **[INFERENCE]**
-- The policy term is the per-body guard because every measured document lacks
-  `0xB7`/`0xBF` (counted directly over the documents, zero occurrences each),
-  which sets `any_hi = 0` and makes the body scan unreachable. The residual
-  scaling with the source-span body count — 6098 bodies on `api-64k` at 0.78 ns
-  each, 104 856 on `dense-1m` at 1.33 ns each, zero source bodies on
-  `escaped-1m` at −0.4% — supports the reading; the exact per-body cost is not
-  separately bracketed. **[INFERENCE]**
+- The policy term is the sink's per-body guard because every measured document
+  lacks `0xB7`/`0xBF` (counted directly over the documents, zero occurrences
+  each), which sets `any_hi = 0` and makes the sink's source-body scan
+  unreachable. The walk's decoded-body scan is not in the term: it runs on every
+  decoded body regardless of `any_hi`, and `escaped-1m`'s 55 188 bodies all take
+  that path. The residual scaling with the source-span body count — 6098 bodies
+  on `api-64k` at 0.78 ns each, 104 856 on `dense-1m` at 1.33 ns each, zero
+  source bodies on `escaped-1m` at −0.4% — supports the reading; the exact
+  per-body cost is not separately bracketed. **[INFERENCE]**
 - The split of record emission into the gap loop and the store is not separately
   measured. That the gap loop is small is read from the document shapes (a
   separator sits one to three bytes past the previous token) and from the

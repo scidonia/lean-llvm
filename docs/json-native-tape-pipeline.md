@@ -68,8 +68,15 @@ them.
 Before the replay below, 317 agreed exactly and 55 differed in the `Reject` constructor
 or offset; after it, all 372 return the reference's refusal verbatim. The one
 accept/refuse divergence the first run exposed — the reference's noncharacter policy,
-absent from the measured walk (13 documents accepted natively) — is closed by a policy
-layer in the writer, which only ever refuses where the reference refuses.
+absent from that build's walk (13 documents accepted natively) — is closed by the scan
+the entry now runs: the sink checks a source body behind the `any_hi` prefilter, and the
+walk checks every body the expander decodes. **What is proved about that scan is its Lean
+transcription**, `twBodyScan_nonchar_iff` and `twBodyScan_surrogate_iff`
+(`JsonTapeBodyScan.lean:984,993`), which state the policy reading. The compiled
+`tw_body_scan` is not proved equal to the transcription: the 32-byte candidate finder and
+the `TW_BODY_VECTOR_TAIL` block are the mechanical remainder
+(`JsonTapeWalkRefine.lean:286-294`). So on the policy's decisions the evidence here is
+the model plus this differential, and the C-to-model equality is the owed link.
 
 ## The 55 refusals, by first semantic cause
 
@@ -143,12 +150,15 @@ series stays comparable.
 
 ## The trust boundary, which is the whole evidence
 
-- **proved units**: `s1_block`, `entry`, `utf8` and the escape arithmetic;
+- **proved units**: `s1_block`, `entry`, `utf8`, the escape arithmetic, and the
+  source-body scan's transcription against the policy reading (`twBodyScan_nonchar_iff`,
+  `twBodyScan_surrogate_iff`, `JsonTapeBodyScan.lean:984,993`);
 - **not proved**: the walk (its `Rows` is a hypothesis; the refinement obligation is
   stated over a *pinned body*, not this object), the packed writer, separator recovery,
-  the closing-quote scan, the noncharacter policy, the staging arithmetic, the
-  `@[extern]` ABI (observed at build and run), and `Hpart`, which the replay needs and
-  only the corpus observes;
+  the closing-quote scan, the compiled `tw_body_scan`'s equality to its transcription
+  (`JsonTapeWalkRefine.lean:286-294`), the staging arithmetic, the `@[extern]` ABI
+  (observed at build and run), and `Hpart`, which the replay needs and only the corpus
+  observes;
 - **no artifact pin**: the archive and exe are reproducible by the script but no
   certificate binds either.
 
@@ -156,6 +166,15 @@ So the accept/token claim is a **differential over 372 documents**, and on no ot
 input; the refusal claim is the reference's own error by construction once `Hpart`
 holds. "The walk is proved" is not a claim of this work; the tape's accepts and tokens
 are the walk's behaviour as observed.
+
+The three deliberate differences from a strict reference read — a limit outcome carries
+no validity claim, the Python delivery yields values rather than lexemes, and a memoised
+key is a shared object — are stated with their evidence in
+`docs/json-proof-obligations.md`. The first is visible here: a producer limit outcome is
+replayed through the reference; where the replay also refuses, its constructor is
+returned, and where it accepts, the producer's
+`inputTooLong`/`depthExceeded`/`outOfCapacity` stands as itself, never wrapped in
+`invalid` (`ParseNative.lean:155-186`).
 
 ## Integration notes
 
@@ -166,5 +185,5 @@ are the walk's behaviour as observed.
 - `lake` does not treat `moreLinkArgs` as an input, so `native-tape.sh` removes the exe
   before rebuilding; otherwise a rebuilt archive leaves a stale binary and misreports.
 - The measured shipped arm **was** `parseBytesRev` (65.87 ms dense matches the 65.53
-  measured for that entry elsewhere); an earlier note in the lane's report claimed
+  measured for that entry elsewhere); a note claimed
   `51be2fd` had no `parseBytesRev`, which is false (`Parse.lean:760`).
