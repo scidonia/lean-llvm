@@ -1178,7 +1178,7 @@ theorem numRunFrom_le_scalarRunEnd {bs : List UInt8} {p : Nat}
     (numRunFrom_getElem?_constituent (bs := bs) (p := p) (t := s - p) hslen)
   rwa [show p + (s - p) = s from by omega] at h
 
-theorem literal_take (l : List UInt8) (k : Nat) :
+theorem numLiteral_take (l : List UInt8) (k : Nat) :
     (ByteString.literal l).take k = ByteString.literal (l.take k) := by
   apply ByteString.eq_of_toList_eq
   rw [ByteString.toList_take, ByteString.toList_literal, ByteString.toList_literal]
@@ -1259,7 +1259,7 @@ theorem scalarRunEnd_le_numRunFrom {bs : List UInt8} {p : Nat}
       have := scalarRunEnd_le bs hp
       omega
     · intro x hx
-      rw [literal_take, ByteString.mem_def, ByteString.toList_literal] at hx
+      rw [numLiteral_take, ByteString.mem_def, ByteString.toList_literal] at hx
       exact hall x hx
   have hqle := scalarRunEnd_le bs hp
   omega
