@@ -21,14 +21,15 @@ the head cursor:
 * the four refusing arms reach the exit at their own cursor with the model's
   refusal.
 
-The arms themselves are other work: the bundle is a parameter here, not a
-proved truth, and this module neither proves a field nor executes a `gep`.  What
-it does prove is the induction that consumes any bundle: strong induction on
-`ps.length - k`, the `cleanup131` continue edge for an intermediate cursor, the
-exhausted exit for the last one, and the prefix residue that carries the model's
-answer from the head cursor to the entry cursor.  `FlatValidateBodyArms` is
-therefore an interface: its fields are inhabited by the arm proofs, and the
-induction is what those proofs will feed.
+The bundle is a parameter here, not a proved truth: this module proves one of
+its fields, the control field `flatValidateBody_arm_control` below, and leaves
+the other five — and `FlatValidateBodyArms` itself — unproved.  What it does
+prove besides that field is the induction that consumes any bundle: strong
+induction on `ps.length - k`, the `cleanup131` continue edge for an intermediate
+cursor, the exhausted exit for the last one, and the prefix residue that carries
+the model's answer from the head cursor to the entry cursor.
+`FlatValidateBodyArms` is therefore an interface: its fields await the arm
+proofs, and the induction is what those proofs will feed.
 
 The concrete `%inc` tie is here too.  `cleanup131`'s phi selects `%inc` from the
 eight simple-escape leaves, and `%inc` is `%k.0267 + 1` from the `if.end` block;
@@ -980,9 +981,11 @@ theorem flatValidateBody_single_entry_exit {mem0 : Mem} {bs : List UInt8}
 
 Every public declaration this module adds is pinned at the refinement layer's
 ceiling; the proof-internal helpers are `private`.
-The bundle is a `Prop`, the model laws are pure list recursion, and no step here
-executes a `gep`; a carrier or a `sorry` outside `[propext, Quot.sound]` fails the
-build rather than passing unobserved. -/
+The bundle is a `Prop` and the model laws are pure list recursion; the control
+field's body execution does execute a `gep`, so its proof carries
+`Classical.choice`, and the pin below records that observed footprint rather
+than assuming its absence.  A `sorry`, or a carrier the pin does not name, fails
+the build rather than passing unobserved. -/
 
 /-- info: 'LeanLLVM.Refinement.JsonTapeValidateLoopRun.FlatValidateBodyArmClass' does not depend on any axioms -/
 #guard_msgs (whitespace := lax) in
@@ -1103,10 +1106,10 @@ facts the noncharacter arm consumes.  Nothing here executes a body step or
 mentions the bundle.
 
 The `armAt_drop_*` lemmas and the two `escapeAtCp_*_facts` decompositions are
-the classifier interface for the open arms: they classify a head entry's
-dispatch and an escape's shape, but they are not yet wired into a body step —
-no arm proof consumes them, matching the module header's `FlatValidateBodyArms`
-partial claim. -/
+the classifier interface for the arms: they classify a head entry's dispatch and
+an escape's shape.  The control arm below consumes `armAt_drop_control`; the
+remaining decompositions are still unconsumed by an arm proof, matching the
+module header's `FlatValidateBodyArms` partial claim. -/
 
 /-- **`escapeAtCp` at a refusal.**  A `none` answer is one of three shapes: no
 byte after the backslash, a byte that is neither a simple escape nor `u`, or a
@@ -1413,5 +1416,45 @@ private theorem armAt_drop_acceptPair {bs : List UInt8} {ps : List Nat} {pos0 k 
     | true => exact absurd h (by simp [flatValidateBodyArmAt, hb, hc])
   obtain ⟨_, cp, adv, _, _, hesc, _, _, h12⟩ := armAt_acceptPair_facts h
   exact ⟨hctl, cp, adv, hesc, h12⟩
+
+/-! ### The control field
+
+This is one of `FlatValidateBodyArms`' six fields, stated from exactly the
+interface's hypotheses; the other five are not proved in this module.  Its
+classifier decomposition is the private `armAt_drop_control`, and its body
+execution is `flatValidateBody_exec_control`. -/
+
+/-- The control field: the classifier's control byte is the body's control
+refusal, reason `9`, at the head cursor. -/
+theorem flatValidateBody_arm_control
+    {mem0 : Mem} {bs : List UInt8} {ps : List Nat}
+    {p xp xj reason off pos0 next sl k : Nat} {s : State}
+    (hhead : FlatValidateBodyHead mem0 bs ps p xp xj reason off pos0 next sl k s)
+    (hhyps : FlatValidateBodyArmHyps mem0 next bs ps p xp xj reason off pos0 k)
+    (hcls : flatValidateBodyArmAt bs pos0 (ps.drop k) = some .control) :
+    ∃ (f : Nat) (M' : Mem),
+      f ≤ 256 ∧
+      runFuel flatValidateCalls f flatValidateBodyBody s =
+        some (.ret (some (.int 32 0)) M') ∧
+      FlatValidateBodyExit mem0 next bs ps pos0 reason off xj k (.int 32 0) M' := by
+  have hhyps' := hhyps
+  obtain ⟨-, -, -, hlist, -, hk, -⟩ := hhyps'
+  obtain ⟨q, hq⟩ : ∃ q, ps[k]? = some q := by
+    cases h : ps[k]? with
+    | none =>
+        rw [List.getElem?_eq_none_iff] at h
+        omega
+    | some q => exact ⟨q, rfl⟩
+  obtain ⟨b, hb, -⟩ := hlist q (List.mem_of_getElem? hq)
+  exact flatValidateBody_exec_control hhead hhyps hq hb
+    (armAt_drop_control hq hb hcls)
+
+/-! ### Footprint of the control field -/
+
+/-- info: 'LeanLLVM.Refinement.JsonTapeValidateLoopRun.flatValidateBody_arm_control' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms flatValidateBody_arm_control
 
 end LeanLLVM.Refinement.JsonTapeValidateLoopRun

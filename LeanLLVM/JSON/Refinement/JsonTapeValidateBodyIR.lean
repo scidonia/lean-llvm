@@ -90,8 +90,9 @@ What is proved here:
   and the generalized exhausted exit, by strong induction on `ps.length - k`.
   `FlatValidateBodyLoopRun` is its conclusion; `FlatValidateBodyArmOutcome` is
   the per-head shape the arms will supply.  The dispatcher
-  `flatValidateBody_armsObligation_of_steps` is proved; the six arm facts of
-  `FlatValidateBodyArms` are what remain, so packing them into
+  `flatValidateBody_armsObligation_of_steps` is proved; of the six arm facts of
+  `FlatValidateBodyArms`, the control field is proved in
+  `JsonTapeValidateLoopRun`, and the other five remain, so packing them into
   `FlatValidateBodyArmsObligation` — and the instantiated validator theorem —
   is still open.
 * The `\u` chain's `n8u_step` kit cannot step three shapes: its `first` list's
@@ -106,10 +107,11 @@ What is proved here:
   `cleanup131` transitions, which execute no `gep`, are pinned as observed.
 
 What is stated and not proved here, as named `Prop` definitions rather than
-assumptions: `FlatValidateBodyArmsObligation`, whose six arm facts are the
-fields of `FlatValidateBodyArms`; `flatValidateBody_armsObligation_of_steps`
-packs them into the obligation, and the unconditional instantiated validator
-theorem therefore remains unproved.  The callee's contract `flatHex4_refines`
+assumptions: `FlatValidateBodyArmsObligation`, whose unproved arm facts are five
+of the six fields of `FlatValidateBodyArms` (the control field is proved in
+`JsonTapeValidateLoopRun`); `flatValidateBody_armsObligation_of_steps` packs
+them into the obligation, and the unconditional instantiated validator theorem
+therefore remains unproved.  The callee's contract `flatHex4_refines`
 is proved by `flatHex4_refines_proof`.
 The lowering tie the refinement rests on, and the exact point where the kernel
 stops, are stated in "The lowering tie and the trust boundary" above the
@@ -488,8 +490,9 @@ quantified accepting run does not exist.  `FlatValidateBodyArmHyps` supplies the
 missing reads, premises and bounds, so the repaired statement is not the false
 bare one.  Its hypotheses are inhabited — the entry witness supplies a head with
 the staging, and the refinement's own hypothesis instance supplies the reads —
-but **its truth is not proved**: the arm facts beyond the entry, entry-stop and
-simple-escape steps are open, so the obligation itself is not proved. -/
+but **its truth is not proved**: of the arm facts beyond the entry, entry-stop and
+simple-escape steps, the control field is proved in `JsonTapeValidateLoopRun` and
+the other five are open, so the obligation itself is not proved. -/
 def FlatValidateBodyArmsObligation : Prop :=
   ∀ (mem0 : Mem) (bs : List UInt8) (ps : List Nat)
     (p xp xj reason off pos0 next : Nat) (sl k : Nat) (s : State),
@@ -5413,6 +5416,2669 @@ set_option maxHeartbeats 2000000
 
 open LeanLLVM.Refinement.BlockEval
 open LeanLLVM.Refinement.BlockSemantics
+
+
+/-! #### Closing the digit chain: the state and route kit -/
+
+private theorem n8u_ofNat8_toNat (d : UInt8) :
+    (BitVec.ofNat 8 d.toNat).toNat = d.toNat := by
+  rw [BitVec.toNat_ofNat]
+  exact Nat.mod_eq_of_lt (by have := UInt8.toNat_lt d; omega)
+
+private theorem n8u_hexDigit_ne_none (x : BitVec 8) (d : UInt8) (hxd : UInt8.ofBitVec x = d)
+    {v : Nat} (h : hexDigit d = some v)
+    (h0 : BitVec.ult (x + 0xd0#8) 0x0a#8 = false)
+    (h1 : BitVec.ult (x + 0x9f#8) 0x06#8 = false)
+    (h2 : BitVec.ult (x + 0xbf#8) 0x06#8 = false) : False := by
+  subst hxd
+  rw [n8u_hexDigit_tests x, h0, h1, h2] at h
+  cases h
+
+private theorem n8uStateAt_self (s : State) : n8uStateAt s.env s = s := by
+  cases s
+  rfl
+
+/-- A state written at an environment, with the control fields overwritten: the
+shape every block step's successor takes. -/
+private def n8uJ (env : Env) (s : State) (pc pre : String) : State :=
+  { n8uStateAt env s with pc := pc, pre := some pre }
+
+private theorem n8uJ_def (env : Env) (s : State) (pc pre : String) :
+    n8uJ env s pc pre = n8uStateAt env { s with pc := pc, pre := some pre } := by
+  cases s
+  rfl
+
+private theorem n8u_prefix_trans {s1 s2 s3 : State} {n1 n2 : Nat}
+    (h1 : ∀ j, runFuel flatValidateCalls (n1 + j) flatValidateBodyBody s1
+      = runFuel flatValidateCalls j flatValidateBodyBody s2)
+    (h2 : ∀ j, runFuel flatValidateCalls (n2 + j) flatValidateBodyBody s2
+      = runFuel flatValidateCalls j flatValidateBodyBody s3) :
+    ∀ j, runFuel flatValidateCalls (n1 + n2 + j) flatValidateBodyBody s1
+      = runFuel flatValidateCalls j flatValidateBodyBody s3 := by
+  intro j
+  rw [show n1 + n2 + j = n1 + (n2 + j) from by omega, h1 (n2 + j), h2 j]
+
+/-! #### The `if.end52` block and the two-instruction class tests, as `step`s -/
+
+private theorem n8u_ifEnd52_step (env : Env) (s : State) (a : Nat) (d : UInt8)
+    (hpc : s.pc = "if.end52")
+    (harr : lookupName env "%arrayidx3" = some (.ptr a))
+    (hread : readBytes s.mem (a + 2) 1 = some [d]) :
+    step flatValidateCalls flatValidateBodyBody (n8uStateAt env s) =
+      (let x : BitVec 8 := BitVec.ofNat 8 d.toNat
+       let e : Env := n8uCells [("%or.cond.i", .int 1 (evalICmp .ult (x + 0xd0#8) 0x0a#8)),
+                                ("%5", .int 8 (x + 0xd0#8)),
+                                ("%conv.i", .int 32 (BitVec.ofNat 32 x.toNat)),
+                                ("%4", .int 8 x),
+                                ("%add.ptr53", .ptr (a + 2))] env
+       let st : State := n8uStateAt e s
+       if BitVec.ult (x + 0xd0#8) 0x0a#8 then
+         .jump { st with pc := "for.inc.i", pre := some "if.end52" }
+       else .jump { st with pc := "if.else.i", pre := some "if.end52" }) := by
+  have hcode : denoteCode flatValidateCalls flatValidateBodyIfEnd52Instrs (n8uStateAt env s) =
+      some (n8uStateAt (n8uCells [("%or.cond.i", .int 1 (evalICmp .ult
+          (BitVec.ofNat 8 d.toNat + 0xd0#8) 0x0a#8)),
+        ("%5", .int 8 (BitVec.ofNat 8 d.toNat + 0xd0#8)),
+        ("%conv.i", .int 32 (BitVec.ofNat 32 (BitVec.ofNat 8 d.toNat).toNat)),
+        ("%4", .int 8 (BitVec.ofNat 8 d.toNat)),
+        ("%add.ptr53", .ptr (a + (2#64).toNat))] env) s) := by
+    show denoteCode flatValidateCalls
+      [ Instr.gep "%add.ptr53" (Ty.int 8) (.reg "%arrayidx3") (.imm (.int 64 0x0000000000000002#64)),
+        Instr.load "%4" (Ty.int 8) (.reg "%add.ptr53"),
+        Instr.zext "%conv.i" 8 32 (.reg "%4"),
+        Instr.binop "%5" (BinOp.add) 8 (.reg "%4") (.imm (.int 8 0xd0#8)),
+        Instr.icmp "%or.cond.i" (IPred.ult) 8 (.reg "%5") (.imm (.int 8 0x0a#8)) ]
+      (n8uStateAt env s) = _
+    n8u_block
+    all_goals first | assumption | decide
+  rw [n8u_step_block env s "if.end52" _ _ _ hpc
+    JsonTapeValidateIR.flatValidateBody_findBlock_if_end52 hcode]
+  have hlook : evalOperand (n8uStateAt (n8uCells [("%or.cond.i", .int 1 (evalICmp .ult
+      (BitVec.ofNat 8 d.toNat + 0xd0#8) 0x0a#8)),
+      ("%5", .int 8 (BitVec.ofNat 8 d.toNat + 0xd0#8)),
+      ("%conv.i", .int 32 (BitVec.ofNat 32 (BitVec.ofNat 8 d.toNat).toNat)),
+      ("%4", .int 8 (BitVec.ofNat 8 d.toNat)),
+      ("%add.ptr53", .ptr (a + (2#64).toNat))] env) s) (.reg "%or.cond.i") =
+      some (.int 1 (evalICmp .ult (BitVec.ofNat 8 d.toNat + 0xd0#8) 0x0a#8)) :=
+    n8u_evalOperand_reg_of _ _ _ _ (by n8u_lk)
+  rw [n8u_execTerm_condbr_ult8 _ "%or.cond.i" (BitVec.ofNat 8 d.toNat + 0xd0#8) 0x0a#8
+    "for.inc.i" "if.else.i" hlook]
+  simp only [n8uStateAt]
+  rw [hpc]
+  rfl
+
+private theorem n8u_test_ult8 (env : Env) (s : State) (name dreg addreg condreg : String)
+    (x c k : BitVec 8) (t f : String) (is : List Instr) (term : Term)
+    (hpc : s.pc = name)
+    (hfind : flatValidateBodyBody.findBlock name = some ⟨name, is, term⟩)
+    (his : is = [Instr.binop addreg (BinOp.add) 8 (.reg dreg) (.imm (.int 8 c)),
+                 Instr.icmp condreg (IPred.ult) 8 (.reg addreg) (.imm (.int 8 k))])
+    (hterm : term = Term.condbr (.reg condreg) t f)
+    (hd : lookupName env dreg = some (.int 8 x)) :
+    step flatValidateCalls flatValidateBodyBody (n8uStateAt env s) =
+      (let e : Env := n8uCells [(condreg, .int 1 (evalICmp .ult (x + c) k)),
+                                (addreg, .int 8 (x + c))] env
+       let st : State := n8uStateAt e s
+       if BitVec.ult (x + c) k then .jump { st with pc := t, pre := some name }
+       else .jump { st with pc := f, pre := some name }) := by
+  dsimp only
+  subst is
+  subst term
+  have hcode : denoteCode flatValidateCalls
+      [Instr.binop addreg (BinOp.add) 8 (.reg dreg) (.imm (.int 8 c)),
+       Instr.icmp condreg (IPred.ult) 8 (.reg addreg) (.imm (.int 8 k))]
+      (n8uStateAt env s) =
+      some (n8uStateAt (n8uCells [(condreg, .int 1 (evalICmp .ult (x + c) k)),
+        (addreg, .int 8 (x + c))] env) s) := by
+    n8u_block
+    all_goals first | assumption | decide
+  rw [n8u_step_block env s name _ _ _ hpc hfind hcode]
+  have hlook : evalOperand (n8uStateAt (n8uCells
+      [(condreg, .int 1 (evalICmp .ult (x + c) k)),
+       (addreg, .int 8 (x + c))] env) s) (.reg condreg)
+      = some (.int 1 (evalICmp .ult (x + c) k)) :=
+    n8u_evalOperand_reg_of _ _ _ _ (by n8u_lk)
+  rw [n8u_execTerm_condbr_ult8 _ condreg (x + c) k t f hlook]
+  simp only [n8uStateAt]
+  rw [hpc]
+
+private theorem n8u_ifElseI_step (env : Env) (s : State) (x : BitVec 8)
+    (hpc : s.pc = "if.else.i")
+    (hd : lookupName env "%4" = some (.int 8 x)) :
+    step flatValidateCalls flatValidateBodyBody (n8uStateAt env s) =
+      (let e : Env := n8uCells
+        [("%or.cond37.i", .int 1 (evalICmp .ult (x + 0x9f#8) 0x06#8)),
+         ("%6", .int 8 (x + 0x9f#8))] env
+       let st : State := n8uStateAt e s
+       if BitVec.ult (x + 0x9f#8) 0x06#8 then
+         .jump { st with pc := "for.inc.i", pre := some "if.else.i" }
+       else .jump { st with pc := "if.else17.i", pre := some "if.else.i" }) :=
+  n8u_test_ult8 env s "if.else.i" "%4" "%6" "%or.cond37.i" x 0x9f#8 0x06#8
+    "for.inc.i" "if.else17.i" _ _ hpc
+    JsonTapeValidateIR.flatValidateBody_findBlock_if_else_i (by rfl) (by rfl) hd
+
+private theorem n8u_ifElse17I_step (env : Env) (s : State) (x : BitVec 8)
+    (hpc : s.pc = "if.else17.i")
+    (hd : lookupName env "%4" = some (.int 8 x)) :
+    step flatValidateCalls flatValidateBodyBody (n8uStateAt env s) =
+      (let e : Env := n8uCells
+        [("%or.cond38.i", .int 1 (evalICmp .ult (x + 0xbf#8) 0x06#8)),
+         ("%7", .int 8 (x + 0xbf#8))] env
+       let st : State := n8uStateAt e s
+       if BitVec.ult (x + 0xbf#8) 0x06#8 then
+         .jump { st with pc := "for.inc.i", pre := some "if.else17.i" }
+       else .jump { st with pc := "cleanup134.sink.split", pre := some "if.else17.i" }) :=
+  n8u_test_ult8 env s "if.else17.i" "%4" "%7" "%or.cond38.i" x 0xbf#8 0x06#8
+    "for.inc.i" "cleanup134.sink.split" _ _ hpc
+    JsonTapeValidateIR.flatValidateBody_findBlock_if_else17_i (by rfl) (by rfl) hd
+
+private theorem n8u_ifElse1I_step (env : Env) (s : State) (x : BitVec 8)
+    (hpc : s.pc = "if.else.1.i")
+    (hd : lookupName env "%8" = some (.int 8 x)) :
+    step flatValidateCalls flatValidateBodyBody (n8uStateAt env s) =
+      (let e : Env := n8uCells
+        [("%or.cond37.1.i", .int 1 (evalICmp .ult (x + 0x9f#8) 0x06#8)),
+         ("%10", .int 8 (x + 0x9f#8))] env
+       let st : State := n8uStateAt e s
+       if BitVec.ult (x + 0x9f#8) 0x06#8 then
+         .jump { st with pc := "for.inc.1.i", pre := some "if.else.1.i" }
+       else .jump { st with pc := "if.else17.1.i", pre := some "if.else.1.i" }) :=
+  n8u_test_ult8 env s "if.else.1.i" "%8" "%10" "%or.cond37.1.i" x 0x9f#8 0x06#8
+    "for.inc.1.i" "if.else17.1.i" _ _ hpc
+    JsonTapeValidateIR.flatValidateBody_findBlock_if_else_1_i (by rfl) (by rfl) hd
+
+private theorem n8u_ifElse17_1I_step (env : Env) (s : State) (x : BitVec 8)
+    (hpc : s.pc = "if.else17.1.i")
+    (hd : lookupName env "%8" = some (.int 8 x)) :
+    step flatValidateCalls flatValidateBodyBody (n8uStateAt env s) =
+      (let e : Env := n8uCells
+        [("%or.cond38.1.i", .int 1 (evalICmp .ult (x + 0xbf#8) 0x06#8)),
+         ("%11", .int 8 (x + 0xbf#8))] env
+       let st : State := n8uStateAt e s
+       if BitVec.ult (x + 0xbf#8) 0x06#8 then
+         .jump { st with pc := "for.inc.1.i", pre := some "if.else17.1.i" }
+       else .jump { st with pc := "cleanup134.sink.split", pre := some "if.else17.1.i" }) :=
+  n8u_test_ult8 env s "if.else17.1.i" "%8" "%11" "%or.cond38.1.i" x 0xbf#8 0x06#8
+    "for.inc.1.i" "cleanup134.sink.split" _ _ hpc
+    JsonTapeValidateIR.flatValidateBody_findBlock_if_else17_1_i (by rfl) (by rfl) hd
+
+private theorem n8u_ifElse2I_step (env : Env) (s : State) (x : BitVec 8)
+    (hpc : s.pc = "if.else.2.i")
+    (hd : lookupName env "%12" = some (.int 8 x)) :
+    step flatValidateCalls flatValidateBodyBody (n8uStateAt env s) =
+      (let e : Env := n8uCells
+        [("%or.cond37.2.i", .int 1 (evalICmp .ult (x + 0x9f#8) 0x06#8)),
+         ("%14", .int 8 (x + 0x9f#8))] env
+       let st : State := n8uStateAt e s
+       if BitVec.ult (x + 0x9f#8) 0x06#8 then
+         .jump { st with pc := "for.inc.2.i", pre := some "if.else.2.i" }
+       else .jump { st with pc := "if.else17.2.i", pre := some "if.else.2.i" }) :=
+  n8u_test_ult8 env s "if.else.2.i" "%12" "%14" "%or.cond37.2.i" x 0x9f#8 0x06#8
+    "for.inc.2.i" "if.else17.2.i" _ _ hpc
+    JsonTapeValidateIR.flatValidateBody_findBlock_if_else_2_i (by rfl) (by rfl) hd
+
+private theorem n8u_ifElse17_2I_step (env : Env) (s : State) (x : BitVec 8)
+    (hpc : s.pc = "if.else17.2.i")
+    (hd : lookupName env "%12" = some (.int 8 x)) :
+    step flatValidateCalls flatValidateBodyBody (n8uStateAt env s) =
+      (let e : Env := n8uCells
+        [("%or.cond38.2.i", .int 1 (evalICmp .ult (x + 0xbf#8) 0x06#8)),
+         ("%15", .int 8 (x + 0xbf#8))] env
+       let st : State := n8uStateAt e s
+       if BitVec.ult (x + 0xbf#8) 0x06#8 then
+         .jump { st with pc := "for.inc.2.i", pre := some "if.else17.2.i" }
+       else .jump { st with pc := "cleanup134.sink.split", pre := some "if.else17.2.i" }) :=
+  n8u_test_ult8 env s "if.else17.2.i" "%12" "%15" "%or.cond38.2.i" x 0xbf#8 0x06#8
+    "for.inc.2.i" "cleanup134.sink.split" _ _ hpc
+    JsonTapeValidateIR.flatValidateBody_findBlock_if_else17_2_i (by rfl) (by rfl) hd
+
+private theorem n8u_ifElse3I_step (env : Env) (s : State) (x : BitVec 8)
+    (hpc : s.pc = "if.else.3.i")
+    (hd : lookupName env "%18" = some (.int 8 x)) :
+    step flatValidateCalls flatValidateBodyBody (n8uStateAt env s) =
+      (let e : Env := n8uCells
+        [("%or.cond37.3.i", .int 1 (evalICmp .ult (x + 0x9f#8) 0x06#8)),
+         ("%20", .int 8 (x + 0x9f#8))] env
+       let st : State := n8uStateAt e s
+       if BitVec.ult (x + 0x9f#8) 0x06#8 then
+         .jump { st with pc := "if.end56", pre := some "if.else.3.i" }
+       else .jump { st with pc := "if.else17.3.i", pre := some "if.else.3.i" }) :=
+  n8u_test_ult8 env s "if.else.3.i" "%18" "%20" "%or.cond37.3.i" x 0x9f#8 0x06#8
+    "if.end56" "if.else17.3.i" _ _ hpc
+    JsonTapeValidateIR.flatValidateBody_findBlock_if_else_3_i (by rfl) (by rfl) hd
+
+private theorem n8u_ifElse17_3I_step (env : Env) (s : State) (x : BitVec 8)
+    (hpc : s.pc = "if.else17.3.i")
+    (hd : lookupName env "%18" = some (.int 8 x)) :
+    step flatValidateCalls flatValidateBodyBody (n8uStateAt env s) =
+      (let e : Env := n8uCells
+        [("%or.cond38.3.i", .int 1 (evalICmp .ult (x + 0xbf#8) 0x06#8)),
+         ("%21", .int 8 (x + 0xbf#8))] env
+       let st : State := n8uStateAt e s
+       if BitVec.ult (x + 0xbf#8) 0x06#8 then
+         .jump { st with pc := "if.end56", pre := some "if.else17.3.i" }
+       else .jump { st with pc := "cleanup134.sink.split", pre := some "if.else17.3.i" }) :=
+  n8u_test_ult8 env s "if.else17.3.i" "%18" "%21" "%or.cond38.3.i" x 0xbf#8 0x06#8
+    "if.end56" "cleanup134.sink.split" _ _ hpc
+    JsonTapeValidateIR.flatValidateBody_findBlock_if_else17_3_i (by rfl) (by rfl) hd
+
+/-! #### The three-way class route, written once -/
+
+/-- From a `for.inc`-shaped block whose `%or.cond` test reads the digit `x`, the
+three emitted class tests route to the next block (`next`) through the block
+itself or through `if.else`/`if.else17`, and the false-false branch reaches the
+sink.  The statement returns the route actually taken, with the environment the
+next step will read and the test facts that justify the class constant. -/
+private theorem n8u_digit_route
+    (env : Env) (s : State) (x : BitVec 8) (cells : List (String × Value))
+    (nameD next nameE1 nameE2 sink : String)
+    (d1r a1r c1r d2r a2r c2r : String)
+    (is1 : List Instr) (term1 : Term) (is2 : List Instr) (term2 : Term)
+    (hstep : step flatValidateCalls flatValidateBodyBody (n8uStateAt env s) =
+      (if BitVec.ult (x + 0xd0#8) 0x0a#8 then
+         .jump (n8uJ (n8uCells cells env) s next nameD)
+       else .jump (n8uJ (n8uCells cells env) s nameE1 nameD)))
+    (hfind1 : flatValidateBodyBody.findBlock nameE1 = some ⟨nameE1, is1, term1⟩)
+    (his1 : is1 = [Instr.binop a1r (BinOp.add) 8 (.reg d1r) (.imm (.int 8 0x9f#8)),
+                   Instr.icmp c1r (IPred.ult) 8 (.reg a1r) (.imm (.int 8 0x06#8))])
+    (hterm1 : term1 = Term.condbr (.reg c1r) next nameE2)
+    (hfind2 : flatValidateBodyBody.findBlock nameE2 = some ⟨nameE2, is2, term2⟩)
+    (his2 : is2 = [Instr.binop a2r (BinOp.add) 8 (.reg d2r) (.imm (.int 8 0xbf#8)),
+                   Instr.icmp c2r (IPred.ult) 8 (.reg a2r) (.imm (.int 8 0x06#8))])
+    (hterm2 : term2 = Term.condbr (.reg c2r) next sink)
+    (hd1 : lookupName (n8uCells cells env) d1r = some (.int 8 x))
+    (hd2 : lookupName (n8uCells
+        [(c1r, .int 1 (evalICmp .ult (x + 0x9f#8) 0x06#8)),
+         (a1r, .int 8 (x + 0x9f#8))] (n8uCells cells env)) d2r = some (.int 8 x))
+    (hclass : BitVec.ult (x + 0xd0#8) 0x0a#8 = true ∨
+      (BitVec.ult (x + 0xd0#8) 0x0a#8 = false ∧
+       BitVec.ult (x + 0x9f#8) 0x06#8 = true) ∨
+      (BitVec.ult (x + 0xd0#8) 0x0a#8 = false ∧
+       BitVec.ult (x + 0x9f#8) 0x06#8 = false ∧
+       BitVec.ult (x + 0xbf#8) 0x06#8 = true) ∨
+      (BitVec.ult (x + 0xd0#8) 0x0a#8 = false ∧
+       BitVec.ult (x + 0x9f#8) 0x06#8 = false ∧
+       BitVec.ult (x + 0xbf#8) 0x06#8 = false)) :
+    (∃ (e : Env) (s' : State),
+      (∀ j, runFuel flatValidateCalls (1 + j) flatValidateBodyBody (n8uStateAt env s)
+        = runFuel flatValidateCalls j flatValidateBodyBody s') ∧
+      s' = n8uJ e s next nameD ∧ e = n8uCells cells env ∧
+      BitVec.ult (x + 0xd0#8) 0x0a#8 = true) ∨
+    (∃ (e : Env) (s' : State),
+      (∀ j, runFuel flatValidateCalls (2 + j) flatValidateBodyBody (n8uStateAt env s)
+        = runFuel flatValidateCalls j flatValidateBodyBody s') ∧
+      s' = n8uJ e s next nameE1 ∧
+      e = n8uCells [(c1r, .int 1 (evalICmp .ult (x + 0x9f#8) 0x06#8)),
+                    (a1r, .int 8 (x + 0x9f#8))] (n8uCells cells env) ∧
+      BitVec.ult (x + 0xd0#8) 0x0a#8 = false ∧
+      BitVec.ult (x + 0x9f#8) 0x06#8 = true) ∨
+    (∃ (e : Env) (s' : State),
+      (∀ j, runFuel flatValidateCalls (3 + j) flatValidateBodyBody (n8uStateAt env s)
+        = runFuel flatValidateCalls j flatValidateBodyBody s') ∧
+      s' = n8uJ e s next nameE2 ∧
+      e = n8uCells [(c2r, .int 1 (evalICmp .ult (x + 0xbf#8) 0x06#8)),
+                    (a2r, .int 8 (x + 0xbf#8))]
+            (n8uCells [(c1r, .int 1 (evalICmp .ult (x + 0x9f#8) 0x06#8)),
+                       (a1r, .int 8 (x + 0x9f#8))] (n8uCells cells env)) ∧
+      BitVec.ult (x + 0xd0#8) 0x0a#8 = false ∧
+      BitVec.ult (x + 0x9f#8) 0x06#8 = false ∧
+      BitVec.ult (x + 0xbf#8) 0x06#8 = true) ∨
+    (∃ (e : Env) (s' : State),
+      (∀ j, runFuel flatValidateCalls (3 + j) flatValidateBodyBody (n8uStateAt env s)
+        = runFuel flatValidateCalls j flatValidateBodyBody s') ∧
+      s' = n8uJ e s sink nameE2 ∧
+      e = n8uCells [(c2r, .int 1 (evalICmp .ult (x + 0xbf#8) 0x06#8)),
+                    (a2r, .int 8 (x + 0xbf#8))]
+            (n8uCells [(c1r, .int 1 (evalICmp .ult (x + 0x9f#8) 0x06#8)),
+                       (a1r, .int 8 (x + 0x9f#8))] (n8uCells cells env)) ∧
+      BitVec.ult (x + 0xd0#8) 0x0a#8 = false ∧
+      BitVec.ult (x + 0x9f#8) 0x06#8 = false ∧
+      BitVec.ult (x + 0xbf#8) 0x06#8 = false) := by
+  rcases hclass with hA | ⟨hB0, hB1⟩ | ⟨hC0, hC1, hC2⟩ | ⟨hD0, hD1, hD2⟩
+  · have hstepA : step flatValidateCalls flatValidateBodyBody (n8uStateAt env s) =
+        .jump (n8uJ (n8uCells cells env) s next nameD) := by
+      rw [hstep, if_pos hA]
+    refine Or.inl ⟨n8uCells cells env, n8uJ (n8uCells cells env) s next nameD,
+      ?_, rfl, rfl, hA⟩
+    intro j
+    rw [show 1 + j = j + 1 from by omega, n8_runFuel_jump_succ hstepA j]
+  · have hstepA : step flatValidateCalls flatValidateBodyBody (n8uStateAt env s) =
+        .jump (n8uJ (n8uCells cells env) s nameE1 nameD) := by
+      rw [hstep]
+      rw [if_neg (by rw [hB0]; decide)]
+    have hstepB1 : step flatValidateCalls flatValidateBodyBody
+        (n8uStateAt (n8uCells cells env)
+          { s with pc := nameE1, pre := some nameD }) =
+        (if BitVec.ult (x + 0x9f#8) 0x06#8 then
+           .jump (n8uJ (n8uCells
+             [(c1r, .int 1 (evalICmp .ult (x + 0x9f#8) 0x06#8)),
+              (a1r, .int 8 (x + 0x9f#8))] (n8uCells cells env)) s next nameE1)
+         else .jump (n8uJ (n8uCells
+             [(c1r, .int 1 (evalICmp .ult (x + 0x9f#8) 0x06#8)),
+              (a1r, .int 8 (x + 0x9f#8))] (n8uCells cells env)) s nameE2 nameE1)) := by
+      have h := n8u_test_ult8 (n8uCells cells env)
+        { s with pc := nameE1, pre := some nameD } nameE1 d1r a1r c1r x 0x9f#8 0x06#8
+        next nameE2 is1 term1 (by rfl) hfind1 his1 hterm1 hd1
+      simpa only [n8uJ, n8uStateAt] using h
+    refine Or.inr (Or.inl ⟨n8uCells
+      [(c1r, .int 1 (evalICmp .ult (x + 0x9f#8) 0x06#8)),
+       (a1r, .int 8 (x + 0x9f#8))] (n8uCells cells env),
+      n8uJ (n8uCells [(c1r, .int 1 (evalICmp .ult (x + 0x9f#8) 0x06#8)),
+                      (a1r, .int 8 (x + 0x9f#8))] (n8uCells cells env)) s next nameE1,
+      ?_, rfl, rfl, hB0, hB1⟩)
+    intro j
+    rw [show 2 + j = (1 + j) + 1 from by omega,
+      n8_runFuel_jump_succ hstepA (1 + j), n8uJ_def]
+    rw [show 1 + j = j + 1 from by omega,
+      n8_runFuel_jump_succ (by rw [hstepB1, if_pos hB1]) j]
+  · have hstepA : step flatValidateCalls flatValidateBodyBody (n8uStateAt env s) =
+        .jump (n8uJ (n8uCells cells env) s nameE1 nameD) := by
+      rw [hstep]
+      rw [if_neg (by rw [hC0]; decide)]
+    have hstepB1 : step flatValidateCalls flatValidateBodyBody
+        (n8uStateAt (n8uCells cells env)
+          { s with pc := nameE1, pre := some nameD }) =
+        (if BitVec.ult (x + 0x9f#8) 0x06#8 then
+           .jump (n8uJ (n8uCells
+             [(c1r, .int 1 (evalICmp .ult (x + 0x9f#8) 0x06#8)),
+              (a1r, .int 8 (x + 0x9f#8))] (n8uCells cells env)) s next nameE1)
+         else .jump (n8uJ (n8uCells
+             [(c1r, .int 1 (evalICmp .ult (x + 0x9f#8) 0x06#8)),
+              (a1r, .int 8 (x + 0x9f#8))] (n8uCells cells env)) s nameE2 nameE1)) := by
+      have h := n8u_test_ult8 (n8uCells cells env)
+        { s with pc := nameE1, pre := some nameD } nameE1 d1r a1r c1r x 0x9f#8 0x06#8
+        next nameE2 is1 term1 (by rfl) hfind1 his1 hterm1 hd1
+      simpa only [n8uJ, n8uStateAt] using h
+    have hstepB1' : step flatValidateCalls flatValidateBodyBody
+        (n8uJ (n8uCells
+          [(c1r, .int 1 (evalICmp .ult (x + 0x9f#8) 0x06#8)),
+           (a1r, .int 8 (x + 0x9f#8))] (n8uCells cells env)) s nameE2 nameE1) =
+        (if BitVec.ult (x + 0xbf#8) 0x06#8 then
+           .jump (n8uJ (n8uCells
+             [(c2r, .int 1 (evalICmp .ult (x + 0xbf#8) 0x06#8)),
+              (a2r, .int 8 (x + 0xbf#8))]
+              (n8uCells [(c1r, .int 1 (evalICmp .ult (x + 0x9f#8) 0x06#8)),
+                         (a1r, .int 8 (x + 0x9f#8))] (n8uCells cells env)))
+             s next nameE2)
+         else .jump (n8uJ (n8uCells
+             [(c2r, .int 1 (evalICmp .ult (x + 0xbf#8) 0x06#8)),
+              (a2r, .int 8 (x + 0xbf#8))]
+              (n8uCells [(c1r, .int 1 (evalICmp .ult (x + 0x9f#8) 0x06#8)),
+                         (a1r, .int 8 (x + 0x9f#8))] (n8uCells cells env)))
+             s sink nameE2)) := by
+      rw [n8uJ_def]
+      have h := n8u_test_ult8 (n8uCells
+          [(c1r, .int 1 (evalICmp .ult (x + 0x9f#8) 0x06#8)),
+           (a1r, .int 8 (x + 0x9f#8))] (n8uCells cells env))
+        { s with pc := nameE2, pre := some nameE1 } nameE2 d2r a2r c2r x 0xbf#8 0x06#8
+        next sink is2 term2 (by rfl) hfind2 his2 hterm2 hd2
+      simpa only [n8uJ, n8uStateAt] using h
+    have hstepB1A : step flatValidateCalls flatValidateBodyBody
+        (n8uJ (n8uCells
+          [(c1r, .int 1 (evalICmp .ult (x + 0x9f#8) 0x06#8)),
+           (a1r, .int 8 (x + 0x9f#8))] (n8uCells cells env)) s nameE2 nameE1) =
+        .jump (n8uJ (n8uCells
+          [(c2r, .int 1 (evalICmp .ult (x + 0xbf#8) 0x06#8)),
+           (a2r, .int 8 (x + 0xbf#8))]
+           (n8uCells [(c1r, .int 1 (evalICmp .ult (x + 0x9f#8) 0x06#8)),
+                      (a1r, .int 8 (x + 0x9f#8))] (n8uCells cells env)))
+          s next nameE2) := by
+      rw [hstepB1', if_pos hC2]
+    refine Or.inr (Or.inr (Or.inl ⟨n8uCells
+      [(c2r, .int 1 (evalICmp .ult (x + 0xbf#8) 0x06#8)),
+       (a2r, .int 8 (x + 0xbf#8))]
+        (n8uCells [(c1r, .int 1 (evalICmp .ult (x + 0x9f#8) 0x06#8)),
+                   (a1r, .int 8 (x + 0x9f#8))] (n8uCells cells env)),
+      n8uJ (n8uCells
+        [(c2r, .int 1 (evalICmp .ult (x + 0xbf#8) 0x06#8)),
+         (a2r, .int 8 (x + 0xbf#8))]
+          (n8uCells [(c1r, .int 1 (evalICmp .ult (x + 0x9f#8) 0x06#8)),
+                     (a1r, .int 8 (x + 0x9f#8))] (n8uCells cells env)))
+        s next nameE2,
+      ?_, rfl, rfl, hC0, hC1, hC2⟩))
+    intro j
+    rw [show 3 + j = (1 + (1 + j)) + 1 from by omega,
+      n8_runFuel_jump_succ hstepA (1 + (1 + j)), n8uJ_def]
+    rw [show 1 + (1 + j) = (1 + j) + 1 from by omega,
+      n8_runFuel_jump_succ
+        (by rw [hstepB1]; rw [if_neg (by rw [hC1]; decide)]) (1 + j)]
+    rw [show 1 + j = j + 1 from by omega, n8_runFuel_jump_succ hstepB1A j]
+  · have hstepA : step flatValidateCalls flatValidateBodyBody (n8uStateAt env s) =
+        .jump (n8uJ (n8uCells cells env) s nameE1 nameD) := by
+      rw [hstep]
+      rw [if_neg (by rw [hD0]; decide)]
+    have hstepB1 : step flatValidateCalls flatValidateBodyBody
+        (n8uStateAt (n8uCells cells env)
+          { s with pc := nameE1, pre := some nameD }) =
+        (if BitVec.ult (x + 0x9f#8) 0x06#8 then
+           .jump (n8uJ (n8uCells
+             [(c1r, .int 1 (evalICmp .ult (x + 0x9f#8) 0x06#8)),
+              (a1r, .int 8 (x + 0x9f#8))] (n8uCells cells env)) s next nameE1)
+         else .jump (n8uJ (n8uCells
+             [(c1r, .int 1 (evalICmp .ult (x + 0x9f#8) 0x06#8)),
+              (a1r, .int 8 (x + 0x9f#8))] (n8uCells cells env)) s nameE2 nameE1)) := by
+      have h := n8u_test_ult8 (n8uCells cells env)
+        { s with pc := nameE1, pre := some nameD } nameE1 d1r a1r c1r x 0x9f#8 0x06#8
+        next nameE2 is1 term1 (by rfl) hfind1 his1 hterm1 hd1
+      simpa only [n8uJ, n8uStateAt] using h
+    have hstepB1' : step flatValidateCalls flatValidateBodyBody
+        (n8uJ (n8uCells
+          [(c1r, .int 1 (evalICmp .ult (x + 0x9f#8) 0x06#8)),
+           (a1r, .int 8 (x + 0x9f#8))] (n8uCells cells env)) s nameE2 nameE1) =
+        (if BitVec.ult (x + 0xbf#8) 0x06#8 then
+           .jump (n8uJ (n8uCells
+             [(c2r, .int 1 (evalICmp .ult (x + 0xbf#8) 0x06#8)),
+              (a2r, .int 8 (x + 0xbf#8))]
+              (n8uCells [(c1r, .int 1 (evalICmp .ult (x + 0x9f#8) 0x06#8)),
+                         (a1r, .int 8 (x + 0x9f#8))] (n8uCells cells env)))
+             s next nameE2)
+         else .jump (n8uJ (n8uCells
+             [(c2r, .int 1 (evalICmp .ult (x + 0xbf#8) 0x06#8)),
+              (a2r, .int 8 (x + 0xbf#8))]
+              (n8uCells [(c1r, .int 1 (evalICmp .ult (x + 0x9f#8) 0x06#8)),
+                         (a1r, .int 8 (x + 0x9f#8))] (n8uCells cells env)))
+             s sink nameE2)) := by
+      rw [n8uJ_def]
+      have h := n8u_test_ult8 (n8uCells
+          [(c1r, .int 1 (evalICmp .ult (x + 0x9f#8) 0x06#8)),
+           (a1r, .int 8 (x + 0x9f#8))] (n8uCells cells env))
+        { s with pc := nameE2, pre := some nameE1 } nameE2 d2r a2r c2r x 0xbf#8 0x06#8
+        next sink is2 term2 (by rfl) hfind2 his2 hterm2 hd2
+      simpa only [n8uJ, n8uStateAt] using h
+    have hstepB1D : step flatValidateCalls flatValidateBodyBody
+        (n8uJ (n8uCells
+          [(c1r, .int 1 (evalICmp .ult (x + 0x9f#8) 0x06#8)),
+           (a1r, .int 8 (x + 0x9f#8))] (n8uCells cells env)) s nameE2 nameE1) =
+        .jump (n8uJ (n8uCells
+          [(c2r, .int 1 (evalICmp .ult (x + 0xbf#8) 0x06#8)),
+           (a2r, .int 8 (x + 0xbf#8))]
+           (n8uCells [(c1r, .int 1 (evalICmp .ult (x + 0x9f#8) 0x06#8)),
+                      (a1r, .int 8 (x + 0x9f#8))] (n8uCells cells env)))
+          s sink nameE2) := by
+      rw [hstepB1']
+      rw [if_neg (by rw [hD2]; decide)]
+    refine Or.inr (Or.inr (Or.inr ⟨n8uCells
+      [(c2r, .int 1 (evalICmp .ult (x + 0xbf#8) 0x06#8)),
+       (a2r, .int 8 (x + 0xbf#8))]
+        (n8uCells [(c1r, .int 1 (evalICmp .ult (x + 0x9f#8) 0x06#8)),
+                   (a1r, .int 8 (x + 0x9f#8))] (n8uCells cells env)),
+      n8uJ (n8uCells
+        [(c2r, .int 1 (evalICmp .ult (x + 0xbf#8) 0x06#8)),
+         (a2r, .int 8 (x + 0xbf#8))]
+          (n8uCells [(c1r, .int 1 (evalICmp .ult (x + 0x9f#8) 0x06#8)),
+                     (a1r, .int 8 (x + 0x9f#8))] (n8uCells cells env)))
+        s sink nameE2,
+      ?_, rfl, rfl, hD0, hD1, hD2⟩))
+    intro j
+    rw [show 3 + j = (1 + (1 + j)) + 1 from by omega,
+      n8_runFuel_jump_succ hstepA (1 + (1 + j)), n8uJ_def]
+    rw [show 1 + (1 + j) = (1 + j) + 1 from by omega,
+      n8_runFuel_jump_succ
+        (by rw [hstepB1]; rw [if_neg (by rw [hD1]; decide)]) (1 + j)]
+    rw [show 1 + j = j + 1 from by omega, n8_runFuel_jump_succ hstepB1D j]
+
+/-! #### The success route at each classifying block -/
+
+private theorem n8u_ifEnd52_push
+    (env : Env) (s : State) (a k q pos0 : Nat) (d0 : UInt8) (v0 : Nat)
+    (hpc : s.pc = "if.end52")
+    (harr : lookupName env "%arrayidx3" = some (.ptr a))
+    (hread : readBytes s.mem (a + 2) 1 = some [d0])
+    (hinc0 : lookupName env "%inc" = some (.int 64 (BitVec.ofNat 64 (k + 1))))
+    (hconv0 : lookupName env "%conv" = some (.int 64 (BitVec.ofNat 64 q)))
+    (hsub0 : lookupName env "%sub" = some (.int 64 (BitVec.ofNat 64 (q - pos0))))
+    (hhex : hexDigit d0 = some v0) :
+    ∃ (n : Nat) (P : String) (cx : BitVec 32) (s' : State),
+      n ≤ 3 ∧
+      (∀ j, runFuel flatValidateCalls (n + j) flatValidateBodyBody (n8uStateAt env s)
+        = runFuel flatValidateCalls j flatValidateBodyBody s') ∧
+      s'.pc = "for.inc.i" ∧ s'.pre = some P ∧
+      phiIncoming P [("if.end52", (Operand.imm (Const.int 32 0xffffffd0#32))),
+                      ("if.else.i", (Operand.imm (Const.int 32 0xffffffa9#32))),
+                      ("if.else17.i", (Operand.imm (Const.int 32 0xffffffc9#32)))]
+        = some (.imm (.int 32 cx)) ∧
+      cx + BitVec.ofNat 32 d0.toNat = BitVec.ofNat 32 v0 ∧
+      s'.mem = s.mem ∧ s'.next = s.next ∧
+      lookupName s'.env "%conv.i" = some (.int 32 (BitVec.ofNat 32 d0.toNat)) ∧
+      lookupName s'.env "%arrayidx3" = some (.ptr a) ∧
+      lookupName s'.env "%inc" = some (.int 64 (BitVec.ofNat 64 (k + 1))) ∧
+      lookupName s'.env "%conv" = some (.int 64 (BitVec.ofNat 64 q)) ∧
+      lookupName s'.env "%sub" = some (.int 64 (BitVec.ofNat 64 (q - pos0))) := by
+  have hx : UInt8.ofBitVec (BitVec.ofNat 8 d0.toNat) = d0 := n8u_ofBitVec_ofNat d0
+  have hxnat : (BitVec.ofNat 8 d0.toNat).toNat = d0.toNat := n8u_ofNat8_toNat d0
+  have hcontr := n8u_hex_digit_contrib (BitVec.ofNat 8 d0.toNat) v0 (by rw [hx]; exact hhex)
+  rw [hxnat] at hcontr
+  have hclass : BitVec.ult (BitVec.ofNat 8 d0.toNat + 0xd0#8) 0x0a#8 = true ∨
+      (BitVec.ult (BitVec.ofNat 8 d0.toNat + 0xd0#8) 0x0a#8 = false ∧
+       BitVec.ult (BitVec.ofNat 8 d0.toNat + 0x9f#8) 0x06#8 = true) ∨
+      (BitVec.ult (BitVec.ofNat 8 d0.toNat + 0xd0#8) 0x0a#8 = false ∧
+       BitVec.ult (BitVec.ofNat 8 d0.toNat + 0x9f#8) 0x06#8 = false ∧
+       BitVec.ult (BitVec.ofNat 8 d0.toNat + 0xbf#8) 0x06#8 = true) ∨
+      (BitVec.ult (BitVec.ofNat 8 d0.toNat + 0xd0#8) 0x0a#8 = false ∧
+       BitVec.ult (BitVec.ofNat 8 d0.toNat + 0x9f#8) 0x06#8 = false ∧
+       BitVec.ult (BitVec.ofNat 8 d0.toNat + 0xbf#8) 0x06#8 = false) := by
+    rcases n8u_hexDigit_class (BitVec.ofNat 8 d0.toNat) d0 hx hhex with h | h | h
+    · exact Or.inl h.1
+    · exact Or.inr (Or.inl ⟨h.1, h.2.1⟩)
+    · exact Or.inr (Or.inr (Or.inl ⟨h.1, h.2.1, h.2.2.1⟩))
+  have hstep : step flatValidateCalls flatValidateBodyBody (n8uStateAt env s) =
+      (if BitVec.ult (BitVec.ofNat 8 d0.toNat + 0xd0#8) 0x0a#8 then
+         .jump (n8uJ (n8uCells
+           [("%or.cond.i", .int 1 (evalICmp .ult (BitVec.ofNat 8 d0.toNat + 0xd0#8) 0x0a#8)),
+            ("%5", .int 8 (BitVec.ofNat 8 d0.toNat + 0xd0#8)),
+            ("%conv.i", .int 32 (BitVec.ofNat 32 (BitVec.ofNat 8 d0.toNat).toNat)),
+            ("%4", .int 8 (BitVec.ofNat 8 d0.toNat)),
+            ("%add.ptr53", .ptr (a + 2))] env) s "for.inc.i" "if.end52")
+       else .jump (n8uJ (n8uCells
+           [("%or.cond.i", .int 1 (evalICmp .ult (BitVec.ofNat 8 d0.toNat + 0xd0#8) 0x0a#8)),
+            ("%5", .int 8 (BitVec.ofNat 8 d0.toNat + 0xd0#8)),
+            ("%conv.i", .int 32 (BitVec.ofNat 32 (BitVec.ofNat 8 d0.toNat).toNat)),
+            ("%4", .int 8 (BitVec.ofNat 8 d0.toNat)),
+            ("%add.ptr53", .ptr (a + 2))] env) s "if.else.i" "if.end52")) := by
+    rw [n8u_ifEnd52_step env s a d0 hpc harr hread]
+    dsimp only
+    rfl
+  rcases n8u_digit_route env s (BitVec.ofNat 8 d0.toNat)
+      [("%or.cond.i", .int 1 (evalICmp .ult (BitVec.ofNat 8 d0.toNat + 0xd0#8) 0x0a#8)),
+       ("%5", .int 8 (BitVec.ofNat 8 d0.toNat + 0xd0#8)),
+       ("%conv.i", .int 32 (BitVec.ofNat 32 (BitVec.ofNat 8 d0.toNat).toNat)),
+       ("%4", .int 8 (BitVec.ofNat 8 d0.toNat)),
+       ("%add.ptr53", .ptr (a + 2))]
+      "if.end52" "for.inc.i" "if.else.i" "if.else17.i" "cleanup134.sink.split"
+      "%4" "%6" "%or.cond37.i" "%4" "%7" "%or.cond38.i" _ _ _ _ hstep
+      JsonTapeValidateIR.flatValidateBody_findBlock_if_else_i (by rfl) (by rfl)
+      JsonTapeValidateIR.flatValidateBody_findBlock_if_else17_i (by rfl) (by rfl)
+      (by n8u_lk) (by n8u_lk) hclass with
+    ⟨e, s', hrun, hs', he, hA⟩
+    | ⟨e, s', hrun, hs', he, hB0, hB1⟩
+    | ⟨e, s', hrun, hs', he, hC0, hC1, hC2⟩
+    | ⟨e, s', hrun, hs', he, hD0, hD1, hD2⟩
+  · subst s'
+    refine ⟨1, "if.end52", 0xffffffd0#32, n8uJ e s "for.inc.i" "if.end52",
+      by omega, hrun, rfl, rfl, by decide, ?_, rfl, rfl, ?_, ?_, ?_, ?_, ?_⟩
+    · rw [if_pos hA] at hcontr
+      exact hcontr
+    · show lookupName e "%conv.i" = some (.int 32 (BitVec.ofNat 32 d0.toNat))
+      rw [he]
+      rw [show BitVec.ofNat 32 (BitVec.ofNat 8 d0.toNat).toNat
+          = BitVec.ofNat 32 d0.toNat from by rw [hxnat]]
+      n8u_lk
+    · show lookupName e "%arrayidx3" = some (.ptr a)
+      rw [he]; n8u_lk
+    · show lookupName e "%inc" = some (.int 64 (BitVec.ofNat 64 (k + 1)))
+      rw [he]; n8u_lk
+    · show lookupName e "%conv" = some (.int 64 (BitVec.ofNat 64 q))
+      rw [he]; n8u_lk
+    · show lookupName e "%sub" = some (.int 64 (BitVec.ofNat 64 (q - pos0)))
+      rw [he]; n8u_lk
+  · subst s'
+    refine ⟨2, "if.else.i", 0xffffffa9#32, n8uJ e s "for.inc.i" "if.else.i",
+      by omega, hrun, rfl, rfl, by decide, ?_, rfl, rfl, ?_, ?_, ?_, ?_, ?_⟩
+    · rw [if_neg (by rw [hB0]; decide), if_pos hB1] at hcontr
+      exact hcontr
+    · show lookupName e "%conv.i" = some (.int 32 (BitVec.ofNat 32 d0.toNat))
+      rw [he]
+      rw [show BitVec.ofNat 32 (BitVec.ofNat 8 d0.toNat).toNat
+          = BitVec.ofNat 32 d0.toNat from by rw [hxnat]]
+      n8u_lk
+    · show lookupName e "%arrayidx3" = some (.ptr a)
+      rw [he]; n8u_lk
+    · show lookupName e "%inc" = some (.int 64 (BitVec.ofNat 64 (k + 1)))
+      rw [he]; n8u_lk
+    · show lookupName e "%conv" = some (.int 64 (BitVec.ofNat 64 q))
+      rw [he]; n8u_lk
+    · show lookupName e "%sub" = some (.int 64 (BitVec.ofNat 64 (q - pos0)))
+      rw [he]; n8u_lk
+  · subst s'
+    refine ⟨3, "if.else17.i", 0xffffffc9#32, n8uJ e s "for.inc.i" "if.else17.i",
+      by omega, hrun, rfl, rfl, by decide, ?_, rfl, rfl, ?_, ?_, ?_, ?_, ?_⟩
+    · rw [if_neg (by rw [hC0]; decide), if_neg (by rw [hC1]; decide)] at hcontr
+      exact hcontr
+    · show lookupName e "%conv.i" = some (.int 32 (BitVec.ofNat 32 d0.toNat))
+      rw [he]
+      rw [show BitVec.ofNat 32 (BitVec.ofNat 8 d0.toNat).toNat
+          = BitVec.ofNat 32 d0.toNat from by rw [hxnat]]
+      n8u_lk
+    · show lookupName e "%arrayidx3" = some (.ptr a)
+      rw [he]; n8u_lk
+    · show lookupName e "%inc" = some (.int 64 (BitVec.ofNat 64 (k + 1)))
+      rw [he]; n8u_lk
+    · show lookupName e "%conv" = some (.int 64 (BitVec.ofNat 64 q))
+      rw [he]; n8u_lk
+    · show lookupName e "%sub" = some (.int 64 (BitVec.ofNat 64 (q - pos0)))
+      rw [he]; n8u_lk
+  · exact False.elim (n8u_hexDigit_ne_none (BitVec.ofNat 8 d0.toNat) d0 hx hhex hD0 hD1 hD2)
+
+private theorem n8u_forIncI_push
+    (env : Env) (s : State) (P : String) (cx cv : BitVec 32)
+    (a k q pos0 : Nat) (d : UInt8) (v0 v : Nat)
+    (hsubval : cx + cv = BitVec.ofNat 32 v0)
+    (hpc : s.pc = "for.inc.i") (hpre : s.pre = some P)
+    (hinc : phiIncoming P [("if.end52", (Operand.imm (Const.int 32 0xffffffd0#32))),
+                            ("if.else.i", (Operand.imm (Const.int 32 0xffffffa9#32))),
+                            ("if.else17.i", (Operand.imm (Const.int 32 0xffffffc9#32)))]
+      = some (.imm (.int 32 cx)))
+    (hconv : lookupName env "%conv.i" = some (.int 32 cv))
+    (harr : lookupName env "%arrayidx3" = some (.ptr a))
+    (hread : readBytes s.mem (a + 3) 1 = some [d])
+    (hinc0 : lookupName env "%inc" = some (.int 64 (BitVec.ofNat 64 (k + 1))))
+    (hconv0 : lookupName env "%conv" = some (.int 64 (BitVec.ofNat 64 q)))
+    (hsub0 : lookupName env "%sub" = some (.int 64 (BitVec.ofNat 64 (q - pos0))))
+    (hhex : hexDigit d = some v) :
+    ∃ (n : Nat) (P' : String) (cx' : BitVec 32) (s' : State),
+      n ≤ 3 ∧
+      (∀ j, runFuel flatValidateCalls (n + j) flatValidateBodyBody (n8uStateAt env s)
+        = runFuel flatValidateCalls j flatValidateBodyBody s') ∧
+      s'.pc = "for.inc.1.i" ∧ s'.pre = some P' ∧
+      phiIncoming P' [("if.else17.1.i", (Operand.imm (Const.int 32 0xffffffc9#32))),
+                       ("if.else.1.i", (Operand.imm (Const.int 32 0xffffffa9#32))),
+                       ("for.inc.i", (Operand.imm (Const.int 32 0xffffffd0#32)))]
+        = some (.imm (.int 32 cx')) ∧
+      cx' + BitVec.ofNat 32 d.toNat = BitVec.ofNat 32 v ∧
+      s'.mem = s.mem ∧ s'.next = s.next ∧
+      lookupName s'.env "%sub.i" = some (.int 32 (BitVec.ofNat 32 v0)) ∧
+      lookupName s'.env "%conv.1.i" = some (.int 32 (BitVec.ofNat 32 d.toNat)) ∧
+      lookupName s'.env "%8" = some (.int 8 (BitVec.ofNat 8 d.toNat)) ∧
+      lookupName s'.env "%arrayidx3" = some (.ptr a) ∧
+      lookupName s'.env "%inc" = some (.int 64 (BitVec.ofNat 64 (k + 1))) ∧
+      lookupName s'.env "%conv" = some (.int 64 (BitVec.ofNat 64 q)) ∧
+      lookupName s'.env "%sub" = some (.int 64 (BitVec.ofNat 64 (q - pos0))) := by
+  have hx : UInt8.ofBitVec (BitVec.ofNat 8 d.toNat) = d := n8u_ofBitVec_ofNat d
+  have hxnat : (BitVec.ofNat 8 d.toNat).toNat = d.toNat := n8u_ofNat8_toNat d
+  have hcontr := n8u_hex_digit_contrib (BitVec.ofNat 8 d.toNat) v (by rw [hx]; exact hhex)
+  rw [hxnat] at hcontr
+  have hclass : BitVec.ult (BitVec.ofNat 8 d.toNat + 0xd0#8) 0x0a#8 = true ∨
+      (BitVec.ult (BitVec.ofNat 8 d.toNat + 0xd0#8) 0x0a#8 = false ∧
+       BitVec.ult (BitVec.ofNat 8 d.toNat + 0x9f#8) 0x06#8 = true) ∨
+      (BitVec.ult (BitVec.ofNat 8 d.toNat + 0xd0#8) 0x0a#8 = false ∧
+       BitVec.ult (BitVec.ofNat 8 d.toNat + 0x9f#8) 0x06#8 = false ∧
+       BitVec.ult (BitVec.ofNat 8 d.toNat + 0xbf#8) 0x06#8 = true) ∨
+      (BitVec.ult (BitVec.ofNat 8 d.toNat + 0xd0#8) 0x0a#8 = false ∧
+       BitVec.ult (BitVec.ofNat 8 d.toNat + 0x9f#8) 0x06#8 = false ∧
+       BitVec.ult (BitVec.ofNat 8 d.toNat + 0xbf#8) 0x06#8 = false) := by
+    rcases n8u_hexDigit_class (BitVec.ofNat 8 d.toNat) d hx hhex with h | h | h
+    · exact Or.inl h.1
+    · exact Or.inr (Or.inl ⟨h.1, h.2.1⟩)
+    · exact Or.inr (Or.inr (Or.inl ⟨h.1, h.2.1, h.2.2.1⟩))
+  have hstep : step flatValidateCalls flatValidateBodyBody (n8uStateAt env s) =
+      (if BitVec.ult (BitVec.ofNat 8 d.toNat + 0xd0#8) 0x0a#8 then
+         .jump (n8uJ (n8uCells
+           [("%or.cond.1.i", .int 1 (evalICmp .ult (BitVec.ofNat 8 d.toNat + 0xd0#8) 0x0a#8)),
+            ("%9", .int 8 (BitVec.ofNat 8 d.toNat + 0xd0#8)),
+            ("%conv.1.i", .int 32 (BitVec.ofNat 32 (BitVec.ofNat 8 d.toNat).toNat)),
+            ("%8", .int 8 (BitVec.ofNat 8 d.toNat)),
+            ("%arrayidx.1.i", .ptr (a + 3)),
+            ("%sub.i", .int 32 (cx + cv)),
+            ("%.sink.i", .int 32 cx)] env) s "for.inc.1.i" "for.inc.i")
+       else .jump (n8uJ (n8uCells
+           [("%or.cond.1.i", .int 1 (evalICmp .ult (BitVec.ofNat 8 d.toNat + 0xd0#8) 0x0a#8)),
+            ("%9", .int 8 (BitVec.ofNat 8 d.toNat + 0xd0#8)),
+            ("%conv.1.i", .int 32 (BitVec.ofNat 32 (BitVec.ofNat 8 d.toNat).toNat)),
+            ("%8", .int 8 (BitVec.ofNat 8 d.toNat)),
+            ("%arrayidx.1.i", .ptr (a + 3)),
+            ("%sub.i", .int 32 (cx + cv)),
+            ("%.sink.i", .int 32 cx)] env) s "if.else.1.i" "for.inc.i")) := by
+    rw [n8u_forIncI_step env s P cx cv d a hpc hpre hinc hconv harr hread]
+    dsimp only
+    rfl
+  rcases n8u_digit_route env s (BitVec.ofNat 8 d.toNat)
+      [("%or.cond.1.i", .int 1 (evalICmp .ult (BitVec.ofNat 8 d.toNat + 0xd0#8) 0x0a#8)),
+       ("%9", .int 8 (BitVec.ofNat 8 d.toNat + 0xd0#8)),
+       ("%conv.1.i", .int 32 (BitVec.ofNat 32 (BitVec.ofNat 8 d.toNat).toNat)),
+       ("%8", .int 8 (BitVec.ofNat 8 d.toNat)),
+       ("%arrayidx.1.i", .ptr (a + 3)),
+       ("%sub.i", .int 32 (cx + cv)),
+       ("%.sink.i", .int 32 cx)]
+      "for.inc.i" "for.inc.1.i" "if.else.1.i" "if.else17.1.i" "cleanup134.sink.split"
+      "%8" "%10" "%or.cond37.1.i" "%8" "%11" "%or.cond38.1.i" _ _ _ _ hstep
+      JsonTapeValidateIR.flatValidateBody_findBlock_if_else_1_i (by rfl) (by rfl)
+      JsonTapeValidateIR.flatValidateBody_findBlock_if_else17_1_i (by rfl) (by rfl)
+      (by n8u_lk) (by n8u_lk) hclass with
+    ⟨e, s', hrun, hs', he, hA⟩
+    | ⟨e, s', hrun, hs', he, hB0, hB1⟩
+    | ⟨e, s', hrun, hs', he, hC0, hC1, hC2⟩
+    | ⟨e, s', hrun, hs', he, hD0, hD1, hD2⟩
+  · subst s'
+    refine ⟨1, "for.inc.i", 0xffffffd0#32, n8uJ e s "for.inc.1.i" "for.inc.i",
+      by omega, hrun, rfl, rfl, by decide, ?_, rfl, rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    · rw [if_pos hA] at hcontr
+      exact hcontr
+    · show lookupName e "%sub.i" = some (.int 32 (BitVec.ofNat 32 v0))
+      rw [he, ← hsubval]; n8u_lk
+    · show lookupName e "%conv.1.i" = some (.int 32 (BitVec.ofNat 32 d.toNat))
+      rw [he]
+      rw [show BitVec.ofNat 32 (BitVec.ofNat 8 d.toNat).toNat
+          = BitVec.ofNat 32 d.toNat from by rw [hxnat]]
+      n8u_lk
+    · show lookupName e "%8" = some (.int 8 (BitVec.ofNat 8 d.toNat))
+      rw [he]; n8u_lk
+    · show lookupName e "%arrayidx3" = some (.ptr a)
+      rw [he]; n8u_lk
+    · show lookupName e "%inc" = some (.int 64 (BitVec.ofNat 64 (k + 1)))
+      rw [he]; n8u_lk
+    · show lookupName e "%conv" = some (.int 64 (BitVec.ofNat 64 q))
+      rw [he]; n8u_lk
+    · show lookupName e "%sub" = some (.int 64 (BitVec.ofNat 64 (q - pos0)))
+      rw [he]; n8u_lk
+  · subst s'
+    refine ⟨2, "if.else.1.i", 0xffffffa9#32, n8uJ e s "for.inc.1.i" "if.else.1.i",
+      by omega, hrun, rfl, rfl, by decide, ?_, rfl, rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    · rw [if_neg (by rw [hB0]; decide), if_pos hB1] at hcontr
+      exact hcontr
+    · show lookupName e "%sub.i" = some (.int 32 (BitVec.ofNat 32 v0))
+      rw [he, ← hsubval]; n8u_lk
+    · show lookupName e "%conv.1.i" = some (.int 32 (BitVec.ofNat 32 d.toNat))
+      rw [he]
+      rw [show BitVec.ofNat 32 (BitVec.ofNat 8 d.toNat).toNat
+          = BitVec.ofNat 32 d.toNat from by rw [hxnat]]
+      n8u_lk
+    · show lookupName e "%8" = some (.int 8 (BitVec.ofNat 8 d.toNat))
+      rw [he]; n8u_lk
+    · show lookupName e "%arrayidx3" = some (.ptr a)
+      rw [he]; n8u_lk
+    · show lookupName e "%inc" = some (.int 64 (BitVec.ofNat 64 (k + 1)))
+      rw [he]; n8u_lk
+    · show lookupName e "%conv" = some (.int 64 (BitVec.ofNat 64 q))
+      rw [he]; n8u_lk
+    · show lookupName e "%sub" = some (.int 64 (BitVec.ofNat 64 (q - pos0)))
+      rw [he]; n8u_lk
+  · subst s'
+    refine ⟨3, "if.else17.1.i", 0xffffffc9#32, n8uJ e s "for.inc.1.i" "if.else17.1.i",
+      by omega, hrun, rfl, rfl, by decide, ?_, rfl, rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    · rw [if_neg (by rw [hC0]; decide), if_neg (by rw [hC1]; decide)] at hcontr
+      exact hcontr
+    · show lookupName e "%sub.i" = some (.int 32 (BitVec.ofNat 32 v0))
+      rw [he, ← hsubval]; n8u_lk
+    · show lookupName e "%conv.1.i" = some (.int 32 (BitVec.ofNat 32 d.toNat))
+      rw [he]
+      rw [show BitVec.ofNat 32 (BitVec.ofNat 8 d.toNat).toNat
+          = BitVec.ofNat 32 d.toNat from by rw [hxnat]]
+      n8u_lk
+    · show lookupName e "%8" = some (.int 8 (BitVec.ofNat 8 d.toNat))
+      rw [he]; n8u_lk
+    · show lookupName e "%arrayidx3" = some (.ptr a)
+      rw [he]; n8u_lk
+    · show lookupName e "%inc" = some (.int 64 (BitVec.ofNat 64 (k + 1)))
+      rw [he]; n8u_lk
+    · show lookupName e "%conv" = some (.int 64 (BitVec.ofNat 64 q))
+      rw [he]; n8u_lk
+    · show lookupName e "%sub" = some (.int 64 (BitVec.ofNat 64 (q - pos0)))
+      rw [he]; n8u_lk
+  · exact False.elim (n8u_hexDigit_ne_none (BitVec.ofNat 8 d.toNat) d hx hhex hD0 hD1 hD2)
+
+private theorem n8u_or3_of_contrib
+    (v0 v1 v2 v3 : Nat) (cx2 cv2 cx3 cv3 : BitVec 32)
+    (hc2 : cx2 + cv2 = BitVec.ofNat 32 v2)
+    (hc3 : cx3 + cv3 = BitVec.ofNat 32 v3)
+    (hv0 : v0 < 16) (hv1 : v1 < 16) (hv2 : v2 < 16) (hv3 : v3 < 16) :
+    ((cx3 + cv3) ||| ((((BitVec.ofNat 32 v1 <<< 4) ||| (BitVec.ofNat 32 v0 <<< 8)) |||
+      (cx2 + cv2)) <<< 4)) =
+      BitVec.ofNat 32 (v0 * 0x1000 + v1 * 0x100 + v2 * 0x10 + v3) := by
+  rw [hc3, hc2]
+  have hA : ((BitVec.ofNat 32 v1 <<< 4) ||| (BitVec.ofNat 32 v0 <<< 8)) =
+      ((BitVec.ofNat 32 v0 <<< 8) ||| (BitVec.ofNat 32 v1 <<< 4)) := BitVec.or_comm _ _
+  have hB : ((((BitVec.ofNat 32 v1 <<< 4) ||| (BitVec.ofNat 32 v0 <<< 8)) |||
+      BitVec.ofNat 32 v2)) =
+      (BitVec.ofNat 32 v2 ||| ((BitVec.ofNat 32 v0 <<< 8) ||| (BitVec.ofNat 32 v1 <<< 4))) := by
+    rw [hA, BitVec.or_comm _ (BitVec.ofNat 32 v2)]
+  rw [hB]
+  have hpack := n8u_pack_hex4 (BitVec.ofNat 32 v0) (BitVec.ofNat 32 v1)
+    (BitVec.ofNat 32 v2) (BitVec.ofNat 32 v3)
+    (by rw [BitVec.toNat_ofNat]; rw [Nat.mod_eq_of_lt (by omega)]; exact hv0)
+    (by rw [BitVec.toNat_ofNat]; rw [Nat.mod_eq_of_lt (by omega)]; exact hv1)
+    (by rw [BitVec.toNat_ofNat]; rw [Nat.mod_eq_of_lt (by omega)]; exact hv2)
+    (by rw [BitVec.toNat_ofNat]; rw [Nat.mod_eq_of_lt (by omega)]; exact hv3)
+  apply BitVec.eq_of_toNat_eq
+  rw [hpack]
+  have e0 : (BitVec.ofNat 32 v0).toNat = v0 := by
+    rw [BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt (by omega)
+  have e1 : (BitVec.ofNat 32 v1).toNat = v1 := by
+    rw [BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt (by omega)
+  have e2 : (BitVec.ofNat 32 v2).toNat = v2 := by
+    rw [BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt (by omega)
+  have e3 : (BitVec.ofNat 32 v3).toNat = v3 := by
+    rw [BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt (by omega)
+  have hR : (BitVec.ofNat 32 (v0 * 0x1000 + v1 * 0x100 + v2 * 0x10 + v3)).toNat
+      = v0 * 0x1000 + v1 * 0x100 + v2 * 0x10 + v3 := by
+    rw [BitVec.toNat_ofNat]
+    exact Nat.mod_eq_of_lt (by omega)
+  rw [e0, e1, e2, e3, hR]
+  omega
+
+private theorem n8u_forInc1I_push
+    (env : Env) (s : State) (P : String) (cx cv : BitVec 32)
+    (a k q pos0 : Nat) (d : UInt8) (v0 v1 v : Nat)
+    (hsubval : cx + cv = BitVec.ofNat 32 v1)
+    (hpc : s.pc = "for.inc.1.i") (hpre : s.pre = some P)
+    (hinc : phiIncoming P [("if.else17.1.i", (Operand.imm (Const.int 32 0xffffffc9#32))),
+                            ("if.else.1.i", (Operand.imm (Const.int 32 0xffffffa9#32))),
+                            ("for.inc.i", (Operand.imm (Const.int 32 0xffffffd0#32)))]
+      = some (.imm (.int 32 cx)))
+    (hconv : lookupName env "%conv.1.i" = some (.int 32 cv))
+    (harr : lookupName env "%arrayidx3" = some (.ptr a))
+    (hread : readBytes s.mem (a + 4) 1 = some [d])
+    (hsubi : lookupName env "%sub.i" = some (.int 32 (BitVec.ofNat 32 v0)))
+    (hinc0 : lookupName env "%inc" = some (.int 64 (BitVec.ofNat 64 (k + 1))))
+    (hconv0 : lookupName env "%conv" = some (.int 64 (BitVec.ofNat 64 q)))
+    (hsub0 : lookupName env "%sub" = some (.int 64 (BitVec.ofNat 64 (q - pos0))))
+    (hhex : hexDigit d = some v) :
+    ∃ (n : Nat) (P' : String) (cx' : BitVec 32) (s' : State),
+      n ≤ 3 ∧
+      (∀ j, runFuel flatValidateCalls (n + j) flatValidateBodyBody (n8uStateAt env s)
+        = runFuel flatValidateCalls j flatValidateBodyBody s') ∧
+      s'.pc = "for.inc.2.i" ∧ s'.pre = some P' ∧
+      phiIncoming P' [("if.else17.2.i", (Operand.imm (Const.int 32 0xffffffc9#32))),
+                       ("if.else.2.i", (Operand.imm (Const.int 32 0xffffffa9#32))),
+                       ("for.inc.1.i", (Operand.imm (Const.int 32 0xffffffd0#32)))]
+        = some (.imm (.int 32 cx')) ∧
+      cx' + BitVec.ofNat 32 d.toNat = BitVec.ofNat 32 v ∧
+      s'.mem = s.mem ∧ s'.next = s.next ∧
+      lookupName s'.env "%sub.1.i" = some (.int 32 (BitVec.ofNat 32 v1)) ∧
+      lookupName s'.env "%conv.2.i" = some (.int 32 (BitVec.ofNat 32 d.toNat)) ∧
+      lookupName s'.env "%12" = some (.int 8 (BitVec.ofNat 8 d.toNat)) ∧
+      lookupName s'.env "%sub.i" = some (.int 32 (BitVec.ofNat 32 v0)) ∧
+      lookupName s'.env "%arrayidx3" = some (.ptr a) ∧
+      lookupName s'.env "%inc" = some (.int 64 (BitVec.ofNat 64 (k + 1))) ∧
+      lookupName s'.env "%conv" = some (.int 64 (BitVec.ofNat 64 q)) ∧
+      lookupName s'.env "%sub" = some (.int 64 (BitVec.ofNat 64 (q - pos0))) := by
+  have hx : UInt8.ofBitVec (BitVec.ofNat 8 d.toNat) = d := n8u_ofBitVec_ofNat d
+  have hxnat : (BitVec.ofNat 8 d.toNat).toNat = d.toNat := n8u_ofNat8_toNat d
+  have hcontr := n8u_hex_digit_contrib (BitVec.ofNat 8 d.toNat) v (by rw [hx]; exact hhex)
+  rw [hxnat] at hcontr
+  have hclass : BitVec.ult (BitVec.ofNat 8 d.toNat + 0xd0#8) 0x0a#8 = true ∨
+      (BitVec.ult (BitVec.ofNat 8 d.toNat + 0xd0#8) 0x0a#8 = false ∧
+       BitVec.ult (BitVec.ofNat 8 d.toNat + 0x9f#8) 0x06#8 = true) ∨
+      (BitVec.ult (BitVec.ofNat 8 d.toNat + 0xd0#8) 0x0a#8 = false ∧
+       BitVec.ult (BitVec.ofNat 8 d.toNat + 0x9f#8) 0x06#8 = false ∧
+       BitVec.ult (BitVec.ofNat 8 d.toNat + 0xbf#8) 0x06#8 = true) ∨
+      (BitVec.ult (BitVec.ofNat 8 d.toNat + 0xd0#8) 0x0a#8 = false ∧
+       BitVec.ult (BitVec.ofNat 8 d.toNat + 0x9f#8) 0x06#8 = false ∧
+       BitVec.ult (BitVec.ofNat 8 d.toNat + 0xbf#8) 0x06#8 = false) := by
+    rcases n8u_hexDigit_class (BitVec.ofNat 8 d.toNat) d hx hhex with h | h | h
+    · exact Or.inl h.1
+    · exact Or.inr (Or.inl ⟨h.1, h.2.1⟩)
+    · exact Or.inr (Or.inr (Or.inl ⟨h.1, h.2.1, h.2.2.1⟩))
+  have hstep : step flatValidateCalls flatValidateBodyBody (n8uStateAt env s) =
+      (if BitVec.ult (BitVec.ofNat 8 d.toNat + 0xd0#8) 0x0a#8 then
+         .jump (n8uJ (n8uCells
+           [("%or.cond.2.i", .int 1 (evalICmp .ult (BitVec.ofNat 8 d.toNat + 0xd0#8) 0x0a#8)),
+            ("%13", .int 8 (BitVec.ofNat 8 d.toNat + 0xd0#8)),
+            ("%conv.2.i", .int 32 (BitVec.ofNat 32 (BitVec.ofNat 8 d.toNat).toNat)),
+            ("%12", .int 8 (BitVec.ofNat 8 d.toNat)),
+            ("%arrayidx.2.i", .ptr (a + 4)),
+            ("%sub.1.i", .int 32 (cx + cv)),
+            ("%.sink60.i", .int 32 cx)] env) s "for.inc.2.i" "for.inc.1.i")
+       else .jump (n8uJ (n8uCells
+           [("%or.cond.2.i", .int 1 (evalICmp .ult (BitVec.ofNat 8 d.toNat + 0xd0#8) 0x0a#8)),
+            ("%13", .int 8 (BitVec.ofNat 8 d.toNat + 0xd0#8)),
+            ("%conv.2.i", .int 32 (BitVec.ofNat 32 (BitVec.ofNat 8 d.toNat).toNat)),
+            ("%12", .int 8 (BitVec.ofNat 8 d.toNat)),
+            ("%arrayidx.2.i", .ptr (a + 4)),
+            ("%sub.1.i", .int 32 (cx + cv)),
+            ("%.sink60.i", .int 32 cx)] env) s "if.else.2.i" "for.inc.1.i")) := by
+    rw [n8u_forInc1I_step env s P cx cv d a hpc hpre hinc hconv harr hread]
+    dsimp only
+    rfl
+  rcases n8u_digit_route env s (BitVec.ofNat 8 d.toNat)
+      [("%or.cond.2.i", .int 1 (evalICmp .ult (BitVec.ofNat 8 d.toNat + 0xd0#8) 0x0a#8)),
+       ("%13", .int 8 (BitVec.ofNat 8 d.toNat + 0xd0#8)),
+       ("%conv.2.i", .int 32 (BitVec.ofNat 32 (BitVec.ofNat 8 d.toNat).toNat)),
+       ("%12", .int 8 (BitVec.ofNat 8 d.toNat)),
+       ("%arrayidx.2.i", .ptr (a + 4)),
+       ("%sub.1.i", .int 32 (cx + cv)),
+       ("%.sink60.i", .int 32 cx)]
+      "for.inc.1.i" "for.inc.2.i" "if.else.2.i" "if.else17.2.i" "cleanup134.sink.split"
+      "%12" "%14" "%or.cond37.2.i" "%12" "%15" "%or.cond38.2.i" _ _ _ _ hstep
+      JsonTapeValidateIR.flatValidateBody_findBlock_if_else_2_i (by rfl) (by rfl)
+      JsonTapeValidateIR.flatValidateBody_findBlock_if_else17_2_i (by rfl) (by rfl)
+      (by n8u_lk) (by n8u_lk) hclass with
+    ⟨e, s', hrun, hs', he, hA⟩
+    | ⟨e, s', hrun, hs', he, hB0, hB1⟩
+    | ⟨e, s', hrun, hs', he, hC0, hC1, hC2⟩
+    | ⟨e, s', hrun, hs', he, hD0, hD1, hD2⟩
+  · subst s'
+    refine ⟨1, "for.inc.1.i", 0xffffffd0#32, n8uJ e s "for.inc.2.i" "for.inc.1.i",
+      by omega, hrun, rfl, rfl, by decide, ?_, rfl, rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    · rw [if_pos hA] at hcontr
+      exact hcontr
+    · show lookupName e "%sub.1.i" = some (.int 32 (BitVec.ofNat 32 v1))
+      rw [he, ← hsubval]; n8u_lk
+    · show lookupName e "%conv.2.i" = some (.int 32 (BitVec.ofNat 32 d.toNat))
+      rw [he]
+      rw [show BitVec.ofNat 32 (BitVec.ofNat 8 d.toNat).toNat
+          = BitVec.ofNat 32 d.toNat from by rw [hxnat]]
+      n8u_lk
+    · show lookupName e "%12" = some (.int 8 (BitVec.ofNat 8 d.toNat))
+      rw [he]; n8u_lk
+    · show lookupName e "%sub.i" = some (.int 32 (BitVec.ofNat 32 v0))
+      rw [he]; n8u_lk
+    · show lookupName e "%arrayidx3" = some (.ptr a)
+      rw [he]; n8u_lk
+    · show lookupName e "%inc" = some (.int 64 (BitVec.ofNat 64 (k + 1)))
+      rw [he]; n8u_lk
+    · show lookupName e "%conv" = some (.int 64 (BitVec.ofNat 64 q))
+      rw [he]; n8u_lk
+    · show lookupName e "%sub" = some (.int 64 (BitVec.ofNat 64 (q - pos0)))
+      rw [he]; n8u_lk
+  · subst s'
+    refine ⟨2, "if.else.2.i", 0xffffffa9#32, n8uJ e s "for.inc.2.i" "if.else.2.i",
+      by omega, hrun, rfl, rfl, by decide, ?_, rfl, rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    · rw [if_neg (by rw [hB0]; decide), if_pos hB1] at hcontr
+      exact hcontr
+    · show lookupName e "%sub.1.i" = some (.int 32 (BitVec.ofNat 32 v1))
+      rw [he, ← hsubval]; n8u_lk
+    · show lookupName e "%conv.2.i" = some (.int 32 (BitVec.ofNat 32 d.toNat))
+      rw [he]
+      rw [show BitVec.ofNat 32 (BitVec.ofNat 8 d.toNat).toNat
+          = BitVec.ofNat 32 d.toNat from by rw [hxnat]]
+      n8u_lk
+    · show lookupName e "%12" = some (.int 8 (BitVec.ofNat 8 d.toNat))
+      rw [he]; n8u_lk
+    · show lookupName e "%sub.i" = some (.int 32 (BitVec.ofNat 32 v0))
+      rw [he]; n8u_lk
+    · show lookupName e "%arrayidx3" = some (.ptr a)
+      rw [he]; n8u_lk
+    · show lookupName e "%inc" = some (.int 64 (BitVec.ofNat 64 (k + 1)))
+      rw [he]; n8u_lk
+    · show lookupName e "%conv" = some (.int 64 (BitVec.ofNat 64 q))
+      rw [he]; n8u_lk
+    · show lookupName e "%sub" = some (.int 64 (BitVec.ofNat 64 (q - pos0)))
+      rw [he]; n8u_lk
+  · subst s'
+    refine ⟨3, "if.else17.2.i", 0xffffffc9#32, n8uJ e s "for.inc.2.i" "if.else17.2.i",
+      by omega, hrun, rfl, rfl, by decide, ?_, rfl, rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    · rw [if_neg (by rw [hC0]; decide), if_neg (by rw [hC1]; decide)] at hcontr
+      exact hcontr
+    · show lookupName e "%sub.1.i" = some (.int 32 (BitVec.ofNat 32 v1))
+      rw [he, ← hsubval]; n8u_lk
+    · show lookupName e "%conv.2.i" = some (.int 32 (BitVec.ofNat 32 d.toNat))
+      rw [he]
+      rw [show BitVec.ofNat 32 (BitVec.ofNat 8 d.toNat).toNat
+          = BitVec.ofNat 32 d.toNat from by rw [hxnat]]
+      n8u_lk
+    · show lookupName e "%12" = some (.int 8 (BitVec.ofNat 8 d.toNat))
+      rw [he]; n8u_lk
+    · show lookupName e "%sub.i" = some (.int 32 (BitVec.ofNat 32 v0))
+      rw [he]; n8u_lk
+    · show lookupName e "%arrayidx3" = some (.ptr a)
+      rw [he]; n8u_lk
+    · show lookupName e "%inc" = some (.int 64 (BitVec.ofNat 64 (k + 1)))
+      rw [he]; n8u_lk
+    · show lookupName e "%conv" = some (.int 64 (BitVec.ofNat 64 q))
+      rw [he]; n8u_lk
+    · show lookupName e "%sub" = some (.int 64 (BitVec.ofNat 64 (q - pos0)))
+      rw [he]; n8u_lk
+  · exact False.elim (n8u_hexDigit_ne_none (BitVec.ofNat 8 d.toNat) d hx hhex hD0 hD1 hD2)
+
+private theorem n8u_forInc2I_push
+    (env : Env) (s : State) (P : String) (cx : BitVec 32)
+    (a k q pos0 : Nat) (d2 d3 : UInt8) (v0 v1 v2 v3 : Nat)
+    (hsubval : cx + BitVec.ofNat 32 d2.toNat = BitVec.ofNat 32 v2)
+    (hv0 : v0 < 16) (hv1 : v1 < 16) (hv2 : v2 < 16)
+    (hpc : s.pc = "for.inc.2.i") (hpre : s.pre = some P)
+    (hinc : phiIncoming P [("if.else17.2.i", (Operand.imm (Const.int 32 0xffffffc9#32))),
+                            ("if.else.2.i", (Operand.imm (Const.int 32 0xffffffa9#32))),
+                            ("for.inc.1.i", (Operand.imm (Const.int 32 0xffffffd0#32)))]
+      = some (.imm (.int 32 cx)))
+    (hcv2 : lookupName env "%conv.2.i" = some (.int 32 (BitVec.ofNat 32 d2.toNat)))
+    (hsubi : lookupName env "%sub.i" = some (.int 32 (BitVec.ofNat 32 v0)))
+    (hsub1 : lookupName env "%sub.1.i" = some (.int 32 (BitVec.ofNat 32 v1)))
+    (harr : lookupName env "%arrayidx3" = some (.ptr a))
+    (hread : readBytes s.mem (a + 5) 1 = some [d3])
+    (hinc0 : lookupName env "%inc" = some (.int 64 (BitVec.ofNat 64 (k + 1))))
+    (hconv0 : lookupName env "%conv" = some (.int 64 (BitVec.ofNat 64 q)))
+    (hsub0 : lookupName env "%sub" = some (.int 64 (BitVec.ofNat 64 (q - pos0))))
+    (hhex3 : hexDigit d3 = some v3) :
+    ∃ (n : Nat) (s' : State),
+      n ≤ 10 ∧
+      (∀ j, runFuel flatValidateCalls (n + j) flatValidateBodyBody (n8uStateAt env s)
+        = runFuel flatValidateCalls j flatValidateBodyBody s') ∧
+      s'.pc = "NodeBlock33" ∧ s'.pre = some "if.end56" ∧
+      s'.mem = s.mem ∧ s'.next = s.next ∧
+      lookupName s'.env "%or.3.i" =
+        some (.int 32 (BitVec.ofNat 32 (v0 * 0x1000 + v1 * 0x100 + v2 * 0x10 + v3))) ∧
+      lookupName s'.env "%22" = some (.int 32
+        (BitVec.ofNat 32 (v0 * 0x1000 + v1 * 0x100 + v2 * 0x10 + v3) &&& 0xfffffc00#32)) ∧
+      lookupName s'.env "%inc" = some (.int 64 (BitVec.ofNat 64 (k + 1))) ∧
+      lookupName s'.env "%conv" = some (.int 64 (BitVec.ofNat 64 q)) ∧
+      lookupName s'.env "%sub" = some (.int 64 (BitVec.ofNat 64 (q - pos0))) := by
+  have hx3 : UInt8.ofBitVec (BitVec.ofNat 8 d3.toNat) = d3 := n8u_ofBitVec_ofNat d3
+  have hxnat3 : (BitVec.ofNat 8 d3.toNat).toNat = d3.toNat := n8u_ofNat8_toNat d3
+  have hcontr3 := n8u_hex_digit_contrib (BitVec.ofNat 8 d3.toNat) v3 (by rw [hx3]; exact hhex3)
+  rw [hxnat3] at hcontr3
+  have hclass : BitVec.ult (BitVec.ofNat 8 d3.toNat + 0xd0#8) 0x0a#8 = true ∨
+      (BitVec.ult (BitVec.ofNat 8 d3.toNat + 0xd0#8) 0x0a#8 = false ∧
+       BitVec.ult (BitVec.ofNat 8 d3.toNat + 0x9f#8) 0x06#8 = true) ∨
+      (BitVec.ult (BitVec.ofNat 8 d3.toNat + 0xd0#8) 0x0a#8 = false ∧
+       BitVec.ult (BitVec.ofNat 8 d3.toNat + 0x9f#8) 0x06#8 = false ∧
+       BitVec.ult (BitVec.ofNat 8 d3.toNat + 0xbf#8) 0x06#8 = true) ∨
+      (BitVec.ult (BitVec.ofNat 8 d3.toNat + 0xd0#8) 0x0a#8 = false ∧
+       BitVec.ult (BitVec.ofNat 8 d3.toNat + 0x9f#8) 0x06#8 = false ∧
+       BitVec.ult (BitVec.ofNat 8 d3.toNat + 0xbf#8) 0x06#8 = false) := by
+    rcases n8u_hexDigit_class (BitVec.ofNat 8 d3.toNat) d3 hx3 hhex3 with h | h | h
+    · exact Or.inl h.1
+    · exact Or.inr (Or.inl ⟨h.1, h.2.1⟩)
+    · exact Or.inr (Or.inr (Or.inl ⟨h.1, h.2.1, h.2.2.1⟩))
+  have hstep : step flatValidateCalls flatValidateBodyBody (n8uStateAt env s) =
+      (if BitVec.ult (BitVec.ofNat 8 d3.toNat + 0xd0#8) 0x0a#8 then
+         .jump (n8uJ (n8uCells
+           [("%or.cond.3.i", .int 1 (evalICmp .ult (BitVec.ofNat 8 d3.toNat + 0xd0#8) 0x0a#8)),
+            ("%19", .int 8 (BitVec.ofNat 8 d3.toNat + 0xd0#8)),
+            ("%conv.3.i", .int 32 (BitVec.ofNat 32 (BitVec.ofNat 8 d3.toNat).toNat)),
+            ("%18", .int 8 (BitVec.ofNat 8 d3.toNat)),
+            ("%arrayidx.3.i", .ptr (a + 5)),
+            ("%or.2.i", .int 32 (((BitVec.ofNat 32 v1 <<< 4) ||| (BitVec.ofNat 32 v0 <<< 8)) |||
+              (cx + BitVec.ofNat 32 d2.toNat))),
+            ("%shl.2.i", .int 32 ((BitVec.ofNat 32 v1 <<< 4) ||| (BitVec.ofNat 32 v0 <<< 8))),
+            ("%17", .int 32 (BitVec.ofNat 32 v1 <<< 4)),
+            ("%16", .int 32 (BitVec.ofNat 32 v0 <<< 8)),
+            ("%sub.2.i", .int 32 (cx + BitVec.ofNat 32 d2.toNat)),
+            ("%.sink61.i", .int 32 cx)] env) s "if.end56" "for.inc.2.i")
+       else .jump (n8uJ (n8uCells
+           [("%or.cond.3.i", .int 1 (evalICmp .ult (BitVec.ofNat 8 d3.toNat + 0xd0#8) 0x0a#8)),
+            ("%19", .int 8 (BitVec.ofNat 8 d3.toNat + 0xd0#8)),
+            ("%conv.3.i", .int 32 (BitVec.ofNat 32 (BitVec.ofNat 8 d3.toNat).toNat)),
+            ("%18", .int 8 (BitVec.ofNat 8 d3.toNat)),
+            ("%arrayidx.3.i", .ptr (a + 5)),
+            ("%or.2.i", .int 32 (((BitVec.ofNat 32 v1 <<< 4) ||| (BitVec.ofNat 32 v0 <<< 8)) |||
+              (cx + BitVec.ofNat 32 d2.toNat))),
+            ("%shl.2.i", .int 32 ((BitVec.ofNat 32 v1 <<< 4) ||| (BitVec.ofNat 32 v0 <<< 8))),
+            ("%17", .int 32 (BitVec.ofNat 32 v1 <<< 4)),
+            ("%16", .int 32 (BitVec.ofNat 32 v0 <<< 8)),
+            ("%sub.2.i", .int 32 (cx + BitVec.ofNat 32 d2.toNat)),
+            ("%.sink61.i", .int 32 cx)] env) s "if.else.3.i" "for.inc.2.i")) := by
+    rw [n8u_forInc2I_step env s P cx (BitVec.ofNat 32 d2.toNat)
+      (BitVec.ofNat 32 v0) (BitVec.ofNat 32 v1) d3 a hpc hpre hinc hcv2 hsubi hsub1 harr hread]
+    dsimp only
+    rfl
+  rcases n8u_digit_route env s (BitVec.ofNat 8 d3.toNat)
+      [("%or.cond.3.i", .int 1 (evalICmp .ult (BitVec.ofNat 8 d3.toNat + 0xd0#8) 0x0a#8)),
+       ("%19", .int 8 (BitVec.ofNat 8 d3.toNat + 0xd0#8)),
+       ("%conv.3.i", .int 32 (BitVec.ofNat 32 (BitVec.ofNat 8 d3.toNat).toNat)),
+       ("%18", .int 8 (BitVec.ofNat 8 d3.toNat)),
+       ("%arrayidx.3.i", .ptr (a + 5)),
+       ("%or.2.i", .int 32 (((BitVec.ofNat 32 v1 <<< 4) ||| (BitVec.ofNat 32 v0 <<< 8)) |||
+         (cx + BitVec.ofNat 32 d2.toNat))),
+       ("%shl.2.i", .int 32 ((BitVec.ofNat 32 v1 <<< 4) ||| (BitVec.ofNat 32 v0 <<< 8))),
+       ("%17", .int 32 (BitVec.ofNat 32 v1 <<< 4)),
+       ("%16", .int 32 (BitVec.ofNat 32 v0 <<< 8)),
+       ("%sub.2.i", .int 32 (cx + BitVec.ofNat 32 d2.toNat)),
+       ("%.sink61.i", .int 32 cx)]
+      "for.inc.2.i" "if.end56" "if.else.3.i" "if.else17.3.i" "cleanup134.sink.split"
+      "%18" "%20" "%or.cond37.3.i" "%18" "%21" "%or.cond38.3.i" _ _ _ _ hstep
+      JsonTapeValidateIR.flatValidateBody_findBlock_if_else_3_i (by rfl) (by rfl)
+      JsonTapeValidateIR.flatValidateBody_findBlock_if_else17_3_i (by rfl) (by rfl)
+      (by n8u_lk) (by n8u_lk) hclass with
+    ⟨e, s', hrun, hs', he, hA⟩
+    | ⟨e, s', hrun, hs', he, hB0, hB1⟩
+    | ⟨e, s', hrun, hs', he, hC0, hC1, hC2⟩
+    | ⟨e, s', hrun, hs', he, hD0, hD1, hD2⟩
+  · subst s'
+    have hc3 : (0xffffffd0#32 : BitVec 32) + BitVec.ofNat 32 d3.toNat
+        = BitVec.ofNat 32 v3 := by
+      rw [if_pos hA] at hcontr3
+      exact hcontr3
+    have hval3 := n8u_or3_of_contrib v0 v1 v2 v3 cx (BitVec.ofNat 32 d2.toNat)
+      0xffffffd0#32 (BitVec.ofNat 32 d3.toNat) hsubval hc3 hv0 hv1 hv2
+      (n8u_hexDigit_lt hhex3)
+    let c3 : List (String × Value) :=
+      [("%22", .int 32 ((((0xffffffd0#32 : BitVec 32) + BitVec.ofNat 32 d3.toNat) |||
+          (((BitVec.ofNat 32 v1 <<< 4) ||| (BitVec.ofNat 32 v0 <<< 8) |||
+            (cx + BitVec.ofNat 32 d2.toNat)) <<< 4)) &&& 0xfffffc00#32)),
+       ("%or.3.i", .int 32 (((0xffffffd0#32 : BitVec 32) + BitVec.ofNat 32 d3.toNat) |||
+          (((BitVec.ofNat 32 v1 <<< 4) ||| (BitVec.ofNat 32 v0 <<< 8) |||
+            (cx + BitVec.ofNat 32 d2.toNat)) <<< 4))),
+       ("%shl.3.i", .int 32 (((BitVec.ofNat 32 v1 <<< 4) ||| (BitVec.ofNat 32 v0 <<< 8) |||
+            (cx + BitVec.ofNat 32 d2.toNat)) <<< 4)),
+       ("%sub.3.i", .int 32 ((0xffffffd0#32 : BitVec 32) + BitVec.ofNat 32 d3.toNat)),
+       ("%.sink62.i", .int 32 (0xffffffd0#32 : BitVec 32))]
+    have h22 : ((((0xffffffd0#32 : BitVec 32) + BitVec.ofNat 32 d3.toNat) |||
+        (((BitVec.ofNat 32 v1 <<< 4) ||| (BitVec.ofNat 32 v0 <<< 8) |||
+          (cx + BitVec.ofNat 32 d2.toNat)) <<< 4)) &&& 0xfffffc00#32)
+        = (BitVec.ofNat 32 (v0 * 0x1000 + v1 * 0x100 + v2 * 0x10 + v3) &&& 0xfffffc00#32) := by
+      rw [hval3]
+    have hconv3 : lookupName e "%conv.3.i" = some (.int 32 (BitVec.ofNat 32 d3.toNat)) := by
+      rw [he]
+      rw [show BitVec.ofNat 32 (BitVec.ofNat 8 d3.toNat).toNat
+          = BitVec.ofNat 32 d3.toNat from by rw [hxnat3]]
+      n8u_lk
+    have hor2 : lookupName e "%or.2.i" = some (.int 32
+        (((BitVec.ofNat 32 v1 <<< 4) ||| (BitVec.ofNat 32 v0 <<< 8)) |||
+          (cx + BitVec.ofNat 32 d2.toNat))) := by
+      rw [he]; n8u_lk
+    have hstepE : step flatValidateCalls flatValidateBodyBody
+        (n8uStateAt e { s with pc := "if.end56", pre := some "for.inc.2.i" }) =
+        .jump (n8uJ (n8uCells c3 e) s "NodeBlock33" "if.end56") := by
+      rw [n8u_ifEnd56_step e { s with pc := "if.end56", pre := some "for.inc.2.i" }
+        "for.inc.2.i" 0xffffffd0#32 (BitVec.ofNat 32 d3.toNat)
+        (((BitVec.ofNat 32 v1 <<< 4) ||| (BitVec.ofNat 32 v0 <<< 8)) |||
+          (cx + BitVec.ofNat 32 d2.toNat))
+        rfl rfl (by decide) hconv3 hor2]
+      dsimp only
+      rfl
+    refine ⟨1 + 1, n8uJ (n8uCells c3 e) s "NodeBlock33" "if.end56",
+      by omega, ?_, rfl, rfl, rfl, rfl, ?_, ?_, ?_, ?_, ?_⟩
+    · intro j
+      rw [show (1 : Nat) + 1 + j = 1 + (1 + j) from by omega, hrun (1 + j)]
+      rw [n8uJ_def]
+      rw [show 1 + j = j + 1 from by omega, n8_runFuel_jump_succ hstepE j]
+    · show lookupName (n8uCells c3 e) "%or.3.i" = some (.int 32
+          (BitVec.ofNat 32 (v0 * 0x1000 + v1 * 0x100 + v2 * 0x10 + v3)))
+      dsimp only [c3]
+      rw [← hval3]; n8u_lk
+    · show lookupName (n8uCells c3 e) "%22" = some (.int 32
+          (BitVec.ofNat 32 (v0 * 0x1000 + v1 * 0x100 + v2 * 0x10 + v3) &&& 0xfffffc00#32))
+      dsimp only [c3]
+      rw [← h22]; n8u_lk
+    · show lookupName (n8uCells c3 e) "%inc" = some (.int 64 (BitVec.ofNat 64 (k + 1)))
+      dsimp only [c3]
+      rw [he]; n8u_lk
+    · show lookupName (n8uCells c3 e) "%conv" = some (.int 64 (BitVec.ofNat 64 q))
+      dsimp only [c3]
+      rw [he]; n8u_lk
+    · show lookupName (n8uCells c3 e) "%sub" = some (.int 64 (BitVec.ofNat 64 (q - pos0)))
+      dsimp only [c3]
+      rw [he]; n8u_lk
+  · subst s'
+    have hc3 : (0xffffffa9#32 : BitVec 32) + BitVec.ofNat 32 d3.toNat
+        = BitVec.ofNat 32 v3 := by
+      rw [if_neg (by rw [hB0]; decide), if_pos hB1] at hcontr3
+      exact hcontr3
+    have hval3 := n8u_or3_of_contrib v0 v1 v2 v3 cx (BitVec.ofNat 32 d2.toNat)
+      0xffffffa9#32 (BitVec.ofNat 32 d3.toNat) hsubval hc3 hv0 hv1 hv2
+      (n8u_hexDigit_lt hhex3)
+    let c3 : List (String × Value) :=
+      [("%22", .int 32 ((((0xffffffa9#32 : BitVec 32) + BitVec.ofNat 32 d3.toNat) |||
+          (((BitVec.ofNat 32 v1 <<< 4) ||| (BitVec.ofNat 32 v0 <<< 8) |||
+            (cx + BitVec.ofNat 32 d2.toNat)) <<< 4)) &&& 0xfffffc00#32)),
+       ("%or.3.i", .int 32 (((0xffffffa9#32 : BitVec 32) + BitVec.ofNat 32 d3.toNat) |||
+          (((BitVec.ofNat 32 v1 <<< 4) ||| (BitVec.ofNat 32 v0 <<< 8) |||
+            (cx + BitVec.ofNat 32 d2.toNat)) <<< 4))),
+       ("%shl.3.i", .int 32 (((BitVec.ofNat 32 v1 <<< 4) ||| (BitVec.ofNat 32 v0 <<< 8) |||
+            (cx + BitVec.ofNat 32 d2.toNat)) <<< 4)),
+       ("%sub.3.i", .int 32 ((0xffffffa9#32 : BitVec 32) + BitVec.ofNat 32 d3.toNat)),
+       ("%.sink62.i", .int 32 (0xffffffa9#32 : BitVec 32))]
+    have h22 : ((((0xffffffa9#32 : BitVec 32) + BitVec.ofNat 32 d3.toNat) |||
+        (((BitVec.ofNat 32 v1 <<< 4) ||| (BitVec.ofNat 32 v0 <<< 8) |||
+          (cx + BitVec.ofNat 32 d2.toNat)) <<< 4)) &&& 0xfffffc00#32)
+        = (BitVec.ofNat 32 (v0 * 0x1000 + v1 * 0x100 + v2 * 0x10 + v3) &&& 0xfffffc00#32) := by
+      rw [hval3]
+    have hconv3 : lookupName e "%conv.3.i" = some (.int 32 (BitVec.ofNat 32 d3.toNat)) := by
+      rw [he]
+      rw [show BitVec.ofNat 32 (BitVec.ofNat 8 d3.toNat).toNat
+          = BitVec.ofNat 32 d3.toNat from by rw [hxnat3]]
+      n8u_lk
+    have hor2 : lookupName e "%or.2.i" = some (.int 32
+        (((BitVec.ofNat 32 v1 <<< 4) ||| (BitVec.ofNat 32 v0 <<< 8)) |||
+          (cx + BitVec.ofNat 32 d2.toNat))) := by
+      rw [he]; n8u_lk
+    have hstepE : step flatValidateCalls flatValidateBodyBody
+        (n8uStateAt e { s with pc := "if.end56", pre := some "if.else.3.i" }) =
+        .jump (n8uJ (n8uCells c3 e) s "NodeBlock33" "if.end56") := by
+      rw [n8u_ifEnd56_step e { s with pc := "if.end56", pre := some "if.else.3.i" }
+        "if.else.3.i" 0xffffffa9#32 (BitVec.ofNat 32 d3.toNat)
+        (((BitVec.ofNat 32 v1 <<< 4) ||| (BitVec.ofNat 32 v0 <<< 8)) |||
+          (cx + BitVec.ofNat 32 d2.toNat))
+        rfl rfl (by decide) hconv3 hor2]
+      dsimp only
+      rfl
+    refine ⟨2 + 1, n8uJ (n8uCells c3 e) s "NodeBlock33" "if.end56",
+      by omega, ?_, rfl, rfl, rfl, rfl, ?_, ?_, ?_, ?_, ?_⟩
+    · intro j
+      rw [show (2 : Nat) + 1 + j = 2 + (1 + j) from by omega, hrun (1 + j)]
+      rw [n8uJ_def]
+      rw [show 1 + j = j + 1 from by omega, n8_runFuel_jump_succ hstepE j]
+    · show lookupName (n8uCells c3 e) "%or.3.i" = some (.int 32
+          (BitVec.ofNat 32 (v0 * 0x1000 + v1 * 0x100 + v2 * 0x10 + v3)))
+      dsimp only [c3]
+      rw [← hval3]; n8u_lk
+    · show lookupName (n8uCells c3 e) "%22" = some (.int 32
+          (BitVec.ofNat 32 (v0 * 0x1000 + v1 * 0x100 + v2 * 0x10 + v3) &&& 0xfffffc00#32))
+      dsimp only [c3]
+      rw [← h22]; n8u_lk
+    · show lookupName (n8uCells c3 e) "%inc" = some (.int 64 (BitVec.ofNat 64 (k + 1)))
+      dsimp only [c3]
+      rw [he]; n8u_lk
+    · show lookupName (n8uCells c3 e) "%conv" = some (.int 64 (BitVec.ofNat 64 q))
+      dsimp only [c3]
+      rw [he]; n8u_lk
+    · show lookupName (n8uCells c3 e) "%sub" = some (.int 64 (BitVec.ofNat 64 (q - pos0)))
+      dsimp only [c3]
+      rw [he]; n8u_lk
+  · subst s'
+    have hc3 : (0xffffffc9#32 : BitVec 32) + BitVec.ofNat 32 d3.toNat
+        = BitVec.ofNat 32 v3 := by
+      rw [if_neg (by rw [hC0]; decide), if_neg (by rw [hC1]; decide)] at hcontr3
+      exact hcontr3
+    have hval3 := n8u_or3_of_contrib v0 v1 v2 v3 cx (BitVec.ofNat 32 d2.toNat)
+      0xffffffc9#32 (BitVec.ofNat 32 d3.toNat) hsubval hc3 hv0 hv1 hv2
+      (n8u_hexDigit_lt hhex3)
+    let c3 : List (String × Value) :=
+      [("%22", .int 32 ((((0xffffffc9#32 : BitVec 32) + BitVec.ofNat 32 d3.toNat) |||
+          (((BitVec.ofNat 32 v1 <<< 4) ||| (BitVec.ofNat 32 v0 <<< 8) |||
+            (cx + BitVec.ofNat 32 d2.toNat)) <<< 4)) &&& 0xfffffc00#32)),
+       ("%or.3.i", .int 32 (((0xffffffc9#32 : BitVec 32) + BitVec.ofNat 32 d3.toNat) |||
+          (((BitVec.ofNat 32 v1 <<< 4) ||| (BitVec.ofNat 32 v0 <<< 8) |||
+            (cx + BitVec.ofNat 32 d2.toNat)) <<< 4))),
+       ("%shl.3.i", .int 32 (((BitVec.ofNat 32 v1 <<< 4) ||| (BitVec.ofNat 32 v0 <<< 8) |||
+            (cx + BitVec.ofNat 32 d2.toNat)) <<< 4)),
+       ("%sub.3.i", .int 32 ((0xffffffc9#32 : BitVec 32) + BitVec.ofNat 32 d3.toNat)),
+       ("%.sink62.i", .int 32 (0xffffffc9#32 : BitVec 32))]
+    have h22 : ((((0xffffffc9#32 : BitVec 32) + BitVec.ofNat 32 d3.toNat) |||
+        (((BitVec.ofNat 32 v1 <<< 4) ||| (BitVec.ofNat 32 v0 <<< 8) |||
+          (cx + BitVec.ofNat 32 d2.toNat)) <<< 4)) &&& 0xfffffc00#32)
+        = (BitVec.ofNat 32 (v0 * 0x1000 + v1 * 0x100 + v2 * 0x10 + v3) &&& 0xfffffc00#32) := by
+      rw [hval3]
+    have hconv3 : lookupName e "%conv.3.i" = some (.int 32 (BitVec.ofNat 32 d3.toNat)) := by
+      rw [he]
+      rw [show BitVec.ofNat 32 (BitVec.ofNat 8 d3.toNat).toNat
+          = BitVec.ofNat 32 d3.toNat from by rw [hxnat3]]
+      n8u_lk
+    have hor2 : lookupName e "%or.2.i" = some (.int 32
+        (((BitVec.ofNat 32 v1 <<< 4) ||| (BitVec.ofNat 32 v0 <<< 8)) |||
+          (cx + BitVec.ofNat 32 d2.toNat))) := by
+      rw [he]; n8u_lk
+    have hstepE : step flatValidateCalls flatValidateBodyBody
+        (n8uStateAt e { s with pc := "if.end56", pre := some "if.else17.3.i" }) =
+        .jump (n8uJ (n8uCells c3 e) s "NodeBlock33" "if.end56") := by
+      rw [n8u_ifEnd56_step e { s with pc := "if.end56", pre := some "if.else17.3.i" }
+        "if.else17.3.i" 0xffffffc9#32 (BitVec.ofNat 32 d3.toNat)
+        (((BitVec.ofNat 32 v1 <<< 4) ||| (BitVec.ofNat 32 v0 <<< 8)) |||
+          (cx + BitVec.ofNat 32 d2.toNat))
+        rfl rfl (by decide) hconv3 hor2]
+      dsimp only
+      rfl
+    refine ⟨3 + 1, n8uJ (n8uCells c3 e) s "NodeBlock33" "if.end56",
+      by omega, ?_, rfl, rfl, rfl, rfl, ?_, ?_, ?_, ?_, ?_⟩
+    · intro j
+      rw [show (3 : Nat) + 1 + j = 3 + (1 + j) from by omega, hrun (1 + j)]
+      rw [n8uJ_def]
+      rw [show 1 + j = j + 1 from by omega, n8_runFuel_jump_succ hstepE j]
+    · show lookupName (n8uCells c3 e) "%or.3.i" = some (.int 32
+          (BitVec.ofNat 32 (v0 * 0x1000 + v1 * 0x100 + v2 * 0x10 + v3)))
+      dsimp only [c3]
+      rw [← hval3]; n8u_lk
+    · show lookupName (n8uCells c3 e) "%22" = some (.int 32
+          (BitVec.ofNat 32 (v0 * 0x1000 + v1 * 0x100 + v2 * 0x10 + v3) &&& 0xfffffc00#32))
+      dsimp only [c3]
+      rw [← h22]; n8u_lk
+    · show lookupName (n8uCells c3 e) "%inc" = some (.int 64 (BitVec.ofNat 64 (k + 1)))
+      dsimp only [c3]
+      rw [he]; n8u_lk
+    · show lookupName (n8uCells c3 e) "%conv" = some (.int 64 (BitVec.ofNat 64 q))
+      dsimp only [c3]
+      rw [he]; n8u_lk
+    · show lookupName (n8uCells c3 e) "%sub" = some (.int 64 (BitVec.ofNat 64 (q - pos0)))
+      dsimp only [c3]
+      rw [he]; n8u_lk
+  · exact False.elim (n8u_hexDigit_ne_none (BitVec.ofNat 8 d3.toNat) d3 hx3 hhex3 hD0 hD1 hD2)
+
+private theorem n8u_false_of_true_false {a : Bool} (h : a = true) (h' : a = false) : False := by
+  rw [h] at h'
+  exact Bool.noConfusion h'
+
+/-- The four refusals that reach `cleanup134.sink.split` from the `\u` chain, as
+the fixture's `%.sink` phi carries them: each selects reason `6`. -/
+private def n8uSinkReasonPhi : List (String × Operand) :=
+  [("if.else17.i", .imm (.int 32 6)), ("if.else17.1.i", .imm (.int 32 6)),
+   ("if.else17.2.i", .imm (.int 32 6)), ("if.else17.3.i", .imm (.int 32 6))]
+
+private theorem n8u_sink_reason {P : String}
+    (hP : P = "if.else17.i" ∨ P = "if.else17.1.i" ∨ P = "if.else17.2.i" ∨
+      P = "if.else17.3.i") :
+    phiIncoming P n8uSinkReasonPhi = some (.imm (.int 32 6)) := by
+  rcases hP with rfl | rfl | rfl | rfl <;> decide
+
+private theorem n8u_sink_of_fail0
+    (env : Env) (s : State) (a k q pos0 : Nat) (d0 : UInt8)
+    (hpc : s.pc = "if.end52")
+    (harr : lookupName env "%arrayidx3" = some (.ptr a))
+    (hread : readBytes s.mem (a + 2) 1 = some [d0])
+    (hinc0 : lookupName env "%inc" = some (.int 64 (BitVec.ofNat 64 (k + 1))))
+    (hconv0 : lookupName env "%conv" = some (.int 64 (BitVec.ofNat 64 q)))
+    (hsub0 : lookupName env "%sub" = some (.int 64 (BitVec.ofNat 64 (q - pos0))))
+    (hnone : hexDigit d0 = none) :
+    ∃ (n : Nat) (P : String) (s' : State),
+      n ≤ 3 ∧
+      (∀ j, runFuel flatValidateCalls (n + j) flatValidateBodyBody (n8uStateAt env s)
+        = runFuel flatValidateCalls j flatValidateBodyBody s') ∧
+      s'.pc = "cleanup134.sink.split" ∧ s'.pre = some P ∧
+      (P = "if.else17.i" ∨ P = "if.else17.1.i" ∨ P = "if.else17.2.i" ∨
+        P = "if.else17.3.i") ∧
+      phiIncoming P n8uSinkReasonPhi = some (.imm (.int 32 6)) ∧
+      s'.mem = s.mem ∧ s'.next = s.next ∧
+      lookupName s'.env "%inc" = some (.int 64 (BitVec.ofNat 64 (k + 1))) := by
+  have hx : UInt8.ofBitVec (BitVec.ofNat 8 d0.toNat) = d0 := n8u_ofBitVec_ofNat d0
+  obtain ⟨hf0, hf1, hf2⟩ := n8u_hexDigit_none (BitVec.ofNat 8 d0.toNat) d0 hx hnone
+  have hclass : BitVec.ult (BitVec.ofNat 8 d0.toNat + 0xd0#8) 0x0a#8 = true ∨
+      (BitVec.ult (BitVec.ofNat 8 d0.toNat + 0xd0#8) 0x0a#8 = false ∧
+       BitVec.ult (BitVec.ofNat 8 d0.toNat + 0x9f#8) 0x06#8 = true) ∨
+      (BitVec.ult (BitVec.ofNat 8 d0.toNat + 0xd0#8) 0x0a#8 = false ∧
+       BitVec.ult (BitVec.ofNat 8 d0.toNat + 0x9f#8) 0x06#8 = false ∧
+       BitVec.ult (BitVec.ofNat 8 d0.toNat + 0xbf#8) 0x06#8 = true) ∨
+      (BitVec.ult (BitVec.ofNat 8 d0.toNat + 0xd0#8) 0x0a#8 = false ∧
+       BitVec.ult (BitVec.ofNat 8 d0.toNat + 0x9f#8) 0x06#8 = false ∧
+       BitVec.ult (BitVec.ofNat 8 d0.toNat + 0xbf#8) 0x06#8 = false) :=
+    Or.inr (Or.inr (Or.inr ⟨hf0, hf1, hf2⟩))
+  have hstep : step flatValidateCalls flatValidateBodyBody (n8uStateAt env s) =
+      (if BitVec.ult (BitVec.ofNat 8 d0.toNat + 0xd0#8) 0x0a#8 then
+         .jump (n8uJ (n8uCells
+           [("%or.cond.i", .int 1 (evalICmp .ult (BitVec.ofNat 8 d0.toNat + 0xd0#8) 0x0a#8)),
+            ("%5", .int 8 (BitVec.ofNat 8 d0.toNat + 0xd0#8)),
+            ("%conv.i", .int 32 (BitVec.ofNat 32 (BitVec.ofNat 8 d0.toNat).toNat)),
+            ("%4", .int 8 (BitVec.ofNat 8 d0.toNat)),
+            ("%add.ptr53", .ptr (a + 2))] env) s "for.inc.i" "if.end52")
+       else .jump (n8uJ (n8uCells
+           [("%or.cond.i", .int 1 (evalICmp .ult (BitVec.ofNat 8 d0.toNat + 0xd0#8) 0x0a#8)),
+            ("%5", .int 8 (BitVec.ofNat 8 d0.toNat + 0xd0#8)),
+            ("%conv.i", .int 32 (BitVec.ofNat 32 (BitVec.ofNat 8 d0.toNat).toNat)),
+            ("%4", .int 8 (BitVec.ofNat 8 d0.toNat)),
+            ("%add.ptr53", .ptr (a + 2))] env) s "if.else.i" "if.end52")) := by
+    rw [n8u_ifEnd52_step env s a d0 hpc harr hread]
+    dsimp only
+    rfl
+  rcases n8u_digit_route env s (BitVec.ofNat 8 d0.toNat)
+      [("%or.cond.i", .int 1 (evalICmp .ult (BitVec.ofNat 8 d0.toNat + 0xd0#8) 0x0a#8)),
+       ("%5", .int 8 (BitVec.ofNat 8 d0.toNat + 0xd0#8)),
+       ("%conv.i", .int 32 (BitVec.ofNat 32 (BitVec.ofNat 8 d0.toNat).toNat)),
+       ("%4", .int 8 (BitVec.ofNat 8 d0.toNat)),
+       ("%add.ptr53", .ptr (a + 2))]
+      "if.end52" "for.inc.i" "if.else.i" "if.else17.i" "cleanup134.sink.split"
+      "%4" "%6" "%or.cond37.i" "%4" "%7" "%or.cond38.i" _ _ _ _ hstep
+      JsonTapeValidateIR.flatValidateBody_findBlock_if_else_i (by rfl) (by rfl)
+      JsonTapeValidateIR.flatValidateBody_findBlock_if_else17_i (by rfl) (by rfl)
+      (by n8u_lk) (by n8u_lk) hclass with
+    ⟨e, s', hrun, hs', he, hA⟩
+    | ⟨e, s', hrun, hs', he, hB0, hB1⟩
+    | ⟨e, s', hrun, hs', he, hC0, hC1, hC2⟩
+    | ⟨e, s', hrun, hs', he, hD0, hD1, hD2⟩
+  · exact False.elim (n8u_false_of_true_false hA hf0)
+  · exact False.elim (n8u_false_of_true_false hB1 hf1)
+  · exact False.elim (n8u_false_of_true_false hC2 hf2)
+  · subst s'
+    refine ⟨3, "if.else17.i", n8uJ e s "cleanup134.sink.split" "if.else17.i",
+      by omega, hrun, rfl, rfl, Or.inl rfl, ?_, rfl, rfl, ?_⟩
+    · exact n8u_sink_reason (Or.inl rfl)
+    · show lookupName e "%inc" = some (.int 64 (BitVec.ofNat 64 (k + 1)))
+      rw [he]; n8u_lk
+
+private theorem n8u_sink_of_fail1
+    (env : Env) (s : State) (P : String) (cx cv : BitVec 32)
+    (a k q pos0 : Nat) (d1 : UInt8)
+    (hpc : s.pc = "for.inc.i") (hpre : s.pre = some P)
+    (hinc : phiIncoming P [("if.end52", (Operand.imm (Const.int 32 0xffffffd0#32))),
+                            ("if.else.i", (Operand.imm (Const.int 32 0xffffffa9#32))),
+                            ("if.else17.i", (Operand.imm (Const.int 32 0xffffffc9#32)))]
+      = some (.imm (.int 32 cx)))
+    (hconv : lookupName env "%conv.i" = some (.int 32 cv))
+    (harr : lookupName env "%arrayidx3" = some (.ptr a))
+    (hread : readBytes s.mem (a + 3) 1 = some [d1])
+    (hinc0 : lookupName env "%inc" = some (.int 64 (BitVec.ofNat 64 (k + 1))))
+    (hconv0 : lookupName env "%conv" = some (.int 64 (BitVec.ofNat 64 q)))
+    (hsub0 : lookupName env "%sub" = some (.int 64 (BitVec.ofNat 64 (q - pos0))))
+    (hnone : hexDigit d1 = none) :
+    ∃ (n : Nat) (P : String) (s' : State),
+      n ≤ 3 ∧
+      (∀ j, runFuel flatValidateCalls (n + j) flatValidateBodyBody (n8uStateAt env s)
+        = runFuel flatValidateCalls j flatValidateBodyBody s') ∧
+      s'.pc = "cleanup134.sink.split" ∧ s'.pre = some P ∧
+      (P = "if.else17.i" ∨ P = "if.else17.1.i" ∨ P = "if.else17.2.i" ∨
+        P = "if.else17.3.i") ∧
+      phiIncoming P n8uSinkReasonPhi = some (.imm (.int 32 6)) ∧
+      s'.mem = s.mem ∧ s'.next = s.next ∧
+      lookupName s'.env "%inc" = some (.int 64 (BitVec.ofNat 64 (k + 1))) := by
+  have hx : UInt8.ofBitVec (BitVec.ofNat 8 d1.toNat) = d1 := n8u_ofBitVec_ofNat d1
+  obtain ⟨hf0, hf1, hf2⟩ := n8u_hexDigit_none (BitVec.ofNat 8 d1.toNat) d1 hx hnone
+  have hclass : BitVec.ult (BitVec.ofNat 8 d1.toNat + 0xd0#8) 0x0a#8 = true ∨
+      (BitVec.ult (BitVec.ofNat 8 d1.toNat + 0xd0#8) 0x0a#8 = false ∧
+       BitVec.ult (BitVec.ofNat 8 d1.toNat + 0x9f#8) 0x06#8 = true) ∨
+      (BitVec.ult (BitVec.ofNat 8 d1.toNat + 0xd0#8) 0x0a#8 = false ∧
+       BitVec.ult (BitVec.ofNat 8 d1.toNat + 0x9f#8) 0x06#8 = false ∧
+       BitVec.ult (BitVec.ofNat 8 d1.toNat + 0xbf#8) 0x06#8 = true) ∨
+      (BitVec.ult (BitVec.ofNat 8 d1.toNat + 0xd0#8) 0x0a#8 = false ∧
+       BitVec.ult (BitVec.ofNat 8 d1.toNat + 0x9f#8) 0x06#8 = false ∧
+       BitVec.ult (BitVec.ofNat 8 d1.toNat + 0xbf#8) 0x06#8 = false) :=
+    Or.inr (Or.inr (Or.inr ⟨hf0, hf1, hf2⟩))
+  have hstep : step flatValidateCalls flatValidateBodyBody (n8uStateAt env s) =
+      (if BitVec.ult (BitVec.ofNat 8 d1.toNat + 0xd0#8) 0x0a#8 then
+         .jump (n8uJ (n8uCells
+           [("%or.cond.1.i", .int 1 (evalICmp .ult (BitVec.ofNat 8 d1.toNat + 0xd0#8) 0x0a#8)),
+            ("%9", .int 8 (BitVec.ofNat 8 d1.toNat + 0xd0#8)),
+            ("%conv.1.i", .int 32 (BitVec.ofNat 32 (BitVec.ofNat 8 d1.toNat).toNat)),
+            ("%8", .int 8 (BitVec.ofNat 8 d1.toNat)),
+            ("%arrayidx.1.i", .ptr (a + 3)),
+            ("%sub.i", .int 32 (cx + cv)),
+            ("%.sink.i", .int 32 cx)] env) s "for.inc.1.i" "for.inc.i")
+       else .jump (n8uJ (n8uCells
+           [("%or.cond.1.i", .int 1 (evalICmp .ult (BitVec.ofNat 8 d1.toNat + 0xd0#8) 0x0a#8)),
+            ("%9", .int 8 (BitVec.ofNat 8 d1.toNat + 0xd0#8)),
+            ("%conv.1.i", .int 32 (BitVec.ofNat 32 (BitVec.ofNat 8 d1.toNat).toNat)),
+            ("%8", .int 8 (BitVec.ofNat 8 d1.toNat)),
+            ("%arrayidx.1.i", .ptr (a + 3)),
+            ("%sub.i", .int 32 (cx + cv)),
+            ("%.sink.i", .int 32 cx)] env) s "if.else.1.i" "for.inc.i")) := by
+    rw [n8u_forIncI_step env s P cx cv d1 a hpc hpre hinc hconv harr hread]
+    dsimp only
+    rfl
+  rcases n8u_digit_route env s (BitVec.ofNat 8 d1.toNat)
+      [("%or.cond.1.i", .int 1 (evalICmp .ult (BitVec.ofNat 8 d1.toNat + 0xd0#8) 0x0a#8)),
+       ("%9", .int 8 (BitVec.ofNat 8 d1.toNat + 0xd0#8)),
+       ("%conv.1.i", .int 32 (BitVec.ofNat 32 (BitVec.ofNat 8 d1.toNat).toNat)),
+       ("%8", .int 8 (BitVec.ofNat 8 d1.toNat)),
+       ("%arrayidx.1.i", .ptr (a + 3)),
+       ("%sub.i", .int 32 (cx + cv)),
+       ("%.sink.i", .int 32 cx)]
+      "for.inc.i" "for.inc.1.i" "if.else.1.i" "if.else17.1.i" "cleanup134.sink.split"
+      "%8" "%10" "%or.cond37.1.i" "%8" "%11" "%or.cond38.1.i" _ _ _ _ hstep
+      JsonTapeValidateIR.flatValidateBody_findBlock_if_else_1_i (by rfl) (by rfl)
+      JsonTapeValidateIR.flatValidateBody_findBlock_if_else17_1_i (by rfl) (by rfl)
+      (by n8u_lk) (by n8u_lk) hclass with
+    ⟨e, s', hrun, hs', he, hA⟩
+    | ⟨e, s', hrun, hs', he, hB0, hB1⟩
+    | ⟨e, s', hrun, hs', he, hC0, hC1, hC2⟩
+    | ⟨e, s', hrun, hs', he, hD0, hD1, hD2⟩
+  · exact False.elim (n8u_false_of_true_false hA hf0)
+  · exact False.elim (n8u_false_of_true_false hB1 hf1)
+  · exact False.elim (n8u_false_of_true_false hC2 hf2)
+  · subst s'
+    refine ⟨3, "if.else17.1.i", n8uJ e s "cleanup134.sink.split" "if.else17.1.i",
+      by omega, hrun, rfl, rfl, Or.inr (Or.inl rfl), ?_, rfl, rfl, ?_⟩
+    · exact n8u_sink_reason (Or.inr (Or.inl rfl))
+    · show lookupName e "%inc" = some (.int 64 (BitVec.ofNat 64 (k + 1)))
+      rw [he]; n8u_lk
+
+private theorem n8u_sink_of_fail2
+    (env : Env) (s : State) (P : String) (cx cv : BitVec 32)
+    (a k q pos0 : Nat) (d2 : UInt8)
+    (hpc : s.pc = "for.inc.1.i") (hpre : s.pre = some P)
+    (hinc : phiIncoming P [("if.else17.1.i", (Operand.imm (Const.int 32 0xffffffc9#32))),
+                            ("if.else.1.i", (Operand.imm (Const.int 32 0xffffffa9#32))),
+                            ("for.inc.i", (Operand.imm (Const.int 32 0xffffffd0#32)))]
+      = some (.imm (.int 32 cx)))
+    (hconv : lookupName env "%conv.1.i" = some (.int 32 cv))
+    (harr : lookupName env "%arrayidx3" = some (.ptr a))
+    (hread : readBytes s.mem (a + 4) 1 = some [d2])
+    (hinc0 : lookupName env "%inc" = some (.int 64 (BitVec.ofNat 64 (k + 1))))
+    (hconv0 : lookupName env "%conv" = some (.int 64 (BitVec.ofNat 64 q)))
+    (hsub0 : lookupName env "%sub" = some (.int 64 (BitVec.ofNat 64 (q - pos0))))
+    (hnone : hexDigit d2 = none) :
+    ∃ (n : Nat) (P : String) (s' : State),
+      n ≤ 3 ∧
+      (∀ j, runFuel flatValidateCalls (n + j) flatValidateBodyBody (n8uStateAt env s)
+        = runFuel flatValidateCalls j flatValidateBodyBody s') ∧
+      s'.pc = "cleanup134.sink.split" ∧ s'.pre = some P ∧
+      (P = "if.else17.i" ∨ P = "if.else17.1.i" ∨ P = "if.else17.2.i" ∨
+        P = "if.else17.3.i") ∧
+      phiIncoming P n8uSinkReasonPhi = some (.imm (.int 32 6)) ∧
+      s'.mem = s.mem ∧ s'.next = s.next ∧
+      lookupName s'.env "%inc" = some (.int 64 (BitVec.ofNat 64 (k + 1))) := by
+  have hx : UInt8.ofBitVec (BitVec.ofNat 8 d2.toNat) = d2 := n8u_ofBitVec_ofNat d2
+  obtain ⟨hf0, hf1, hf2⟩ := n8u_hexDigit_none (BitVec.ofNat 8 d2.toNat) d2 hx hnone
+  have hclass : BitVec.ult (BitVec.ofNat 8 d2.toNat + 0xd0#8) 0x0a#8 = true ∨
+      (BitVec.ult (BitVec.ofNat 8 d2.toNat + 0xd0#8) 0x0a#8 = false ∧
+       BitVec.ult (BitVec.ofNat 8 d2.toNat + 0x9f#8) 0x06#8 = true) ∨
+      (BitVec.ult (BitVec.ofNat 8 d2.toNat + 0xd0#8) 0x0a#8 = false ∧
+       BitVec.ult (BitVec.ofNat 8 d2.toNat + 0x9f#8) 0x06#8 = false ∧
+       BitVec.ult (BitVec.ofNat 8 d2.toNat + 0xbf#8) 0x06#8 = true) ∨
+      (BitVec.ult (BitVec.ofNat 8 d2.toNat + 0xd0#8) 0x0a#8 = false ∧
+       BitVec.ult (BitVec.ofNat 8 d2.toNat + 0x9f#8) 0x06#8 = false ∧
+       BitVec.ult (BitVec.ofNat 8 d2.toNat + 0xbf#8) 0x06#8 = false) :=
+    Or.inr (Or.inr (Or.inr ⟨hf0, hf1, hf2⟩))
+  have hstep : step flatValidateCalls flatValidateBodyBody (n8uStateAt env s) =
+      (if BitVec.ult (BitVec.ofNat 8 d2.toNat + 0xd0#8) 0x0a#8 then
+         .jump (n8uJ (n8uCells
+           [("%or.cond.2.i", .int 1 (evalICmp .ult (BitVec.ofNat 8 d2.toNat + 0xd0#8) 0x0a#8)),
+            ("%13", .int 8 (BitVec.ofNat 8 d2.toNat + 0xd0#8)),
+            ("%conv.2.i", .int 32 (BitVec.ofNat 32 (BitVec.ofNat 8 d2.toNat).toNat)),
+            ("%12", .int 8 (BitVec.ofNat 8 d2.toNat)),
+            ("%arrayidx.2.i", .ptr (a + 4)),
+            ("%sub.1.i", .int 32 (cx + cv)),
+            ("%.sink60.i", .int 32 cx)] env) s "for.inc.2.i" "for.inc.1.i")
+       else .jump (n8uJ (n8uCells
+           [("%or.cond.2.i", .int 1 (evalICmp .ult (BitVec.ofNat 8 d2.toNat + 0xd0#8) 0x0a#8)),
+            ("%13", .int 8 (BitVec.ofNat 8 d2.toNat + 0xd0#8)),
+            ("%conv.2.i", .int 32 (BitVec.ofNat 32 (BitVec.ofNat 8 d2.toNat).toNat)),
+            ("%12", .int 8 (BitVec.ofNat 8 d2.toNat)),
+            ("%arrayidx.2.i", .ptr (a + 4)),
+            ("%sub.1.i", .int 32 (cx + cv)),
+            ("%.sink60.i", .int 32 cx)] env) s "if.else.2.i" "for.inc.1.i")) := by
+    rw [n8u_forInc1I_step env s P cx cv d2 a hpc hpre hinc hconv harr hread]
+    dsimp only
+    rfl
+  rcases n8u_digit_route env s (BitVec.ofNat 8 d2.toNat)
+      [("%or.cond.2.i", .int 1 (evalICmp .ult (BitVec.ofNat 8 d2.toNat + 0xd0#8) 0x0a#8)),
+       ("%13", .int 8 (BitVec.ofNat 8 d2.toNat + 0xd0#8)),
+       ("%conv.2.i", .int 32 (BitVec.ofNat 32 (BitVec.ofNat 8 d2.toNat).toNat)),
+       ("%12", .int 8 (BitVec.ofNat 8 d2.toNat)),
+       ("%arrayidx.2.i", .ptr (a + 4)),
+       ("%sub.1.i", .int 32 (cx + cv)),
+       ("%.sink60.i", .int 32 cx)]
+      "for.inc.1.i" "for.inc.2.i" "if.else.2.i" "if.else17.2.i" "cleanup134.sink.split"
+      "%12" "%14" "%or.cond37.2.i" "%12" "%15" "%or.cond38.2.i" _ _ _ _ hstep
+      JsonTapeValidateIR.flatValidateBody_findBlock_if_else_2_i (by rfl) (by rfl)
+      JsonTapeValidateIR.flatValidateBody_findBlock_if_else17_2_i (by rfl) (by rfl)
+      (by n8u_lk) (by n8u_lk) hclass with
+    ⟨e, s', hrun, hs', he, hA⟩
+    | ⟨e, s', hrun, hs', he, hB0, hB1⟩
+    | ⟨e, s', hrun, hs', he, hC0, hC1, hC2⟩
+    | ⟨e, s', hrun, hs', he, hD0, hD1, hD2⟩
+  · exact False.elim (n8u_false_of_true_false hA hf0)
+  · exact False.elim (n8u_false_of_true_false hB1 hf1)
+  · exact False.elim (n8u_false_of_true_false hC2 hf2)
+  · subst s'
+    refine ⟨3, "if.else17.2.i", n8uJ e s "cleanup134.sink.split" "if.else17.2.i",
+      by omega, hrun, rfl, rfl, Or.inr (Or.inr (Or.inl rfl)), ?_, rfl, rfl, ?_⟩
+    · exact n8u_sink_reason (Or.inr (Or.inr (Or.inl rfl)))
+    · show lookupName e "%inc" = some (.int 64 (BitVec.ofNat 64 (k + 1)))
+      rw [he]; n8u_lk
+
+private theorem n8u_sink_of_fail3
+    (env : Env) (s : State) (P : String) (cx : BitVec 32)
+    (a k q pos0 : Nat) (d2 d3 : UInt8) (v0 v1 : Nat)
+    (hpc : s.pc = "for.inc.2.i") (hpre : s.pre = some P)
+    (hinc : phiIncoming P [("if.else17.2.i", (Operand.imm (Const.int 32 0xffffffc9#32))),
+                            ("if.else.2.i", (Operand.imm (Const.int 32 0xffffffa9#32))),
+                            ("for.inc.1.i", (Operand.imm (Const.int 32 0xffffffd0#32)))]
+      = some (.imm (.int 32 cx)))
+    (hcv2 : lookupName env "%conv.2.i" = some (.int 32 (BitVec.ofNat 32 d2.toNat)))
+    (hsubi : lookupName env "%sub.i" = some (.int 32 (BitVec.ofNat 32 v0)))
+    (hsub1 : lookupName env "%sub.1.i" = some (.int 32 (BitVec.ofNat 32 v1)))
+    (harr : lookupName env "%arrayidx3" = some (.ptr a))
+    (hread : readBytes s.mem (a + 5) 1 = some [d3])
+    (hinc0 : lookupName env "%inc" = some (.int 64 (BitVec.ofNat 64 (k + 1))))
+    (hconv0 : lookupName env "%conv" = some (.int 64 (BitVec.ofNat 64 q)))
+    (hsub0 : lookupName env "%sub" = some (.int 64 (BitVec.ofNat 64 (q - pos0))))
+    (hnone : hexDigit d3 = none) :
+    ∃ (n : Nat) (P : String) (s' : State),
+      n ≤ 3 ∧
+      (∀ j, runFuel flatValidateCalls (n + j) flatValidateBodyBody (n8uStateAt env s)
+        = runFuel flatValidateCalls j flatValidateBodyBody s') ∧
+      s'.pc = "cleanup134.sink.split" ∧ s'.pre = some P ∧
+      (P = "if.else17.i" ∨ P = "if.else17.1.i" ∨ P = "if.else17.2.i" ∨
+        P = "if.else17.3.i") ∧
+      phiIncoming P n8uSinkReasonPhi = some (.imm (.int 32 6)) ∧
+      s'.mem = s.mem ∧ s'.next = s.next ∧
+      lookupName s'.env "%inc" = some (.int 64 (BitVec.ofNat 64 (k + 1))) := by
+  have hx : UInt8.ofBitVec (BitVec.ofNat 8 d3.toNat) = d3 := n8u_ofBitVec_ofNat d3
+  obtain ⟨hf0, hf1, hf2⟩ := n8u_hexDigit_none (BitVec.ofNat 8 d3.toNat) d3 hx hnone
+  have hclass : BitVec.ult (BitVec.ofNat 8 d3.toNat + 0xd0#8) 0x0a#8 = true ∨
+      (BitVec.ult (BitVec.ofNat 8 d3.toNat + 0xd0#8) 0x0a#8 = false ∧
+       BitVec.ult (BitVec.ofNat 8 d3.toNat + 0x9f#8) 0x06#8 = true) ∨
+      (BitVec.ult (BitVec.ofNat 8 d3.toNat + 0xd0#8) 0x0a#8 = false ∧
+       BitVec.ult (BitVec.ofNat 8 d3.toNat + 0x9f#8) 0x06#8 = false ∧
+       BitVec.ult (BitVec.ofNat 8 d3.toNat + 0xbf#8) 0x06#8 = true) ∨
+      (BitVec.ult (BitVec.ofNat 8 d3.toNat + 0xd0#8) 0x0a#8 = false ∧
+       BitVec.ult (BitVec.ofNat 8 d3.toNat + 0x9f#8) 0x06#8 = false ∧
+       BitVec.ult (BitVec.ofNat 8 d3.toNat + 0xbf#8) 0x06#8 = false) :=
+    Or.inr (Or.inr (Or.inr ⟨hf0, hf1, hf2⟩))
+  have hstep : step flatValidateCalls flatValidateBodyBody (n8uStateAt env s) =
+      (if BitVec.ult (BitVec.ofNat 8 d3.toNat + 0xd0#8) 0x0a#8 then
+         .jump (n8uJ (n8uCells
+           [("%or.cond.3.i", .int 1 (evalICmp .ult (BitVec.ofNat 8 d3.toNat + 0xd0#8) 0x0a#8)),
+            ("%19", .int 8 (BitVec.ofNat 8 d3.toNat + 0xd0#8)),
+            ("%conv.3.i", .int 32 (BitVec.ofNat 32 (BitVec.ofNat 8 d3.toNat).toNat)),
+            ("%18", .int 8 (BitVec.ofNat 8 d3.toNat)),
+            ("%arrayidx.3.i", .ptr (a + 5)),
+            ("%or.2.i", .int 32 (((BitVec.ofNat 32 v1 <<< 4) ||| (BitVec.ofNat 32 v0 <<< 8)) |||
+              (cx + BitVec.ofNat 32 d2.toNat))),
+            ("%shl.2.i", .int 32 ((BitVec.ofNat 32 v1 <<< 4) ||| (BitVec.ofNat 32 v0 <<< 8))),
+            ("%17", .int 32 (BitVec.ofNat 32 v1 <<< 4)),
+            ("%16", .int 32 (BitVec.ofNat 32 v0 <<< 8)),
+            ("%sub.2.i", .int 32 (cx + BitVec.ofNat 32 d2.toNat)),
+            ("%.sink61.i", .int 32 cx)] env) s "if.end56" "for.inc.2.i")
+       else .jump (n8uJ (n8uCells
+           [("%or.cond.3.i", .int 1 (evalICmp .ult (BitVec.ofNat 8 d3.toNat + 0xd0#8) 0x0a#8)),
+            ("%19", .int 8 (BitVec.ofNat 8 d3.toNat + 0xd0#8)),
+            ("%conv.3.i", .int 32 (BitVec.ofNat 32 (BitVec.ofNat 8 d3.toNat).toNat)),
+            ("%18", .int 8 (BitVec.ofNat 8 d3.toNat)),
+            ("%arrayidx.3.i", .ptr (a + 5)),
+            ("%or.2.i", .int 32 (((BitVec.ofNat 32 v1 <<< 4) ||| (BitVec.ofNat 32 v0 <<< 8)) |||
+              (cx + BitVec.ofNat 32 d2.toNat))),
+            ("%shl.2.i", .int 32 ((BitVec.ofNat 32 v1 <<< 4) ||| (BitVec.ofNat 32 v0 <<< 8))),
+            ("%17", .int 32 (BitVec.ofNat 32 v1 <<< 4)),
+            ("%16", .int 32 (BitVec.ofNat 32 v0 <<< 8)),
+            ("%sub.2.i", .int 32 (cx + BitVec.ofNat 32 d2.toNat)),
+            ("%.sink61.i", .int 32 cx)] env) s "if.else.3.i" "for.inc.2.i")) := by
+    rw [n8u_forInc2I_step env s P cx (BitVec.ofNat 32 d2.toNat)
+      (BitVec.ofNat 32 v0) (BitVec.ofNat 32 v1) d3 a hpc hpre hinc hcv2 hsubi hsub1 harr hread]
+    dsimp only
+    rfl
+  rcases n8u_digit_route env s (BitVec.ofNat 8 d3.toNat)
+      [("%or.cond.3.i", .int 1 (evalICmp .ult (BitVec.ofNat 8 d3.toNat + 0xd0#8) 0x0a#8)),
+       ("%19", .int 8 (BitVec.ofNat 8 d3.toNat + 0xd0#8)),
+       ("%conv.3.i", .int 32 (BitVec.ofNat 32 (BitVec.ofNat 8 d3.toNat).toNat)),
+       ("%18", .int 8 (BitVec.ofNat 8 d3.toNat)),
+       ("%arrayidx.3.i", .ptr (a + 5)),
+       ("%or.2.i", .int 32 (((BitVec.ofNat 32 v1 <<< 4) ||| (BitVec.ofNat 32 v0 <<< 8)) |||
+         (cx + BitVec.ofNat 32 d2.toNat))),
+       ("%shl.2.i", .int 32 ((BitVec.ofNat 32 v1 <<< 4) ||| (BitVec.ofNat 32 v0 <<< 8))),
+       ("%17", .int 32 (BitVec.ofNat 32 v1 <<< 4)),
+       ("%16", .int 32 (BitVec.ofNat 32 v0 <<< 8)),
+       ("%sub.2.i", .int 32 (cx + BitVec.ofNat 32 d2.toNat)),
+       ("%.sink61.i", .int 32 cx)]
+      "for.inc.2.i" "if.end56" "if.else.3.i" "if.else17.3.i" "cleanup134.sink.split"
+      "%18" "%20" "%or.cond37.3.i" "%18" "%21" "%or.cond38.3.i" _ _ _ _ hstep
+      JsonTapeValidateIR.flatValidateBody_findBlock_if_else_3_i (by rfl) (by rfl)
+      JsonTapeValidateIR.flatValidateBody_findBlock_if_else17_3_i (by rfl) (by rfl)
+      (by n8u_lk) (by n8u_lk) hclass with
+    ⟨e, s', hrun, hs', he, hA⟩
+    | ⟨e, s', hrun, hs', he, hB0, hB1⟩
+    | ⟨e, s', hrun, hs', he, hC0, hC1, hC2⟩
+    | ⟨e, s', hrun, hs', he, hD0, hD1, hD2⟩
+  · exact False.elim (n8u_false_of_true_false hA hf0)
+  · exact False.elim (n8u_false_of_true_false hB1 hf1)
+  · exact False.elim (n8u_false_of_true_false hC2 hf2)
+  · subst s'
+    refine ⟨3, "if.else17.3.i", n8uJ e s "cleanup134.sink.split" "if.else17.3.i",
+      by omega, hrun, rfl, rfl, Or.inr (Or.inr (Or.inr rfl)), ?_, rfl, rfl, ?_⟩
+    · exact n8u_sink_reason (Or.inr (Or.inr (Or.inr rfl)))
+    · show lookupName e "%inc" = some (.int 64 (BitVec.ofNat 64 (k + 1)))
+      rw [he]; n8u_lk
+
+private theorem n8u_hex4_chain_some
+    (env : Env) (s : State) (a k q pos0 : Nat) (d0 d1 d2 d3 : UInt8)
+    (v0 v1 v2 v3 : Nat)
+    (hpc : s.pc = "if.end52")
+    (harr : lookupName env "%arrayidx3" = some (.ptr a))
+    (hr0 : readBytes s.mem (a + 2) 1 = some [d0])
+    (hr1 : readBytes s.mem (a + 3) 1 = some [d1])
+    (hr2 : readBytes s.mem (a + 4) 1 = some [d2])
+    (hr3 : readBytes s.mem (a + 5) 1 = some [d3])
+    (hinc0 : lookupName env "%inc" = some (.int 64 (BitVec.ofNat 64 (k + 1))))
+    (hconv0 : lookupName env "%conv" = some (.int 64 (BitVec.ofNat 64 q)))
+    (hsub0 : lookupName env "%sub" = some (.int 64 (BitVec.ofNat 64 (q - pos0))))
+    (h0 : hexDigit d0 = some v0) (h1 : hexDigit d1 = some v1)
+    (h2 : hexDigit d2 = some v2) (h3 : hexDigit d3 = some v3) :
+    ∃ (n : Nat) (s' : State), n ≤ flatValidateBodyArmBound ∧
+      (∀ j, runFuel flatValidateCalls (n + j) flatValidateBodyBody (n8uStateAt env s)
+        = runFuel flatValidateCalls j flatValidateBodyBody s') ∧
+      s'.pc = "NodeBlock33" ∧ s'.pre = some "if.end56" ∧
+      s'.mem = s.mem ∧ s'.next = s.next ∧
+      lookupName s'.env "%or.3.i" =
+        some (.int 32 (BitVec.ofNat 32 (v0 * 0x1000 + v1 * 0x100 + v2 * 0x10 + v3))) ∧
+      lookupName s'.env "%22" = some (.int 32
+        (BitVec.ofNat 32 (v0 * 0x1000 + v1 * 0x100 + v2 * 0x10 + v3) &&& 0xfffffc00#32)) ∧
+      lookupName s'.env "%inc" = some (.int 64 (BitVec.ofNat 64 (k + 1))) ∧
+      lookupName s'.env "%conv" = some (.int 64 (BitVec.ofNat 64 q)) ∧
+      lookupName s'.env "%sub" = some (.int 64 (BitVec.ofNat 64 (q - pos0))) ∧
+      hex4 [d0, d1, d2, d3] 0 =
+        some (v0 * 0x1000 + v1 * 0x100 + v2 * 0x10 + v3) := by
+  obtain ⟨n0, P0, cx0, s0, hn0, hrun0, hpc0, hpre0, hinc0', hc0, hmem0, hnext0,
+    hcvi0, harr0, hi0, hcv0, hsb0⟩ :=
+    n8u_ifEnd52_push env s a k q pos0 d0 v0 hpc harr hr0 hinc0 hconv0 hsub0 h0
+  have hread1' : readBytes s0.mem (a + 3) 1 = some [d1] := by rw [hmem0]; exact hr1
+  obtain ⟨n1, P1, cx1, s1, hn1, hrun1, hpc1, hpre1, hinc1', hc1, hmem1, hnext1,
+    hsubi1, hcv1, h8_1, harr1, hi1, hcv1', hsb1⟩ :=
+    n8u_forIncI_push s0.env s0 P0 cx0 (BitVec.ofNat 32 d0.toNat) a k q pos0 d1 v0 v1
+      hc0 hpc0 hpre0 hinc0' hcvi0 harr0 hread1' hi0 hcv0 hsb0 h1
+  have hread2' : readBytes s1.mem (a + 4) 1 = some [d2] := by
+    rw [hmem1, hmem0]; exact hr2
+  obtain ⟨n2, P2, cx2, s2, hn2, hrun2, hpc2, hpre2, hinc2', hc2, hmem2, hnext2,
+    hsub1_2, hcv2, h12_2, hsubi2, harr2, hi2, hcv2', hsb2⟩ :=
+    n8u_forInc1I_push s1.env s1 P1 cx1 (BitVec.ofNat 32 d1.toNat) a k q pos0 d2 v0 v1 v2
+      hc1 hpc1 hpre1 hinc1' hcv1 harr1 hread2' hsubi1 hi1 hcv1' hsb1 h2
+  have hread3' : readBytes s2.mem (a + 5) 1 = some [d3] := by
+    rw [hmem2, hmem1, hmem0]; exact hr3
+  obtain ⟨n3, s3, hn3, hrun3, hpc3, hpre3, hmem3, hnext3, hor3, h22, hi3, hcv3, hsb3⟩ :=
+    n8u_forInc2I_push s2.env s2 P2 cx2 a k q pos0 d2 d3 v0 v1 v2 v3 hc2
+      (n8u_hexDigit_lt h0) (n8u_hexDigit_lt h1) (n8u_hexDigit_lt h2)
+      hpc2 hpre2 hinc2' hcv2 hsubi2 hsub1_2 harr2 hread3' hi2 hcv2' hsb2 h3
+  have hrun1' : ∀ j, runFuel flatValidateCalls (n1 + j) flatValidateBodyBody s0
+      = runFuel flatValidateCalls j flatValidateBodyBody s1 := by
+    intro j
+    rw [← n8uStateAt_self s0]
+    exact hrun1 j
+  have hrun2' : ∀ j, runFuel flatValidateCalls (n2 + j) flatValidateBodyBody s1
+      = runFuel flatValidateCalls j flatValidateBodyBody s2 := by
+    intro j
+    rw [← n8uStateAt_self s1]
+    exact hrun2 j
+  have hrun3' : ∀ j, runFuel flatValidateCalls (n3 + j) flatValidateBodyBody s2
+      = runFuel flatValidateCalls j flatValidateBodyBody s3 := by
+    intro j
+    rw [← n8uStateAt_self s2]
+    exact hrun3 j
+  have hr01 : ∀ j, runFuel flatValidateCalls (n0 + n1 + j) flatValidateBodyBody
+        (n8uStateAt env s) = runFuel flatValidateCalls j flatValidateBodyBody s1 :=
+    n8u_prefix_trans hrun0 hrun1'
+  have hr012 : ∀ j, runFuel flatValidateCalls (n0 + n1 + n2 + j) flatValidateBodyBody
+        (n8uStateAt env s) = runFuel flatValidateCalls j flatValidateBodyBody s2 :=
+    n8u_prefix_trans hr01 hrun2'
+  have hr0123 : ∀ j, runFuel flatValidateCalls (n0 + n1 + n2 + n3 + j) flatValidateBodyBody
+        (n8uStateAt env s) = runFuel flatValidateCalls j flatValidateBodyBody s3 :=
+    n8u_prefix_trans hr012 hrun3'
+  have hmem3s : s3.mem = s.mem := by rw [hmem3, hmem2, hmem1, hmem0]
+  have hnext3s : s3.next = s.next := by rw [hnext3, hnext2, hnext1, hnext0]
+  refine ⟨n0 + n1 + n2 + n3, s3, by unfold flatValidateBodyArmBound; omega, hr0123,
+    hpc3, hpre3, hmem3s, hnext3s, hor3, h22, hi3, hcv3, hsb3, ?_⟩
+  exact n8u_hex4_four_some d0 d1 d2 d3 v0 v1 v2 v3 h0 h1 h2 h3
+
+private theorem n8u_hex4_chain_none
+    (env : Env) (s : State) (a k q pos0 : Nat) (d0 d1 d2 d3 : UInt8)
+    (hpc : s.pc = "if.end52")
+    (harr : lookupName env "%arrayidx3" = some (.ptr a))
+    (hr0 : readBytes s.mem (a + 2) 1 = some [d0])
+    (hr1 : readBytes s.mem (a + 3) 1 = some [d1])
+    (hr2 : readBytes s.mem (a + 4) 1 = some [d2])
+    (hr3 : readBytes s.mem (a + 5) 1 = some [d3])
+    (hinc0 : lookupName env "%inc" = some (.int 64 (BitVec.ofNat 64 (k + 1))))
+    (hconv0 : lookupName env "%conv" = some (.int 64 (BitVec.ofNat 64 q)))
+    (hsub0 : lookupName env "%sub" = some (.int 64 (BitVec.ofNat 64 (q - pos0))))
+    (hnone : hex4 [d0, d1, d2, d3] 0 = none) :
+    ∃ (n : Nat) (P : String) (s' : State), n ≤ flatValidateBodyArmBound ∧
+      (∀ j, runFuel flatValidateCalls (n + j) flatValidateBodyBody (n8uStateAt env s)
+        = runFuel flatValidateCalls j flatValidateBodyBody s') ∧
+      s'.pc = "cleanup134.sink.split" ∧ s'.pre = some P ∧
+      (P = "if.else17.i" ∨ P = "if.else17.1.i" ∨ P = "if.else17.2.i" ∨
+        P = "if.else17.3.i") ∧
+      phiIncoming P n8uSinkReasonPhi = some (.imm (.int 32 6)) ∧
+      s'.mem = s.mem ∧ s'.next = s.next ∧
+      lookupName s'.env "%inc" = some (.int 64 (BitVec.ofNat 64 (k + 1))) := by
+  cases hd0 : hexDigit d0 with
+  | none =>
+    obtain ⟨n, P, s', hn, hrun, hpc', hpre', hdisj, hreason, hmem, hnext, hinc'⟩ :=
+      n8u_sink_of_fail0 env s a k q pos0 d0 hpc harr hr0 hinc0 hconv0 hsub0 hd0
+    exact ⟨n, P, s', by unfold flatValidateBodyArmBound; omega, hrun, hpc', hpre',
+      hdisj, hreason, hmem, hnext, hinc'⟩
+  | some v0 =>
+    obtain ⟨n0, P0, cx0, s0, hn0, hrun0, hpc0, hpre0, hinc0', hc0, hmem0, hnext0,
+      hcvi0, harr0, hi0, hcv0, hsb0⟩ :=
+      n8u_ifEnd52_push env s a k q pos0 d0 v0 hpc harr hr0 hinc0 hconv0 hsub0 hd0
+    have hread1' : readBytes s0.mem (a + 3) 1 = some [d1] := by rw [hmem0]; exact hr1
+    cases hd1 : hexDigit d1 with
+    | none =>
+      obtain ⟨n1, P1, s1, hn1, hrun1, hpc1, hpre1, hdisj, hreason, hmem1, hnext1,
+        hinc1⟩ :=
+        n8u_sink_of_fail1 s0.env s0 P0 cx0 (BitVec.ofNat 32 d0.toNat) a k q pos0 d1
+          hpc0 hpre0 hinc0' hcvi0 harr0 hread1' hi0 hcv0 hsb0 hd1
+      have hrun1' : ∀ j, runFuel flatValidateCalls (n1 + j) flatValidateBodyBody s0
+          = runFuel flatValidateCalls j flatValidateBodyBody s1 := by
+        intro j
+        rw [← n8uStateAt_self s0]
+        exact hrun1 j
+      have hr := n8u_prefix_trans hrun0 hrun1'
+      have hmem1s : s1.mem = s.mem := by rw [hmem1, hmem0]
+      have hnext1s : s1.next = s.next := by rw [hnext1, hnext0]
+      exact ⟨n0 + n1, P1, s1, by unfold flatValidateBodyArmBound; omega, hr, hpc1,
+        hpre1, hdisj, hreason, hmem1s, hnext1s, hinc1⟩
+    | some v1 =>
+      obtain ⟨n1, P1, cx1, s1, hn1, hrun1, hpc1, hpre1, hinc1', hc1, hmem1, hnext1,
+        hsubi1, hcv1, h8_1, harr1, hi1, hcv1', hsb1⟩ :=
+        n8u_forIncI_push s0.env s0 P0 cx0 (BitVec.ofNat 32 d0.toNat) a k q pos0 d1
+          v0 v1 hc0 hpc0 hpre0 hinc0' hcvi0 harr0 hread1' hi0 hcv0 hsb0 hd1
+      have hread2' : readBytes s1.mem (a + 4) 1 = some [d2] := by
+        rw [hmem1, hmem0]; exact hr2
+      cases hd2 : hexDigit d2 with
+      | none =>
+        obtain ⟨n2, P2, s2, hn2, hrun2, hpc2, hpre2, hdisj, hreason, hmem2, hnext2,
+          hinc2⟩ :=
+          n8u_sink_of_fail2 s1.env s1 P1 cx1 (BitVec.ofNat 32 d1.toNat) a k q pos0 d2
+            hpc1 hpre1 hinc1' hcv1 harr1 hread2' hi1 hcv1' hsb1 hd2
+        have hrun1' : ∀ j, runFuel flatValidateCalls (n1 + j) flatValidateBodyBody s0
+            = runFuel flatValidateCalls j flatValidateBodyBody s1 := by
+          intro j
+          rw [← n8uStateAt_self s0]
+          exact hrun1 j
+        have hrun2' : ∀ j, runFuel flatValidateCalls (n2 + j) flatValidateBodyBody s1
+            = runFuel flatValidateCalls j flatValidateBodyBody s2 := by
+          intro j
+          rw [← n8uStateAt_self s1]
+          exact hrun2 j
+        have hr := n8u_prefix_trans (n8u_prefix_trans hrun0 hrun1') hrun2'
+        have hmem2s : s2.mem = s.mem := by rw [hmem2, hmem1, hmem0]
+        have hnext2s : s2.next = s.next := by rw [hnext2, hnext1, hnext0]
+        exact ⟨n0 + n1 + n2, P2, s2, by unfold flatValidateBodyArmBound; omega, hr,
+          hpc2, hpre2, hdisj, hreason, hmem2s, hnext2s, hinc2⟩
+      | some v2 =>
+        obtain ⟨n2, P2, cx2, s2, hn2, hrun2, hpc2, hpre2, hinc2', hc2, hmem2, hnext2,
+          hsub1_2, hcv2, h12_2, hsubi2, harr2, hi2, hcv2', hsb2⟩ :=
+          n8u_forInc1I_push s1.env s1 P1 cx1 (BitVec.ofNat 32 d1.toNat) a k q pos0 d2
+            v0 v1 v2 hc1 hpc1 hpre1 hinc1' hcv1 harr1 hread2' hsubi1 hi1 hcv1' hsb1 hd2
+        have hread3' : readBytes s2.mem (a + 5) 1 = some [d3] := by
+          rw [hmem2, hmem1, hmem0]; exact hr3
+        have hd3none : hexDigit d3 = none := n8u_hex4_none_first hnone hd0 hd1 hd2
+        obtain ⟨n3, P3, s3, hn3, hrun3, hpc3, hpre3, hdisj, hreason, hmem3, hnext3,
+          hinc3⟩ :=
+          n8u_sink_of_fail3 s2.env s2 P2 cx2 a k q pos0 d2 d3 v0 v1
+            hpc2 hpre2 hinc2' hcv2 hsubi2 hsub1_2 harr2 hread3' hi2 hcv2' hsb2 hd3none
+        have hrun1' : ∀ j, runFuel flatValidateCalls (n1 + j) flatValidateBodyBody s0
+            = runFuel flatValidateCalls j flatValidateBodyBody s1 := by
+          intro j
+          rw [← n8uStateAt_self s0]
+          exact hrun1 j
+        have hrun2' : ∀ j, runFuel flatValidateCalls (n2 + j) flatValidateBodyBody s1
+            = runFuel flatValidateCalls j flatValidateBodyBody s2 := by
+          intro j
+          rw [← n8uStateAt_self s1]
+          exact hrun2 j
+        have hrun3' : ∀ j, runFuel flatValidateCalls (n3 + j) flatValidateBodyBody s2
+            = runFuel flatValidateCalls j flatValidateBodyBody s3 := by
+          intro j
+          rw [← n8uStateAt_self s2]
+          exact hrun3 j
+        have hr := n8u_prefix_trans (n8u_prefix_trans (n8u_prefix_trans hrun0 hrun1')
+          hrun2') hrun3'
+        have hmem3s : s3.mem = s.mem := by rw [hmem3, hmem2, hmem1, hmem0]
+        have hnext3s : s3.next = s.next := by rw [hnext3, hnext2, hnext1, hnext0]
+        exact ⟨n0 + n1 + n2 + n3, P3, s3, by unfold flatValidateBodyArmBound; omega, hr,
+          hpc3, hpre3, hdisj, hreason, hmem3s, hnext3s, hinc3⟩
+
+/-! ### The surrogate-class dispatch and the pair arm: block steps
+
+The compare chain `NodeBlock33` → `LeafBlock29`/`LeafBlock31` selects the
+surrogate class; `if.then61`..`if.end106` are the pair arm's blocks.  Each step
+below evaluates one block's straight-line run at an opaque environment and names
+the successor the terminator takes. -/
+
+private theorem n8u_evalICmp_eq {w : Nat} (x k : BitVec w) :
+    evalICmp .eq x k = (if x = k then (1 : BitVec 1) else 0) := by
+  by_cases h : x = k
+  · subst h; simp [evalICmp]
+  · rw [if_neg h]; simp [evalICmp, h]
+
+private theorem n8u_evalICmp_slt {w : Nat} (x k : BitVec w) :
+    evalICmp .slt x k = (if BitVec.slt x k then (1 : BitVec 1) else 0) := by
+  cases h : BitVec.slt x k <;> simp [evalICmp, h]
+
+private theorem n8u_evalICmp_ugt {w : Nat} (x k : BitVec w) :
+    evalICmp .ugt x k = (if BitVec.ult k x then (1 : BitVec 1) else 0) := by
+  cases h : BitVec.ult k x <;> simp [evalICmp, h]
+
+private theorem n8u_execTerm_condbr_bit (s : State) (c t f : String) (bit : BitVec 1)
+    (hlook : evalOperand s (.reg c) = some (.int 1 bit)) :
+    execTerm s (.condbr (.reg c) t f) =
+      (if bit = 1 then .jump { s with pc := t, pre := some s.pc }
+       else .jump { s with pc := f, pre := some s.pc }) := by
+  simp only [execTerm, hlook]
+  rcases n8u_bit_one_eq_zero_or_one bit with h | h <;> subst h <;> simp
+
+private theorem n8u_execTerm_condbr_eq (s : State) (c t f : String) {w : Nat}
+    (x k : BitVec w)
+    (hlook : evalOperand s (.reg c) = some (.int 1 (evalICmp .eq x k))) :
+    execTerm s (.condbr (.reg c) t f) =
+      (if x = k then .jump { s with pc := t, pre := some s.pc }
+       else .jump { s with pc := f, pre := some s.pc }) := by
+  rw [n8u_evalICmp_eq] at hlook
+  rw [n8u_execTerm_condbr_bit s c t f (if x = k then (1 : BitVec 1) else 0) hlook]
+  by_cases h : x = k <;> simp [h]
+
+private theorem n8u_execTerm_condbr_slt (s : State) (c t f : String) {w : Nat}
+    (x k : BitVec w)
+    (hlook : evalOperand s (.reg c) = some (.int 1 (evalICmp .slt x k))) :
+    execTerm s (.condbr (.reg c) t f) =
+      (if BitVec.slt x k then .jump { s with pc := t, pre := some s.pc }
+       else .jump { s with pc := f, pre := some s.pc }) := by
+  rw [n8u_evalICmp_slt] at hlook
+  rw [n8u_execTerm_condbr_bit s c t f (if BitVec.slt x k then (1 : BitVec 1) else 0) hlook]
+  cases h : BitVec.slt x k <;> simp
+
+private theorem n8u_execTerm_condbr_ugt (s : State) (c t f : String) {w : Nat}
+    (x k : BitVec w)
+    (hlook : evalOperand s (.reg c) = some (.int 1 (evalICmp .ugt x k))) :
+    execTerm s (.condbr (.reg c) t f) =
+      (if BitVec.ult k x then .jump { s with pc := t, pre := some s.pc }
+       else .jump { s with pc := f, pre := some s.pc }) := by
+  rw [n8u_evalICmp_ugt] at hlook
+  rw [n8u_execTerm_condbr_bit s c t f (if BitVec.ult k x then (1 : BitVec 1) else 0) hlook]
+  cases h : BitVec.ult k x <;> simp
+
+private theorem n8u_execTerm_condbr_bit_at (s : State) (c t f name : String)
+    (bit : BitVec 1)
+    (hlook : evalOperand s (.reg c) = some (.int 1 bit)) (hpc : s.pc = name) :
+    execTerm s (.condbr (.reg c) t f) =
+      (if bit = 1 then .jump { s with pc := t, pre := some name }
+       else .jump { s with pc := f, pre := some name }) := by
+  rw [n8u_execTerm_condbr_bit s c t f bit hlook, hpc]
+
+private theorem n8u_execTerm_condbr_eq_at (s : State) (c t f name : String) {w : Nat}
+    (x k : BitVec w)
+    (hlook : evalOperand s (.reg c) = some (.int 1 (evalICmp .eq x k)))
+    (hpc : s.pc = name) :
+    execTerm s (.condbr (.reg c) t f) =
+      (if x = k then .jump { s with pc := t, pre := some name }
+       else .jump { s with pc := f, pre := some name }) := by
+  rw [n8u_execTerm_condbr_eq s c t f x k hlook, hpc]
+
+private theorem n8u_execTerm_condbr_slt_at (s : State) (c t f name : String) {w : Nat}
+    (x k : BitVec w)
+    (hlook : evalOperand s (.reg c) = some (.int 1 (evalICmp .slt x k)))
+    (hpc : s.pc = name) :
+    execTerm s (.condbr (.reg c) t f) =
+      (if BitVec.slt x k then .jump { s with pc := t, pre := some name }
+       else .jump { s with pc := f, pre := some name }) := by
+  rw [n8u_execTerm_condbr_slt s c t f x k hlook, hpc]
+
+private theorem n8u_execTerm_condbr_ugt_at (s : State) (c t f name : String) {w : Nat}
+    (x k : BitVec w)
+    (hlook : evalOperand s (.reg c) = some (.int 1 (evalICmp .ugt x k)))
+    (hpc : s.pc = name) :
+    execTerm s (.condbr (.reg c) t f) =
+      (if BitVec.ult k x then .jump { s with pc := t, pre := some name }
+       else .jump { s with pc := f, pre := some name }) := by
+  rw [n8u_execTerm_condbr_ugt s c t f x k hlook, hpc]
+
+private theorem n8u_execTerm_condbr_select_at (s : State) (c t f name : String)
+    (x : BitVec 32) (y : BitVec 1)
+    (hlook : evalOperand s (.reg c) =
+      some (if evalICmp .eq x 0x00000000#32 = 1 then .int 1 (0x1#1)
+            else .int 1 y)) (hpc : s.pc = name) :
+    execTerm s (.condbr (.reg c) t f) =
+      (if evalICmp .eq x 0x00000000#32 = 1 then
+         .jump { s with pc := t, pre := some name }
+       else if y = 1 then .jump { s with pc := t, pre := some name }
+       else .jump { s with pc := f, pre := some name }) := by
+  by_cases hb : evalICmp .eq x 0x00000000#32 = 1
+  · have hl : evalOperand s (.reg c) = some (.int 1 (0x1#1)) := by
+      rw [if_pos hb] at hlook; exact hlook
+    rw [n8u_execTerm_condbr_bit_at s c t f name (0x1#1) hl hpc, if_pos hb]
+    exact if_pos rfl
+  · have hl : evalOperand s (.reg c) = some (.int 1 y) := by
+      rw [if_neg hb] at hlook; exact hlook
+    rw [n8u_execTerm_condbr_bit_at s c t f name y hl hpc, if_neg hb]
+
+private theorem n8u_evalOperands_lifetime (env : Env) (s : State) (lo : Nat)
+    (hlo : lookupName env "%lo" = some (.ptr lo)) :
+    evalOperands (n8uStateAt env s)
+        [(Ty.int 64, .imm (.int 64 0x0000000000000004#64)), (Ty.ptr, .reg "%lo")] =
+      some [.int 64 0x0000000000000004#64, .ptr lo] := by
+  simp [evalOperands, n8u_evalOperand_lit_of,
+    n8u_evalOperand_reg_of env s "%lo" (.ptr lo) hlo]
+
+private theorem n8u_nodeBlock33_step (env : Env) (s : State) (cx : BitVec 32)
+    (hpc : s.pc = "NodeBlock33")
+    (h22 : lookupName env "%22" = some (.int 32 cx)) :
+    step flatValidateCalls flatValidateBodyBody (n8uStateAt env s) =
+      (let e : Env := n8uCells [("%Pivot34", .int 1 (evalICmp .slt cx 0x0000dc00#32))] env
+       let st : State := n8uStateAt e s
+       if BitVec.slt cx 0x0000dc00#32 then
+         .jump { st with pc := "LeafBlock29", pre := some "NodeBlock33" }
+       else .jump { st with pc := "LeafBlock31", pre := some "NodeBlock33" }) := by
+  dsimp only
+  have hcode : denoteCode flatValidateCalls flatValidateBodyNodeBlock33Instrs
+      (n8uStateAt env s) =
+      some (n8uStateAt
+        (n8uCells [("%Pivot34", .int 1 (evalICmp .slt cx 0x0000dc00#32))] env) s) := by
+    show denoteCode flatValidateCalls
+      [Instr.icmp "%Pivot34" (IPred.slt) 32 (Operand.reg "%22")
+        (Operand.imm (Const.int 32 0x0000dc00#32))] (n8uStateAt env s) = _
+    n8u_block
+    all_goals first | assumption | decide
+  rw [n8u_step_block env s "NodeBlock33" _ _ _ hpc
+    JsonTapeValidateIR.flatValidateBody_findBlock_NodeBlock33 hcode]
+  have hlook : evalOperand (n8uStateAt
+      (n8uCells [("%Pivot34", .int 1 (evalICmp .slt cx 0x0000dc00#32))] env) s)
+      (.reg "%Pivot34") = some (.int 1 (evalICmp .slt cx 0x0000dc00#32)) :=
+    n8u_evalOperand_reg_of _ _ _ _ (by n8u_lk)
+  rw [n8u_execTerm_condbr_slt_at _ "%Pivot34" "LeafBlock29" "LeafBlock31" "NodeBlock33"
+    cx 0x0000dc00#32 hlook hpc]
+
+private theorem n8u_leafBlock29_step (env : Env) (s : State) (cx : BitVec 32)
+    (hpc : s.pc = "LeafBlock29")
+    (h22 : lookupName env "%22" = some (.int 32 cx)) :
+    step flatValidateCalls flatValidateBodyBody (n8uStateAt env s) =
+      (let e : Env :=
+         n8uCells [("%SwitchLeaf30", .int 1 (evalICmp .eq cx 0x0000d800#32))] env
+       let st : State := n8uStateAt e s
+       if cx = 0x0000d800#32 then
+         .jump { st with pc := "if.then61", pre := some "LeafBlock29" }
+       else .jump { st with pc := "if.end106", pre := some "LeafBlock29" }) := by
+  dsimp only
+  have hcode : denoteCode flatValidateCalls flatValidateBodyLeafBlock29Instrs
+      (n8uStateAt env s) =
+      some (n8uStateAt
+        (n8uCells [("%SwitchLeaf30", .int 1 (evalICmp .eq cx 0x0000d800#32))] env) s) := by
+    show denoteCode flatValidateCalls
+      [Instr.icmp "%SwitchLeaf30" (IPred.eq) 32 (Operand.reg "%22")
+        (Operand.imm (Const.int 32 0x0000d800#32))] (n8uStateAt env s) = _
+    n8u_block
+    all_goals first | assumption | decide
+  rw [n8u_step_block env s "LeafBlock29" _ _ _ hpc
+    JsonTapeValidateIR.flatValidateBody_findBlock_LeafBlock29 hcode]
+  have hlook : evalOperand (n8uStateAt
+      (n8uCells [("%SwitchLeaf30", .int 1 (evalICmp .eq cx 0x0000d800#32))] env) s)
+      (.reg "%SwitchLeaf30") = some (.int 1 (evalICmp .eq cx 0x0000d800#32)) :=
+    n8u_evalOperand_reg_of _ _ _ _ (by n8u_lk)
+  rw [n8u_execTerm_condbr_eq_at _ "%SwitchLeaf30" "if.then61" "if.end106" "LeafBlock29"
+    cx 0x0000d800#32 hlook hpc]
+
+private theorem n8u_leafBlock31_step (env : Env) (s : State) (cx : BitVec 32)
+    (hpc : s.pc = "LeafBlock31")
+    (h22 : lookupName env "%22" = some (.int 32 cx)) :
+    step flatValidateCalls flatValidateBodyBody (n8uStateAt env s) =
+      (let e : Env :=
+         n8uCells [("%SwitchLeaf32", .int 1 (evalICmp .eq cx 0x0000dc00#32))] env
+       let st : State := n8uStateAt e s
+       if cx = 0x0000dc00#32 then
+         .jump { st with pc := "cleanup134.sink.split", pre := some "LeafBlock31" }
+       else .jump { st with pc := "if.end106", pre := some "LeafBlock31" }) := by
+  dsimp only
+  have hcode : denoteCode flatValidateCalls flatValidateBodyLeafBlock31Instrs
+      (n8uStateAt env s) =
+      some (n8uStateAt
+        (n8uCells [("%SwitchLeaf32", .int 1 (evalICmp .eq cx 0x0000dc00#32))] env) s) := by
+    show denoteCode flatValidateCalls
+      [Instr.icmp "%SwitchLeaf32" (IPred.eq) 32 (Operand.reg "%22")
+        (Operand.imm (Const.int 32 0x0000dc00#32))] (n8uStateAt env s) = _
+    n8u_block
+    all_goals first | assumption | decide
+  rw [n8u_step_block env s "LeafBlock31" _ _ _ hpc
+    JsonTapeValidateIR.flatValidateBody_findBlock_LeafBlock31 hcode]
+  have hlook : evalOperand (n8uStateAt
+      (n8uCells [("%SwitchLeaf32", .int 1 (evalICmp .eq cx 0x0000dc00#32))] env) s)
+      (.reg "%SwitchLeaf32") = some (.int 1 (evalICmp .eq cx 0x0000dc00#32)) :=
+    n8u_evalOperand_reg_of _ _ _ _ (by n8u_lk)
+  rw [n8u_execTerm_condbr_eq_at _ "%SwitchLeaf32" "cleanup134.sink.split" "if.end106"
+    "LeafBlock31" cx 0x0000dc00#32 hlook hpc]
+
+private theorem n8u_ifThen61_step (env : Env) (s : State)
+    (sx lx : BitVec 64)
+    (hpc : s.pc = "if.then61")
+    (hsub : lookupName env "%sub" = some (.int 64 sx))
+    (hlen : lookupName env "%len" = some (.int 64 lx)) :
+    step flatValidateCalls flatValidateBodyBody (n8uStateAt env s) =
+      (let e : Env := n8uCells
+        [("%cmp63.not", .int 1 (evalICmp .ugt (sx + 0x000000000000000c#64) lx)),
+         ("%add62", .int 64 (sx + 0x000000000000000c#64))] env
+       let st : State := n8uStateAt e s
+       if BitVec.ult lx (sx + 0x000000000000000c#64) then
+         .jump { st with pc := "cleanup134.sink.split", pre := some "if.then61" }
+       else .jump { st with pc := "land.lhs.true65", pre := some "if.then61" }) := by
+  dsimp only
+  have hcode : denoteCode flatValidateCalls flatValidateBodyIfThen61Instrs
+      (n8uStateAt env s) =
+      some (n8uStateAt
+        (n8uCells
+          [("%cmp63.not", .int 1 (evalICmp .ugt (sx + 0x000000000000000c#64) lx)),
+           ("%add62", .int 64 (sx + 0x000000000000000c#64))] env) s) := by
+    show denoteCode flatValidateCalls
+      [Instr.binop "%add62" (BinOp.add) 64 (Operand.reg "%sub")
+        (Operand.imm (Const.int 64 0x000000000000000c#64)),
+       Instr.icmp "%cmp63.not" (IPred.ugt) 64 (Operand.reg "%add62")
+        (Operand.reg "%len")] (n8uStateAt env s) = _
+    n8u_block
+    all_goals first | assumption | decide
+  rw [n8u_step_block env s "if.then61" _ _ _ hpc
+    JsonTapeValidateIR.flatValidateBody_findBlock_if_then61 hcode]
+  have hlook : evalOperand (n8uStateAt
+      (n8uCells
+        [("%cmp63.not", .int 1 (evalICmp .ugt (sx + 0x000000000000000c#64) lx)),
+         ("%add62", .int 64 (sx + 0x000000000000000c#64))] env) s)
+      (.reg "%cmp63.not") =
+      some (.int 1 (evalICmp .ugt (sx + 0x000000000000000c#64) lx)) :=
+    n8u_evalOperand_reg_of _ _ _ _ (by n8u_lk)
+  rw [n8u_execTerm_condbr_ugt_at _ "%cmp63.not" "cleanup134.sink.split"
+    "land.lhs.true65" "if.then61" (sx + 0x000000000000000c#64) lx hlook hpc]
+
+private theorem n8u_landLhsTrue65_step (env : Env) (s : State)
+    (p : Nat) (idx : BitVec 64) (b : UInt8)
+    (hpc : s.pc = "land.lhs.true65")
+    (hp : lookupName env "%p" = some (.ptr p))
+    (hoff : lookupName env "%add48" = some (.int 64 idx))
+    (hpos : (idx.signExtend 64).toNat < 2 ^ 63)
+    (hread : readBytes s.mem (p + (idx.signExtend 64).toNat) 1 = some [b]) :
+    step flatValidateCalls flatValidateBodyBody (n8uStateAt env s) =
+      (let e : Env := n8uCells
+        [("%cmp69", .int 1 (evalICmp .eq (BitVec.ofNat 8 b.toNat) 0x5c#8)),
+         ("%23", .int 8 (BitVec.ofNat 8 b.toNat)),
+         ("%arrayidx67", .ptr (p + (idx.signExtend 64).toNat))] env
+       let st : State := n8uStateAt e s
+       if BitVec.ofNat 8 b.toNat = 0x5c#8 then
+         .jump { st with pc := "land.lhs.true71", pre := some "land.lhs.true65" }
+       else .jump { st with pc := "cleanup134.sink.split", pre := some "land.lhs.true65" }) := by
+  dsimp only
+  have hcode : denoteCode flatValidateCalls flatValidateBodyLandLhsTrue65Instrs
+      (n8uStateAt env s) =
+      some (n8uStateAt
+        (n8uCells
+          [("%cmp69", .int 1 (evalICmp .eq (BitVec.ofNat 8 b.toNat) 0x5c#8)),
+           ("%23", .int 8 (BitVec.ofNat 8 b.toNat)),
+           ("%arrayidx67", .ptr (p + (idx.signExtend 64).toNat))] env) s) := by
+    show denoteCode flatValidateCalls
+      [Instr.gep "%arrayidx67" (Ty.int 8) (Operand.reg "%p") (Operand.reg "%add48"),
+       Instr.load "%23" (Ty.int 8) (Operand.reg "%arrayidx67"),
+       Instr.icmp "%cmp69" (IPred.eq) 8 (Operand.reg "%23")
+        (Operand.imm (Const.int 8 0x5c#8))] (n8uStateAt env s) = _
+    rw [n8u_dc_gep8_reg flatValidateCalls env s "%arrayidx67" "%p" "%add48"
+      hp hoff hpos
+      [Instr.load "%23" (Ty.int 8) (Operand.reg "%arrayidx67"),
+       Instr.icmp "%cmp69" (IPred.eq) 8 (Operand.reg "%23")
+        (Operand.imm (Const.int 8 0x5c#8))]]
+    n8u_block
+    all_goals first | assumption | decide
+  rw [n8u_step_block env s "land.lhs.true65" _ _ _ hpc
+    JsonTapeValidateIR.flatValidateBody_findBlock_land_lhs_true65 hcode]
+  have hlook : evalOperand (n8uStateAt
+      (n8uCells
+        [("%cmp69", .int 1 (evalICmp .eq (BitVec.ofNat 8 b.toNat) 0x5c#8)),
+         ("%23", .int 8 (BitVec.ofNat 8 b.toNat)),
+         ("%arrayidx67", .ptr (p + (idx.signExtend 64).toNat))] env) s)
+      (.reg "%cmp69") =
+      some (.int 1 (evalICmp .eq (BitVec.ofNat 8 b.toNat) 0x5c#8)) :=
+    n8u_evalOperand_reg_of _ _ _ _ (by n8u_lk)
+  rw [n8u_execTerm_condbr_eq_at _ "%cmp69" "land.lhs.true71" "cleanup134.sink.split"
+    "land.lhs.true65" (BitVec.ofNat 8 b.toNat) 0x5c#8 hlook hpc]
+
+private theorem n8u_landLhsTrue71_step (env : Env) (s : State)
+    (q : Nat) (b : UInt8)
+    (hpc : s.pc = "land.lhs.true71")
+    (ha3 : lookupName env "%arrayidx3" = some (.ptr q))
+    (hread : readBytes s.mem (q + (7#64).toNat) 1 = some [b]) :
+    step flatValidateCalls flatValidateBodyBody (n8uStateAt env s) =
+      (let e : Env := n8uCells
+        [("%cmp75", .int 1 (evalICmp .eq (BitVec.ofNat 8 b.toNat) 0x75#8)),
+         ("%24", .int 8 (BitVec.ofNat 8 b.toNat)),
+         ("%arrayidx73", .ptr (q + (7#64).toNat))] env
+       let st : State := n8uStateAt e s
+       if BitVec.ofNat 8 b.toNat = 0x75#8 then
+         .jump { st with pc := "if.then77", pre := some "land.lhs.true71" }
+       else .jump { st with pc := "cleanup134.sink.split", pre := some "land.lhs.true71" }) := by
+  dsimp only
+  have hcode : denoteCode flatValidateCalls flatValidateBodyLandLhsTrue71Instrs
+      (n8uStateAt env s) =
+      some (n8uStateAt
+        (n8uCells
+          [("%cmp75", .int 1 (evalICmp .eq (BitVec.ofNat 8 b.toNat) 0x75#8)),
+           ("%24", .int 8 (BitVec.ofNat 8 b.toNat)),
+           ("%arrayidx73", .ptr (q + (7#64).toNat))] env) s) := by
+    show denoteCode flatValidateCalls
+      [Instr.gep "%arrayidx73" (Ty.int 8) (Operand.reg "%arrayidx3")
+        (Operand.imm (Const.int 64 0x0000000000000007#64)),
+       Instr.load "%24" (Ty.int 8) (Operand.reg "%arrayidx73"),
+       Instr.icmp "%cmp75" (IPred.eq) 8 (Operand.reg "%24")
+        (Operand.imm (Const.int 8 0x75#8))] (n8uStateAt env s) = _
+    n8u_block
+    all_goals first | assumption | decide
+  rw [n8u_step_block env s "land.lhs.true71" _ _ _ hpc
+    JsonTapeValidateIR.flatValidateBody_findBlock_land_lhs_true71 hcode]
+  have hlook : evalOperand (n8uStateAt
+      (n8uCells
+        [("%cmp75", .int 1 (evalICmp .eq (BitVec.ofNat 8 b.toNat) 0x75#8)),
+         ("%24", .int 8 (BitVec.ofNat 8 b.toNat)),
+         ("%arrayidx73", .ptr (q + (7#64).toNat))] env) s)
+      (.reg "%cmp75") =
+      some (.int 1 (evalICmp .eq (BitVec.ofNat 8 b.toNat) 0x75#8)) :=
+    n8u_evalOperand_reg_of _ _ _ _ (by n8u_lk)
+  rw [n8u_execTerm_condbr_eq_at _ "%cmp75" "if.then77" "cleanup134.sink.split"
+    "land.lhs.true71" (BitVec.ofNat 8 b.toNat) 0x75#8 hlook hpc]
+
+private theorem n8u_ifThen77_step (env : Env) (s : State)
+    (q lo : Nat) (ds bs25 : List UInt8)
+    (hpc : s.pc = "if.then77")
+    (ha3 : lookupName env "%arrayidx3" = some (.ptr q))
+    (hlo : lookupName env "%lo" = some (.ptr lo))
+    (hread4 : readBytes s.mem (q + (8#64).toNat) 4 = some ds)
+    (hread25 : readBytes
+      (match hex4 ds 0 with
+       | some v => writeBytes s.mem lo (wordBytes 4 v)
+       | none => s.mem) lo 4 = some bs25) :
+    step flatValidateCalls flatValidateBodyBody (n8uStateAt env s) =
+      (let call32 : BitVec 32 :=
+         BitVec.ofNat 32 (if (hex4 ds 0).isSome then 1 else 0)
+       let v25 : BitVec 32 := BitVec.ofNat 32 (bytesToNat bs25)
+       let v26 : BitVec 32 := v25 &&& 0xfffffc00#32
+       let e : Env := n8uCells
+        [("%or.cond146.not",
+           if evalICmp .eq call32 0x00000000#32 = 1 then .int 1 (0x1#1)
+           else .int 1 (evalICmp .ne v26 0x0000dc00#32)),
+         ("%27", .int 1 (evalICmp .ne v26 0x0000dc00#32)),
+         ("%26", .int 32 v26),
+         ("%25", .int 32 v25),
+         ("%tobool81", .int 1 (evalICmp .eq call32 0x00000000#32)),
+         ("%call80", .int 32 call32),
+         ("%add.ptr79", .ptr (q + (8#64).toNat))] env
+       let st : State := n8uStateAt e
+         { s with mem := match hex4 ds 0 with
+                          | some v => writeBytes s.mem lo (wordBytes 4 v)
+                          | none => s.mem }
+       if evalICmp .eq call32 0x00000000#32 = 1 then
+         .jump { st with pc := "if.end95.thread232", pre := some "if.then77" }
+       else if evalICmp .ne v26 0x0000dc00#32 = 1 then
+         .jump { st with pc := "if.end95.thread232", pre := some "if.then77" }
+       else .jump { st with pc := "if.end95", pre := some "if.then77" }) := by
+  dsimp only
+  have hcode : denoteCode flatValidateCalls flatValidateBodyIfThen77Instrs
+      (n8uStateAt env s) =
+      some (n8uStateAt
+        (n8uCells
+          [("%or.cond146.not",
+             if evalICmp .eq (BitVec.ofNat 32
+                 (if (hex4 ds 0).isSome then 1 else 0)) 0x00000000#32 = 1 then
+                 .int 1 (0x1#1)
+               else .int 1 (evalICmp .ne
+                 (BitVec.ofNat 32 (bytesToNat bs25) &&& 0xfffffc00#32)
+                 0x0000dc00#32)),
+           ("%27", .int 1 (evalICmp .ne
+             (BitVec.ofNat 32 (bytesToNat bs25) &&& 0xfffffc00#32) 0x0000dc00#32)),
+           ("%26", .int 32 (BitVec.ofNat 32 (bytesToNat bs25) &&& 0xfffffc00#32)),
+           ("%25", .int 32 (BitVec.ofNat 32 (bytesToNat bs25))),
+           ("%tobool81", .int 1 (evalICmp .eq (BitVec.ofNat 32
+             (if (hex4 ds 0).isSome then 1 else 0)) 0x00000000#32)),
+           ("%call80", .int 32 (BitVec.ofNat 32 (if (hex4 ds 0).isSome then 1 else 0))),
+           ("%add.ptr79", .ptr (q + (8#64).toNat))] env)
+        { s with mem := match hex4 ds 0 with
+                         | some v => writeBytes s.mem lo (wordBytes 4 v)
+                         | none => s.mem }) := by
+    show denoteCode flatValidateCalls
+      [Instr.callVoid "llvm.lifetime.start.p0"
+        [((Ty.int 64), (Operand.imm (Const.int 64 0x0000000000000004#64))),
+         (Ty.ptr, (Operand.reg "%lo"))],
+       Instr.gep "%add.ptr79" (Ty.int 8) (Operand.reg "%arrayidx3")
+        (Operand.imm (Const.int 64 0x0000000000000008#64)),
+       Instr.call "%call80" (Ty.int 32) "flat_hex4"
+        [(Ty.ptr, (Operand.reg "%add.ptr79")), (Ty.ptr, (Operand.reg "%lo"))],
+       Instr.icmp "%tobool81" (IPred.eq) 32 (Operand.reg "%call80")
+        (Operand.imm (Const.int 32 0x00000000#32)),
+       Instr.load "%25" (Ty.int 32) (Operand.reg "%lo"),
+       Instr.binop "%26" (BinOp.and) 32 (Operand.reg "%25")
+        (Operand.imm (Const.int 32 0xfffffc00#32)),
+       Instr.icmp "%27" (IPred.ne) 32 (Operand.reg "%26")
+        (Operand.imm (Const.int 32 0x0000dc00#32)),
+       Instr.select "%or.cond146.not" (Ty.int 1) (Operand.reg "%tobool81")
+        (Operand.imm (Const.int 1 0x1#1)) (Operand.reg "%27")]
+      (n8uStateAt env s) = _
+    rw [n8u_dc_callVoid_lifetime env s "llvm.lifetime.start.p0"
+      [((Ty.int 64), (Operand.imm (Const.int 64 0x0000000000000004#64))),
+       (Ty.ptr, (Operand.reg "%lo"))]
+      (n8u_evalOperands_lifetime env s lo hlo) (Or.inl rfl)
+      [Instr.gep "%add.ptr79" (Ty.int 8) (Operand.reg "%arrayidx3")
+        (Operand.imm (Const.int 64 0x0000000000000008#64)),
+       Instr.call "%call80" (Ty.int 32) "flat_hex4"
+        [(Ty.ptr, (Operand.reg "%add.ptr79")), (Ty.ptr, (Operand.reg "%lo"))],
+       Instr.icmp "%tobool81" (IPred.eq) 32 (Operand.reg "%call80")
+        (Operand.imm (Const.int 32 0x00000000#32)),
+       Instr.load "%25" (Ty.int 32) (Operand.reg "%lo"),
+       Instr.binop "%26" (BinOp.and) 32 (Operand.reg "%25")
+        (Operand.imm (Const.int 32 0xfffffc00#32)),
+       Instr.icmp "%27" (IPred.ne) 32 (Operand.reg "%26")
+        (Operand.imm (Const.int 32 0x0000dc00#32)),
+       Instr.select "%or.cond146.not" (Ty.int 1) (Operand.reg "%tobool81")
+        (Operand.imm (Const.int 1 0x1#1)) (Operand.reg "%27")]]
+    rw [n8u_dc_gep8_imm flatValidateCalls env s "%add.ptr79" "%arrayidx3"
+      ha3 (by decide : (0x0000000000000008#64).toNat < 2 ^ 63)
+      [Instr.call "%call80" (Ty.int 32) "flat_hex4"
+        [(Ty.ptr, (Operand.reg "%add.ptr79")), (Ty.ptr, (Operand.reg "%lo"))],
+       Instr.icmp "%tobool81" (IPred.eq) 32 (Operand.reg "%call80")
+        (Operand.imm (Const.int 32 0x00000000#32)),
+       Instr.load "%25" (Ty.int 32) (Operand.reg "%lo"),
+       Instr.binop "%26" (BinOp.and) 32 (Operand.reg "%25")
+        (Operand.imm (Const.int 32 0xfffffc00#32)),
+       Instr.icmp "%27" (IPred.ne) 32 (Operand.reg "%26")
+        (Operand.imm (Const.int 32 0x0000dc00#32)),
+       Instr.select "%or.cond146.not" (Ty.int 1) (Operand.reg "%tobool81")
+        (Operand.imm (Const.int 1 0x1#1)) (Operand.reg "%27")]]
+    rw [n8u_dc_call_hex4
+      (("%add.ptr79", .ptr (q + (8#64).toNat)) :: env) s "%call80"
+      (by rw [lookupName_cons_self]) (by n8u_lk) hread4
+      [Instr.icmp "%tobool81" (IPred.eq) 32 (Operand.reg "%call80")
+        (Operand.imm (Const.int 32 0x00000000#32)),
+       Instr.load "%25" (Ty.int 32) (Operand.reg "%lo"),
+       Instr.binop "%26" (BinOp.and) 32 (Operand.reg "%25")
+        (Operand.imm (Const.int 32 0xfffffc00#32)),
+       Instr.icmp "%27" (IPred.ne) 32 (Operand.reg "%26")
+        (Operand.imm (Const.int 32 0x0000dc00#32)),
+       Instr.select "%or.cond146.not" (Ty.int 1) (Operand.reg "%tobool81")
+        (Operand.imm (Const.int 1 0x1#1)) (Operand.reg "%27")]]
+    n8u_block
+    all_goals first | assumption | decide
+  rw [n8u_step_block env s "if.then77" _ _ _ hpc
+    JsonTapeValidateIR.flatValidateBody_findBlock_if_then77 hcode]
+  have hlook : evalOperand (n8uStateAt
+      (n8uCells
+        [("%or.cond146.not",
+           if evalICmp .eq (BitVec.ofNat 32
+               (if (hex4 ds 0).isSome then 1 else 0)) 0x00000000#32 = 1 then
+               .int 1 (0x1#1)
+             else .int 1 (evalICmp .ne
+               (BitVec.ofNat 32 (bytesToNat bs25) &&& 0xfffffc00#32)
+               0x0000dc00#32)),
+         ("%27", .int 1 (evalICmp .ne
+           (BitVec.ofNat 32 (bytesToNat bs25) &&& 0xfffffc00#32) 0x0000dc00#32)),
+         ("%26", .int 32 (BitVec.ofNat 32 (bytesToNat bs25) &&& 0xfffffc00#32)),
+         ("%25", .int 32 (BitVec.ofNat 32 (bytesToNat bs25))),
+         ("%tobool81", .int 1 (evalICmp .eq (BitVec.ofNat 32
+           (if (hex4 ds 0).isSome then 1 else 0)) 0x00000000#32)),
+         ("%call80", .int 32 (BitVec.ofNat 32 (if (hex4 ds 0).isSome then 1 else 0))),
+         ("%add.ptr79", .ptr (q + (8#64).toNat))] env)
+      { s with mem := match hex4 ds 0 with
+                       | some v => writeBytes s.mem lo (wordBytes 4 v)
+                       | none => s.mem })
+      (.reg "%or.cond146.not") =
+      some (if evalICmp .eq (BitVec.ofNat 32
+          (if (hex4 ds 0).isSome then 1 else 0)) 0x00000000#32 = 1 then
+          .int 1 (0x1#1)
+        else .int 1 (evalICmp .ne
+          (BitVec.ofNat 32 (bytesToNat bs25) &&& 0xfffffc00#32) 0x0000dc00#32)) :=
+    n8u_evalOperand_reg_of _ _ _ _ (by n8u_lk)
+      (by
+        by_cases h : evalICmp .eq (BitVec.ofNat 32
+            (if (hex4 ds 0).isSome then 1 else 0)) 0x00000000#32 = 1
+        · intro hh
+          rw [if_pos h] at hh
+          cases hh
+        · intro hh
+          rw [if_neg h] at hh
+          cases hh)
+  rw [n8u_execTerm_condbr_select_at _ "%or.cond146.not" "if.end95.thread232" "if.end95"
+    "if.then77" _ _ hlook hpc]
+
+private theorem n8u_ifEnd95Thread232_step (env : Env) (s : State) (lo : Nat)
+    (hpc : s.pc = "if.end95.thread232")
+    (hlo : lookupName env "%lo" = some (.ptr lo)) :
+    step flatValidateCalls flatValidateBodyBody (n8uStateAt env s) =
+      .jump { n8uStateAt env s with
+                pc := "cleanup134.sink.split", pre := some "if.end95.thread232" } := by
+  dsimp only
+  have hcode : denoteCode flatValidateCalls flatValidateBodyIfEnd95Thread232Instrs
+      (n8uStateAt env s) = some (n8uStateAt env s) := by
+    show denoteCode flatValidateCalls
+      [Instr.callVoid "llvm.lifetime.end.p0"
+        [((Ty.int 64), (Operand.imm (Const.int 64 0x0000000000000004#64))),
+         (Ty.ptr, (Operand.reg "%lo"))]] (n8uStateAt env s) = _
+    rw [n8u_dc_callVoid_lifetime env s "llvm.lifetime.end.p0"
+      [((Ty.int 64), (Operand.imm (Const.int 64 0x0000000000000004#64))),
+       (Ty.ptr, (Operand.reg "%lo"))]
+      (n8u_evalOperands_lifetime env s lo hlo) (Or.inr rfl) []]
+    rfl
+  rw [n8u_step_block env s "if.end95.thread232" _ _ _ hpc
+    JsonTapeValidateIR.flatValidateBody_findBlock_if_end95_thread232 hcode]
+  simp only [execTerm]
+  rw [n8uStateAt_pc, hpc]
+
+private theorem n8u_ifEnd95_step (env : Env) (s : State)
+    (orr : BitVec 32) (v25 : BitVec 32) (kk : BitVec 64) (lo : Nat)
+    (hpc : s.pc = "if.end95")
+    (hor3 : lookupName env "%or.3.i" = some (.int 32 orr))
+    (h25 : lookupName env "%25" = some (.int 32 v25))
+    (hk : lookupName env "%k.0267" = some (.int 64 kk))
+    (hlo : lookupName env "%lo" = some (.ptr lo)) :
+    step flatValidateCalls flatValidateBodyBody (n8uStateAt env s) =
+      (let e : Env := n8uCells
+        [("%add93", .int 64 (kk + 0x0000000000000002#64)),
+         ("%add92", .int 32
+           ((orr <<< (0x0000000a#32).toNat) + 0xfca02400#32 + v25)),
+         ("%sub91", .int 32 ((orr <<< (0x0000000a#32).toNat) + 0xfca02400#32)),
+         ("%sub89", .int 32 (orr <<< (0x0000000a#32).toNat))] env
+       let st : State := n8uStateAt e s
+       .jump { st with pc := "if.end106", pre := some "if.end95" }) := by
+  dsimp only
+  have hcode : denoteCode flatValidateCalls flatValidateBodyIfEnd95Instrs
+      (n8uStateAt env s) =
+      some (n8uStateAt
+        (n8uCells
+          [("%add93", .int 64 (kk + 0x0000000000000002#64)),
+           ("%add92", .int 32
+             ((orr <<< (0x0000000a#32).toNat) + 0xfca02400#32 + v25)),
+           ("%sub91", .int 32 ((orr <<< (0x0000000a#32).toNat) + 0xfca02400#32)),
+           ("%sub89", .int 32 (orr <<< (0x0000000a#32).toNat))] env) s) := by
+    show denoteCode flatValidateCalls
+      [Instr.binop "%sub89" (BinOp.shl) 32 (Operand.reg "%or.3.i")
+        (Operand.imm (Const.int 32 0x0000000a#32)),
+       Instr.binop "%sub91" (BinOp.add) 32 (Operand.reg "%sub89")
+        (Operand.imm (Const.int 32 0xfca02400#32)),
+       Instr.binop "%add92" (BinOp.add) 32 (Operand.reg "%sub91")
+        (Operand.reg "%25"),
+       Instr.binop "%add93" (BinOp.add) 64 (Operand.reg "%k.0267")
+        (Operand.imm (Const.int 64 0x0000000000000002#64)),
+       Instr.callVoid "llvm.lifetime.end.p0"
+        [((Ty.int 64), (Operand.imm (Const.int 64 0x0000000000000004#64))),
+         (Ty.ptr, (Operand.reg "%lo"))]] (n8uStateAt env s) = _
+    rw [n8u_dc_shl_imm flatValidateCalls env s "%sub89" "%or.3.i" 32 hor3
+      [Instr.binop "%sub91" (BinOp.add) 32 (Operand.reg "%sub89")
+        (Operand.imm (Const.int 32 0xfca02400#32)),
+       Instr.binop "%add92" (BinOp.add) 32 (Operand.reg "%sub91")
+        (Operand.reg "%25"),
+       Instr.binop "%add93" (BinOp.add) 64 (Operand.reg "%k.0267")
+        (Operand.imm (Const.int 64 0x0000000000000002#64)),
+       Instr.callVoid "llvm.lifetime.end.p0"
+        [((Ty.int 64), (Operand.imm (Const.int 64 0x0000000000000004#64))),
+         (Ty.ptr, (Operand.reg "%lo"))]]]
+    rw [n8u_dc_add_imm flatValidateCalls
+      (("%sub89", .int 32 (orr <<< (0x0000000a#32).toNat)) :: env) s
+      "%sub91" "%sub89" 32 (by rw [lookupName_cons_self])
+      [Instr.binop "%add92" (BinOp.add) 32 (Operand.reg "%sub91")
+        (Operand.reg "%25"),
+       Instr.binop "%add93" (BinOp.add) 64 (Operand.reg "%k.0267")
+        (Operand.imm (Const.int 64 0x0000000000000002#64)),
+       Instr.callVoid "llvm.lifetime.end.p0"
+        [((Ty.int 64), (Operand.imm (Const.int 64 0x0000000000000004#64))),
+         (Ty.ptr, (Operand.reg "%lo"))]]]
+    rw [n8u_dc_add_reg flatValidateCalls
+      (("%sub91", .int 32 ((orr <<< (0x0000000a#32).toNat) + 0xfca02400#32)) ::
+       ("%sub89", .int 32 (orr <<< (0x0000000a#32).toNat)) :: env) s
+      "%add92" "%sub91" "%25" 32
+      (by rw [lookupName_cons_self]) (by n8u_lk)
+      [Instr.binop "%add93" (BinOp.add) 64 (Operand.reg "%k.0267")
+        (Operand.imm (Const.int 64 0x0000000000000002#64)),
+       Instr.callVoid "llvm.lifetime.end.p0"
+        [((Ty.int 64), (Operand.imm (Const.int 64 0x0000000000000004#64))),
+         (Ty.ptr, (Operand.reg "%lo"))]]]
+    rw [n8u_dc_add_imm flatValidateCalls
+      (("%add92", .int 32
+         ((orr <<< (0x0000000a#32).toNat) + 0xfca02400#32 + v25)) ::
+       ("%sub91", .int 32 ((orr <<< (0x0000000a#32).toNat) + 0xfca02400#32)) ::
+       ("%sub89", .int 32 (orr <<< (0x0000000a#32).toNat)) :: env) s
+      "%add93" "%k.0267" 64 (by n8u_lk)
+      [Instr.callVoid "llvm.lifetime.end.p0"
+        [((Ty.int 64), (Operand.imm (Const.int 64 0x0000000000000004#64))),
+         (Ty.ptr, (Operand.reg "%lo"))]]]
+    rw [n8u_dc_callVoid_lifetime
+      (("%add93", .int 64 (kk + 0x0000000000000002#64)) ::
+       ("%add92", .int 32
+         ((orr <<< (0x0000000a#32).toNat) + 0xfca02400#32 + v25)) ::
+       ("%sub91", .int 32 ((orr <<< (0x0000000a#32).toNat) + 0xfca02400#32)) ::
+       ("%sub89", .int 32 (orr <<< (0x0000000a#32).toNat)) :: env) s
+      "llvm.lifetime.end.p0"
+      [((Ty.int 64), (Operand.imm (Const.int 64 0x0000000000000004#64))),
+       (Ty.ptr, (Operand.reg "%lo"))]
+      (n8u_evalOperands_lifetime
+        (("%add93", .int 64 (kk + 0x0000000000000002#64)) ::
+         ("%add92", .int 32
+           ((orr <<< (0x0000000a#32).toNat) + 0xfca02400#32 + v25)) ::
+         ("%sub91", .int 32 ((orr <<< (0x0000000a#32).toNat) + 0xfca02400#32)) ::
+         ("%sub89", .int 32 (orr <<< (0x0000000a#32).toNat)) :: env)
+        s lo (by n8u_lk)) (Or.inr rfl) []]
+    rfl
+  rw [n8u_step_block env s "if.end95" _ _ _ hpc
+    JsonTapeValidateIR.flatValidateBody_findBlock_if_end95 hcode]
+  simp only [execTerm]
+  rw [n8uStateAt_pc, hpc]
+
+private theorem n8u_ifEnd106_step (env : Env) (s : State) (P : String)
+    (cpx : BitVec 32) (kx : BitVec 64) (opp opk : Operand)
+    (hpc : s.pc = "if.end106")
+    (hpre : s.pre = some P)
+    (hincp : phiIncoming P
+      [("if.end95", (Operand.reg "%add92")),
+       ("LeafBlock29", (Operand.reg "%or.3.i")),
+       ("LeafBlock31", (Operand.reg "%or.3.i"))] = some opp)
+    (hopp : evalOperand (n8uStateAt env s) opp = some (.int 32 cpx))
+    (hinc : phiIncoming P
+      [("if.end95", (Operand.reg "%add93")),
+       ("LeafBlock29", (Operand.reg "%inc")),
+       ("LeafBlock31", (Operand.reg "%inc"))] = some opk)
+    (hopk : evalOperand (n8uStateAt env s) opk = some (.int 64 kx)) :
+    step flatValidateCalls flatValidateBodyBody (n8uStateAt env s) =
+      (let e : Env := n8uCells
+        [("%or.cond", .int 1
+           ((evalICmp .ult (cpx + 0xffff0230#32) 0x00000020#32) |||
+            (evalICmp .eq (cpx &&& 0x0000fffe#32) 0x0000fffe#32))),
+         ("%switch", .int 1
+           (evalICmp .eq (cpx &&& 0x0000fffe#32) 0x0000fffe#32)),
+         ("%and", .int 32 (cpx &&& 0x0000fffe#32)),
+         ("%or.cond148", .int 1 (evalICmp .ult (cpx + 0xffff0230#32) 0x00000020#32)),
+         ("%28", .int 32 (cpx + 0xffff0230#32)),
+         ("%k.3", .int 64 kx),
+         ("%cp.3", .int 32 cpx)] env
+       let st : State := n8uStateAt e s
+       if ((evalICmp .ult (cpx + 0xffff0230#32) 0x00000020#32) |||
+           (evalICmp .eq (cpx &&& 0x0000fffe#32) 0x0000fffe#32)) = 1 then
+         .jump { st with pc := "cleanup134.sink.split", pre := some "if.end106" }
+       else .jump { st with pc := "cleanup131", pre := some "if.end106" }) := by
+  dsimp only
+  have hcode : denoteCode flatValidateCalls flatValidateBodyIfEnd106Instrs
+      (n8uStateAt env s) =
+      some (n8uStateAt
+        (n8uCells
+          [("%or.cond", .int 1
+             ((evalICmp .ult (cpx + 0xffff0230#32) 0x00000020#32) |||
+              (evalICmp .eq (cpx &&& 0x0000fffe#32) 0x0000fffe#32))),
+           ("%switch", .int 1
+             (evalICmp .eq (cpx &&& 0x0000fffe#32) 0x0000fffe#32)),
+           ("%and", .int 32 (cpx &&& 0x0000fffe#32)),
+           ("%or.cond148", .int 1 (evalICmp .ult (cpx + 0xffff0230#32) 0x00000020#32)),
+           ("%28", .int 32 (cpx + 0xffff0230#32)),
+           ("%k.3", .int 64 kx),
+           ("%cp.3", .int 32 cpx)] env) s) := by
+    show denoteCode flatValidateCalls
+      [Instr.phi "%cp.3" (Ty.int 32)
+        [("if.end95", (Operand.reg "%add92")),
+         ("LeafBlock29", (Operand.reg "%or.3.i")),
+         ("LeafBlock31", (Operand.reg "%or.3.i"))],
+       Instr.phi "%k.3" (Ty.int 64)
+        [("if.end95", (Operand.reg "%add93")),
+         ("LeafBlock29", (Operand.reg "%inc")),
+         ("LeafBlock31", (Operand.reg "%inc"))],
+       Instr.binop "%28" (BinOp.add) 32 (Operand.reg "%cp.3")
+        (Operand.imm (Const.int 32 0xffff0230#32)),
+       Instr.icmp "%or.cond148" (IPred.ult) 32 (Operand.reg "%28")
+        (Operand.imm (Const.int 32 0x00000020#32)),
+       Instr.binop "%and" (BinOp.and) 32 (Operand.reg "%cp.3")
+        (Operand.imm (Const.int 32 0x0000fffe#32)),
+       Instr.icmp "%switch" (IPred.eq) 32 (Operand.reg "%and")
+        (Operand.imm (Const.int 32 0x0000fffe#32)),
+       Instr.binop "%or.cond" (BinOp.or) 1 (Operand.reg "%or.cond148")
+        (Operand.reg "%switch")] (n8uStateAt env s) = _
+    rw [n8u_dc_phi2 flatValidateCalls env s "%cp.3" (Ty.int 32)
+      [("if.end95", (Operand.reg "%add92")),
+       ("LeafBlock29", (Operand.reg "%or.3.i")),
+       ("LeafBlock31", (Operand.reg "%or.3.i"))]
+      "%k.3" (Ty.int 64)
+      [("if.end95", (Operand.reg "%add93")),
+       ("LeafBlock29", (Operand.reg "%inc")),
+       ("LeafBlock31", (Operand.reg "%inc"))]
+      hpre hincp hopp hinc hopk
+      [Instr.binop "%28" (BinOp.add) 32 (Operand.reg "%cp.3")
+        (Operand.imm (Const.int 32 0xffff0230#32)),
+       Instr.icmp "%or.cond148" (IPred.ult) 32 (Operand.reg "%28")
+        (Operand.imm (Const.int 32 0x00000020#32)),
+       Instr.binop "%and" (BinOp.and) 32 (Operand.reg "%cp.3")
+        (Operand.imm (Const.int 32 0x0000fffe#32)),
+       Instr.icmp "%switch" (IPred.eq) 32 (Operand.reg "%and")
+        (Operand.imm (Const.int 32 0x0000fffe#32)),
+       Instr.binop "%or.cond" (BinOp.or) 1 (Operand.reg "%or.cond148")
+        (Operand.reg "%switch")] (by decide)]
+    n8u_block
+    all_goals first | assumption | decide
+  rw [n8u_step_block env s "if.end106" _ _ _ hpc
+    JsonTapeValidateIR.flatValidateBody_findBlock_if_end106 hcode]
+  have hlook : evalOperand (n8uStateAt
+      (n8uCells
+        [("%or.cond", .int 1
+           ((evalICmp .ult (cpx + 0xffff0230#32) 0x00000020#32) |||
+            (evalICmp .eq (cpx &&& 0x0000fffe#32) 0x0000fffe#32))),
+         ("%switch", .int 1
+           (evalICmp .eq (cpx &&& 0x0000fffe#32) 0x0000fffe#32)),
+         ("%and", .int 32 (cpx &&& 0x0000fffe#32)),
+         ("%or.cond148", .int 1 (evalICmp .ult (cpx + 0xffff0230#32) 0x00000020#32)),
+         ("%28", .int 32 (cpx + 0xffff0230#32)),
+         ("%k.3", .int 64 kx),
+         ("%cp.3", .int 32 cpx)] env) s)
+      (.reg "%or.cond") =
+      some (.int 1
+        ((evalICmp .ult (cpx + 0xffff0230#32) 0x00000020#32) |||
+         (evalICmp .eq (cpx &&& 0x0000fffe#32) 0x0000fffe#32))) :=
+    n8u_evalOperand_reg_of _ _ _ _ (by n8u_lk)
+  rw [n8u_execTerm_condbr_bit_at _ "%or.cond" "cleanup134.sink.split" "cleanup131"
+    "if.end106" _ hlook hpc]
+
+/-! ### Writing a region twice, and a four-byte read at an offset -/
+
+private theorem n8_writeByte_writeByte_same (m : Mem) (a : Nat) (b₁ b : UInt8) :
+    writeByte (writeByte m a b₁) a b = writeByte m a b := by
+  induction m with
+  | nil => simp [writeByte]
+  | cons cell rest ih =>
+      obtain ⟨a', b'⟩ := cell
+      by_cases h : a' = a
+      · subst h; simp [writeByte]
+      · simp only [writeByte, ite_eq_right h]
+        rw [ih]
+
+private theorem n8_writeByte_swap_of_readByte (m : Mem) (a : Nat) (b : UInt8) :
+    ∀ (a' : Nat) (b' : UInt8), a ≠ a' → readByte m a ≠ none →
+      writeByte (writeByte m a b) a' b' = writeByte (writeByte m a' b') a b := by
+  induction m with
+  | nil => intro a' b' _ hp; exact absurd rfl hp
+  | cons cell rest ih =>
+      obtain ⟨x, c⟩ := cell
+      intro a' b' hne hp
+      by_cases h1 : x = a
+      · have hxa' : x ≠ a' := by rw [h1]; exact hne
+        simp only [writeByte, ite_eq_left h1, ite_eq_right hxa']
+      · by_cases h2 : x = a'
+        · simp only [writeByte, ite_eq_right h1, ite_eq_left h2]
+        · have hp' : readByte rest a ≠ none := by
+            intro hc
+            apply hp
+            simp only [readByte, ite_eq_right h1, hc]
+          simp only [writeByte, ite_eq_right h1, ite_eq_right h2]
+          rw [ih a' b' hne hp']
+
+private theorem n8_writeByte_writeBytes_above (m : Mem) (a : Nat) (b : UInt8) :
+    ∀ (a' : Nat) (bs : List UInt8), a < a' → readByte m a ≠ none →
+      writeByte (writeBytes m a' bs) a b = writeBytes (writeByte m a b) a' bs
+  | _, [], _, _ => rfl
+  | a', b' :: bs, hlt, hp => by
+      show writeByte (writeBytes (writeByte m a' b') (a' + 1) bs) a b
+        = writeBytes (writeByte (writeByte m a b) a' b') (a' + 1) bs
+      have hpres : readByte (writeByte m a' b') a ≠ none := by
+        rw [readByte_writeByte_other m b' (by omega)]; exact hp
+      rw [n8_writeByte_writeBytes_above (writeByte m a' b') a b (a' + 1) bs (by omega)
+        hpres]
+      rw [n8_writeByte_swap_of_readByte m a b a' b' (by omega) hp]
+
+private theorem n8_writeByte_writeBytes_head (m : Mem) (a : Nat) :
+    ∀ (b₁ : UInt8) (bs : List UInt8) (b : UInt8),
+      writeByte (writeBytes m a (b₁ :: bs)) a b
+        = writeBytes (writeByte m a b) (a + 1) bs
+  | b₁, bs, b => by
+      show writeByte (writeBytes (writeByte m a b₁) (a + 1) bs) a b = _
+      rw [n8_writeByte_writeBytes_above (writeByte m a b₁) a b (a + 1) bs (by omega)
+        (by rw [readByte_writeByte_same]; exact Option.some_ne_none b₁)]
+      rw [n8_writeByte_writeByte_same]
+
+private theorem n8_writeBytes_writeBytes_le (m : Mem) (a : Nat) :
+    ∀ (bs₁ bs₂ : List UInt8), bs₁.length ≤ bs₂.length →
+      writeBytes (writeBytes m a bs₁) a bs₂ = writeBytes m a bs₂
+  | [], _, _ => rfl
+  | _ :: _, [], h => by
+      simp only [List.length_cons, List.length_nil] at h; omega
+  | b₁ :: bs₁, b :: bs, h => by
+      show writeBytes (writeByte (writeBytes m a (b₁ :: bs₁)) a b) (a + 1) bs
+        = writeBytes (writeByte m a b) (a + 1) bs
+      rw [n8_writeByte_writeBytes_head m a b₁ bs₁ b]
+      exact n8_writeBytes_writeBytes_le (writeByte m a b) (a + 1) bs₁ bs
+        (by simp only [List.length_cons] at h; omega)
+
+private theorem n8_writeBytes_writeBytes_same_length (m : Mem) (a : Nat)
+    (bs cs : List UInt8) (h : bs.length = cs.length) :
+    writeBytes (writeBytes m a bs) a cs = writeBytes m a cs :=
+  n8_writeBytes_writeBytes_le m a bs cs (by omega)
+
+private theorem n8_readBytes_four_at {mem : Mem} {p i : Nat} {bs ds : List UInt8}
+    (h : readBytes mem p bs.length = some bs)
+    (hi : i + 4 ≤ bs.length)
+    (hds : (bs.drop i).take 4 = ds) :
+    readBytes mem (p + i) 4 = some ds := by
+  have hi' : i ≤ bs.length := by omega
+  have h1 : readBytes mem p (i + (bs.length - i)) = some bs := by
+    rw [Nat.add_sub_of_le hi']; exact h
+  obtain ⟨-, h2⟩ := readBytes_split mem p i (bs.length - i) h1
+  have h4 : 4 ≤ bs.length - i := by omega
+  have h3 : readBytes mem (p + i) (4 + ((bs.length - i) - 4)) = some (bs.drop i) := by
+    rw [Nat.add_sub_of_le h4]; exact h2
+  obtain ⟨h5, -⟩ := readBytes_split mem (p + i) 4 ((bs.length - i) - 4) h3
+  rw [h5, hds]
 
 /-! ### The `flat_hex4` callee's run
 

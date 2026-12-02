@@ -186,7 +186,8 @@ Two decisions are recorded here rather than discovered later:
         "the cleanup131 continue/exhausted transitions, the prefix residue and the branch-death lemmas are proved, choice-free and pinned; the concrete %inc tie is named unproved",
         "the exit consumes the frozen public FlatValidateBodyPrefix.simple_step; the seven private restatements and the dead hxjnext premise are removed, with the two wrapper call sites and the test migrated",
         "flatHex4_refines_proof inhabits the callee relation through the four-digit case split and the hex_finish memory equality; the control exit's step is proved and its footprint pinned",
-        "the remaining six arm facts and the instantiated theorem remain for the next round; the switch-lowering tie is recorded, not kernel-checked"
+        "the unicode digit chains and the dispatch block steps are proved; the control arm field is proved and pinned, so five arm fields remain",
+        "the remaining five arm facts, the bundle and the instantiated theorem remain for the next round; the switch-lowering tie is recorded, not kernel-checked"
       ],
       "commit": "JSON: connect the validate-only body",
       "profile": "Assurance",
