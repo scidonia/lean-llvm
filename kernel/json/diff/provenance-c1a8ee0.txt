@@ -1,0 +1,138 @@
+PROV	harness=differential
+PROV	base_commit=c1a8ee01645261ba3ce86c514fc1c1e363fa7e3d
+PROV	dirty_files=5
+PROV	cc_path=/nix/store/xjvnndnlp58385j5wvb55xzfyvh8zdmp-clang-wrapper-21.1.8/bin/clang
+PROV	cc_version=clang version 21.1.8
+PROV	leanc_path=/nix/store/bkkg0bxfw5xl46icjwkd1ap9d0f19rd3-lean4-4.35.0/bin/leanc
+PROV	leanc_version=clang version 21.1.8
+PROV	lake_path=/nix/store/4fnf1wr061ax7vwjaqrnbfvp13x07iaq-lake/bin/lake
+PROV	lake_version=Lake version 5.0.0-src (Lean version 4.35.0)
+PROV	lake_overrides=/tmp/overrides-worker.json
+PROV	python3_path=/nix/store/bya4ansy58az5133kryqp2cvrxbnz8qy-python3-3.14.10/bin/python3
+PROV	python3_version=Python 3.14.10
+PROV	lean_path=/nix/store/bkkg0bxfw5xl46icjwkd1ap9d0f19rd3-lean4-4.35.0/bin/lean
+PROV	lean_version=Lean (version 4.35.0, Release)
+PROV	taskset_path=/nix/store/8x4c8zah3fbnyckaic4sskjbw7d2y98n-util-linux-2.42.4-bin/bin/taskset
+PROV	cpu_pin=none
+PROV	kernel_flags=-O3 -march=x86-64-v3 -mpclmul -std=gnu11 -falign-loops=64 -falign-functions=64 -I kernel/json
+PROV	adapter_flags=-O2 -march=x86-64-v3 -mpclmul -std=gnu11 -I /nix/store/bkkg0bxfw5xl46icjwkd1ap9d0f19rd3-lean4-4.35.0/include -fstack-clash-protection -ffp-contract=off -fdata-sections -ffunction-sections -fPIC -fvisibility=hidden
+PROV	uname=Linux 6.18.64 x86_64
+PROV	cpu_model=INTEL(R) XEON(R) PLATINUM 8581C CPU @ 2.10GHz
+PROV	nproc=32
+PROV	host_digest=a5742acb3607b82601750ff0dd1fdbebe5d21ea9595f363084f11b392c261950
+PROV	flat_validate=1
+PROV	lane=validate
+PROV	tape_abi_sha256=409ce2b2ee0e351ca2ab01b30260ac8899cb93bbc6e9d439b6ddf7e73f0705a5
+PROV	tape_abi_delta=selection
+PROV	tape_abi_matches_head=selection
+PROV	corpus_manifest=/home/sa_109093299163291667573/llvm-json/probes/bench/flat/corpus/manifest.tsv
+PROV	corpus_manifest_sha256=890bda80e88f40e3b916591b31191e68978c7be3f804360042b406668163c3a2
+PROV	refusals_manifest=/home/sa_109093299163291667573/llvm-json/probes/bench/flat/corpus/refusals/refusals.tsv
+PROV	refusals_manifest_sha256=1ebe601d1344a95a88c7f84eaca04836c41bb8fd6d81f0723490b9c3f1236031
+PROV	frozen_manifest=/home/sa_109093299163291667573/llvm-json/.lake/build/json-diff/frozen/manifest.tsv
+PROV	frozen_manifest_sha256=1e308d5a79658cc47ad46f79378650f4b5a0d94f4a10cc26aabc44dd1605d0fc
+PROV	generated_manifest=/home/sa_109093299163291667573/llvm-json/.lake/build/json-diff/corpus-a/manifest.tsv
+PROV	generated_manifest_sha256=f027f2432d6875c66363f393efd64286222fe638b3ec098a8722f2c386aff08f
+PROV	delegation_table=/home/sa_109093299163291667573/llvm-json/.lake/build/json-diff/corpus-a/delegation.tsv
+PROV	delegation_sha256=cd1aefa10959ba890361f786b32a9e92f6a53c506be6fa42d4d131fec3a2dc70
+PROV	frozen_doc api-64k.json=sha256=db981bf152d5614ef1e915ebe18459852d92653d54562ef01339004f8bdcfeb7 bytes=65536
+PROV	frozen_doc config-16k.json=sha256=91bda9527eac9f07f02df032b92eeaaeb107a1a62d084ede830edf09e79a6dfe bytes=16384
+PROV	frozen_doc escaped-32k.json=sha256=db178e7697c2cf13003e964b69d48c7ca4c328441ff62529e07b48c038f10008 bytes=32768
+PROV	frozen_doc geo-64k.json=sha256=ef26f961e3b47f7676da6a4536a9bda38caa449f9808a14fa80663ebdea549f1 bytes=65536
+PROV	frozen_doc log-64k.json=sha256=3f3a996334787ebfa28204ed14e19dd3eadbd4a3ada87b33d05d68a2777c5f2e bytes=65536
+PROV	frozen_doc unicode-32k.json=sha256=7b2350e885d57349e7c0969ae33883451583e13880781dad590f0889b178c1fb bytes=32768
+PROV	frozen_doc dense-1m.json=sha256=12d2e86112941982c03b53d23912822578a97ecb3c2975d3d04ad9c269288d65 bytes=1048576
+PROV	frozen_doc escaped-1m.json=sha256=818b98acc80a14c2453502c3fde40a680a05873c8cea6e22a2ccf45fde13317f bytes=1048576
+PROV	frozen_doc nested-1m.json=sha256=c0100892efc7a717f47c17c7d39d84ba793f3f88084b08385d59b13b4838ca4b bytes=1048576
+PROV	frozen_doc numeric-1m.json=sha256=1f5e881d4a6b87d7fca20eea79b1ef159d7aec84e6d941bbc5d645181045c4ca bytes=1048576
+PROV	refusal_doc utf8-overlong-2byte.json=sha256=e17aa42df055ec15b4c3118c8e739fe18a52a047c5a2dc36b5ad1df9bb51aeaf bytes=6
+PROV	refusal_doc utf8-overlong-3byte.json=sha256=4f6478f61905dbe3f554e17a61ecd5c6d4c82d6b4dbe3a52e57a12bb343ff0d8 bytes=7
+PROV	refusal_doc utf8-cesu8-pair.json=sha256=12d8d676ff8ba8f47807596c5e7b7446db7db33eb5dead8e0996e26dd27c1af5 bytes=10
+PROV	refusal_doc utf8-raw-surrogate.json=sha256=335ffac769e5b3cec6047f6f464a0d24267493f49d3bc75f0a6411ad9448f003 bytes=7
+PROV	refusal_doc utf8-truncated-2byte.json=sha256=5c4741ba5e26677d3ce54e77f913e14c527c0553f006e95368366a6007b21a79 bytes=3
+PROV	refusal_doc utf8-truncated-4byte.json=sha256=8c0f90d66cad4dc115ee7a48f051992f2d937b80a4f7a3fa93265c54dc13837b bytes=5
+PROV	refusal_doc utf8-lead-f5.json=sha256=e3551519caf1a92ecbef09a447308d005866ba32711b1b9d3f7e37132c9aa7bd bytes=8
+PROV	refusal_doc utf8-lead-ff.json=sha256=d7e1fd6f762f8c56a677954609ede1f15b518a9dd565a719f7841ed6b3e3836a bytes=5
+PROV	refusal_doc utf8-noncharacter-fdd0.json=sha256=1d2cdc6190b30e368ce1eafaf8edc5dc96a802b2bdc720e536c285a87ffd8e0f bytes=7
+PROV	refusal_doc utf8-noncharacter-ffff.json=sha256=f71019c976f92080edc1802b707f306ce74360ba5b21481c3ce5f39631ab5f74 bytes=7
+PROV	refusal_doc utf8-ee-clean.json=sha256=ac7766188b17adc9b4552dc2b88311fb53d2cdf5088bfdf6c53b73881104c351 bytes=8
+PROV	refusal_doc utf8-ee-noncharacter.json=sha256=40d284cb4981a15edcb0c2361feee30b4d3867e662410c0f2b752d4f2874ebe8 bytes=10
+PROV	refusal_doc escape-noncharacter-fdd0.json=sha256=093f3d1b0f5c40df1427a3bbb8e1999df3e923f475b0a9655c1a7eafbf69ebe3 bytes=10
+PROV	refusal_doc escape-noncharacter-ffff.json=sha256=7ad0639c7fdd0e13069de162757a5e76dd7c2e6fe46336bd5b60a44a55f394cc bytes=10
+PROV	refusal_doc escape-lone-high.json=sha256=aa59cd62acb952631f6dadcbdafd4d5dd85451ef5f51d5fe9e7246787edbb870 bytes=10
+PROV	refusal_doc escape-lone-low.json=sha256=05dbe0ec48f5dfeda8a21f7b9881165ea194d8a0a5161434850e04e8c7d8f170 bytes=10
+PROV	refusal_doc escape-surrogate-pair.json=sha256=140e8bbc19f52765b64e66949f2a53d93b3586be0f12905ea44706107574c27b bytes=16
+PROV	refusal_doc bom-utf8.json=sha256=e3170108e7583c4ad52e05763a606c1dceef76c81a8e1503dde511b5ca764f81 bytes=10
+PROV	generated_doc utf8/overlong-2byte.json=sha256=3152957e025ba54af72846da0e2759f93a45dcc9c2e2392bd5f9be63e95359bf bytes=4 class=utf8-overlong expect=refuse reason=badUTF8
+PROV	generated_doc utf8/overlong-3byte.json=sha256=8bf43cc6f71d8d77dc027285876c0f942f18ede03e1017d2f63d3f5c11c05f2c bytes=5 class=utf8-overlong expect=refuse reason=badUTF8
+PROV	generated_doc utf8/cesu8-pair.json=sha256=255bc253ae2255a729555ff77d31217b0b4f610437a83e36754f118f6fbd74d6 bytes=8 class=utf8-cesu8 expect=refuse reason=badUTF8
+PROV	generated_doc utf8/raw-surrogate.json=sha256=ee4a76500d4d714ca691afe56c1fd9e0a5fbcb42d6c8f8d7178aae4ddb683cf7 bytes=5 class=utf8-surrogate expect=refuse reason=badUTF8
+PROV	generated_doc utf8/truncated-2byte.json=sha256=02117d11522aab31a34294e6db8a19df76362ceb8dd6677362b7697772b37778 bytes=2 class=utf8-truncated expect=refuse reason=-
+PROV	generated_doc utf8/truncated-4byte.json=sha256=8bd06f67ba08882cb25d42c5378e1108ada12d1f9fc8d95076758c20feb9751d bytes=4 class=utf8-truncated expect=refuse reason=-
+PROV	generated_doc utf8/lead-f5.json=sha256=b47a94cbddeea903b46e07619d7cd8ce63a6e6d2af466623a998f0317db0afdc bytes=6 class=utf8-lead expect=refuse reason=badUTF8
+PROV	generated_doc utf8/lead-ff.json=sha256=2c1ba6ac713bfc21e74f3429be952fca3e7a796734394fd18a48eb6713880d89 bytes=3 class=utf8-lead expect=refuse reason=badUTF8
+PROV	generated_doc utf8/noncharacter-fdd0.json=sha256=f6e6f275c4eb06885c78152147d2eafe8e0802bfa40cb78efa67dc2967bd7a47 bytes=5 class=utf8-noncharacter expect=refuse reason=noncharacter
+PROV	generated_doc utf8/noncharacter-ffff.json=sha256=7c6c5c98a320272b95b2a73e2a2ff15825794b0460f8af7835c9dfd9e76b38bb bytes=5 class=utf8-noncharacter expect=refuse reason=noncharacter
+PROV	generated_doc utf8/ee-three-accept.json=sha256=2ae420786f133698ee38ccf4ade214858eafd2b2ac71c63f118b19df9aebed6b bytes=5 class=utf8-boundary-pair expect=accept reason=-
+PROV	generated_doc utf8/ee-four-overlong.json=sha256=4ec945372a5e8516e6aefb774d813568e5ea609ce8b2ca76a5a87fdd219a7016 bytes=6 class=utf8-boundary-pair expect=refuse reason=badUTF8
+PROV	generated_doc escape/lone-high.json=sha256=e2abb8b90faadf0e98d5e6382fa5f354e814aaa72ce1155de80231de88c7724d bytes=8 class=escape-lone-surrogate expect=refuse reason=unpairedSurrogate
+PROV	generated_doc escape/lone-low.json=sha256=9c66cc4a9d0085223e9c74ec02f84e44c037d52ccad9e54447ee1c62c55977fa bytes=8 class=escape-lone-surrogate expect=refuse reason=unpairedSurrogate
+PROV	generated_doc escape/pair-accept.json=sha256=90a0592bc0139ce2c0bb6663aeb86fbcd798ec35cee310184c5e5688f76c3e8c bytes=14 class=escape-pair expect=accept reason=-
+PROV	generated_doc escape/u-truncated.json=sha256=15d3684d86faed8eeae75468c488c43b0460e3a8ec134f7d607510770c4f8181 bytes=5 class=escape-truncated expect=refuse reason=-
+PROV	generated_doc escape/u-nonhex.json=sha256=988e09cf9f89810e00219a9d25946a1df0d651dc074ab69dd0d3d09918aca07b bytes=8 class=escape-nonhex expect=refuse reason=-
+PROV	generated_doc escape/unknown.json=sha256=722cd80a90dd9305fea073dd4dfeeace433b327fccf462fcf466cd13551c6aa9 bytes=4 class=escape-unknown expect=refuse reason=badEscape
+PROV	generated_doc escape/noncharacter-fdd0.json=sha256=d9df930672d723991f7249e5973fa055f719c8071098cca6706c9bc636fd1667 bytes=8 class=escape-noncharacter expect=refuse reason=noncharacter
+PROV	generated_doc escape/noncharacter-ffff.json=sha256=957daa61e0af62955c883a5b7d64adeb5ec7f4d3b9f75342db59869c606e4d26 bytes=8 class=escape-noncharacter expect=refuse reason=noncharacter
+PROV	generated_doc number/leading-zero.json=sha256=938db8c9f82c8cb58d3f3ef4fd250036a48d26a712753d2fde5abd03a85cabf4 bytes=2 class=number-grammar expect=refuse reason=-
+PROV	generated_doc number/negative-leading-zero.json=sha256=feba731c642f4032a06ddddcc422802c811a9d32ec28f63e367f3010fbb29ea6 bytes=3 class=number-grammar expect=refuse reason=-
+PROV	generated_doc number/plus-one.json=sha256=c59dc4e44ff99288156d4dff2168f6ac7ddee6b1fc7ccc0754656ffaa6d351ea bytes=2 class=number-grammar expect=refuse reason=-
+PROV	generated_doc number/bare-minus.json=sha256=3973e022e93220f9212c18d0d0c543ae7c309e46640da93a4a0314de999f5112 bytes=1 class=number-grammar expect=refuse reason=-
+PROV	generated_doc number/trailing-dot.json=sha256=c977dbe785221d34114d345fdf8ff4e18bb4af66750751dbea29407f9738735f bytes=2 class=number-grammar expect=refuse reason=-
+PROV	generated_doc number/leading-dot.json=sha256=f7f4791af8c2fe5825591201df09b72c2463d705c04f2f8e5ccf54f16ebaa424 bytes=2 class=number-grammar expect=refuse reason=-
+PROV	generated_doc number/bare-exponent.json=sha256=a8196a36f4d736a540dff9a8a00387111ff0133f9848f4e149118092ac712426 bytes=2 class=number-grammar expect=refuse reason=-
+PROV	generated_doc number/empty-exponent.json=sha256=fb346aaddef670dedd5e4209580bc32df6dde4b89ba9abd9a18fe3e0779cbb9f bytes=3 class=number-grammar expect=refuse reason=-
+PROV	generated_doc number/double-minus.json=sha256=f51aea0352bb03f35ff4e6608ce0a7e587bf5acbb4064dcc86365db934b81366 bytes=3 class=number-grammar expect=refuse reason=-
+PROV	generated_doc number/nan.json=sha256=d5b592c05dc25b5032553f1b27f4139be95e881f73db33b02b05ab20c3f9981e bytes=3 class=number-grammar expect=refuse reason=-
+PROV	generated_doc trailing/number.json=sha256=f71998fe363b9c29116c80b5eecf33a2fedca3b6159724384485804b71651029 bytes=3 class=trailing-input expect=refuse reason=trailingData
+PROV	generated_doc trailing/object.json=sha256=2cec2bbf1a64ea5249e8a7ab9ecc782fa48be13f0b35ad5f52bdea741841a230 bytes=5 class=trailing-input expect=refuse reason=trailingData
+PROV	generated_doc trailing/array.json=sha256=a3a3c5225832bbae20892675d549a6c35fbb7b7440f2cae0503fc480a4463e6c bytes=5 class=trailing-input expect=refuse reason=trailingData
+PROV	generated_doc trailing/literal.json=sha256=a43f70bbdd267f9361cefb9635c6f291ca52d7f60d29ba1a6536ac2914f876bb bytes=10 class=trailing-input expect=refuse reason=trailingData
+PROV	generated_doc zero/empty.json=sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0 class=zero-length expect=refuse reason=unexpectedEnd
+PROV	generated_doc simd/quote-63.json=sha256=54313ab1988244854fb289b2c8386feb6c9e2599cf344b725d100381abb011c3 bytes=64 class=simd-boundary expect=accept reason=-
+PROV	generated_doc simd/quote-64.json=sha256=349ce33d127f84be4af98c636166aa885fcaaaa3b7b4a92689a73af084d13413 bytes=65 class=simd-boundary expect=accept reason=-
+PROV	generated_doc simd/quote-65.json=sha256=424049efe493d98e71271123c2600cba2b1752860d2a2dba7d6b25bcda4ae9e6 bytes=66 class=simd-boundary expect=accept reason=-
+PROV	generated_doc simd/escape-63.json=sha256=93dfda33896aff1152882027d94c4ecfadd5e40fbcd8a88f80ed1cbca797aff3 bytes=66 class=simd-boundary expect=accept reason=-
+PROV	generated_doc simd/escape-64.json=sha256=406bc1e5cd51e31136987731f4d07b99cb592c4af22c97e6cfb21fbab53c8c29 bytes=67 class=simd-boundary expect=accept reason=-
+PROV	generated_doc simd/utf8-lead-63.json=sha256=c423345bfe949527ee7331a39d6d50b89961115ef3436582e2507a65404755a9 bytes=67 class=simd-boundary expect=accept reason=-
+PROV	generated_doc simd/bad-utf8-63.json=sha256=bd31cd79d2323cc8ed5a9d867afb79b8084edbb842a7a505ac8772ea59a6ccca bytes=65 class=simd-boundary expect=refuse reason=badUTF8
+PROV	generated_doc simd/backslash-eof-63.json=sha256=bd603c9e4e40a21e20a96d58e533291f8445813ed124ab280120014131d5d4bf bytes=64 class=simd-boundary expect=refuse reason=-
+PROV	generated_doc depth/nested-127.json=sha256=0d0ce008686806cefb2386af80bbb495dc8279da83466a8fc0bb25faa9660142 bytes=254 class=depth-limit expect=accept reason=-
+PROV	generated_doc depth/nested-128.json=sha256=dbaec29ce2fb52a1a372e1da31b0d434d257fe11bebee2d31c6649710e3052a6 bytes=256 class=depth-limit expect=accept reason=-
+PROV	generated_doc depth/nested-129.json=sha256=bf9ccb2c6b046c499dabdebed2f03905969c04d81b93b7f396977cad5d48cae7 bytes=258 class=depth-limit expect=refuse reason=depthExceeded
+PROV	generated_doc input-too-long/one-over.json=sha256=730f116ae0b2f557e057d13d92feda2897c85406c1db3262f3c74cc9d52d8a37 bytes=1048577 class=input-too-long expect=refuse reason=inputTooLong
+PROV	generated_doc bom/utf8-bom.json=sha256=e3170108e7583c4ad52e05763a606c1dceef76c81a8e1503dde511b5ca764f81 bytes=10 class=bom expect=record reason=-
+PROV	generated_doc delegation/object.json=sha256=015abd7f5cc57a2dd94b7590f04ad8084273905ee33ec5cebeae62276a97f862 bytes=7 class=delegation expect=accept reason=-
+PROV	generated_doc delegation/array.json=sha256=a615eeaee21de5179de080de8c3052c8da901138406ba71c38c032845f7d54f4 bytes=7 class=delegation expect=accept reason=-
+PROV	archive=/home/sa_109093299163291667573/llvm-json/.lake/build/native-tape/libnative_tape.a
+PROV	archive_sha256=6a7e7103c76b001cc205bf72d01164ca3365886146814f9fc4c1ab79ab97b5b5
+PROV	extra_objs=none
+PROV	zig_arm=absent
+PROV	tape_words_obj=/home/sa_109093299163291667573/llvm-json/.lake/build/json-diff/tape_words.o
+PROV	tape_words_obj_sha256=f653c35ff57c0c175980a42531185a8c43fbded1d9fba5f9009123010391b58f
+PROV	tape_words=/home/sa_109093299163291667573/llvm-json/.lake/build/json-diff/tape_words
+PROV	tape_words_sha256=c77669e599bd9efaa660f10a781304150933fdbd670758dbbde475bb2f071082
+PROV	public_golden_c_sha256=de761d8e6f1c4ea28c18e8ad488ea96fe7e546409a389db94626e54f13e91023
+PROV	public_golden_obj_sha256=91252a3b63a501128bbf1502db1ad6affb7432762245ff45e0141640be768907
+PROV	public_golden=/home/sa_109093299163291667573/llvm-json/.lake/build/json-diff/public-golden
+PROV	public_golden_sha256=5ced4dbe4f048375359ef9f594c34cb81ca8c05f6a2a6eacce6862c40256bfc1
+PROV	public_golden_route=compiled
+PROV	cone_route=lake-ir
+PROV	cone_ByteString=sha256=eb1a0643ae39a36d3e4c5bf590301ca1c8780f47ad7d160be0aed8ed56cff983
+PROV	cone_Bytes=sha256=a25503655f90d76ad4fd0acf253759e1cbf0f68005b4181cdb669cfaf0e07e2e
+PROV	cone_Utf8=sha256=7a34272df6cdbbce28bf47de72acc416b7e57217a15f7524aec0f9f259100745
+PROV	cone_Spec=sha256=fa5adec96a5cade54401613e1f62e6ef3407fee0773d545d0ac3c3f68dd11e81
+PROV	cone_Scan=sha256=609b4590248754f9fc5807f5690b5aea9b6f9825340097c422f69935ea86fe5c
+PROV	cone_NumScan=sha256=88ddca421b47e27b2a9b56fe07154b4ea8c891b6f61b9675b005328616967b4a
+PROV	cone_Tape=sha256=b366cbd5b6858d08eba7e7b74fd0f749fde74190248e6d7933c874b1cf05af17
+PROV	cone_Parse=sha256=6ccefd10d942ee1d878a743a17c249f3bfcfb59259dc8b5f6210ab32be659d11
+PROV	cone_ParseNative=sha256=3c5fe882e50e5b7d2cd7a242400a3465675bc3f026ededbeaeea8a5b99ad3d3d
