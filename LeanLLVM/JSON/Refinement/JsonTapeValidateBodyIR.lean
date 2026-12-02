@@ -375,11 +375,19 @@ def FlatValidateBodyHead (mem0 : Mem) (bs : List UInt8) (ps : List Nat)
   lookupName s.env "%lo" = some (.ptr next) ∧
   k ≤ ps.length
 
-/-- **The remaining obligation.**  From the head at cursor `k`, the body reaches
-its exit carrying the model's answer for the list from `k`, within the remaining
-budget.  The per-arm steps — including the inlined four-digit hex arm and every
-per-arm memory store — are what its proof needs; none of them is assumed by the
-statements above. -/
+/-- **The remaining obligation, false as stated.**  From the head at cursor `k`,
+the body would reach its exit carrying the model's answer for the list from `k`,
+within the remaining budget.  The per-arm steps — including the inlined four-digit
+hex arm and every per-arm memory store — are what its proof needs.
+
+**This obligation is not true as written**, so no implication from it is a
+connection.  `FlatValidateBodyHead` confines memory to a slot write and gives no
+`readBytes` premise for the body bytes at `%p` or the position list at `%xp`, while
+`%xp` is an arbitrary pointer.  Take `mem0 = []`, `xp` outside memory, `k = 0`,
+`ps = [0]`: the `while.body` load of `positionsBytes` is `none`, the step is `ub`,
+and the quantified accepting run does not exist.  The reduction must be withheld
+until the repaired obligation carries the read, width, apartness and cursor
+premises; the open repair is the N8 remainder in `ROADMAP-north-star.md`. -/
 def FlatValidateBodyArmsObligation : Prop :=
   ∀ (mem0 : Mem) (bs : List UInt8) (ps : List Nat)
     (p xp xj reason off pos0 next : Nat) (sl k : Nat) (s : State),

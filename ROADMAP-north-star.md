@@ -159,7 +159,7 @@ Two decisions are recorded here rather than discovered later:
     {
       "id": "N8",
       "title": "The validate-only body's connection",
-      "outcome": "The validator's entry, helper calls, loop arms and exits are connected to its model: flatValidateBody_entry and the **instantiated** validator theorem are proved, including the actual flatHex4 callee run, the memory and frame conditions and all loop exits, so the arms obligation's antecedent is discharged rather than merely reduced; which switch-lowering facts Lean checks and how the pinned body is tied to the emitted artifact is recorded.",
+      "outcome": "The validator's entry, helper calls, loop arms and exits are connected to its model: flatValidateBody_entry and the **instantiated** validator theorem are proved, including the actual flatHex4 callee run, the memory and frame conditions and all loop exits, so the arms obligation's antecedent is discharged rather than merely reduced; which switch-lowering facts Lean checks and how the pinned body is tied to the emitted artifact is recorded. The originally stated obligation was found **false as stated** (its head carries no read premise for the body or the position list), so its implication was vacuous; the repair must add `FlatValidateBodyArmHyps` (body read, position-list read, widths, apartness, cursor bound) before the instantiated theorem is claimed.",
       "dependsOn": [],
       "ownedPaths": [
         "LeanLLVM/JSON/Refinement/JsonTapeValidateBodyIR.lean",
@@ -170,7 +170,9 @@ Two decisions are recorded here rather than discovered later:
         "flatValidateBody_entry and the instantiated validator theorem, with the arms antecedent discharged",
         "the flatHex4 callee run, memory and frame conditions and loop exits in the instantiated theorem",
         "the switch-lowering facts Lean checks, and the pinned-body-to-artifact tie recorded",
-        "pins within the standard ceiling"
+        "pins within the standard ceiling",
+        "the false-as-stated obligation and its counterexample recorded where the obligation is read",
+        "the repaired obligation carries the read, width, apartness and cursor premises"
       ],
       "commit": "JSON: connect the validate-only body",
       "profile": "Assurance",
