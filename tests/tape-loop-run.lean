@@ -437,7 +437,6 @@ example : ∃ M', FlatValidateBodyExit [] 1 [0x5C, 0x6E] [7] 7 400 500 300 0
     flatValidateBody_cleanup131_exhausted
       (directCleanupState_head [0x5C, 0x6E] [7] 7 1 (by decide)) (by decide)
       (by decide) (FlatValidateBodyPrefix.refl _ _ _ 1)
-      (by unfold RegionsApart; decide)
   exact ⟨M', flatValidateBodyExit_of_prefix
     (flatValidateBodyPrefix_step (FlatValidateBodyPrefix.refl _ _ _ _)
       (validatePositions_drop_acceptOne (by decide) (by decide))
@@ -463,7 +462,6 @@ example : ∃ M', runFuel flatValidateCalls 2 flatValidateBodyBody
       (flatValidateBodyPrefix_step (FlatValidateBodyPrefix.refl _ _ _ _)
         (validatePositions_drop_acceptPair (by decide) (by decide))
         (validateCursor_drop_acceptPair (by decide) (by decide)))
-      (by unfold RegionsApart; decide)
   exact ⟨M', hrun, hexit⟩
 
 /-! ### The `%inc` tie
@@ -495,7 +493,6 @@ example : ∃ M', runFuel flatValidateCalls 2 flatValidateBodyBody
     (flatValidateBodyPrefix_step (FlatValidateBodyPrefix.refl _ _ _ _)
       (validatePositions_drop_acceptOne (by decide) (by decide))
       (validateCursor_drop_acceptOne (by decide) (by decide)))
-    (by unfold RegionsApart; decide)
 
 /-! ### The induction is conditional
 

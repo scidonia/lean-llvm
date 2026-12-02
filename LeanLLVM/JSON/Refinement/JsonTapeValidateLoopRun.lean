@@ -505,8 +505,7 @@ theorem flatValidateBody_cleanup131_past_end
     {p xp xj reason off pos0 next sl j k0 : Nat} {s : State}
     (h : FlatValidateBodyCleanupHead mem0 bs ps p xp xj reason off pos0 next sl j s)
     (hps : ps.length < 2 ^ 63) (hle : ps.length ≤ j) (hj64 : j < 2 ^ 64)
-    (hprefix : FlatValidateBodyPrefix bs ps pos0 k0 j)
-    (hxjnext : RegionsApart xj 8 next 4) :
+    (hprefix : FlatValidateBodyPrefix bs ps pos0 k0 j) :
     ∃ M', runFuel flatValidateCalls 2 flatValidateBodyBody s
         = some (.ret (some (.int 32 1)) M') ∧
       M' = writeBytes s.mem xj (wordBytes 8 j) ∧
@@ -797,7 +796,7 @@ theorem flatValidateBody_armsObligation_of_steps (harms : FlatValidateBodyArms) 
           · have hle1 : kc + 1 ≤ ps.length := by omega
             have hjeq : kc + 1 = ps.length := Nat.le_antisymm hle1 (Nat.le_of_not_lt hlt)
             obtain ⟨M', hrun2, -, hexit⟩ :=
-              flatValidateBody_cleanup131_exhausted hclean hps63 hjeq hpref' hxjnext
+              flatValidateBody_cleanup131_exhausted hclean hps63 hjeq hpref'
             have hbound : f + 2 ≤ flatValidateBodyLoopBudget (ps.length - kc) := by
               unfold flatValidateBodyLoopBudget
               omega
@@ -841,7 +840,7 @@ theorem flatValidateBody_armsObligation_of_steps (harms : FlatValidateBodyArms) 
           · have hle2 : ps.length ≤ kc + 2 := Nat.le_of_not_lt hlt
             by_cases heq : kc + 2 = ps.length
             · obtain ⟨M', hrun2, -, hexit⟩ :=
-                flatValidateBody_cleanup131_exhausted hclean hps63 heq hpref' hxjnext
+                flatValidateBody_cleanup131_exhausted hclean hps63 heq hpref'
               have hbound : f + 2 ≤ flatValidateBodyLoopBudget (ps.length - kc) := by
                 unfold flatValidateBodyLoopBudget
                 omega
@@ -854,7 +853,6 @@ theorem flatValidateBody_armsObligation_of_steps (harms : FlatValidateBodyArms) 
               have hj64 : kc + 2 < 2 ^ 64 := by omega
               obtain ⟨M', hrun2, -, hexit⟩ :=
                 flatValidateBody_cleanup131_past_end hclean hps63 hle2 hj64 hpref'
-                  hxjnext
               have hbound : f + 2 ≤ flatValidateBodyLoopBudget (ps.length - kc) := by
                 unfold flatValidateBodyLoopBudget
                 omega
@@ -970,13 +968,12 @@ theorem flatValidateBody_single_entry_exit {mem0 : Mem} {bs : List UInt8}
     (h : FlatValidateBodyCleanupHead mem0 bs ps p xp xj reason off pos0 next sl
       (k + 1) s)
     (hps : ps.length < 2 ^ 63) (hlast : k + 1 = ps.length)
-    (hpre : FlatValidateBodyPrefix bs ps pos0 k (k + 1))
-    (hxjnext : RegionsApart xj 8 next 4) :
+    (hpre : FlatValidateBodyPrefix bs ps pos0 k (k + 1)) :
     ∃ M', runFuel flatValidateCalls 2 flatValidateBodyBody s =
         some (.ret (some (.int 32 1)) M') ∧
       FlatValidateBodyExit mem0 next bs ps pos0 reason off xj k (.int 32 1) M' := by
   obtain ⟨M', hrun, -, hexit⟩ :=
-    flatValidateBody_cleanup131_exhausted h hps hlast hpre hxjnext
+    flatValidateBody_cleanup131_exhausted h hps hlast hpre
   exact ⟨M', hrun, hexit⟩
 
 /-! ### Pins
