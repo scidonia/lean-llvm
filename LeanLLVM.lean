@@ -437,6 +437,7 @@ import LeanLLVM.JSON.Refinement.JsonTapeArrayResume
 import LeanLLVM.JSON.Refinement.JsonTapeStagingAlignment
 import LeanLLVM.JSON.Refinement.JsonTapeValuePhase
 import LeanLLVM.JSON.Refinement.JsonTapeNumLeaf
+import LeanLLVM.JSON.Refinement.JsonTapeContainerPhase
 import LeanLLVM.JSON.Refinement.JsonTapeResumeWhole
 import LeanLLVM.JSON.Refinement.JsonTapeValidateBodyIR
 import LeanLLVM.JSON.Refinement.JsonTapeValidateLoopRun

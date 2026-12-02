@@ -68,7 +68,8 @@ Two decisions are recorded here rather than discovered later:
       "evidence": [
         "the container phase theorem consuming the array-tail invariant",
         "object-member instantiation",
-        "pins within the standard ceiling"
+        "pins within the standard ceiling",
+        "accepted: 33 pins within the ceiling, module build and test exit 0; the container phase theorem consumes P13's array-tail invariant, with the object member and the close/refusal assemblies; the combined reference result is the body's terminal step, multi-element tails go to N5"
       ],
       "commit": "JSON: prove the container phase",
       "profile": "Assurance",
