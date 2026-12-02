@@ -89,7 +89,8 @@ Two decisions are recorded here rather than discovered later:
       "evidence": [
         "the string phase theorem over escaped and unescaped bodies",
         "the span and token agreement",
-        "pins within the standard ceiling"
+        "pins within the standard ceiling",
+        "accepted: module and test exit 0; 18 pins within the ceiling; the walk's string body and escapes agree with the reference scan, with span/token records and early refusals"
       ],
       "commit": "JSON: prove the string and escape phase",
       "profile": "Assurance",
