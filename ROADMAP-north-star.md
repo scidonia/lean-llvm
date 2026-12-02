@@ -95,7 +95,7 @@ Two decisions are recorded here rather than discovered later:
     {
       "id": "N5",
       "title": "The phase premise, universally",
-      "outcome": "The two-case agreement proposition holds for every staged input at Limits.default: if the reference value parse returns .done pv then ValueResume holds for some j and s, and if it fails then the walk refuses. Both acceptance directions follow — acceptance equivalence and token agreement — with no promise restricted to the walk's successes and no empty-input hole; capacity at the default follows from the token-span bound.",
+      "outcome": "For every staged input at Limits.default: (a) if the walk accepts, the reference **document** parse accepts with the same ordered tokens and kinds/spans (ValueResume for the accepted run, consumed by `walkRun_ok_iff_of_valueResume`); (b) if the walk refuses, the reference document parse fails, and the refusal's non-zero status lets the decoder replay the exact public error. The reference's value-prefix parse succeeding while the walk refuses and the document is invalid (`1a`) is not a ValueResume obligation — the proposed parseValueRev-triggered two-case shape is withdrawn for that reason.",
       "dependsOn": [
         "N1",
         "N2",
@@ -111,7 +111,9 @@ Two decisions are recorded here rather than discovered later:
         "the two-case interface theorem, with empty input and malformed inputs exercised",
         "both WalkDecidesLikeReference and StagedTokensAgree follow unconditionally",
         "the capacity field derived from disjoint nonempty token spans at the default limits",
-        "pins within the standard ceiling"
+        "pins within the standard ceiling",
+        "the acceptance equivalence in both directions, with the 1a case treated as walk-refusal/reference-document-failure",
+        "ValueResume asserted only for accepted runs, not for every value-prefix success"
       ],
       "commit": "JSON: agree on every staged input, both case",
       "profile": "Assurance",
@@ -231,7 +233,7 @@ Two decisions are recorded here rather than discovered later:
     {
       "id": "N2b",
       "title": "The numeric leaf grammar",
-      "outcome": "Importing the value-phase module's NumLeaf, prove all three fields for every scalar run the numeric scanner accepts: the scan's span is the scalar run end, the grammar over the leaf is empty (numGrammar = none), and a scan failure yields the grammar's error index; so the number leaf premise N2 carries and N5/N6 must consume is a theorem from the scanner and grammar specifications, not an assumption.",
+      "outcome": "NumLeaf is proved for the number runs the walk treats as numbers: whenever the scan accepts and the scalar run's grammar is empty (`numGrammar` on the lexeme = none), the scan's span is the scalar run end; when the grammar rejects, the walk's refusal is the number refusal. The earlier unconditional span field is **false** for `1a` (`numScan` stops at 1, `scalarAt` continues to 2), so the structure is restated grammar-conditional; the reference value-prefix parse accepting while the document fails does not enter this item.",
       "dependsOn": [
         "N2"
       ],
@@ -244,7 +246,9 @@ Two decisions are recorded here rather than discovered later:
       "evidence": [
         "the three NumLeaf fields proved from numScan and numGrammar",
         "accepted and failing numeric fixtures",
-        "pins within the standard ceiling"
+        "pins within the standard ceiling",
+        "the grammar-conditional span/grammar/refusal fields",
+        "the 1a counterexample recorded where the premise is read"
       ],
       "commit": "JSON: prove the numeric leaf grammar"
     }
