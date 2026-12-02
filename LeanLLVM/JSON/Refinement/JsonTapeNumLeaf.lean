@@ -64,7 +64,7 @@ theorem literal_dropWhile_eq (l : List UInt8) :
   apply ByteString.eq_of_toList_eq
   rw [ByteString.toList_dropWhile, ByteString.toList_literal, ByteString.toList_literal]
 
-theorem literal_drop (l : List UInt8) (k : Nat) :
+theorem numLiteral_drop (l : List UInt8) (k : Nat) :
     (ByteString.literal l).drop k = ByteString.literal (l.drop k) := by
   apply ByteString.eq_of_toList_eq
   rw [ByteString.toList_drop, ByteString.toList_literal, ByteString.toList_literal]
@@ -1140,7 +1140,7 @@ theorem numRun_all_constituent' (b : Bytes) :
 theorem numRunFrom_getElem?_constituent {bs : List UInt8} {p t : Nat}
     (ht : t < (numRunFrom (ByteString.literal bs) p).length) :
     NumConstituent (atB bs (p + t)) = true := by
-  rw [numRunFrom_eq, literal_drop bs p] at ht
+  rw [numRunFrom_eq, numLiteral_drop bs p] at ht
   have htlen : t < (bs.drop p).length := by
     have ht' : t < (numRun (ByteString.literal (bs.drop p))).length := ht
     have hle := numRun_length_le (ByteString.literal (bs.drop p))
@@ -1207,7 +1207,7 @@ theorem numRun_literal_data (l : List UInt8) :
 theorem numRunFrom_data_eq_take (bs : List UInt8) (p : Nat) :
     (numRunFrom (ByteString.literal bs) p).data.toList =
       (bs.drop p).take (numRunFrom (ByteString.literal bs) p).length := by
-  rw [numRunFrom_eq, literal_drop bs p, numRun_literal_data]
+  rw [numRunFrom_eq, numLiteral_drop bs p, numRun_literal_data]
 
 theorem numConstituent_all_of_run_prefix {bs : List UInt8} {p t : Nat}
     (ht : t < (numRunFrom (ByteString.literal bs) p).length) :
@@ -1253,7 +1253,7 @@ theorem scalarRunEnd_le_numRunFrom {bs : List UInt8} {p : Nat}
       rw [ByteString.mem_def, ByteString.toList_literal]
       exact hx)
   have hk : scalarRunEnd bs p - p ≤ (numRunFrom (ByteString.literal bs) p).length := by
-    rw [numRunFrom_eq, literal_drop bs p]
+    rw [numRunFrom_eq, numLiteral_drop bs p]
     refine length_le_numRun' (ByteString.literal (bs.drop p)) (scalarRunEnd bs p - p) ?_ ?_
     · rw [ByteString.length_eq_size, ByteString.size_literal, List.length_drop]
       have := scalarRunEnd_le bs hp
