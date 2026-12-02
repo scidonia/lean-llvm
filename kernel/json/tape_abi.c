@@ -55,7 +55,19 @@
    staging allocation failure panics the runtime instead of being reported:
    `parseBytes` has no such outcome, and returning one would put a non-parse
    result in a parse result's type.  The adapter enters no other runtime code,
-   takes no lock, and has no state between calls. */
+   takes no lock, and has no state between calls.
+
+   ## The call target is a compile-time choice
+
+   `TAPE_ABI_ZIG` selects which producer `leanllvm_json_tape_native` calls.
+   The default, 0, is the shipped C producer `leanllvm_json_tape_flat`.  At 1
+   the adapter calls `leanllvm_json_tape_flat_zig`, whose staging is the same
+   `tape_flat.c` compiled with a different entry name and whose walk is the
+   Zig instances in `kernel/json/zig/walk.zig`.  The selection is a macro so
+   the shipped parse path gains no `getenv` and no branch, and the exported
+   Lean symbols, the object layout, the delivery entry and the refusal
+   channel are unchanged either way.  Neither producer is advertised as the
+   public route here: the archive is the caller's choice. */
 #include <lean/lean.h>
 #include <stdint.h>
 
@@ -136,12 +148,31 @@ static lean_obj_res run_tape_entry(lean_obj_arg input, uint64_t max_input,
     return out;
 }
 
+/* The Zig walk's producer, the same staging translation unit compiled as
+   `leanllvm_json_tape_flat_zig`.  It is not part of `tape_flat.h`: the C
+   producer stays the public one and this declaration exists only for the
+   `TAPE_ABI_ZIG=1` archive. */
+uint64_t leanllvm_json_tape_flat_zig(const uint8_t *data, uint64_t n,
+                                     uint64_t max_input, uint64_t max_depth,
+                                     uint64_t max_tokens, uint64_t *rec,
+                                     uint64_t cap, tape_outcome *out);
+
+#ifndef TAPE_ABI_ZIG
+#define TAPE_ABI_ZIG 0
+#endif
+
+#if TAPE_ABI_ZIG
+#define TAPE_ABI_ENTRY leanllvm_json_tape_flat_zig
+#else
+#define TAPE_ABI_ENTRY leanllvm_json_tape_flat
+#endif
+
 LEAN_EXPORT lean_obj_res leanllvm_json_tape_native(lean_obj_arg input,
                                                    uint64_t max_input,
                                                    uint64_t max_depth,
                                                    uint64_t max_tokens) {
     return run_tape_entry(input, max_input, max_depth, max_tokens,
-                          leanllvm_json_tape_flat);
+                          TAPE_ABI_ENTRY);
 }
 
 /* The delivery entry: the same object, the same outcome words and the same
