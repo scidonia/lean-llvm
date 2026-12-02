@@ -46,7 +46,9 @@ Two decisions are recorded here rather than discovered later:
       "evidence": [
         "the phase theorem with the reference result bound",
         "scalar and container-entry fixtures",
-        "pins within the standard ceiling"
+        "pins within the standard ceiling",
+        "accepted r2: 20 pins, 33-job build, test exit 0; the 1a class and the grammar-conditional NumLeaf are in the bytes",
+        "NumLeaf field content and the document-level 1a refusal remain N2b's and N5's"
       ],
       "commit": "JSON: prove the value phase",
       "profile": "Assurance",
