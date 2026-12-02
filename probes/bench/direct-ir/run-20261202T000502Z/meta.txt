@@ -1,0 +1,87 @@
+schema=leanllvm-direct-ir-bench-v1
+run_dir=probes/bench/direct-ir/run-20261202T000502Z
+utc_start=2026-12-02T00:04:13Z
+utc_end=2026-12-02T00:05:02Z
+revision=bb2925bd65712721d714a68dfe98f84618290753
+git_diff_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+untracked=probes/bench/direct-ir/,probes/install/direct-ir/,
+revision_scope=probe paths untracked at this revision; the record is reproducible from the working tree, not from committed history alone
+host=Linux 6.18.64 x86_64
+cpu_model=INTEL(R) XEON(R) PLATINUM 8581C CPU @ 2.30GHz
+lean_version=4.35.0
+clang_version=21.1.8
+leanc_version=16.2.0
+c_compile=env CC=clang bash probes/bench/native-tape.sh --lib-only
+ir_compile=clang -O3 -march=x86-64-v3 -mpclmul -std=gnu11 -falign-loops=64 -falign-functions=64 -Wno-unused-command-line-argument -c
+fixture_sha256=e7e444b390d0620e15e983f63902cac34e45539e4d2870ccbbc558223d1122bc
+module_sha256=7e731b7fd05c0ede2e7abd62dde137ac930e845991ac2b7feb442152625d10bf
+module_digest_lean=409436257832672475
+selection_sha256=ca463b096b321d48222a3554359078d7e5aa1d393524f506bb88bd8104514884
+c_object_sha256=288fb42237c9d5e42940155037ddc1026302e50888e60154b12c006bc7f82991
+c_object_size=2472
+ir_object_sha256=d5d9950638181ac446fa0eaa0b5e78b7461e094c9c3140d6533dd228e787baa5
+ir_object_size=2384
+c_archive_sha256=d35e7d4acc4037d885dfda646981d4804f92ab4f207159430b974e172adb957b
+ir_archive_sha256=a735277cd7f9033734dab05eee4c26e4ce6438abec1ced763f4fc66c211379be
+exe_c_sha256=c6bcfecedd4f2d0d096eb50c1b441147ece9e339f194ac80d3f2672d7ddcecfd
+exe_ir_sha256=32cc80d56d1c5b665601bde5e058225b2a4aa137b0ed12b02305003aaf01f7a5
+note_linked_executable_bytes=linked executable hashes are not stable across runs; fresh builds reproduce the objects, archives and within-run relinks, not the executable bytes recorded here
+symbol_c_address=380416
+symbol_c_size=497
+symbol_ir_address=380416
+symbol_ir_size=497
+body_c_object_sha256=ecc645087edcdb96f22498207c438c075dd643bee16fe9ccb3fa3c31701cf1e7
+body_ir_object_sha256=ecc645087edcdb96f22498207c438c075dd643bee16fe9ccb3fa3c31701cf1e7
+corpus_documents=221
+corpus_manifest=tests/json/corpus tests/json-adv/corpus tests/json-fair/corpus probes/bench/json
+corpus_manifest_sha256=dbae15a3104f20028102eaf7e0adfd695fc783cdab530e5ec6fc33859f9e12ac
+suite_c=total=4 agree=4 diagnostic=0 behaviour=0
+suite_ir=total=4 agree=4 diagnostic=0 behaviour=0
+suite_rows_equal=1
+list_c=total=221 agree=221 diagnostic=0 behaviour=0
+list_ir=total=221 agree=221 diagnostic=0 behaviour=0
+list_rows_equal=1
+trials=5
+reps=21
+cpu=0
+order=alternating: odd trial C then IR, even trial IR then C
+ratio_unit=IR_native_median_ns / C_native_median_ns; below 1 means the IR arm was faster
+ratio_median_unit=median over trials of the per-trial IR/C median quotient (summary.tsv ratio_median)
+pooled_ratio_unit=IR suite median over C suite median (summary.tsv pooled_ratio)
+percentile_aggregation=c_p25_ns/c_p75_ns and ir_p25_ns/ir_p75_ns are medians over trials of per-trial percentiles
+stage1_share=24.3 percent of the held-out call (docs/json-arm-a-phase-attribution-after-fix.md:202)
+comparator=the C-compiled kernel of kernel/json/s1_block.c in the same executable recipe and corpus
+comparator_external=simdjson is cited from repository records only; absent on this host and not rerun
+comparator_citation_a=docs/json-arm-a-phase-attribution-after-fix.md:243-260
+comparator_citation_b=docs/json-arm-a-phase-attribution-after-fix.md:202 (the stage-1 share row)
+limit=separate processes per arm; alternation and per-trial pairing mitigate but this is not instruction-level pairing
+limit=the compiled body, .text and .rodata are byte-identical to the C object; the object files differ only in metadata (the input basename recorded as STT_FILE) and the restored load alignment, so the ratio measures link-path equivalence and is reported as dispersion, not a representation effect
+
+[citation a: docs/json-arm-a-phase-attribution-after-fix.md:243-260]
+## Against simdjson, phase for phase
+
+| document | A copy | B copy | A validate | B parse | A walk | B walk | copy × | validate × | walk × |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| api-64k | 0.75 | 0.74 | 21.56 | 30.76 | 59.42 | 23.75 | 1.01 | 0.70 | 2.50 |
+| config-16k | 0.21 | 0.22 | 5.38 | 6.83 | 13.80 | 4.56 | 0.93 | 0.79 | 3.03 |
+| escaped-32k | 0.38 | 0.39 | 9.98 | 13.14 | 34.41 | 5.11 | 0.99 | 0.76 | 6.74 |
+| geo-64k | 0.72 | 0.73 | 19.83 | 60.65 | 63.14 | 21.08 | 0.98 | 0.33 | 3.00 |
+| log-64k | 0.71 | 0.73 | 20.52 | 33.07 | 53.20 | 11.99 | 0.97 | 0.62 | 4.44 |
+| unicode-32k | 0.39 | 0.38 | 10.83 | 11.81 | 22.77 | 6.84 | 1.03 | 0.92 | 3.33 |
+| dense-1m | 19.25 | 19.69 | 387.63 | 562.14 | 1305.89 | 478.19 | 0.98 | 0.69 | 2.73 |
+| escaped-1m | 18.64 | 19.80 | 399.33 | 950.33 | 1343.17 | 148.57 | 0.94 | 0.42 | 9.04 |
+| nested-1m | 21.30 | 20.00 | 490.54 | 1231.06 | 2171.80 | 2700.86 | 1.07 | 0.40 | 0.80 |
+| numeric-1m | 18.65 | 19.72 | 226.46 | 2431.79 | 468.26 | 81.94 | 0.95 | 0.09 | 5.71 |
+
+Staging and validation are unchanged conclusions: A's copy is the same operation
+at the same speed as B's, and A's proved validate beats simdjson's parse on
+every document. The walk is the whole ratio, and within it the core is what no
+[citation b: docs/json-arm-a-phase-attribution-after-fix.md:202]
+| stage 1 (masks + entry stream + escape list) | 83.19 | 24.3% |
+
+[round environment]
+round=1 order=c ir load1=1.62 steal_ticks=0 cpu_ticks=2312 loadavg=1.57 0.83 0.32 1/200 7519
+round=2 order=ir c load1=1.57 steal_ticks=0 cpu_ticks=2420 loadavg=1.60 0.85 0.33 1/200 7533
+round=3 order=c ir load1=1.60 steal_ticks=0 cpu_ticks=2513 loadavg=1.51 0.86 0.34 1/200 7547
+round=4 order=ir c load1=1.51 steal_ticks=0 cpu_ticks=2524 loadavg=1.47 0.86 0.34 1/200 7561
+round=5 order=c ir load1=1.47 steal_ticks=0 cpu_ticks=2502 loadavg=1.43 0.86 0.35 1/200 7580

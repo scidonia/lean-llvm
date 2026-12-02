@@ -1,0 +1,19 @@
+validation_gate=PASS
+suite_c_exit=0
+suite_ir_exit=0
+suite_c_totals=total=4 agree=4 diagnostic=0 behaviour=0
+suite_ir_totals=total=4 agree=4 diagnostic=0 behaviour=0
+suite_rows_equal=byte-identical
+suite_c_sha256=3e53e3b7214854a26ac7d5faf9c234e12cece022b61012af4414b48c98267216
+list_c_exit=0
+list_ir_exit=0
+list_c_totals=total=221 agree=221 diagnostic=0 behaviour=0
+list_ir_totals=total=221 agree=221 diagnostic=0 behaviour=0
+list_rows_equal=byte-identical
+list_c_sha256=11db041fd5ab43fcff5abc205bab87ba9aadc687715707f1b7bfaf9c1fc5b1b1
+corpus_documents=221
+corpus_manifest_sha256=dbae15a3104f20028102eaf7e0adfd695fc783cdab530e5ec6fc33859f9e12ac
+paired_gate=all_trials_true
+ratios_reported=yes
+rounds=rounds.tsv
+summary=summary.tsv
