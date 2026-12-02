@@ -100,7 +100,8 @@ Two decisions are recorded here rather than discovered later:
         "N1",
         "N2",
         "N3",
-        "N4"
+        "N4",
+        "N2b"
       ],
       "ownedPaths": [
         "LeanLLVM/JSON/Refinement/JsonTapeValueResumeUniversal.lean",
@@ -223,6 +224,26 @@ Two decisions are recorded here rather than discovered later:
       "commit": "JSON: assemble the release claim",
       "profile": "Assurance",
       "workflow": "build-first"
+    },
+    {
+      "id": "N2b",
+      "title": "The numeric leaf grammar",
+      "outcome": "NumLeaf is proved for every scalar run the numeric scanner accepts: the scan's span is the scalar run end, the grammar over the leaf is empty (numGrammar = none), and a scan failure yields the grammar's error index; so the number leaf premise N2 carries and N5/N6 must consume is a theorem from the scanner and grammar specifications, not an assumption.",
+      "dependsOn": [
+        "N1"
+      ],
+      "ownedPaths": [
+        "LeanLLVM/JSON/Refinement/JsonTapeNumLeaf.lean",
+        "tests/tape-num-leaf.lean"
+      ],
+      "profile": "Assurance",
+      "workflow": "build-first",
+      "evidence": [
+        "the three NumLeaf fields proved from numScan and numGrammar",
+        "accepted and failing numeric fixtures",
+        "pins within the standard ceiling"
+      ],
+      "commit": "JSON: prove the numeric leaf grammar"
     }
   ],
   "version": 1,
