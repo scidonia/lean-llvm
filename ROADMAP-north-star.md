@@ -228,9 +228,9 @@ Two decisions are recorded here rather than discovered later:
     {
       "id": "N2b",
       "title": "The numeric leaf grammar",
-      "outcome": "NumLeaf is proved for every scalar run the numeric scanner accepts: the scan's span is the scalar run end, the grammar over the leaf is empty (numGrammar = none), and a scan failure yields the grammar's error index; so the number leaf premise N2 carries and N5/N6 must consume is a theorem from the scanner and grammar specifications, not an assumption.",
+      "outcome": "Importing the value-phase module's NumLeaf, prove all three fields for every scalar run the numeric scanner accepts: the scan's span is the scalar run end, the grammar over the leaf is empty (numGrammar = none), and a scan failure yields the grammar's error index; so the number leaf premise N2 carries and N5/N6 must consume is a theorem from the scanner and grammar specifications, not an assumption.",
       "dependsOn": [
-        "N1"
+        "N2"
       ],
       "ownedPaths": [
         "LeanLLVM/JSON/Refinement/JsonTapeNumLeaf.lean",
