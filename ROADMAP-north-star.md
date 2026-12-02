@@ -252,7 +252,8 @@ Two decisions are recorded here rather than discovered later:
         "accepted and failing numeric fixtures",
         "pins within the standard ceiling",
         "the grammar-conditional span/grammar/refusal fields",
-        "the 1a counterexample recorded where the premise is read"
+        "the 1a counterexample recorded where the premise is read",
+        "accepted pass 1/2 and planner sign-off: 34-job module build, 11-pin test exit 0, 97-theorem axiom scan within {propext, Classical.choice, Quot.sound}"
       ],
       "commit": "JSON: prove the numeric leaf grammar"
     },
