@@ -15,7 +15,7 @@ Two decisions are recorded here rather than discovered later:
     {
       "id": "N1",
       "title": "The staging alignment",
-      "outcome": "The gate's entry positions are the reference's literal scan: epAt (entryPositions bs) n (k + 1) = skipFrom bsL k at every boundary the walk uses, from P6's schema, so the walk's cursor arithmetic and the reference's byte positions agree off the same list.",
+      "outcome": "The gate's entry positions are the reference's **byte offsets**, with the entry ordinal distinguished from the offset: entry zero starts at skipFrom 0, each subsequent entry at the end of the token just consumed, across whitespace, escapes and multibyte text; a closing quote and the following token have distinct boundary conditions. Stated as epAt (entryPositions bs) n (k + 1) = skipFrom bsL k at every boundary the walk uses, including end of input.",
       "dependsOn": [],
       "ownedPaths": [
         "LeanLLVM/JSON/Refinement/JsonTapeStagingAlignment.lean",
@@ -24,7 +24,9 @@ Two decisions are recorded here rather than discovered later:
       "evidence": [
         "the alignment theorem at every boundary the walk consumes",
         "fixture checks over entry streams with escapes and multi-byte UTF-8",
-        "pins within the standard ceiling"
+        "pins within the standard ceiling",
+        "the entry ordinal and the byte offset are distinguished in the statement",
+        "a fixture separates a closing quote from the following token's boundary"
       ],
       "commit": "JSON: align the staging's entries with the literal scan",
       "profile": "Assurance",
@@ -93,7 +95,7 @@ Two decisions are recorded here rather than discovered later:
     {
       "id": "N5",
       "title": "The phase premise, universally",
-      "outcome": "ValueResume holds for every document the gate stages and the walk accepts, from N1-N4, so WalkDecidesLikeReference and StagedTokensAgree are unconditional theorems rather than reductions.",
+      "outcome": "The two-case agreement proposition holds for every staged input at Limits.default: if the reference value parse returns .done pv then ValueResume holds for some j and s, and if it fails then the walk refuses. Both acceptance directions follow — acceptance equivalence and token agreement — with no promise restricted to the walk's successes and no empty-input hole; capacity at the default follows from the token-span bound.",
       "dependsOn": [
         "N1",
         "N2",
@@ -105,18 +107,19 @@ Two decisions are recorded here rather than discovered later:
         "tests/tape-value-resume-universal.lean"
       ],
       "evidence": [
-        "the universal premise and its two consumers, unconditional",
-        "the limit controls remain refuted, so no premise silently hides a falsehood",
+        "the two-case interface theorem, with empty input and malformed inputs exercised",
+        "both WalkDecidesLikeReference and StagedTokensAgree follow unconditionally",
+        "the capacity field derived from disjoint nonempty token spans at the default limits",
         "pins within the standard ceiling"
       ],
-      "commit": "JSON: inhabit the phase premise universally",
+      "commit": "JSON: agree on every staged input, both case",
       "profile": "Assurance",
       "workflow": "build-first"
     },
     {
       "id": "N6",
       "title": "ProducerSound without premises",
-      "outcome": "ProducerSound is inhabited: refused_status from the proved ModelRefusalStatus, decides and tokens from N5; the entry's assembly no longer takes a soundness hypothesis, and its callers carry only NativeRunRefines.",
+      "outcome": "ProducerSound is assembled from the two-case agreement (decides and tokens), the proved ModelRefusalStatus, and the gate-refusal branch StageRefusesLikeReference for input length, BOM and invalid UTF-8; the entry's assembly no longer takes a soundness hypothesis and nativeParserCorrect_of_sound's only premise is NativeRunRefines.",
       "dependsOn": [
         "N5"
       ],
@@ -124,7 +127,8 @@ Two decisions are recorded here rather than discovered later:
         "LeanLLVM/JSON/Refinement/NativeEntry.lean"
       ],
       "evidence": [
-        "producerSound proved with no refused-status hypothesis",
+        "the gate-refusal branch proved for length, BOM and invalid UTF-8",
+        "producerSound proved with no soundness hypothesis",
         "nativeParserCorrect_of_sound's remaining premise is exactly NativeRunRefines",
         "the module's pins unchanged or stronger"
       ],
@@ -135,7 +139,7 @@ Two decisions are recorded here rather than discovered later:
     {
       "id": "N7",
       "title": "The extern call's relation",
-      "outcome": "NativeRunRefines is reduced to the C refinement and the ABI contract: the opaque extern's packed buffer, extent and status are the model's under the adapter's assumptions, and where the reduction stops the trust boundary is stated rather than assumed silently.",
+      "outcome": "NativeRunRefines is reduced to the C refinement and the ABI contract, with the algorithmic refinement proved distinguished from ABI, compiler and runtime behavior accepted on trust; the trust assumptions are named individually and the reduction stops at exactly that boundary.",
       "dependsOn": [
         "N8"
       ],
@@ -144,8 +148,9 @@ Two decisions are recorded here rather than discovered later:
       ],
       "evidence": [
         "the reduction from the C refinement and the ABI contract",
-        "the extent from the codec lemma and the sentinel bound consumed, not restated",
-        "the trust boundary stated at the exact stopping point"
+        "the algorithmic refinement separated from ABI/compiler/runtime trust",
+        "each trust assumption named",
+        "the extent from the codec lemma and the sentinel bound consumed, not restated"
       ],
       "commit": "JSON: reduce the extern call's relation",
       "profile": "Assurance",
@@ -154,7 +159,7 @@ Two decisions are recorded here rather than discovered later:
     {
       "id": "N8",
       "title": "The validate-only body's connection",
-      "outcome": "flatValidateBody_refines is connected: the entry seating and the reduction from the arms obligation are proved, the loop obligation is shown to imply the refinement, and the lowering correspondence from the fixture to the emitted body is stated where the theorem reads it.",
+      "outcome": "The validator's entry, helper calls, loop arms and exits are connected to its model: flatValidateBody_entry and the **instantiated** validator theorem are proved, including the actual flatHex4 callee run, the memory and frame conditions and all loop exits, so the arms obligation's antecedent is discharged rather than merely reduced; which switch-lowering facts Lean checks and how the pinned body is tied to the emitted artifact is recorded.",
       "dependsOn": [],
       "ownedPaths": [
         "LeanLLVM/JSON/Refinement/JsonTapeValidateBodyIR.lean",
@@ -162,8 +167,9 @@ Two decisions are recorded here rather than discovered later:
         "probes/install/ir/json-tape-validate.rewrites.tsv"
       ],
       "evidence": [
-        "flatValidateBody_entry and flatValidateBody_refines_of_arms proved",
-        "C1 met, with the lowering tie stated",
+        "flatValidateBody_entry and the instantiated validator theorem, with the arms antecedent discharged",
+        "the flatHex4 callee run, memory and frame conditions and loop exits in the instantiated theorem",
+        "the switch-lowering facts Lean checks, and the pinned-body-to-artifact tie recorded",
         "pins within the standard ceiling"
       ],
       "commit": "JSON: connect the validate-only body",
@@ -173,7 +179,7 @@ Two decisions are recorded here rather than discovered later:
     {
       "id": "N9",
       "title": "The new held-out corpus and the repaired binary",
-      "outcome": "A corpus generated by a tracked script is measured against the comparators on one host in one session, with the repaired binary's revision, flags, object and executable hashes, per-document ratios and aggregate recorded; the historical numbers are labelled history and the new corpus is named as new.",
+      "outcome": "A newly named corpus is frozen before tuning (tracked generator and hash manifest); one host and session measure both comparators at matched observable work with the aggregation rule recorded, scoring elapsed ours/comparator ≤ 1.10 separately against simdjson and yyjson and reporting per-document losses alongside the aggregate; the run is repeated if the measured artifact changes before release, and the historical held-out ten are labelled history.",
       "dependsOn": [
         "N8"
       ],
@@ -183,9 +189,10 @@ Two decisions are recorded here rather than discovered later:
         "docs/json-competitor-remeasure.md"
       ],
       "evidence": [
-        "the generator and manifest are tracked and regenerate the corpus",
-        "one session, same host, matched output work",
-        "the record names revision, flags, hashes and the new-corpus label"
+        "the corpus is frozen and tracked before any tuning",
+        "one host and session, both comparators, matched observable work",
+        "the ≤ 1.10 gate scored separately per comparator, with per-document losses",
+        "revision, flags, object and executable hashes recorded"
       ],
       "commit": "JSON: measure the repaired binary on a new held-out corpus",
       "profile": "Assurance",
@@ -194,7 +201,7 @@ Two decisions are recorded here rather than discovered later:
     {
       "id": "N10",
       "title": "The release decision",
-      "outcome": "NativeParserCorrect at Limits.default is assembled from N6, N7 and N8 with no unproved premise beyond the stated trust boundary, the pages that named the certificate owed are updated to the proved state, and the release decision names the theorem, the artifact and the measurement it rests on.",
+      "outcome": "One sign-off record carries the generic public-entry theorem and its axiom report, the remaining trust assumptions, the source-to-object provenance and the benchmark manifest identifying the same binary. Until all four meet, the model proof, the artifact correspondence and the measured speed are reported individually and the lane is not called certified.",
       "dependsOn": [
         "N6",
         "N7",
@@ -207,8 +214,9 @@ Two decisions are recorded here rather than discovered later:
       ],
       "evidence": [
         "the assembled theorem and its axiom footprint",
-        "the pages cite the theorem rather than the debt",
-        "the release decision names theorem, artifact and measurement"
+        "the trust assumptions named individually",
+        "source-to-object provenance and the benchmark manifest for the same binary",
+        "the release decision cites theorem, artifact and measurement together"
       ],
       "commit": "JSON: assemble the release claim",
       "profile": "Assurance",
