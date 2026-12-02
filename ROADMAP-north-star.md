@@ -117,7 +117,8 @@ Two decisions are recorded here rather than discovered later:
         "the capacity field derived from disjoint nonempty token spans at the default limits",
         "pins within the standard ceiling",
         "the acceptance equivalence in both directions, with the 1a case treated as walk-refusal/reference-document-failure",
-        "ValueResume asserted only for accepted runs, not for every value-prefix success"
+        "ValueResume asserted only for accepted runs, not for every value-prefix success",
+        "the mutual simulation family is sorry-free and axiom-clean; simFamily is accepted by both review passes, with the element and member done/fail/doneHalt members and the step proved; the six public theorems remain"
       ],
       "commit": "JSON: agree on every staged input, both case",
       "profile": "Assurance",
