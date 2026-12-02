@@ -178,7 +178,9 @@ Two decisions are recorded here rather than discovered later:
         "the repaired obligation carries the read, width, apartness and cursor premises",
         "the repaired obligation is non-vacuous and the reduction conditional; the vacuous stop arm was removed rather than shipped",
         "the arms (the cleanup131 exit, control, escapes, surrogates, noncharacter, the induction), flatHex4_refines and the instantiated theorem remain",
-        "a future gep-executing arm carries Classical.choice via BitVec.signExtend, to be pinned and named in the release sign-off"
+        "a future gep-executing arm carries Classical.choice via BitVec.signExtend, to be pinned and named in the release sign-off",
+        "the cleanup131 continue/exhausted transitions, the prefix residue and the branch-death lemmas are proved, choice-free and pinned; the concrete %inc tie is named unproved",
+        "the remaining arms, the loop-run induction, flatHex4's packing arithmetic and the instantiated theorem remain for the next round"
       ],
       "commit": "JSON: connect the validate-only body",
       "profile": "Assurance",
