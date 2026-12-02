@@ -253,6 +253,24 @@ Two decisions are recorded here rather than discovered later:
         "the 1a counterexample recorded where the premise is read"
       ],
       "commit": "JSON: prove the numeric leaf grammar"
+    },
+    {
+      "id": "N8i",
+      "title": "The loop-run induction",
+      "outcome": "From a frozen, reachable per-arm step bundle (`FlatValidateBodyArms`: one implication per arm, each from a head+hyps state to the next head or the exit), the loop-run induction reaches the `cleanup131` exit within the budget for every `j ≤ ps.length`, and the concrete `%inc` tie connects the entry cursor to `j`. The bundle is a parameter, not an assumption of truth: each field must be inhabited by the arm proofs, and no field restates the obligation.",
+      "dependsOn": [],
+      "ownedPaths": [
+        "LeanLLVM/JSON/Refinement/JsonTapeValidateLoopRun.lean",
+        "tests/tape-loop-run.lean"
+      ],
+      "profile": "Assurance",
+      "workflow": "build-first",
+      "evidence": [
+        "the induction conditional on the per-arm bundle, with the concrete %inc tie",
+        "the bundle's fields are per-arm implications, not restatements of the obligation",
+        "pins within the standard ceiling"
+      ],
+      "commit": "JSON: prove the loop-run induction"
     }
   ],
   "version": 1,
