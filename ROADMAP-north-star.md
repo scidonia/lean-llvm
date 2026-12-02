@@ -268,7 +268,10 @@ Two decisions are recorded here rather than discovered later:
       "evidence": [
         "the induction conditional on the per-arm bundle, with the concrete %inc tie",
         "the bundle's fields are per-arm implications, not restatements of the obligation",
-        "pins within the standard ceiling"
+        "pins within the standard ceiling",
+        "pass 2 accepted: the loop-run induction and %inc tie on the delivered bytes",
+        "the scaffolding gate: a 27-declaration stub elaborates and 20 substantive claims are not closed by trivial/rfl/decide, with reachable witnesses recorded",
+        "build 616 jobs, test 27 pins"
       ],
       "commit": "JSON: prove the loop-run induction"
     }
