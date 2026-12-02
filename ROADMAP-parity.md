@@ -339,7 +339,7 @@ performance records named in `docs/json-competitor-remeasure.md`.
     {
       "id": "P16",
       "title": "The validate-only body's refinement",
-      "outcome": "`flatValidateBody_refines` is proved: the validate-only C body's gate outcome is the model's, so the fast lane's certification no longer rests on an unproved body check; the lowering gap between the captured fixture and the emitted body is closed or stated where the theorem reads it.",
+      "outcome": "The validate-only body's refinement is **stated**: `flatValidateBody_refines` and the arms obligation are defined, with their supporting facts proved and pinned; the entry seating and the reduction `flatValidateBody_refines_of_arms` are absent, so the obligation is not shown to imply the refinement and C1 is unmet. The lowering gap between the captured fixture and the emitted body is stated where the theorem reads it.",
       "dependsOn": [
         "P2",
         "P4"
@@ -352,11 +352,12 @@ performance records named in `docs/json-competitor-remeasure.md`.
       "profile": "Assurance",
       "workflow": "build-first",
       "evidence": [
-        "the refinement theorem and its axiom pin",
         "both validation arms and the corpus unchanged by the proof's target",
-        "the lowering correspondence from the captured fixture to the emitted body is stated, not assumed"
+        "the lowering correspondence from the captured fixture to the emitted body is stated, not assumed",
+        "partial: the refinement is stated and not proved; the entry and reduction declarations are absent, so C1 is unmet",
+        "the module's 13 pins enforce the supporting facts' footprints"
       ],
-      "commit": "JSON: refine the validate-only body"
+      "commit": "JSON: state the validate-only body's refinement and its obligation"
     },
     {
       "id": "P17",

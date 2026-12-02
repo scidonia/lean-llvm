@@ -1,0 +1,152 @@
+# json-tape-validate.strip.tsv -- derived from the captured lowered emission;
+# do not edit.
+#
+# What the normalisation took out of the clang emission of
+# kernel/json/tape_flat_walk.c at FLAT_VALIDATE_ONLY=1, by class.  Each row is
+# one removed item: a token or contiguous run of tokens inside one of the
+# fixture's two `define` blocks.  `line` is the line of the emission the item
+# came from, the module as emitted with comment and blank lines dropped and the
+# two blocks numbered in one sequence (229 lines for
+# @flat_validate_body, then 81 for @flat_hex4).  `image` is empty:
+# nothing in this unit is replaced by an image, only removed.
+#
+# Provenance.  The source is kernel/json/tape_flat_walk.c at dcfcb07,
+#
+#   sha256sum kernel/json/tape_flat_walk.c
+#   67375b89f5bffb1998c8f7c3095b92b1af3a93798b493a24c4c9c1de47d58601
+#
+# compiled with clang 21.1.8 and the measured kernel line plus the validate-only
+# -D set of the fixture's own header:
+#
+#   clang -O3 -march=x86-64-v3 -mpclmul -std=gnu11 -falign-loops=64 \
+#     -falign-functions=64 -fno-discard-value-names -DFLAT_VALIDATE_ONLY=1 \
+#     -DFLAT_SKIP_EXPANDER=1 -DFLAT_SEP=1 -DFLAT_POLICY=0 \
+#     -DFLAT_WALK_NAME=llvm_flat_walk_vnopol -DFLAT_STAGE2_NAME=stage2_vnopol \
+#     -I kernel/json -S -emit-llvm kernel/json/tape_flat_walk.c -o flatv.ll
+#   opt -S -passes=lower-switch flatv.ll -o flatv.low.ll
+#
+#   sha256sum flatv.ll     63e820d07c1cdec6ea9a9b7c67c7123b896ff57ef2fbeb9d7c5a5cbfcce7e15a
+#   sha256sum flatv.low.ll d0002e3ab509eedf1dd3a55af605585759ad45cbfb6a0d6ee78fb7e732948ad2
+#
+# The lowering is not a row in this table: it is `opt`'s recorded pass, and its
+# successor correspondence is the separate check
+#
+#   python3 probes/install/ir/check-switch-lowering.py flatv.fix.ll flatv.low.ll rows.tsv
+#
+# where `flatv.fix.ll` is the emitted module with the single `, !llvm.loop !119`
+# attachment on the `if.end17` switch's closing bracket removed (the checker's
+# switch reader requires the bracket alone; the attachment is otherwise stripped
+# by class 5 below), and `flatv.low.ll` is the lowered module.  It reports 32
+# switches and 0 mismatched over exhaustive i8 and representative wider-type
+# domains (the same run that checks the stage-2 route's switches).  Run against
+# the unnormalised `flatv.ll` the checker stops at that attachment, which is why
+# the normalised emission is named here.  This table covers the extraction and
+# the textual normalisation that follow it, and the derivation asserts the
+# committed fixture is byte-identical to the lowered emission less these rows.
+#
+# The layout normalisation.  Every instruction line is reindented to one leading
+# space, and a block label's `; preds` comment is separated from the label by
+# one space (the emission pads it to a column).  It changes no token, and the
+# derivation applies it before the byte comparison.
+#
+# The classes present here, each with the reason the removal is sound:
+#
+#   1  argument, parameter and call-result attributes (noundef, nonnull,
+#      readonly, writeonly, captures(none), range(...), dereferenceable(...))
+#   2  function-header surface (an attribute-group reference, the function's own
+#      alignment, and a call's calling convention).  The definitions keep
+#      `internal fastcc` and `unnamed_addr`, which the importer reads from the
+#      definition; a call's `fastcc` is not read there.
+#   5  memory and analysis metadata (`!tbaa`, `!llvm.loop`)
+#   9  instruction-level alignment (the parser's load, store and alloca have no
+#      alignment field)
+#
+# Classes 3 (attribute-group definitions), 4 (instruction flags that constrain),
+# 6 (poison as a value), 7 (initializes) and 8 (module configuration and symbols)
+# have no row in the two blocks: the groups and metadata definitions are outside
+# the extracted blocks, and this unit removes no `nuw`/`nsw`, no `poison` and no
+# `initializes` inside them.
+class	kind	item	image	line	reason
+1	removed	range(i32 0, 2)		1	argument, parameter and call-result attributes: a promise about an argument or a result, re-established by the theorem's hypotheses; a call's or an operand's range is restated by the model's own definition
+1	removed	range(i64 -4294967296, 4294967295)		1	argument, parameter and call-result attributes: a promise about an argument or a result, re-established by the theorem's hypotheses; a call's or an operand's range is restated by the model's own definition
+1	removed	range(i64 1, 4294967297)		1	argument, parameter and call-result attributes: a promise about an argument or a result, re-established by the theorem's hypotheses; a call's or an operand's range is restated by the model's own definition
+1	removed	noundef		1	argument, parameter and call-result attributes: a promise about an argument or a result, re-established by the theorem's hypotheses; a call's or an operand's range is restated by the model's own definition
+1	removed	noundef		1	argument, parameter and call-result attributes: a promise about an argument or a result, re-established by the theorem's hypotheses; a call's or an operand's range is restated by the model's own definition
+1	removed	noundef		1	argument, parameter and call-result attributes: a promise about an argument or a result, re-established by the theorem's hypotheses; a call's or an operand's range is restated by the model's own definition
+1	removed	noundef		1	argument, parameter and call-result attributes: a promise about an argument or a result, re-established by the theorem's hypotheses; a call's or an operand's range is restated by the model's own definition
+1	removed	noundef		1	argument, parameter and call-result attributes: a promise about an argument or a result, re-established by the theorem's hypotheses; a call's or an operand's range is restated by the model's own definition
+1	removed	noundef		1	argument, parameter and call-result attributes: a promise about an argument or a result, re-established by the theorem's hypotheses; a call's or an operand's range is restated by the model's own definition
+1	removed	noundef		1	argument, parameter and call-result attributes: a promise about an argument or a result, re-established by the theorem's hypotheses; a call's or an operand's range is restated by the model's own definition
+1	removed	noundef		1	argument, parameter and call-result attributes: a promise about an argument or a result, re-established by the theorem's hypotheses; a call's or an operand's range is restated by the model's own definition
+1	removed	nonnull		1	argument, parameter and call-result attributes: a promise about an argument or a result, re-established by the theorem's hypotheses; a call's or an operand's range is restated by the model's own definition
+1	removed	nonnull		1	argument, parameter and call-result attributes: a promise about an argument or a result, re-established by the theorem's hypotheses; a call's or an operand's range is restated by the model's own definition
+1	removed	nonnull		1	argument, parameter and call-result attributes: a promise about an argument or a result, re-established by the theorem's hypotheses; a call's or an operand's range is restated by the model's own definition
+1	removed	readonly		1	argument, parameter and call-result attributes: a promise about an argument or a result, re-established by the theorem's hypotheses; a call's or an operand's range is restated by the model's own definition
+1	removed	readonly		1	argument, parameter and call-result attributes: a promise about an argument or a result, re-established by the theorem's hypotheses; a call's or an operand's range is restated by the model's own definition
+1	removed	writeonly		1	argument, parameter and call-result attributes: a promise about an argument or a result, re-established by the theorem's hypotheses; a call's or an operand's range is restated by the model's own definition
+1	removed	writeonly		1	argument, parameter and call-result attributes: a promise about an argument or a result, re-established by the theorem's hypotheses; a call's or an operand's range is restated by the model's own definition
+1	removed	captures(none)		1	argument, parameter and call-result attributes: a promise about an argument or a result, re-established by the theorem's hypotheses; a call's or an operand's range is restated by the model's own definition
+1	removed	captures(none)		1	argument, parameter and call-result attributes: a promise about an argument or a result, re-established by the theorem's hypotheses; a call's or an operand's range is restated by the model's own definition
+1	removed	captures(none)		1	argument, parameter and call-result attributes: a promise about an argument or a result, re-established by the theorem's hypotheses; a call's or an operand's range is restated by the model's own definition
+1	removed	captures(none)		1	argument, parameter and call-result attributes: a promise about an argument or a result, re-established by the theorem's hypotheses; a call's or an operand's range is restated by the model's own definition
+1	removed	captures(none)		1	argument, parameter and call-result attributes: a promise about an argument or a result, re-established by the theorem's hypotheses; a call's or an operand's range is restated by the model's own definition
+2	removed	#11		1	function-header surface: an attribute-group reference, the function's own alignment or a call's calling convention; the definition keeps the convention the importer reads, and the header surface carries no computation
+2	removed	align 64		1	function-header surface: an attribute-group reference, the function's own alignment or a call's calling convention; the definition keeps the convention the importer reads, and the header surface carries no computation
+9	removed	align 4		3	instruction-level alignment: the parser's load and store have no alignment field, and the value read or written does not depend on it
+5	removed	!tbaa !6		4	memory and analysis metadata: a `!tbaa` or `!llvm.loop` attachment; the model's memory is typed by its own cells, and no instruction's value is the attachment
+9	removed	align 8		4	instruction-level alignment: the parser's load and store have no alignment field, and the value read or written does not depend on it
+5	removed	!tbaa !21		11	memory and analysis metadata: a `!tbaa` or `!llvm.loop` attachment; the model's memory is typed by its own cells, and no instruction's value is the attachment
+9	removed	align 4		11	instruction-level alignment: the parser's load and store have no alignment field, and the value read or written does not depend on it
+5	removed	!tbaa !22		19	memory and analysis metadata: a `!tbaa` or `!llvm.loop` attachment; the model's memory is typed by its own cells, and no instruction's value is the attachment
+9	removed	align 1		19	instruction-level alignment: the parser's load and store have no alignment field, and the value read or written does not depend on it
+5	removed	!tbaa !22		31	memory and analysis metadata: a `!tbaa` or `!llvm.loop` attachment; the model's memory is typed by its own cells, and no instruction's value is the attachment
+9	removed	align 1		31	instruction-level alignment: the parser's load and store have no alignment field, and the value read or written does not depend on it
+5	removed	!tbaa !22		87	memory and analysis metadata: a `!tbaa` or `!llvm.loop` attachment; the model's memory is typed by its own cells, and no instruction's value is the attachment
+9	removed	align 1		87	instruction-level alignment: the parser's load and store have no alignment field, and the value read or written does not depend on it
+5	removed	!tbaa !22		104	memory and analysis metadata: a `!tbaa` or `!llvm.loop` attachment; the model's memory is typed by its own cells, and no instruction's value is the attachment
+9	removed	align 1		104	instruction-level alignment: the parser's load and store have no alignment field, and the value read or written does not depend on it
+5	removed	!tbaa !22		121	memory and analysis metadata: a `!tbaa` or `!llvm.loop` attachment; the model's memory is typed by its own cells, and no instruction's value is the attachment
+9	removed	align 1		121	instruction-level alignment: the parser's load and store have no alignment field, and the value read or written does not depend on it
+5	removed	!tbaa !22		142	memory and analysis metadata: a `!tbaa` or `!llvm.loop` attachment; the model's memory is typed by its own cells, and no instruction's value is the attachment
+9	removed	align 1		142	instruction-level alignment: the parser's load and store have no alignment field, and the value read or written does not depend on it
+5	removed	!tbaa !22		177	memory and analysis metadata: a `!tbaa` or `!llvm.loop` attachment; the model's memory is typed by its own cells, and no instruction's value is the attachment
+9	removed	align 1		177	instruction-level alignment: the parser's load and store have no alignment field, and the value read or written does not depend on it
+5	removed	!tbaa !22		182	memory and analysis metadata: a `!tbaa` or `!llvm.loop` attachment; the model's memory is typed by its own cells, and no instruction's value is the attachment
+9	removed	align 1		182	instruction-level alignment: the parser's load and store have no alignment field, and the value read or written does not depend on it
+1	removed	nonnull		186	argument, parameter and call-result attributes: a promise about an argument or a result, re-established by the theorem's hypotheses; a call's or an operand's range is restated by the model's own definition
+2	removed	#14		186	function-header surface: an attribute-group reference, the function's own alignment or a call's calling convention; the definition keeps the convention the importer reads, and the header surface carries no computation
+1	removed	noundef		188	argument, parameter and call-result attributes: a promise about an argument or a result, re-established by the theorem's hypotheses; a call's or an operand's range is restated by the model's own definition
+1	removed	noundef		188	argument, parameter and call-result attributes: a promise about an argument or a result, re-established by the theorem's hypotheses; a call's or an operand's range is restated by the model's own definition
+1	removed	nonnull		188	argument, parameter and call-result attributes: a promise about an argument or a result, re-established by the theorem's hypotheses; a call's or an operand's range is restated by the model's own definition
+2	removed	fastcc		188	function-header surface: an attribute-group reference, the function's own alignment or a call's calling convention; the definition keeps the convention the importer reads, and the header surface carries no computation
+9	removed	align 4		190	instruction-level alignment: the parser's load and store have no alignment field, and the value read or written does not depend on it
+1	removed	nonnull		196	argument, parameter and call-result attributes: a promise about an argument or a result, re-established by the theorem's hypotheses; a call's or an operand's range is restated by the model's own definition
+2	removed	#14		196	function-header surface: an attribute-group reference, the function's own alignment or a call's calling convention; the definition keeps the convention the importer reads, and the header surface carries no computation
+1	removed	nonnull		203	argument, parameter and call-result attributes: a promise about an argument or a result, re-established by the theorem's hypotheses; a call's or an operand's range is restated by the model's own definition
+2	removed	#14		203	function-header surface: an attribute-group reference, the function's own alignment or a call's calling convention; the definition keeps the convention the importer reads, and the header surface carries no computation
+5	removed	!tbaa !21		221	memory and analysis metadata: a `!tbaa` or `!llvm.loop` attachment; the model's memory is typed by its own cells, and no instruction's value is the attachment
+9	removed	align 4		221	instruction-level alignment: the parser's load and store have no alignment field, and the value read or written does not depend on it
+5	removed	!tbaa !6		222	memory and analysis metadata: a `!tbaa` or `!llvm.loop` attachment; the model's memory is typed by its own cells, and no instruction's value is the attachment
+9	removed	align 8		222	instruction-level alignment: the parser's load and store have no alignment field, and the value read or written does not depend on it
+5	removed	!tbaa !6		227	memory and analysis metadata: a `!tbaa` or `!llvm.loop` attachment; the model's memory is typed by its own cells, and no instruction's value is the attachment
+9	removed	align 8		227	instruction-level alignment: the parser's load and store have no alignment field, and the value read or written does not depend on it
+1	removed	range(i32 0, 2)		230	argument, parameter and call-result attributes: a promise about an argument or a result, re-established by the theorem's hypotheses; a call's or an operand's range is restated by the model's own definition
+1	removed	noundef		230	argument, parameter and call-result attributes: a promise about an argument or a result, re-established by the theorem's hypotheses; a call's or an operand's range is restated by the model's own definition
+1	removed	noundef		230	argument, parameter and call-result attributes: a promise about an argument or a result, re-established by the theorem's hypotheses; a call's or an operand's range is restated by the model's own definition
+1	removed	nonnull		230	argument, parameter and call-result attributes: a promise about an argument or a result, re-established by the theorem's hypotheses; a call's or an operand's range is restated by the model's own definition
+1	removed	readonly		230	argument, parameter and call-result attributes: a promise about an argument or a result, re-established by the theorem's hypotheses; a call's or an operand's range is restated by the model's own definition
+1	removed	writeonly		230	argument, parameter and call-result attributes: a promise about an argument or a result, re-established by the theorem's hypotheses; a call's or an operand's range is restated by the model's own definition
+1	removed	captures(none)		230	argument, parameter and call-result attributes: a promise about an argument or a result, re-established by the theorem's hypotheses; a call's or an operand's range is restated by the model's own definition
+1	removed	captures(none)		230	argument, parameter and call-result attributes: a promise about an argument or a result, re-established by the theorem's hypotheses; a call's or an operand's range is restated by the model's own definition
+2	removed	#12		230	function-header surface: an attribute-group reference, the function's own alignment or a call's calling convention; the definition keeps the convention the importer reads, and the header surface carries no computation
+2	removed	align 64		230	function-header surface: an attribute-group reference, the function's own alignment or a call's calling convention; the definition keeps the convention the importer reads, and the header surface carries no computation
+5	removed	!tbaa !22		232	memory and analysis metadata: a `!tbaa` or `!llvm.loop` attachment; the model's memory is typed by its own cells, and no instruction's value is the attachment
+9	removed	align 1		232	instruction-level alignment: the parser's load and store have no alignment field, and the value read or written does not depend on it
+5	removed	!tbaa !22		249	memory and analysis metadata: a `!tbaa` or `!llvm.loop` attachment; the model's memory is typed by its own cells, and no instruction's value is the attachment
+9	removed	align 1		249	instruction-level alignment: the parser's load and store have no alignment field, and the value read or written does not depend on it
+5	removed	!tbaa !22		266	memory and analysis metadata: a `!tbaa` or `!llvm.loop` attachment; the model's memory is typed by its own cells, and no instruction's value is the attachment
+9	removed	align 1		266	instruction-level alignment: the parser's load and store have no alignment field, and the value read or written does not depend on it
+5	removed	!tbaa !22		287	memory and analysis metadata: a `!tbaa` or `!llvm.loop` attachment; the model's memory is typed by its own cells, and no instruction's value is the attachment
+9	removed	align 1		287	instruction-level alignment: the parser's load and store have no alignment field, and the value read or written does not depend on it
+5	removed	!tbaa !21		305	memory and analysis metadata: a `!tbaa` or `!llvm.loop` attachment; the model's memory is typed by its own cells, and no instruction's value is the attachment
+9	removed	align 4		305	instruction-level alignment: the parser's load and store have no alignment field, and the value read or written does not depend on it

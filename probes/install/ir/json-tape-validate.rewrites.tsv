@@ -1,0 +1,34 @@
+# json-tape-validate.rewrites.tsv -- derived from the captured lowered emission;
+# do not edit.
+#
+# Every place the normalisation *rewrote* text of the clang emission of
+# kernel/json/tape_flat_walk.c instead of removing it, with the reason the
+# rewrite is sound.  This unit rewrites nothing: the two `define` blocks of
+# probes/install/ir/json-tape-validate.ll are the captured lowered emission less
+# the rows of json-tape-validate.strip.tsv, byte for byte, and the derivation
+# asserts that equality.
+#
+# The kinds the other units name, and why none has a row here:
+#
+#   substituted  `poison`, a token replaced by a defined one.  The two blocks
+#                carry no vector constant, no poison lane and no shufflevector,
+#                so the class-6 rule has nothing to act on.
+#   rename       a register renamed.  The definitions' parameters are the
+#                source's own names (%p, %len, %xp, %xj, %nxp, %pos0, %reason,
+#                %off; %q, %out), and the capture performs no rename.
+#   splat        a splat vector constant written as its lane list.  There is no
+#                vector constant in the two blocks.
+#
+# The one transform that is not a row here or in the strip table is
+# `opt -passes=lower-switch`, which runs before the extraction.  It is the
+# recorded pass, and its successor correspondence is the separate check
+#
+#   python3 probes/install/ir/check-switch-lowering.py flatv.ll flatv.low.ll rows.tsv
+#
+# which reports 32 switches and 0 mismatched over exhaustive i8 and
+# representative wider-type domains.  The fixture's own header records the
+# lowering; this table starts after it, at the extraction.
+#
+# An empty table is the claim: the fixture is the lowered emission less the strip
+# table's rows and nothing else.
+class	kind	from	to	line	reason
