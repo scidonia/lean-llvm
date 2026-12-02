@@ -35,27 +35,50 @@ What is proved here:
   materialized slot reads back.
 * `switchLowering_i8` and `switchLowering_i32`: the two emitted `switch` arm
   tables select the same successors the pinned lowered compare chains select.
-* the witness family: `#guard` checks of the model and of the pinned body's own
-  run on the seven concrete bodies below, a satisfying instance of the refinement
-  statement's hypotheses, `flatValidateBody_stopped_unreachable` for the `endp <=
-  q` exit, and the hypotheses' falsifiers.
+* the witness family: the **build-time evaluator**'s `#guard` checks of the model
+  and of the pinned body's own run on the seven concrete bodies below (not the
+  kernel); and the **kernel-checked** `witness_hyps` (a satisfying instance of the
+  refinement statement's hypotheses), `flatValidateBody_stopped_unreachable` for
+  the `endp <= q` exit, and the hypotheses' falsifiers.
+* `flatValidateBody_entry`, `flatValidateBody_entry_stop` and
+  `flatValidateBody_budget_le`: the entry block seats the loop head from the
+  caller's staging, the entry's exhausted-list branch returns the accept exit, and the
+  loop's remaining budget plus the entry step fits the body's budget.
+* `flatValidateBody_refines_of_arms`: the arms obligation implies the
+  refinement — the entry seating, the loop's run and the budget lift compose.
+  `flatValidateBody_refines` is therefore implied by the **repaired**
+  `FlatValidateBodyArmsObligation`, not unconnected, but it is not unconditional.
+* `FlatValidateBodyArmHyps` and the repaired `FlatValidateBodyArmsObligation`:
+  the old bare obligation was false — at `mem0 = []`, `xp` outside memory,
+  `k = 0`, `ps = [0]` the `while.body` load is `none` and the run is `ub`.  The
+  bundle supplies the body/list reads, list premises, widths and apartness the
+  arms consume.
+* The loop's exhausted-list exit is **not proved**.  It is the `cleanup131`
+  transition at `k + 1 = ps.length` — `cleanup131` compares the incremented cursor
+  with `%nxp` and jumps to `cleanup134`, which returns 1 with the stored cursor —
+  not a `while.body` head state: no `ArmHyps` head is at `k = ps.length` (the
+  position load would run past the list); the exit is taken by the `cleanup131`
+  state after the increment.
+* Address computation in this semantics routes through `BitVec.signExtend_eq`,
+  which carries `Classical.choice`.  Any future `gep`-executing arm must pin its
+  observed footprint with that carrier named in the release sign-off.
 
 What is stated and not proved here, as named `Prop` definitions rather than
-assumptions: `flatHex4_refines` (the callee's run), `FlatValidateBodyArmsObligation`
-(the body's per-arm steps and loop induction), and `flatValidateBody_refines`
-itself (the body's run against the model).  Entry seating
-(`flatValidateBody_entry`) and the reduction from the loop obligation to the
-refinement (`flatValidateBody_refines_of_arms`) are not present, so
-`FlatValidateBodyArmsObligation` is stated beside the refinement but is not shown
-to imply it.  The emitted `.ll` is not committed:
-the kernel checks the recorded arm tables against the pinned chain, and the
-tables' tie to the emission is the capture command, the source digest and the
-external checker's result above, not a kernel-checked object.
+assumptions: `flatHex4_refines` (the callee's run), the remaining
+`FlatValidateBodyArmsObligation` (its unproved arm facts and the induction), and
+therefore the unconditional instantiated validator theorem.
+The lowering tie the refinement rests on, and the exact point where the kernel
+stops, are stated in "The lowering tie and the trust boundary" above the
+reduction.  The emitted `.ll` is not committed: the build-time evaluator checks
+the parsed fixture against the pinned AST and runs the witnesses; the kernel
+checks the theorems (including the arm tables against the pinned chains), not
+the capture, the normalisation or the pass.
 -/
 import LeanLLVM.JSON.Refinement.JsonTapeValidateIR
 import LeanLLVM.JSON.Refinement.JsonTapeValidate
 import LeanLLVM.JSON.Refinement.JsonStage2WalkRun
 import LeanLLVM.JSON.Refinement.JsonStage2HelperIR
+import LeanLLVM.JSON.Refinement.JsonEntrySteps
 import LeanLLVM.Refinement.CallsFootprint
 
 set_option autoImplicit false
@@ -375,27 +398,678 @@ def FlatValidateBodyHead (mem0 : Mem) (bs : List UInt8) (ps : List Nat)
   lookupName s.env "%lo" = some (.ptr next) ∧
   k ≤ ps.length
 
-/-- **The remaining obligation, false as stated.**  From the head at cursor `k`,
-the body would reach its exit carrying the model's answer for the list from `k`,
-within the remaining budget.  The per-arm steps — including the inlined four-digit
-hex arm and every per-arm memory store — are what its proof needs.
+/-- The reads and bounds the loop's per-arm steps consume.  The head at
+`while.body` carries the registers and the staging, but not the caller's bytes:
+its first arm loads the cursor word's position from `%xp`, and its control arm
+loads the body byte at `%p`.  This bundle states those two reads — the body's
+`bs` at `%p` and the caller's `positionsBytes 4 ps` at `%xp` — beside the list
+premises, the widths the emitted arithmetic needs and the regions the per-arm
+stores must stay clear of.  Without them the obligation is false: at
+`mem = []` the `while.body` load is `none`, the step is `.ub`, and no accepting
+run exists. -/
+def FlatValidateBodyArmHyps (mem : Mem) (next : Nat) (bs : List UInt8)
+    (ps : List Nat) (p xp xj reason off pos0 k : Nat) : Prop :=
+  readBytes mem p bs.length = some bs ∧
+  readBytes mem xp (4 * ps.length) = some (positionsBytes 4 ps) ∧
+  (∀ q ∈ ps, pos0 ≤ q) ∧
+  (∀ q ∈ ps, ∃ b, bs[q - pos0]? = some b ∧ (b = 0x5C ∨ IsControlB b = true)) ∧
+  (∀ q ∈ ps, q < 2 ^ 32) ∧
+  k < ps.length ∧
+  pos0 < 2 ^ 64 ∧
+  pos0 + bs.length < 2 ^ 64 ∧
+  ps.length < 2 ^ 63 ∧
+  next + 4 < 2 ^ 64 ∧
+  RegionsApart xj 8 p bs.length ∧
+  RegionsApart xj 8 xp (4 * ps.length) ∧
+  RegionsApart xj 8 reason 4 ∧
+  RegionsApart xj 8 off 8 ∧
+  RegionsApart xj 8 next 4 ∧
+  RegionsApart reason 4 p bs.length ∧
+  RegionsApart reason 4 xp (4 * ps.length) ∧
+  RegionsApart reason 4 off 8 ∧
+  RegionsApart reason 4 next 4 ∧
+  RegionsApart off 8 p bs.length ∧
+  RegionsApart off 8 xp (4 * ps.length) ∧
+  RegionsApart off 8 next 4 ∧
+  RegionsApart next 4 p bs.length ∧
+  RegionsApart next 4 xp (4 * ps.length)
 
-**This obligation is not true as written**, so no implication from it is a
-connection.  `FlatValidateBodyHead` confines memory to a slot write and gives no
-`readBytes` premise for the body bytes at `%p` or the position list at `%xp`, while
-`%xp` is an arbitrary pointer.  Take `mem0 = []`, `xp` outside memory, `k = 0`,
-`ps = [0]`: the `while.body` load of `positionsBytes` is `none`, the step is `ub`,
-and the quantified accepting run does not exist.  The reduction must be withheld
-until the repaired obligation carries the read, width, apartness and cursor
-premises; the open repair is the N8 remainder in `ROADMAP-north-star.md`. -/
+/-- **The remaining obligation, repaired.**  From the head at cursor `k`, under
+the arm hypotheses — the body and list reads, the list premises, the widths and
+the apartness — the body reaches its exit carrying the model's answer for the list
+from `k`, within the remaining budget.
+
+An earlier form of this obligation carried no arm hypotheses and was **false as
+stated**: `FlatValidateBodyHead` confines memory to a slot write and gives no
+`readBytes` premise for the body at `%p` or the list at `%xp`, while `%xp` is an
+arbitrary pointer.  At `mem0 = []`, `xp` outside memory, `k = 0`, `ps = [0]` the
+`while.body` load of `positionsBytes` is `none`, the step is `ub`, and the
+quantified accepting run does not exist.  `FlatValidateBodyArmHyps` supplies the
+missing reads, premises and bounds, so the repaired statement is not the false
+bare one.  Its hypotheses are inhabited — the entry witness supplies a head with
+the staging, and the refinement's own hypothesis instance supplies the reads —
+but **its truth is not proved**: the arm facts beyond the entry and entry-stop
+steps are open, and the obligation remains the N8 remainder. -/
 def FlatValidateBodyArmsObligation : Prop :=
   ∀ (mem0 : Mem) (bs : List UInt8) (ps : List Nat)
     (p xp xj reason off pos0 next : Nat) (sl k : Nat) (s : State),
     FlatValidateBodyHead mem0 bs ps p xp xj reason off pos0 next sl k s →
+    FlatValidateBodyArmHyps mem0 next bs ps p xp xj reason off pos0 k →
     ∃ (v : Value) (M' : Mem),
       runFuel flatValidateCalls (flatValidateBodyLoopBudget (ps.length - k)) flatValidateBodyBody s
         = some (.ret (some v) M') ∧
       FlatValidateBodyExit mem0 next bs ps pos0 reason off xj k v M'
+
+private theorem step_of (s : State) (name : String) (b : Block) (s' : State)
+    (hpc : s.pc = name)
+    (hfind : flatValidateBodyBody.findBlock name = some b)
+    (hbody : denoteCode flatValidateCalls b.instrs s = some s') :
+    step flatValidateCalls flatValidateBodyBody s = execTerm s' b.term := by
+  simp [step, hpc, hfind, hbody]
+
+private theorem runFuel_jump_succ {calls : Calls} {f : Function} {s e : State}
+    (hstep : step calls f s = .jump e) (k : Nat) :
+    runFuel calls (k + 1) f s = runFuel calls k f e := by
+  simp [runFuel, hstep]
+
+private theorem ult_ofNat64 (x y : Nat) (hx : x < 2 ^ 64) (hy : y < 2 ^ 64) (h : x < y) :
+    BitVec.ult (BitVec.ofNat 64 x) (BitVec.ofNat 64 y) = true := by
+  rw [BitVec.ult, BitVec.toNat_ofNat, BitVec.toNat_ofNat,
+    Nat.mod_eq_of_lt hx, Nat.mod_eq_of_lt hy]
+  exact decide_eq_true h
+
+private theorem icmp_ult_ofNat64 (x y : Nat) (hx : x < 2 ^ 64) (hy : y < 2 ^ 64) (h : x < y) :
+    evalICmp .ult (BitVec.ofNat 64 x) (BitVec.ofNat 64 y) = (1 : BitVec 1) := by
+  simp only [evalICmp]
+  rw [ult_ofNat64 x y hx hy h]
+  rfl
+
+private theorem ofNat64_add (x y : Nat) :
+    BitVec.ofNat 64 ((BitVec.ofNat 64 x + BitVec.ofNat 64 y).toNat) = BitVec.ofNat 64 (x + y) := by
+  rw [BitVec.ofNat_add_ofNat, BitVec.ofNat_toNat, BitVec.setWidth_eq]
+
+private theorem icmp_ult_ofNat64_false (x y : Nat) (hx : x < 2 ^ 64) (hy : y < 2 ^ 64)
+    (h : ¬ x < y) :
+    evalICmp .ult (BitVec.ofNat 64 x) (BitVec.ofNat 64 y) = (0 : BitVec 1) := by
+  have hult : BitVec.ult (BitVec.ofNat 64 x) (BitVec.ofNat 64 y) = false := by
+    rw [BitVec.ult, BitVec.toNat_ofNat, BitVec.toNat_ofNat,
+      Nat.mod_eq_of_lt hx, Nat.mod_eq_of_lt hy]
+    exact decide_eq_false h
+  simp only [evalICmp]
+  rw [hult]
+  rfl
+
+/-- The entry step fits beside the loop's budget at every cursor the loop
+starts from: the loop's own remaining budget plus the entry's one control step is
+within the body's budget. -/
+theorem flatValidateBody_budget_le {n k : Nat} (hk : k ≤ n) :
+    flatValidateBodyLoopBudget (n - k) + 1 ≤ flatValidateBodyBudget n := by
+  unfold flatValidateBodyBudget flatValidateBodyLoopBudget
+  omega
+
+/-- **Entry seating.**  The pinned entry block's four instructions and its
+conditional jump reach the loop head: the cursor read `%0 = k0`, the added
+`%pos0 + %len`, the unsigned compare, and the `while.body` edge with `pre = entry`.
+The third conjunct lifts the one-step prefix to every continuation's fuel. -/
+theorem flatValidateBody_entry
+    (mem : Mem) (next : Nat) (bs : List UInt8) (ps : List Nat)
+    (p xp xj reason off pos0 k0 : Nat)
+    (hxj : readBytes mem xj 8 = some (wordBytes 8 k0))
+    (hk0 : k0 < 2 ^ 64)
+    (hps : ps.length < 2 ^ 63)
+    (hxjnext : RegionsApart xj 8 next 4)
+    (hk : k0 < ps.length) :
+    ∃ s' : State,
+      step flatValidateCalls flatValidateBodyBody
+        (stagedState flatValidateBodyBody
+          [.ptr p, .int 64 (BitVec.ofNat 64 bs.length), .ptr xp, .ptr xj,
+           .int 64 (BitVec.ofNat 64 ps.length), .int 64 (BitVec.ofNat 64 pos0),
+           .ptr reason, .ptr off]
+          (flatValidateBodyStagedMem mem next) next) = .jump s' ∧
+      FlatValidateBodyHead mem bs ps p xp xj reason off pos0 next 0 k0 s' ∧
+      (∀ k, runFuel flatValidateCalls (k + 1) flatValidateBodyBody
+        (stagedState flatValidateBodyBody
+          [.ptr p, .int 64 (BitVec.ofNat 64 bs.length), .ptr xp, .ptr xj,
+           .int 64 (BitVec.ofNat 64 ps.length), .int 64 (BitVec.ofNat 64 pos0),
+           .ptr reason, .ptr off]
+          (flatValidateBodyStagedMem mem next) next) =
+        runFuel flatValidateCalls k flatValidateBodyBody s') := by
+  have hread : readBytes (flatValidateBodyStagedMem mem next) xj 8 = some (wordBytes 8 k0) := by
+    unfold flatValidateBodyStagedMem
+    rcases hxjnext with h | h
+    · rw [readBytes_writeBytes_below mem (wordBytes 4 0) 8 xj next h]
+      exact hxj
+    · rw [JsonEntrySteps.readBytes_writeBytes_above mem (wordBytes 4 0) 8 xj next
+        (by simpa [wordBytes, natToBytes_length] using h)]
+      exact hxj
+  have hload : loadValue (flatValidateBodyStagedMem mem next) (.int 64) xj
+      = some (.int 64 (BitVec.ofNat 64 k0)) := by
+    have hl := JsonEntrySteps.loadValue_i64 (flatValidateBodyStagedMem mem next) xj
+      (BitVec.ofNat 64 k0) ?_
+    · exact hl
+    · rw [JsonEntrySteps.toNat_ofNat64 k0 hk0]
+      exact hread
+  let st : State := stagedState flatValidateBodyBody
+          [.ptr p, .int 64 (BitVec.ofNat 64 bs.length), .ptr xp, .ptr xj,
+           .int 64 (BitVec.ofNat 64 ps.length), .int 64 (BitVec.ofNat 64 pos0),
+           .ptr reason, .ptr off]
+          (flatValidateBodyStagedMem mem next) next
+  have hstenv : st.env = [("%p", .ptr p), ("%len", .int 64 (BitVec.ofNat 64 bs.length)),
+      ("%xp", .ptr xp), ("%xj", .ptr xj),
+      ("%nxp", .int 64 (BitVec.ofNat 64 ps.length)),
+      ("%pos0", .int 64 (BitVec.ofNat 64 pos0)),
+      ("%reason", .ptr reason), ("%off", .ptr off)] := rfl
+  have hstpc : st.pc = "entry" := rfl
+  have hstnext : st.next = next := rfl
+  have hstmem : st.mem = flatValidateBodyStagedMem mem next := rfl
+  have hstpre : st.pre = none := rfl
+  let v0 : Value := .int 64 (BitVec.ofNat 64 k0)
+  let vadd : Value := .int 64 (BitVec.ofNat 64 (pos0 + bs.length))
+  let vcmp : Value := .int 1 (evalICmp .ult (BitVec.ofNat 64 k0) (BitVec.ofNat 64 ps.length))
+  let s1 : State := { st with env := ("%lo", .ptr st.next) :: st.env,
+                              next := st.next + (Ty.int 32).sizeBytes }
+  let s2 : State := s1.bind "%0" v0
+  let s3 : State := s2.bind "%add" vadd
+  let s4 : State := s3.bind "%cmp266" vcmp
+  let s' : State := { s4 with pc := "while.body", pre := some "entry" }
+  have h1 : evalInstr flatValidateCalls st (.alloca "%lo" (Ty.int 32) 0) = some s1 := rfl
+  have hlookXj : lookupName s1.env "%xj" = some (.ptr xj) := by
+    simp only [s1, hstenv, State.bind]
+    repeat rw [lookupName_cons_ne _ _ (by decide)]
+    rw [lookupName_cons_self]
+  have hopXj : evalOperand s1 (.reg "%xj") = some (.ptr xj) := by
+    simp [evalOperand, hlookXj]
+  have hload' : loadValue s1.mem (.int 64) xj = some v0 := by
+    simpa only [s1, hstmem, v0] using hload
+  have h2 : evalInstr flatValidateCalls s1 (.load "%0" (Ty.int 64) (.reg "%xj")) = some s2 := by
+    rw [LeanLLVM.Refinement.BlockSemantics.evalInstr_load hopXj hload']
+  have hlkPos0 : lookupName s2.env "%pos0" = some (.int 64 (BitVec.ofNat 64 pos0)) := by
+    simp only [s2, s1, hstenv, State.bind]
+    repeat rw [lookupName_cons_ne _ _ (by decide)]
+    rw [lookupName_cons_self]
+  have hopPos0 : evalOperand s2 (.reg "%pos0") = some (.int 64 (BitVec.ofNat 64 pos0)) := by
+    simp [evalOperand, hlkPos0]
+  have hlkLen : lookupName s2.env "%len" = some (.int 64 (BitVec.ofNat 64 bs.length)) := by
+    simp only [s2, s1, hstenv, State.bind]
+    repeat rw [lookupName_cons_ne _ _ (by decide)]
+    rw [lookupName_cons_self]
+  have hopLen : evalOperand s2 (.reg "%len")
+      = some (.int 64 (BitVec.ofNat 64 bs.length)) := by
+    simp [evalOperand, hlkLen]
+  have hr : evalBinopNat .add 64 (BitVec.ofNat 64 pos0).toNat
+      (BitVec.ofNat 64 bs.length).toNat
+      = some ((BitVec.ofNat 64 pos0 + BitVec.ofNat 64 bs.length).toNat) := by
+    simp [evalBinopNat, evalBinop]
+  have h3 : evalInstr flatValidateCalls s2
+      (.binop "%add" .add 64 (.reg "%pos0") (.reg "%len")) = some s3 := by
+    rw [LeanLLVM.Refinement.BlockSemantics.evalInstr_binop hopPos0 hopLen hr]
+    simp only [s3, State.bind, vadd, ofNat64_add]
+  have hlk0 : lookupName s3.env "%0" = some v0 := by
+    simp only [s3, s2, s1, hstenv, State.bind]
+    repeat rw [lookupName_cons_ne _ _ (by decide)]
+    rw [lookupName_cons_self]
+  have hop0 : evalOperand s3 (.reg "%0") = some v0 := by
+    simp [evalOperand, hlk0]
+  have hlkNxp : lookupName s3.env "%nxp"
+      = some (.int 64 (BitVec.ofNat 64 ps.length)) := by
+    simp only [s3, s2, s1, hstenv, State.bind]
+    repeat rw [lookupName_cons_ne _ _ (by decide)]
+    rw [lookupName_cons_self]
+  have hopNxp : evalOperand s3 (.reg "%nxp")
+      = some (.int 64 (BitVec.ofNat 64 ps.length)) := by
+    simp [evalOperand, hlkNxp]
+  have h4 : evalInstr flatValidateCalls s3
+      (.icmp "%cmp266" .ult 64 (.reg "%0") (.reg "%nxp")) = some s4 := by
+    rw [LeanLLVM.Refinement.BlockSemantics.evalInstr_icmp hop0 hopNxp]
+  have hlkCmp : lookupName s4.env "%cmp266" = some vcmp := by
+    simp only [s4, s3, s2, s1, hstenv, hstnext, State.bind]
+    repeat rw [lookupName_cons_ne _ _ (by decide)]
+    rw [lookupName_cons_self]
+  have hlkAdd4 : lookupName s4.env "%add" = some vadd := by
+    simp only [s4, s3, s2, s1, hstenv, hstnext, State.bind]
+    repeat rw [lookupName_cons_ne _ _ (by decide)]
+    rw [lookupName_cons_self]
+  have hlk0_4 : lookupName s4.env "%0" = some v0 := by
+    simp only [s4, s3, s2, s1, hstenv, hstnext, State.bind]
+    repeat rw [lookupName_cons_ne _ _ (by decide)]
+    rw [lookupName_cons_self]
+  have hlkXp4 : lookupName s4.env "%xp" = some (.ptr xp) := by
+    simp only [s4, s3, s2, s1, hstenv, hstnext, State.bind]
+    repeat rw [lookupName_cons_ne _ _ (by decide)]
+    rw [lookupName_cons_self]
+  have hlkP4 : lookupName s4.env "%p" = some (.ptr p) := by
+    simp only [s4, s3, s2, s1, hstenv, hstnext, State.bind]
+    repeat rw [lookupName_cons_ne _ _ (by decide)]
+    rw [lookupName_cons_self]
+  have hlkPos4 : lookupName s4.env "%pos0" = some (.int 64 (BitVec.ofNat 64 pos0)) := by
+    simp only [s4, s3, s2, s1, hstenv, hstnext, State.bind]
+    repeat rw [lookupName_cons_ne _ _ (by decide)]
+    rw [lookupName_cons_self]
+  have hlkLen4 : lookupName s4.env "%len" = some (.int 64 (BitVec.ofNat 64 bs.length)) := by
+    simp only [s4, s3, s2, s1, hstenv, hstnext, State.bind]
+    repeat rw [lookupName_cons_ne _ _ (by decide)]
+    rw [lookupName_cons_self]
+  have hlkNxp4 : lookupName s4.env "%nxp" = some (.int 64 (BitVec.ofNat 64 ps.length)) := by
+    simp only [s4, s3, s2, s1, hstenv, hstnext, State.bind]
+    repeat rw [lookupName_cons_ne _ _ (by decide)]
+    rw [lookupName_cons_self]
+  have hlkXj4 : lookupName s4.env "%xj" = some (.ptr xj) := by
+    simp only [s4, s3, s2, s1, hstenv, hstnext, State.bind]
+    repeat rw [lookupName_cons_ne _ _ (by decide)]
+    rw [lookupName_cons_self]
+  have hlkReason4 : lookupName s4.env "%reason" = some (.ptr reason) := by
+    simp only [s4, s3, s2, s1, hstenv, hstnext, State.bind]
+    repeat rw [lookupName_cons_ne _ _ (by decide)]
+    rw [lookupName_cons_self]
+  have hlkOff4 : lookupName s4.env "%off" = some (.ptr off) := by
+    simp only [s4, s3, s2, s1, hstenv, hstnext, State.bind]
+    repeat rw [lookupName_cons_ne _ _ (by decide)]
+    rw [lookupName_cons_self]
+  have hlkLo4 : lookupName s4.env "%lo" = some (.ptr next) := by
+    simp only [s4, s3, s2, s1, hstenv, hstnext, State.bind]
+    repeat rw [lookupName_cons_ne _ _ (by decide)]
+    rw [lookupName_cons_self]
+  have hcode : denoteCode flatValidateCalls flatValidateBodyEntryInstrs st = some s4 := by
+    rw [show flatValidateBodyEntryInstrs =
+        Instr.alloca "%lo" (Ty.int 32) 0 ::
+        Instr.load "%0" (Ty.int 64) (.reg "%xj") ::
+        Instr.binop "%add" .add 64 (.reg "%pos0") (.reg "%len") ::
+        [Instr.icmp "%cmp266" .ult 64 (.reg "%0") (.reg "%nxp")] from rfl]
+    rw [JsonEntrySteps.denoteCode_cons_of flatValidateCalls _ _ _ _ h1,
+        JsonEntrySteps.denoteCode_cons_of flatValidateCalls _ _ _ _ h2,
+        JsonEntrySteps.denoteCode_cons_of flatValidateCalls _ _ _ _ h3,
+        JsonEntrySteps.denoteCode_cons_of flatValidateCalls _ _ _ _ h4]
+    rfl
+  have hfind := JsonTapeValidateIR.flatValidateBody_findBlock_entry
+  have hstep : step flatValidateCalls flatValidateBodyBody st = .jump s' := by
+    rw [step_of st "entry"
+      ⟨"entry", flatValidateBodyEntryInstrs,
+        Term.condbr (Operand.reg "%cmp266") "while.body" "cleanup134"⟩ s4 rfl hfind hcode]
+    have hlook : evalOperand s4 (.reg "%cmp266") = some vcmp := by
+      simp [evalOperand, hlkCmp]
+    have hbit : evalICmp .ult (BitVec.ofNat 64 k0) (BitVec.ofNat 64 ps.length) = (1 : BitVec 1) :=
+      icmp_ult_ofNat64 k0 ps.length hk0 (lt_trans hps (by decide)) hk
+    have hv : vcmp = .int 1 (1 : BitVec 1) := by
+      simp [vcmp, hbit]
+    simp only [execTerm]
+    rw [hlook, hv]
+    rfl
+  refine ⟨s', hstep, ?_, ?_⟩
+  · refine ⟨rfl, ?_, ?_, Or.inl ⟨rfl, hlk0_4⟩, hlkAdd4, hlkXp4, hlkP4, hlkPos4,
+      hlkLen4, hlkNxp4, hlkXj4, hlkReason4, hlkOff4, hlkLo4, Nat.le_of_lt hk⟩
+    · simp [s', s4, s3, s2, s1, hstmem, State.bind, flatValidateBodyStagedMem]
+    · simp [s', s4, s3, s2, s1, hstnext, State.bind]
+      rfl
+  · intro k
+    exact runFuel_jump_succ hstep k
+
+/-- **The stop branch's exit.**  When the script's position list is exhausted at
+the caller's cursor (`ps.length ≤ k0`), the entry block jumps to `cleanup134`; its
+two `phi`s select `%0` and `1` from `entry`, the i64 store writes the cursor word
+at `%xj`, and the body returns `1`.  The exit is the model's accept, with the
+stored cursor and the frame over the cursor and the staged slot. -/
+theorem flatValidateBody_entry_stop
+    (mem : Mem) (next : Nat) (bs : List UInt8) (ps : List Nat)
+    (p xp xj reason off pos0 k0 : Nat)
+    (hxj : readBytes mem xj 8 = some (wordBytes 8 k0))
+    (hk0 : k0 < 2 ^ 64)
+    (hps : ps.length < 2 ^ 63)
+    (hxjnext : RegionsApart xj 8 next 4)
+    (hle : ps.length ≤ k0) :
+    ∃ M' : Mem,
+      runFuel flatValidateCalls (flatValidateBodyBudget ps.length) flatValidateBodyBody
+        (stagedState flatValidateBodyBody
+          [.ptr p, .int 64 (BitVec.ofNat 64 bs.length), .ptr xp, .ptr xj,
+           .int 64 (BitVec.ofNat 64 ps.length), .int 64 (BitVec.ofNat 64 pos0),
+           .ptr reason, .ptr off]
+          (flatValidateBodyStagedMem mem next) next) =
+        some (.ret (some (.int 32 1)) M') ∧
+      M' = writeBytes (flatValidateBodyStagedMem mem next) xj (wordBytes 8 k0) ∧
+      FlatValidateBodyExit mem next bs ps pos0 reason off xj k0 (.int 32 1) M' := by
+  have hread : readBytes (flatValidateBodyStagedMem mem next) xj 8 = some (wordBytes 8 k0) := by
+    unfold flatValidateBodyStagedMem
+    rcases hxjnext with h | h
+    · rw [readBytes_writeBytes_below mem (wordBytes 4 0) 8 xj next h]
+      exact hxj
+    · rw [JsonEntrySteps.readBytes_writeBytes_above mem (wordBytes 4 0) 8 xj next
+        (by simpa [wordBytes, natToBytes_length] using h)]
+      exact hxj
+  have hload : loadValue (flatValidateBodyStagedMem mem next) (.int 64) xj
+      = some (.int 64 (BitVec.ofNat 64 k0)) := by
+    have hl := JsonEntrySteps.loadValue_i64 (flatValidateBodyStagedMem mem next) xj
+      (BitVec.ofNat 64 k0) ?_
+    · exact hl
+    · rw [JsonEntrySteps.toNat_ofNat64 k0 hk0]
+      exact hread
+  let st : State := stagedState flatValidateBodyBody
+          [.ptr p, .int 64 (BitVec.ofNat 64 bs.length), .ptr xp, .ptr xj,
+           .int 64 (BitVec.ofNat 64 ps.length), .int 64 (BitVec.ofNat 64 pos0),
+           .ptr reason, .ptr off]
+          (flatValidateBodyStagedMem mem next) next
+  have hstenv : st.env = [("%p", .ptr p), ("%len", .int 64 (BitVec.ofNat 64 bs.length)),
+      ("%xp", .ptr xp), ("%xj", .ptr xj),
+      ("%nxp", .int 64 (BitVec.ofNat 64 ps.length)),
+      ("%pos0", .int 64 (BitVec.ofNat 64 pos0)),
+      ("%reason", .ptr reason), ("%off", .ptr off)] := rfl
+  have hstpc : st.pc = "entry" := rfl
+  have hstnext : st.next = next := rfl
+  have hstmem : st.mem = flatValidateBodyStagedMem mem next := rfl
+  have hstpre : st.pre = none := rfl
+  let v0 : Value := .int 64 (BitVec.ofNat 64 k0)
+  let vadd : Value := .int 64 (BitVec.ofNat 64 (pos0 + bs.length))
+  let vcmp : Value := .int 1 (evalICmp .ult (BitVec.ofNat 64 k0) (BitVec.ofNat 64 ps.length))
+  let s1 : State := { st with env := ("%lo", .ptr st.next) :: st.env,
+                              next := st.next + (Ty.int 32).sizeBytes }
+  let s2 : State := s1.bind "%0" v0
+  let s3 : State := s2.bind "%add" vadd
+  let s4 : State := s3.bind "%cmp266" vcmp
+  have h1 : evalInstr flatValidateCalls st (.alloca "%lo" (Ty.int 32) 0) = some s1 := rfl
+  have hlookXj : lookupName s1.env "%xj" = some (.ptr xj) := by
+    simp only [s1, hstenv, State.bind]
+    repeat rw [lookupName_cons_ne _ _ (by decide)]
+    rw [lookupName_cons_self]
+  have hopXj : evalOperand s1 (.reg "%xj") = some (.ptr xj) := by
+    simp [evalOperand, hlookXj]
+  have hload' : loadValue s1.mem (.int 64) xj = some v0 := by
+    simpa only [s1, hstmem, v0] using hload
+  have h2 : evalInstr flatValidateCalls s1 (.load "%0" (Ty.int 64) (.reg "%xj")) = some s2 := by
+    rw [LeanLLVM.Refinement.BlockSemantics.evalInstr_load hopXj hload']
+  have hlkPos0 : lookupName s2.env "%pos0" = some (.int 64 (BitVec.ofNat 64 pos0)) := by
+    simp only [s2, s1, hstenv, State.bind]
+    repeat rw [lookupName_cons_ne _ _ (by decide)]
+    rw [lookupName_cons_self]
+  have hopPos0 : evalOperand s2 (.reg "%pos0") = some (.int 64 (BitVec.ofNat 64 pos0)) := by
+    simp [evalOperand, hlkPos0]
+  have hlkLen : lookupName s2.env "%len" = some (.int 64 (BitVec.ofNat 64 bs.length)) := by
+    simp only [s2, s1, hstenv, State.bind]
+    repeat rw [lookupName_cons_ne _ _ (by decide)]
+    rw [lookupName_cons_self]
+  have hopLen : evalOperand s2 (.reg "%len")
+      = some (.int 64 (BitVec.ofNat 64 bs.length)) := by
+    simp [evalOperand, hlkLen]
+  have hr : evalBinopNat .add 64 (BitVec.ofNat 64 pos0).toNat
+      (BitVec.ofNat 64 bs.length).toNat
+      = some ((BitVec.ofNat 64 pos0 + BitVec.ofNat 64 bs.length).toNat) := by
+    simp [evalBinopNat, evalBinop]
+  have h3 : evalInstr flatValidateCalls s2
+      (.binop "%add" .add 64 (.reg "%pos0") (.reg "%len")) = some s3 := by
+    rw [LeanLLVM.Refinement.BlockSemantics.evalInstr_binop hopPos0 hopLen hr]
+    simp only [s3, State.bind, vadd, ofNat64_add]
+  have hlk0 : lookupName s3.env "%0" = some v0 := by
+    simp only [s3, s2, s1, hstenv, State.bind]
+    repeat rw [lookupName_cons_ne _ _ (by decide)]
+    rw [lookupName_cons_self]
+  have hop0 : evalOperand s3 (.reg "%0") = some v0 := by
+    simp [evalOperand, hlk0]
+  have hlkNxp : lookupName s3.env "%nxp"
+      = some (.int 64 (BitVec.ofNat 64 ps.length)) := by
+    simp only [s3, s2, s1, hstenv, State.bind]
+    repeat rw [lookupName_cons_ne _ _ (by decide)]
+    rw [lookupName_cons_self]
+  have hopNxp : evalOperand s3 (.reg "%nxp")
+      = some (.int 64 (BitVec.ofNat 64 ps.length)) := by
+    simp [evalOperand, hlkNxp]
+  have h4 : evalInstr flatValidateCalls s3
+      (.icmp "%cmp266" .ult 64 (.reg "%0") (.reg "%nxp")) = some s4 := by
+    rw [LeanLLVM.Refinement.BlockSemantics.evalInstr_icmp hop0 hopNxp]
+  have hlkCmp : lookupName s4.env "%cmp266" = some vcmp := by
+    simp only [s4, s3, s2, s1, hstenv, hstnext, State.bind]
+    repeat rw [lookupName_cons_ne _ _ (by decide)]
+    rw [lookupName_cons_self]
+  have hlkAdd4 : lookupName s4.env "%add" = some vadd := by
+    simp only [s4, s3, s2, s1, hstenv, hstnext, State.bind]
+    repeat rw [lookupName_cons_ne _ _ (by decide)]
+    rw [lookupName_cons_self]
+  have hlk0_4 : lookupName s4.env "%0" = some v0 := by
+    simp only [s4, s3, s2, s1, hstenv, hstnext, State.bind]
+    repeat rw [lookupName_cons_ne _ _ (by decide)]
+    rw [lookupName_cons_self]
+  have hlkXp4 : lookupName s4.env "%xp" = some (.ptr xp) := by
+    simp only [s4, s3, s2, s1, hstenv, hstnext, State.bind]
+    repeat rw [lookupName_cons_ne _ _ (by decide)]
+    rw [lookupName_cons_self]
+  have hlkP4 : lookupName s4.env "%p" = some (.ptr p) := by
+    simp only [s4, s3, s2, s1, hstenv, hstnext, State.bind]
+    repeat rw [lookupName_cons_ne _ _ (by decide)]
+    rw [lookupName_cons_self]
+  have hlkPos4 : lookupName s4.env "%pos0" = some (.int 64 (BitVec.ofNat 64 pos0)) := by
+    simp only [s4, s3, s2, s1, hstenv, hstnext, State.bind]
+    repeat rw [lookupName_cons_ne _ _ (by decide)]
+    rw [lookupName_cons_self]
+  have hlkLen4 : lookupName s4.env "%len" = some (.int 64 (BitVec.ofNat 64 bs.length)) := by
+    simp only [s4, s3, s2, s1, hstenv, hstnext, State.bind]
+    repeat rw [lookupName_cons_ne _ _ (by decide)]
+    rw [lookupName_cons_self]
+  have hlkNxp4 : lookupName s4.env "%nxp" = some (.int 64 (BitVec.ofNat 64 ps.length)) := by
+    simp only [s4, s3, s2, s1, hstenv, hstnext, State.bind]
+    repeat rw [lookupName_cons_ne _ _ (by decide)]
+    rw [lookupName_cons_self]
+  have hlkXj4 : lookupName s4.env "%xj" = some (.ptr xj) := by
+    simp only [s4, s3, s2, s1, hstenv, hstnext, State.bind]
+    repeat rw [lookupName_cons_ne _ _ (by decide)]
+    rw [lookupName_cons_self]
+  have hlkReason4 : lookupName s4.env "%reason" = some (.ptr reason) := by
+    simp only [s4, s3, s2, s1, hstenv, hstnext, State.bind]
+    repeat rw [lookupName_cons_ne _ _ (by decide)]
+    rw [lookupName_cons_self]
+  have hlkOff4 : lookupName s4.env "%off" = some (.ptr off) := by
+    simp only [s4, s3, s2, s1, hstenv, hstnext, State.bind]
+    repeat rw [lookupName_cons_ne _ _ (by decide)]
+    rw [lookupName_cons_self]
+  have hlkLo4 : lookupName s4.env "%lo" = some (.ptr next) := by
+    simp only [s4, s3, s2, s1, hstenv, hstnext, State.bind]
+    repeat rw [lookupName_cons_ne _ _ (by decide)]
+    rw [lookupName_cons_self]
+  have hcode : denoteCode flatValidateCalls flatValidateBodyEntryInstrs st = some s4 := by
+    rw [show flatValidateBodyEntryInstrs =
+        Instr.alloca "%lo" (Ty.int 32) 0 ::
+        Instr.load "%0" (Ty.int 64) (.reg "%xj") ::
+        Instr.binop "%add" .add 64 (.reg "%pos0") (.reg "%len") ::
+        [Instr.icmp "%cmp266" .ult 64 (.reg "%0") (.reg "%nxp")] from rfl]
+    rw [JsonEntrySteps.denoteCode_cons_of flatValidateCalls _ _ _ _ h1,
+        JsonEntrySteps.denoteCode_cons_of flatValidateCalls _ _ _ _ h2,
+        JsonEntrySteps.denoteCode_cons_of flatValidateCalls _ _ _ _ h3,
+        JsonEntrySteps.denoteCode_cons_of flatValidateCalls _ _ _ _ h4]
+    rfl
+  have hfind := JsonTapeValidateIR.flatValidateBody_findBlock_entry
+  let s5 : State := { s4 with pc := "cleanup134", pre := some "entry" }
+  have hstep1 : step flatValidateCalls flatValidateBodyBody st = .jump s5 := by
+    rw [step_of st "entry"
+      ⟨"entry", flatValidateBodyEntryInstrs,
+        Term.condbr (Operand.reg "%cmp266") "while.body" "cleanup134"⟩ s4 rfl hfind hcode]
+    have hlook : evalOperand s4 (.reg "%cmp266") = some vcmp := by
+      simp [evalOperand, hlkCmp]
+    have hbit0 : evalICmp .ult (BitVec.ofNat 64 k0) (BitVec.ofNat 64 ps.length)
+        = (0 : BitVec 1) :=
+      icmp_ult_ofNat64_false k0 ps.length hk0 (lt_trans hps (by decide))
+        (Nat.not_lt.mpr hle)
+    have hv : vcmp = .int 1 (0 : BitVec 1) := by
+      simp [vcmp, hbit0]
+    simp only [execTerm]
+    rw [hlook, hv]
+    rfl
+  let pd : List (String × Value) :=
+    [("%inc.lcssa288.sink", v0), ("%retval.7", .int 32 (1 : BitVec 32))]
+  let s6 : State := s5.bindAll pd
+  let M' : Mem := writeBytes (flatValidateBodyStagedMem mem next) xj (wordBytes 8 k0)
+  let s7 : State := { s6 with mem := M' }
+  have hop0_5 : evalOperand s5 (.reg "%0") = some v0 := by
+    have h : lookupName s5.env "%0" = some v0 := by simpa [s5] using hlk0_4
+    simp [evalOperand, h]
+  have hsel1 : phiSelect s5
+      [("entry", Operand.reg "%0"),
+       ("cleanup134.sink.split", Operand.reg "%inc.lcssa288.sink.ph"),
+       ("while.body", Operand.reg "%k.0267"),
+       ("cleanup131", Operand.reg "%k.7")] = some v0 := by
+    simp [phiSelect, phiIncoming, s5, hop0_5]
+  have hsel2 : phiSelect s5
+      [("entry", Operand.imm (Const.int 32 0x00000001#32)),
+       ("cleanup134.sink.split", Operand.imm (Const.int 32 0x00000000#32)),
+       ("cleanup131", Operand.imm (Const.int 32 0x00000001#32)),
+       ("while.body", Operand.imm (Const.int 32 0x00000001#32))] = some (.int 32 (1 : BitVec 32)) := by
+    simp [phiSelect, phiIncoming, s5, evalOperand, Const.toValue]
+  have hInc : lookupName s6.env "%inc.lcssa288.sink" = some v0 := by
+    simp only [s6, s5, pd, State.bindAll, State.bind, s4, s3, s2, s1, hstenv, hstnext]
+    repeat rw [lookupName_cons_ne _ _ (by decide)]
+    rw [lookupName_cons_self]
+  have hopInc : evalOperand s6 (.reg "%inc.lcssa288.sink") = some v0 := by
+    simp [evalOperand, hInc]
+  have hXj6 : lookupName s6.env "%xj" = some (.ptr xj) := by
+    simp only [s6, s5, pd, State.bindAll, State.bind, s4, s3, s2, s1, hstenv, hstnext]
+    repeat rw [lookupName_cons_ne _ _ (by decide)]
+    rw [lookupName_cons_self]
+  have hopXj6 : evalOperand s6 (.reg "%xj") = some (.ptr xj) := by
+    simp [evalOperand, hXj6]
+  have hs : storeValue s6 (.int 64) v0 xj = some s7 := by
+    simp only [storeValue, v0, s7, M', JsonEntrySteps.toNat_ofNat64 k0 hk0,
+      Nat.reduceAdd, Nat.reduceDiv, wordBytes]
+    simp [s6, s5, s4, s3, s2, s1, pd, State.bindAll, State.bind, st, stagedState,
+      flatValidateBodyStagedMem]
+  have hstoreEval : evalInstr flatValidateCalls s6
+      (.store (Ty.int 64) (Operand.reg "%inc.lcssa288.sink") (Operand.reg "%xj")) = some s7 :=
+    LeanLLVM.Refinement.BlockSemantics.evalInstr_store hopInc hopXj6 hs
+  have hstoreEval' : evalInstr flatValidateCalls
+      ((s5.bind "%inc.lcssa288.sink" v0).bind "%retval.7" (.int 32 (1 : BitVec 32)))
+      (Instr.store (Ty.int 64) (Operand.reg "%inc.lcssa288.sink") (Operand.reg "%xj")) = some s7 := by
+    simpa [s6, pd, State.bindAll] using hstoreEval
+  have hcode2 : denoteCode flatValidateCalls flatValidateBodyCleanup134Instrs s5 = some s7 := by
+    rw [show flatValidateBodyCleanup134Instrs =
+        Instr.phi "%inc.lcssa288.sink" (Ty.int 64)
+          [("entry", Operand.reg "%0"),
+           ("cleanup134.sink.split", Operand.reg "%inc.lcssa288.sink.ph"),
+           ("while.body", Operand.reg "%k.0267"),
+           ("cleanup131", Operand.reg "%k.7")] ::
+        Instr.phi "%retval.7" (Ty.int 32)
+          [("entry", Operand.imm (Const.int 32 0x00000001#32)),
+           ("cleanup134.sink.split", Operand.imm (Const.int 32 0x00000000#32)),
+           ("cleanup131", Operand.imm (Const.int 32 0x00000001#32)),
+           ("while.body", Operand.imm (Const.int 32 0x00000001#32))] ::
+        [Instr.store (Ty.int 64) (Operand.reg "%inc.lcssa288.sink") (Operand.reg "%xj")] from rfl]
+    simp only [denoteCode, denoteRun, hsel1, hsel2, hstoreEval', List.nil_append,
+      List.cons_append, State.bindAll]
+  have hfind134 := JsonTapeValidateIR.flatValidateBody_findBlock_cleanup134
+  have hstep2 : step flatValidateCalls flatValidateBodyBody s5 = .ret (some (.int 32 1)) s7 := by
+    rw [step_of s5 "cleanup134"
+      ⟨"cleanup134", flatValidateBodyCleanup134Instrs,
+        Term.ret (Ty.int 32) (some (Operand.reg "%retval.7"))⟩ s7 rfl hfind134 hcode2]
+    have hRet : lookupName s7.env "%retval.7" = some (.int 32 (1 : BitVec 32)) := by
+      simp only [s7, s6, s5, pd, State.bindAll, State.bind, s4, s3, s2, s1, hstenv, hstnext]
+      repeat rw [lookupName_cons_ne _ _ (by decide)]
+      rw [lookupName_cons_self]
+    have hret : evalOperand s7 (.reg "%retval.7") = some (.int 32 (1 : BitVec 32)) := by
+      simp [evalOperand, hRet]
+    simp only [execTerm]
+    rw [hret]
+  have hr2 : runFuel flatValidateCalls 2 flatValidateBodyBody st = some (.ret (some (.int 32 1)) M') := by
+    simp only [runFuel, hstep1, hstep2, s7]
+  have hbudget : 2 ≤ flatValidateBodyBudget ps.length := by
+    unfold flatValidateBodyBudget flatValidateBodyLoopBudget
+    omega
+  refine ⟨M', runFuel_mono_le hbudget hr2, rfl, ?_⟩
+  refine FlatValidateBodyExit.accept M' ?_ ?_ ?_
+  · simp [validatePositions, List.drop_eq_nil_of_le hle]
+  · have h := readBytes_writeBytes_same (flatValidateBodyStagedMem mem next) (wordBytes 8 k0) (addr := xj)
+    simpa [M', validateCursor, List.drop_eq_nil_of_le hle, wordBytes, natToBytes_length]
+      using h
+  · unfold M'
+    have hstage : UnchangedOutside mem (writeBytes mem next (wordBytes 4 0))
+        [(xj, 8), (next, 4)] :=
+      UnchangedOutside.write_le (w := 4) (UnchangedOutside.refl' mem _)
+        ⟨(next, 4), by simp, Nat.le_refl next,
+          by simp [wordBytes, natToBytes_length]⟩
+        (bs := wordBytes 4 0) (by simp [wordBytes, natToBytes_length])
+    rw [flatValidateBodyStagedMem]
+    exact UnchangedOutside.write_le (w := 8) hstage
+      ⟨(xj, 8), by simp, Nat.le_refl xj,
+        by simp [wordBytes, natToBytes_length]⟩
+      (bs := wordBytes 8 k0) (by simp [wordBytes, natToBytes_length])
+/-! ### The lowering tie and the trust boundary
+
+`flatValidateBodyBody` is the first function of `validateSrc`, the committed text of
+`probes/install/ir/json-tape-validate.ll`; the `#guard` in `JsonTapeValidateIR`
+holds `(parseModule validateSrc).toOption.map (fun m => m.functions) =
+some [flatValidateBodyBody, flatHex4Body]` at build time — `#guard` is an
+elaboration-time evaluation, not a kernel check — so the theorems here are about
+the fixture's text as build-time-tied to the AST the definitions name.
+
+That fixture is the **lowered** emission: `kernel/json/tape_flat_walk.c` at
+`dcfcb07` (source sha256 `67375b89…d58601`), clang 21.1.8, the recorded flags,
+`opt -S -passes=lower-switch`, then extraction and textual normalisation by
+`json-tape-validate.strip.tsv` (83 data rows) and
+`json-tape-validate.rewrites.tsv` (no rows — this unit rewrites nothing).  The two
+tables are data applied by the capture and derivation; they are not
+kernel-checked.
+
+The captured body's two `switch` instructions appear in the pinned fixture as
+compare chains.  `switchLowering_i8` and `switchLowering_i32` say the recorded
+emitted arm tables (`emittedSimpleDispatch`, `emittedSurrogateDispatch`) select
+the same successor as the pinned lowered chains (`pinnedLoweredSuccessor`,
+`pinnedLoweredSuccessor32`) at every switched value.  These theorems run over
+`flatValidateBodyBody`'s own blocks; they do not read the emitted module.
+
+**The trust boundary.**  The **build-time evaluator** checks that the parsed
+fixture equals the pinned function literals (the `#guard`) and runs the witness
+`#guard`s; it is not the kernel.  The **kernel** checks the proved execution and
+refinement theorems — the arm tables against the pinned chains
+(`switchLowering_i8`/`switchLowering_i32`) and the conditional reduction — while
+the unproved `Prop` definitions (`flatValidateBody_refines`,
+`FlatValidateBodyArmsObligation`, `flatHex4_refines`) are not kernel-checked.
+Neither checks that the
+committed fixture is the normalisation of the captured emission (that is the
+strip/rewrites derivation), nor that clang emits that module from the C source,
+nor that `opt -passes=lower-switch` preserves the successor function for these
+two switches.  Those rest on the recorded capture command, the source digest, and the
+external `python3 probes/install/ir/check-switch-lowering.py flatv.fix.ll
+flatv.low.ll rows.tsv` run (32 switches, 0 mismatched, exhaustive i8 domain; the
+module header and `json-tape-validate.strip.tsv`'s header record it).  The emitted
+switch module is therefore not a kernel-checked object, and nothing here claims
+it is.
+
+The entry and entry-stop steps proved above do not traverse either switch — they
+leave `entry` and `cleanup134` — but the loop obligation and the unproved escape
+arms would run the lowered fixture, so the tie is needed for the body they
+describe. -/
+
+/-- **The arms obligation implies the refinement.**  From the pinned entry block's
+staging, case-split on whether the caller's cursor has reached the list's end: at
+the head, the entry prefix, the loop obligation's run and the budget lift compose
+to the refinement's run; at or past the end, the stop branch's two-step accept
+exit is already at the refinement's fuel.  The remaining premise is exactly
+`FlatValidateBodyArmsObligation`. -/
+theorem flatValidateBody_refines_of_arms (h : FlatValidateBodyArmsObligation) :
+    flatValidateBody_refines := by
+  intro mem next bs ps p xp xj reason off pos0 k0
+    hbs hxp hxj hpos hlist hwidth hk0 hpos0 hpos0len hps hnext
+    hxjp hxjxp hxjr hxjo hxjn
+    hrep hrexp hreo hren
+    hofp hofxp hofn
+    hnp hnxp
+  by_cases hk : k0 < ps.length
+  · obtain ⟨s', hstep, hhead, hfuel⟩ :=
+      flatValidateBody_entry mem next bs ps p xp xj reason off pos0 k0
+        hxj hk0 hps hxjn hk
+    obtain ⟨v, M', hrun, hexit⟩ :=
+      h mem bs ps p xp xj reason off pos0 next 0 k0 s' hhead
+        ⟨hbs, hxp, hpos, hlist, hwidth, hk, hpos0, hpos0len, hps, hnext,
+         hxjp, hxjxp, hxjr, hxjo, hxjn,
+         hrep, hrexp, hreo, hren,
+         hofp, hofxp, hofn,
+         hnp, hnxp⟩
+    refine ⟨v, M', ?_, hexit⟩
+    refine runFuel_mono_le (flatValidateBody_budget_le (Nat.le_of_lt hk)) ?_
+    rw [hfuel (flatValidateBodyLoopBudget (ps.length - k0))]
+    exact hrun
+  · have hle : ps.length ≤ k0 := Nat.le_of_not_lt hk
+    obtain ⟨M', hrun, -, hexit⟩ :=
+      flatValidateBody_entry_stop mem next bs ps p xp xj reason off pos0 k0
+        hxj hk0 hps hxjn hle
+    exact ⟨.int 32 1, M', hrun, hexit⟩
+
+-- the budget instance, and the entry step the loop budget cannot absorb
+example : flatValidateBodyLoopBudget (3 - 3) + 1 ≤ flatValidateBodyBudget 3 :=
+  flatValidateBody_budget_le (by decide)
+example : ¬ (1 + flatValidateBodyLoopBudget 0 ≤ flatValidateBodyLoopBudget 0) := by
+  decide
 
 /-- **`flat_hex4`'s refinement.**  The pinned callee, run from a staged state with
 the four bytes at `%q` present, returns 1 with the code unit stored at `%out` when
@@ -412,6 +1086,8 @@ def flatHex4_refines : Prop :=
       M' = match hex4 ds 0 with
            | some cp => writeBytes mem out (wordBytes 4 cp)
            | none => mem
+
+
 
 
 /-! ### The witnesses
@@ -599,6 +1275,21 @@ theorem witness_hyps :
     simp only [List.mem_singleton] at hq
     subst hq
     exact ⟨0x5C, by decide, Or.inl rfl⟩
+
+-- non-triviality witness: the entry instance at the witness tuple
+example :=
+  flatValidateBody_entry (witnessBodyMem [0x5C, 0x6E] [7]) 1 [0x5C, 0x6E] [7]
+    100 200 300 400 500 7 0
+    witness_hyps.2.2.1 (by decide) (by decide)
+    (by unfold RegionsApart; decide) (by decide)
+
+-- non-triviality witness: the stop instance on the empty list at cursor zero
+example :=
+  flatValidateBody_entry_stop (witnessBodyMem [0x5C, 0x6E] []) 1 [0x5C, 0x6E] []
+    100 200 300 400 500 7 0
+    (by simpa [witnessBodyMem, wordBytes, natToBytes_length]
+      using readBytes_writeBytes_same _ (wordBytes 8 0) (addr := 300))
+    (by decide) (by decide) (by unfold RegionsApart; decide) (by decide)
 
 /-- **The list contract is load-bearing.**  For the body `An` and the single
 position `0`, the model accepts — a control-free, escape-free body — while the
@@ -895,5 +1586,21 @@ example : emittedSurrogateDispatch 0x0000DC00#32 = "cleanup134.sink.split" := by
 /-- info: 'LeanLLVM.Refinement.JsonTapeValidateBodyIR.no_overflow_bound_load_bearing' does not depend on any axioms -/
 #guard_msgs in
 #print axioms no_overflow_bound_load_bearing
+
+/-- info: 'LeanLLVM.Refinement.JsonTapeValidateBodyIR.flatValidateBody_entry' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms flatValidateBody_entry
+
+/-- info: 'LeanLLVM.Refinement.JsonTapeValidateBodyIR.flatValidateBody_entry_stop' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms flatValidateBody_entry_stop
+
+/-- info: 'LeanLLVM.Refinement.JsonTapeValidateBodyIR.flatValidateBody_budget_le' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms flatValidateBody_budget_le
+
+/-- info: 'LeanLLVM.Refinement.JsonTapeValidateBodyIR.flatValidateBody_refines_of_arms' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms flatValidateBody_refines_of_arms
 
 end LeanLLVM.Refinement.JsonTapeValidateBodyIR

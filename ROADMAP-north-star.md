@@ -173,7 +173,10 @@ Two decisions are recorded here rather than discovered later:
         "the switch-lowering facts Lean checks, and the pinned-body-to-artifact tie recorded",
         "pins within the standard ceiling",
         "the false-as-stated obligation and its counterexample recorded where the obligation is read",
-        "the repaired obligation carries the read, width, apartness and cursor premises"
+        "the repaired obligation carries the read, width, apartness and cursor premises",
+        "the repaired obligation is non-vacuous and the reduction conditional; the vacuous stop arm was removed rather than shipped",
+        "the arms (the cleanup131 exit, control, escapes, surrogates, noncharacter, the induction), flatHex4_refines and the instantiated theorem remain",
+        "a future gep-executing arm carries Classical.choice via BitVec.signExtend, to be pinned and named in the release sign-off"
       ],
       "commit": "JSON: connect the validate-only body",
       "profile": "Assurance",
