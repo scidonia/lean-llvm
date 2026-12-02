@@ -1092,4 +1092,326 @@ build rather than passing unobserved. -/
 #guard_msgs (whitespace := lax) in
 #print axioms flatValidateBody_single_entry_exit
 
+
+/-! ### Classifier decompositions at a dropped position
+
+The bundle's fields are keyed by an entry index `k`; the classifier reads the
+entry `ps[k]`, so each arm's byte and escape facts are stated at the dropped
+suffix `ps.drop k`.  These are the pure `flatValidateBodyArmAt` unfoldings, one
+per arm, together with the two `escapeAtCp` decompositions and the code-point
+facts the noncharacter arm consumes.  Nothing here executes a body step or
+mentions the bundle.
+
+The `armAt_drop_*` lemmas and the two `escapeAtCp_*_facts` decompositions are
+the classifier interface for the open arms: they classify a head entry's
+dispatch and an escape's shape, but they are not yet wired into a body step —
+no arm proof consumes them, matching the module header's `FlatValidateBodyArms`
+partial claim. -/
+
+/-- **`escapeAtCp` at a refusal.**  A `none` answer is one of three shapes: no
+byte after the backslash, a byte that is neither a simple escape nor `u`, or a
+`u` whose four digits are absent or not hexadecimal. -/
+private theorem escapeAtCp_none_facts {bs : List UInt8} {off : Nat}
+    (h : escapeAtCp bs off = none) :
+    bs[off + 1]? = none ∨
+      (∃ c1 : UInt8, bs[off + 1]? = some c1 ∧ simpleEscape c1 = none ∧ c1 ≠ 0x75) ∨
+      (bs[off + 1]? = some 0x75 ∧ hex4 bs (off + 2) = none) := by
+  by_cases h1 : bs[off + 1]? = none
+  · exact Or.inl h1
+  · obtain ⟨c1, hc1⟩ := Option.ne_none_iff_exists'.mp h1
+    unfold escapeAtCp at h
+    simp only [hc1] at h
+    by_cases hs : simpleEscape c1 = none
+    · simp only [hs] at h
+      by_cases hc : c1 = 0x75
+      · simp only [if_pos hc] at h
+        have hx : hex4 bs (off + 2) = none := by
+          by_cases hh : hex4 bs (off + 2) = none
+          · exact hh
+          · obtain ⟨cp, hcp⟩ := Option.ne_none_iff_exists'.mp hh
+            exfalso
+            simp only [hcp] at h
+            cases hy : surrogateTail bs off cp with
+            | none => simp [hy] at h
+            | some pr => obtain ⟨cp', adv⟩ := pr; simp [hy] at h
+        refine Or.inr (Or.inr ⟨by rw [← hc]; exact hc1, hx⟩)
+      · exact Or.inr (Or.inl ⟨c1, hc1, hs, hc⟩)
+    · obtain ⟨e, he⟩ := Option.ne_none_iff_exists'.mp hs
+      simp [he] at h
+
+/-- **`escapeAtCp` at an escape.**  A `some` answer is a two-character escape's
+byte with advance `2`, a lone `\u` unit with advance `6`, or a joined surrogate
+pair with advance `12` and the pair's code point.  The second and third shapes
+carry the `hex4` read and, for the pair, its second escape's bytes. -/
+private theorem escapeAtCp_some_facts {bs : List UInt8} {off cp adv : Nat}
+    (h : escapeAtCp bs off = some (cp, adv)) :
+    ∃ c1 : UInt8, bs[off + 1]? = some c1 ∧
+      ((∃ e : UInt8, simpleEscape c1 = some e ∧ cp = e.toNat ∧ adv = 2) ∨
+       (c1 = 0x75 ∧
+          ((∃ hi : Nat, hex4 bs (off + 2) = some hi ∧
+              surrogateTail bs off hi = none ∧ cp = hi ∧ adv = 6) ∨
+           (∃ (hi lo : Nat), hex4 bs (off + 2) = some hi ∧ 0xD800 ≤ hi ∧
+              hi ≤ 0xDBFF ∧ bs[off + 6]? = some 0x5C ∧ bs[off + 7]? = some 0x75 ∧
+              hex4 bs (off + 8) = some lo ∧ 0xDC00 ≤ lo ∧ lo ≤ 0xDFFF ∧
+              cp = 0x10000 + (hi - 0xD800) * 0x400 + (lo - 0xDC00) ∧ adv = 12)))) := by
+  by_cases h1 : bs[off + 1]? = none
+  · unfold escapeAtCp at h
+    simp [h1] at h
+  · obtain ⟨c1, hc1⟩ := Option.ne_none_iff_exists'.mp h1
+    unfold escapeAtCp at h
+    simp only [hc1] at h
+    by_cases hs : simpleEscape c1 = none
+    · simp only [hs] at h
+      by_cases hc : c1 = 0x75
+      · simp only [if_pos hc] at h
+        by_cases hh : hex4 bs (off + 2) = none
+        · simp [hh] at h
+        · obtain ⟨hi, hhi⟩ := Option.ne_none_iff_exists'.mp hh
+          simp only [hhi] at h
+          refine ⟨c1, hc1, Or.inr ⟨hc, ?_⟩⟩
+          by_cases ht : surrogateTail bs off hi = none
+          · simp only [ht] at h
+            simp only [Option.some.injEq] at h
+            have hcp : hi = cp := by simpa using congrArg Prod.fst h
+            have hadv : 6 = adv := by simpa using congrArg Prod.snd h
+            exact Or.inl ⟨hi, hhi, ht, hcp.symm, hadv.symm⟩
+          · obtain ⟨pr, hpr⟩ := Option.ne_none_iff_exists'.mp ht
+            obtain ⟨cp', adv'⟩ := pr
+            have hcond : 0xD800 ≤ hi ∧ hi ≤ 0xDBFF ∧ off + 12 ≤ bs.length ∧
+                bs[off + 6]? = some 0x5C ∧ bs[off + 7]? = some 0x75 := by
+              by_contra hc'
+              unfold surrogateTail at hpr
+              rw [if_neg hc'] at hpr
+              exact absurd hpr (by simp)
+            have htail : ∃ lo, hex4 bs (off + 8) = some lo ∧
+                0xDC00 ≤ lo ∧ lo ≤ 0xDFFF := by
+              by_contra hno
+              have hval : surrogateTail bs off hi = none := by
+                by_cases hz : hex4 bs (off + 8) = none
+                · simp [surrogateTail, hcond, hz]
+                · obtain ⟨lo, hlo⟩ := Option.ne_none_iff_exists'.mp hz
+                  have hnb : ¬ (0xDC00 ≤ lo ∧ lo ≤ 0xDFFF) := by
+                    intro hb
+                    exact hno ⟨lo, hlo, hb.1, hb.2⟩
+                  simp [surrogateTail, hcond, hlo, hnb]
+              rw [hval] at hpr
+              simp at hpr
+            obtain ⟨lo, hlo, hlo1, hlo2⟩ := htail
+            have hval : surrogateTail bs off hi =
+                some (0x10000 + (hi - 0xD800) * 0x400 + (lo - 0xDC00), 12) := by
+              simp [surrogateTail, hcond, hlo, hlo1, hlo2]
+            simp only [hval] at h
+            simp only [Option.some.injEq] at h
+            have hcp : 0x10000 + (hi - 0xD800) * 0x400 + (lo - 0xDC00) = cp := by
+              simpa using congrArg Prod.fst h
+            have hadv : 12 = adv := by simpa using congrArg Prod.snd h
+            exact Or.inr ⟨hi, lo, hhi, hcond.1, hcond.2.1, hcond.2.2.2.1,
+              hcond.2.2.2.2, hlo, hlo1, hlo2, hcp.symm, hadv.symm⟩
+      · simp [hc] at h
+    · obtain ⟨e, he⟩ := Option.ne_none_iff_exists'.mp hs
+      simp only [he] at h
+      simp only [Option.some.injEq] at h
+      have hcp : e.toNat = cp := by simpa using congrArg Prod.fst h
+      have hadv : 2 = adv := by simpa using congrArg Prod.snd h
+      exact ⟨c1, hc1, Or.inl ⟨e, he, hcp.symm, hadv.symm⟩⟩
+
+/-- A two-character escape's code unit is ASCII, so no simple escape is a
+noncharacter.  (The body's own copy is private to its module.) -/
+private theorem simpleEscape_not_noncharacter {c e : UInt8}
+    (h : simpleEscape c = some e) : IsNoncharacter e.toNat = false := by
+  unfold simpleEscape at h
+  repeat' split at h
+  all_goals first
+    | (injection h with he; subst he; decide)
+    | exact absurd h (by simp)
+
+/-- Four hexadecimal digits spell a code unit below `0x10000`. -/
+private theorem hex4_lt_0x10000 {bs : List UInt8} {off cp : Nat}
+    (h : hex4 bs off = some cp) : cp < 0x10000 := by
+  have hle := hex4_le bs off h
+  omega
+
+/-- The `.control` arm at a dropped position: the entry's byte is a control
+byte. -/
+private theorem armAt_drop_control {bs : List UInt8} {ps : List Nat} {pos0 k q : Nat}
+    {b : UInt8} (hq : ps[k]? = some q) (hb : bs[q - pos0]? = some b)
+    (h : flatValidateBodyArmAt bs pos0 (ps.drop k) = some .control) :
+    IsControlB b = true := by
+  obtain ⟨hk, hq'⟩ := List.getElem?_eq_some_iff.mp hq
+  rw [List.drop_eq_getElem_cons hk, hq'] at h
+  cases hc : IsControlB b with
+  | true => rfl
+  | false =>
+    exfalso
+    have hne : (match escapeAtCp bs (q - pos0) with
+        | none => some FlatValidateBodyArmClass.badEscape
+        | some (cp, adv) =>
+            if IsSurrogateCp cp then some FlatValidateBodyArmClass.unpairedSurrogate
+            else if IsNoncharacter cp then some FlatValidateBodyArmClass.noncharacter
+            else if adv = 12 then some FlatValidateBodyArmClass.acceptPair
+            else some FlatValidateBodyArmClass.acceptOne) ≠
+        some FlatValidateBodyArmClass.control := by
+      cases he : escapeAtCp bs (q - pos0) with
+      | none => simp
+      | some pr =>
+        obtain ⟨cp, adv⟩ := pr
+        cases hs : IsSurrogateCp cp with
+        | true => simp [hs]
+        | false =>
+          cases hn : IsNoncharacter cp with
+          | true => simp [hs, hn]
+          | false =>
+            by_cases h12 : adv = 12 <;> simp [hs, hn, h12]
+    exact hne (by simpa [flatValidateBodyArmAt, hb, hc] using h)
+
+/-- The `.badEscape` arm at a dropped position: a non-control byte whose escape
+is refused. -/
+private theorem armAt_drop_badEscape {bs : List UInt8} {ps : List Nat} {pos0 k q : Nat}
+    {b : UInt8} (hq : ps[k]? = some q) (hb : bs[q - pos0]? = some b)
+    (h : flatValidateBodyArmAt bs pos0 (ps.drop k) = some .badEscape) :
+    IsControlB b = false ∧ escapeAtCp bs (q - pos0) = none := by
+  obtain ⟨hk, hq'⟩ := List.getElem?_eq_some_iff.mp hq
+  rw [List.drop_eq_getElem_cons hk, hq'] at h
+  have hctl : IsControlB b = false := by
+    cases hc : IsControlB b with
+    | false => rfl
+    | true => exact absurd h (by simp [flatValidateBodyArmAt, hb, hc])
+  refine ⟨hctl, ?_⟩
+  by_cases he : escapeAtCp bs (q - pos0) = none
+  · exact he
+  · obtain ⟨pr, hpr⟩ := Option.ne_none_iff_exists'.mp he
+    obtain ⟨cp, adv⟩ := pr
+    exfalso
+    have hne : (if IsSurrogateCp cp then some FlatValidateBodyArmClass.unpairedSurrogate
+        else if IsNoncharacter cp then some FlatValidateBodyArmClass.noncharacter
+        else if adv = 12 then some FlatValidateBodyArmClass.acceptPair
+        else some FlatValidateBodyArmClass.acceptOne) ≠
+        some FlatValidateBodyArmClass.badEscape := by
+      cases hs : IsSurrogateCp cp with
+      | true => simp [hs]
+      | false =>
+        cases hn : IsNoncharacter cp with
+        | true => simp [hs, hn]
+        | false =>
+          by_cases h12 : adv = 12 <;> simp [hs, hn, h12]
+    exact hne (by simpa [flatValidateBodyArmAt, hb, hctl, hpr] using h)
+
+/-- The `.unpairedSurrogate` arm at a dropped position: a non-control byte whose
+escape is a lone surrogate code unit. -/
+private theorem armAt_drop_unpairedSurrogate {bs : List UInt8} {ps : List Nat}
+    {pos0 k q : Nat} {b : UInt8} (hq : ps[k]? = some q)
+    (hb : bs[q - pos0]? = some b)
+    (h : flatValidateBodyArmAt bs pos0 (ps.drop k) = some .unpairedSurrogate) :
+    IsControlB b = false ∧
+      ∃ (cp adv : Nat), escapeAtCp bs (q - pos0) = some (cp, adv) ∧
+        IsSurrogateCp cp = true := by
+  obtain ⟨hk, hq'⟩ := List.getElem?_eq_some_iff.mp hq
+  rw [List.drop_eq_getElem_cons hk, hq'] at h
+  have hctl : IsControlB b = false := by
+    cases hc : IsControlB b with
+    | false => rfl
+    | true => exact absurd h (by simp [flatValidateBodyArmAt, hb, hc])
+  have hesc : ∃ cp adv, escapeAtCp bs (q - pos0) = some (cp, adv) := by
+    by_cases he : escapeAtCp bs (q - pos0) = none
+    · exact absurd h (by simp [flatValidateBodyArmAt, hb, hctl, he])
+    · obtain ⟨pr, hpr⟩ := Option.ne_none_iff_exists'.mp he
+      exact ⟨pr.1, pr.2, hpr⟩
+  obtain ⟨cp, adv, hesc⟩ := hesc
+  have hsur : IsSurrogateCp cp = true := by
+    cases hs : IsSurrogateCp cp with
+    | true => rfl
+    | false =>
+      exfalso
+      have hne : (if IsNoncharacter cp then some FlatValidateBodyArmClass.noncharacter
+          else if adv = 12 then some FlatValidateBodyArmClass.acceptPair
+          else some FlatValidateBodyArmClass.acceptOne) ≠
+          some FlatValidateBodyArmClass.unpairedSurrogate := by
+        cases hn : IsNoncharacter cp with
+        | true => simp
+        | false =>
+          by_cases h12 : adv = 12 <;> simp [hn, h12]
+      exact hne (by simpa [flatValidateBodyArmAt, hb, hctl, hesc, hs] using h)
+  exact ⟨hctl, cp, adv, hesc, hsur⟩
+
+/-- The `.noncharacter` arm at a dropped position: a non-control byte whose
+escape is neither a surrogate nor a simple escape and spells a noncharacter,
+with its advance one of the `\u` forms. -/
+private theorem armAt_drop_noncharacter {bs : List UInt8} {ps : List Nat}
+    {pos0 k q : Nat} {b : UInt8} (hq : ps[k]? = some q)
+    (hb : bs[q - pos0]? = some b)
+    (h : flatValidateBodyArmAt bs pos0 (ps.drop k) = some .noncharacter) :
+    IsControlB b = false ∧
+      ∃ (cp adv : Nat), escapeAtCp bs (q - pos0) = some (cp, adv) ∧
+        IsSurrogateCp cp = false ∧ IsNoncharacter cp = true ∧ (adv = 6 ∨ adv = 12) := by
+  obtain ⟨hk, hq'⟩ := List.getElem?_eq_some_iff.mp hq
+  rw [List.drop_eq_getElem_cons hk, hq'] at h
+  have hctl : IsControlB b = false := by
+    cases hc : IsControlB b with
+    | false => rfl
+    | true => exact absurd h (by simp [flatValidateBodyArmAt, hb, hc])
+  have hesc : ∃ cp adv, escapeAtCp bs (q - pos0) = some (cp, adv) := by
+    by_cases he : escapeAtCp bs (q - pos0) = none
+    · exact absurd h (by simp [flatValidateBodyArmAt, hb, hctl, he])
+    · obtain ⟨pr, hpr⟩ := Option.ne_none_iff_exists'.mp he
+      exact ⟨pr.1, pr.2, hpr⟩
+  obtain ⟨cp, adv, hesc⟩ := hesc
+  have hsur : IsSurrogateCp cp = false := by
+    cases hs : IsSurrogateCp cp with
+    | false => rfl
+    | true => exact absurd h (by simp [flatValidateBodyArmAt, hb, hctl, hesc, hs])
+  have hnc : IsNoncharacter cp = true := by
+    cases hn : IsNoncharacter cp with
+    | true => rfl
+    | false =>
+      exfalso
+      have hne : (if adv = 12 then some FlatValidateBodyArmClass.acceptPair
+          else some FlatValidateBodyArmClass.acceptOne) ≠
+          some FlatValidateBodyArmClass.noncharacter := by
+        by_cases h12 : adv = 12 <;> simp [h12]
+      exact hne (by simpa [flatValidateBodyArmAt, hb, hctl, hesc, hsur, hn] using h)
+  have hadv : adv = 6 ∨ adv = 12 := by
+    obtain ⟨c1, hc1, hshape⟩ := escapeAtCp_some_facts hesc
+    rcases hshape with ⟨e, hse, hcp, hadv2⟩ | ⟨hc1u, hrest⟩
+    · exfalso
+      have hval : IsNoncharacter e.toNat = true := hcp ▸ hnc
+      simp [simpleEscape_not_noncharacter hse] at hval
+    · rcases hrest with ⟨hi, hhi, htail, hcp, hadv6⟩ |
+        ⟨hi, lo, hhi, h1, h2, h3, h4, hlo, hlo1, hlo2, hcp, hadv12⟩
+      · exact Or.inl hadv6
+      · exact Or.inr hadv12
+  exact ⟨hctl, cp, adv, hesc, hsur, hnc, hadv⟩
+
+/-- The `.acceptOne` arm at a dropped position: a non-control byte whose escape
+is neither a surrogate nor a noncharacter and advances by less than a pair. -/
+private theorem armAt_drop_acceptOne {bs : List UInt8} {ps : List Nat} {pos0 k q : Nat}
+    {b : UInt8} (hq : ps[k]? = some q) (hb : bs[q - pos0]? = some b)
+    (h : flatValidateBodyArmAt bs pos0 (ps.drop k) = some .acceptOne) :
+    IsControlB b = false ∧
+      ∃ (cp adv : Nat), escapeAtCp bs (q - pos0) = some (cp, adv) ∧
+        IsSurrogateCp cp = false ∧ IsNoncharacter cp = false ∧ adv ≠ 12 := by
+  obtain ⟨hk, hq'⟩ := List.getElem?_eq_some_iff.mp hq
+  rw [List.drop_eq_getElem_cons hk, hq'] at h
+  have hctl : IsControlB b = false := by
+    cases hc : IsControlB b with
+    | false => rfl
+    | true => exact absurd h (by simp [flatValidateBodyArmAt, hb, hc])
+  obtain ⟨_, cp, adv, _, _, hesc, hsur, hnc, h12⟩ := armAt_acceptOne_facts h
+  exact ⟨hctl, cp, adv, hesc, hsur, hnc, h12⟩
+
+/-- The `.acceptPair` arm at a dropped position: a non-control byte whose escape
+is a joined surrogate pair. -/
+private theorem armAt_drop_acceptPair {bs : List UInt8} {ps : List Nat} {pos0 k q : Nat}
+    {b : UInt8} (hq : ps[k]? = some q) (hb : bs[q - pos0]? = some b)
+    (h : flatValidateBodyArmAt bs pos0 (ps.drop k) = some .acceptPair) :
+    IsControlB b = false ∧
+      ∃ (cp adv : Nat), escapeAtCp bs (q - pos0) = some (cp, adv) ∧ adv = 12 := by
+  obtain ⟨hk, hq'⟩ := List.getElem?_eq_some_iff.mp hq
+  rw [List.drop_eq_getElem_cons hk, hq'] at h
+  have hctl : IsControlB b = false := by
+    cases hc : IsControlB b with
+    | false => rfl
+    | true => exact absurd h (by simp [flatValidateBodyArmAt, hb, hc])
+  obtain ⟨_, cp, adv, _, _, hesc, _, _, h12⟩ := armAt_acceptPair_facts h
+  exact ⟨hctl, cp, adv, hesc, h12⟩
+
 end LeanLLVM.Refinement.JsonTapeValidateLoopRun

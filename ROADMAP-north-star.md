@@ -184,7 +184,8 @@ Two decisions are recorded here rather than discovered later:
         "a future gep-executing arm carries Classical.choice via BitVec.signExtend, to be pinned and named in the release sign-off",
         "the cleanup131 continue/exhausted transitions, the prefix residue and the branch-death lemmas are proved, choice-free and pinned; the concrete %inc tie is named unproved",
         "the exit consumes the frozen public FlatValidateBodyPrefix.simple_step; the seven private restatements and the dead hxjnext premise are removed, with the two wrapper call sites and the test migrated",
-        "the remaining six arm facts, flatHex4's packing arithmetic and the instantiated theorem remain for the next round"
+        "flatHex4_refines_proof inhabits the callee relation through the four-digit case split and the hex_finish memory equality; the control exit's step is proved and its footprint pinned",
+        "the remaining six arm facts and the instantiated theorem remain for the next round; the switch-lowering tie is recorded, not kernel-checked"
       ],
       "commit": "JSON: connect the validate-only body",
       "profile": "Assurance",
