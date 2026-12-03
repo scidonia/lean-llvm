@@ -118,7 +118,8 @@ Two decisions are recorded here rather than discovered later:
         "pins within the standard ceiling",
         "the acceptance equivalence in both directions, with the 1a case treated as walk-refusal/reference-document-failure",
         "ValueResume asserted only for accepted runs, not for every value-prefix success",
-        "the mutual simulation family is sorry-free and axiom-clean; simFamily is accepted by both review passes, with the element and member done/fail/doneHalt members and the step proved; the six public theorems remain"
+        "the mutual simulation family is sorry-free and axiom-clean; simFamily is accepted by both review passes, with the element and member done/fail/doneHalt members and the step proved",
+        "met: the six public theorems and the ValueResume construction with its capacity bound are proved and pinned, red-before-green captured, both review passes accepted; 1a and truex stay walk-refusal/reference-document-failure"
       ],
       "commit": "JSON: agree on every staged input, both case",
       "profile": "Assurance",

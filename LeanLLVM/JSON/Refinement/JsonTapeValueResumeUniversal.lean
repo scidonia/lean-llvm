@@ -5701,4 +5701,214 @@ theorem simFamily (bs : List UInt8) (ep xp : List Nat) (hi : Bool) (n : Nat)
         (fun i' hlt => ihm (n - i') (by omega) i' rfl)
   exact H (n - i) i rfl
 
+open LeanLLVM.JSON.Refinement
+
+/-- The staged specialization of the simulation family. -/
+theorem simFamily_strong (bs : List UInt8) (st : Staged)
+    (hstage : stage Limits.default bs = .ok st) (i : Nat) :
+    SimAt bs st.ep st.xp st.hi bs.length i := by
+  obtain ⟨hep, hxp, hhi⟩ := stage_ok_fields Limits.default bs st hstage
+  rw [hep, hxp, hhi]
+  exact simFamily bs (entryPositions bs) (stagedEscapes bs) (anyHi bs) bs.length
+    rfl rfl (stage_ok_len _ _ _ hstage) rfl rfl (stage_ok_utf8Chars _ _ _ hstage) i
+
+/-- A reach followed by a halting step is the walk's halt. -/
+private theorem walkRun_eq_halt_of_reach {bs : List UInt8} {st : Staged}
+    {j : Nat} {q : Phase} {t : WSt} {o : POut}
+    (hreach : Reach bs st.ep st.xp st.hi bs.length j .value {} q t)
+    (hstep : step Limits.default bs st.ep st.xp st.hi bs.length q t = .halt o) :
+    walkRun Limits.default bs st = o := by
+  have hr := halt_of_reach bs st.ep st.xp st.hi bs.length hreach hstep
+  rw [walkRun_eq_walkGo]
+  refine walkGo_of_runTo_halt Limits.default bs st.ep st.xp st.hi bs.length
+    (j + 1) (2 * st.ep.length + 1) .value {} o hr ?_
+  have hrank := runTo_rank Limits.default bs st.ep st.xp st.hi bs.length j
+    .value {} q t (by simp) (Nat.le_refl _) (by simp [fuelRank]) hreach
+  simp only [fuelRank, Nat.sub_zero] at hrank
+  omega
+
+/-- At the first reference cursor the carry is outside a string. -/
+private theorem outside_first (bs : List UInt8) :
+    (alignCarry bs (skipFrom (ByteString.literal bs) 0)).inside = false := by
+  have h0 : (alignCarry bs 0).inside = false := rfl
+  exact outside_of_skipFrom (bs := bs) (p := 0) (Nat.zero_le _) h0
+
+/-- Acceptance constructs the top-level value-resume premise. -/
+theorem valueResume_of_accept (bs : List UInt8) (st : Staged)
+    (hstage : stage Limits.default bs = .ok st) {ws : List UInt64}
+    (hok : walkRun Limits.default bs st = .ok ws) :
+    ∃ (j : Nat) (s : WSt) (pv : ParsedRev (skipFrom (ByteString.literal bs) 0)),
+      ValueResume Limits.default bs st j s pv := by
+  obtain ⟨hep, hxp, hhi⟩ := stage_ok_fields Limits.default bs st hstage
+  have hnotlong := stage_ok_not_tooLong Limits.default bs st hstage
+  have hbom := stage_ok_hasBOMB_false Limits.default bs st hstage
+  have hutf8 := stage_ok_utf8Chars Limits.default bs st hstage
+  have hsim := simFamily_strong bs st hstage (skipFrom (ByteString.literal bs) 0)
+  have hfirst : epAt st.ep bs.length 0 = skipFrom (ByteString.literal bs) 0 := by
+    rw [hep]; exact epAt_zero_eq_skipFrom_zero bs
+  have hout0 := outside_first bs
+  cases hparse : parseValueRev (ByteString.literal bs)
+      (skipFrom (ByteString.literal bs) 0) Limits.default.maxDepth [] 0 with
+  | fail e =>
+      exfalso
+      obtain ⟨j, ph', s', r, hreach, hstep⟩ := hsim.value.fail 0 0 0 [] 0 [] [] 0 e
+        hfirst hout0 (by intro _; exact ⟨rfl, rfl⟩) (by simp) (by simp) hparse
+      have h := walkRun_eq_halt_of_reach (st := st) (j := j) hreach hstep
+      rw [h] at hok
+      cases hok
+  | done pv =>
+      rcases hsim.value.done 0 0 0 [] 0 [] [] 0 pv hfirst hout0
+          (by intro _; exact ⟨rfl, rfl⟩) (by simp) (by simp) hparse with
+        ⟨j, s', hreach, hsp', hframe', hstk', hout', hcur', houtinv⟩ |
+        ⟨j, s', r, hreach, hstep, hD, hlt, hc1, hc2, hc3⟩
+      · refine ⟨j, s', pv, hfirst, ?_, hsp', hparse, hout', ?_, ?_⟩
+        · have hjF : j < 2 * st.ep.length + 1 := by
+            have hrank := runTo_rank Limits.default bs st.ep st.xp st.hi bs.length j
+              .value {} .afterValue s' (by simp)
+              (Nat.le_refl _) (by simp [fuelRank]) hreach
+            simp only [fuelRank, Nat.sub_zero] at hrank
+            omega
+          exact runTo_trace Limits.default bs st.ep st.xp st.hi bs.length
+            (2 * st.ep.length + 1) j .value {} .afterValue s' hjF hreach
+        · simpa [D] using hcur'
+        · have hlintrace : (.afterValue, s') ∈
+              walkTrace Limits.default bs st.ep st.xp st.hi bs.length
+                (2 * st.ep.length + 1) .value {} := by
+            have hjF : j < 2 * st.ep.length + 1 := by
+              have hrank := runTo_rank Limits.default bs st.ep st.xp st.hi bs.length j
+                .value {} .afterValue s' (by simp)
+                (Nat.le_refl _) (by simp [fuelRank]) hreach
+              simp only [fuelRank, Nat.sub_zero] at hrank
+              omega
+            have htr := runTo_trace Limits.default bs st.ep st.xp st.hi bs.length
+              (2 * st.ep.length + 1) j .value {} .afterValue s' hjF hreach
+            exact (List.mem_iff_getElem?).mpr ⟨j, htr⟩
+          have houtle : s'.out.length ≤ s'.k :=
+            walkTrace_out_length_le Limits.default bs st.ep st.xp st.hi bs.length
+              (2 * st.ep.length + 1) .value {} (by simp) (.afterValue, s') hlintrace
+          have hkle : s'.k ≤ st.ep.length :=
+            runTo_k_le Limits.default bs st.ep st.xp st.hi bs.length j .value
+              {} .afterValue s' (by simp) (Nat.le_refl _) hreach
+          have heple : st.ep.length ≤ bs.length := by
+            rw [hep]; exact entryPositions_length_le bs
+          have hm : ¬ bs.length > Limits.default.maxInput := by
+            simpa [Limits.default, literal_length] using hnotlong
+          have hlenmax : bs.length ≤ Limits.default.maxTokens := by
+            simp [Limits.default] at hm ⊢
+            omega
+          have hcount : pv.tokens.length = s'.out.length := by
+            rw [← hout', List.length_map]
+          omega
+      · exfalso
+        have h := walkRun_eq_halt_of_reach (st := st) (j := j) hreach hstep
+        rw [h] at hok
+        cases hok
+
+/-- A refused walk is a reference document error. -/
+theorem walkRun_refused_parseBytes_error_default (bs : List UInt8) (st : Staged)
+    (hstage : stage Limits.default bs = .ok st) {r : PRefusal}
+    (hr : walkRun Limits.default bs st = .refused r) :
+    ∃ e : ParseError, parseBytes Limits.default (ByteString.literal bs) = .error e := by
+  obtain ⟨hep, hxp, hhi⟩ := stage_ok_fields Limits.default bs st hstage
+  have hnotlong := stage_ok_not_tooLong Limits.default bs st hstage
+  have hbom := stage_ok_hasBOMB_false Limits.default bs st hstage
+  have hsim := simFamily_strong bs st hstage (skipFrom (ByteString.literal bs) 0)
+  have hfirst : epAt st.ep bs.length 0 = skipFrom (ByteString.literal bs) 0 := by
+    rw [hep]; exact epAt_zero_eq_skipFrom_zero bs
+  have hout0 := outside_first bs
+  cases hparse : parseValueRev (ByteString.literal bs)
+      (skipFrom (ByteString.literal bs) 0) Limits.default.maxDepth [] 0 with
+  | fail e =>
+      refine ⟨e, ?_⟩
+      rw [← parseBytesRev_eq]
+      unfold parseBytesRev
+      rw [if_neg hnotlong]
+      simp [hbom, hparse]
+  | done pv =>
+      rcases hsim.value.done 0 0 0 [] 0 [] [] 0 pv hfirst hout0
+          (by intro _; exact ⟨rfl, rfl⟩) (by simp) (by simp) hparse with
+        ⟨j, s', hreach, hsp', hframe', hstk', hout', hcur', houtinv⟩ |
+        ⟨j, s', r, hreach, hstep, hD, hlt, hc1, hc2, hc3⟩
+      · obtain ⟨k, sp, frame, stk, p, out⟩ := s'
+        simp only at hsp'
+        subst hsp'
+        have hcurD : epAt st.ep bs.length k = skipFrom (ByteString.literal bs) pv.next := by
+          simpa [D] using hcur'
+        have hltk : epAt st.ep bs.length k < bs.length := by
+          by_cases hc : epAt st.ep bs.length k < bs.length
+          · exact hc
+          · exfalso
+            have hstep : step Limits.default bs st.ep st.xp st.hi bs.length
+                .afterValue ⟨k, 0, frame, stk, p, out⟩ = .halt (.ok out.reverse) := by
+              rw [step_afterValue_zero, if_neg hc]
+            have hr' := halt_of_reach bs st.ep st.xp st.hi bs.length hreach hstep
+            have hjF : j + 1 ≤ 2 * st.ep.length + 1 := by
+              have hrank := runTo_rank Limits.default bs st.ep st.xp st.hi bs.length j
+                .value {} .afterValue ⟨k, 0, frame, stk, p, out⟩ (by simp)
+                (Nat.le_refl _) (by simp [fuelRank]) hreach
+              simp only [fuelRank, Nat.sub_zero] at hrank
+              omega
+            rw [walkRun_eq_walkGo] at hr
+            have hok := walkGo_of_runTo_halt Limits.default bs st.ep st.xp st.hi bs.length
+              (j + 1) (2 * st.ep.length + 1) .value {} (.ok out.reverse) hr' hjF
+            rw [hok] at hr
+            cases hr
+        have hltD : skipFrom (ByteString.literal bs) pv.next <
+            (ByteString.literal bs).length := by
+          rw [← hcurD]
+          simpa [literal_length] using hltk
+        refine ⟨.invalid (.trailingData (skipFrom (ByteString.literal bs) pv.next)), ?_⟩
+        rw [parseBytes_eq_boundary Limits.default bs pv hnotlong hbom hparse,
+          if_pos hltD]
+      · have hD' : skipFrom (ByteString.literal bs) pv.next = pv.next := by
+          simpa [D] using hD
+        have hltD : skipFrom (ByteString.literal bs) pv.next <
+            (ByteString.literal bs).length := by
+          rw [hD']
+          simpa [literal_length] using hlt
+        refine ⟨.invalid (.trailingData (skipFrom (ByteString.literal bs) pv.next)), ?_⟩
+        rw [parseBytes_eq_boundary Limits.default bs pv hnotlong hbom hparse,
+          if_pos hltD]
+
+/-- Walk acceptance implies reference document acceptance. -/
+theorem parseBytes_ok_of_walkRun_ok_default (bs : List UInt8) (st : Staged)
+    (hstage : stage Limits.default bs = .ok st) {ws : List UInt64}
+    (hok : walkRun Limits.default bs st = .ok ws) :
+    ∃ t : Tape, parseBytes Limits.default (ByteString.literal bs) = .ok t := by
+  obtain ⟨j, s, pv, hres⟩ := valueResume_of_accept bs st hstage hok
+  exact (walkRun_ok_iff_of_valueResume Limits.default bs st hstage j s pv hres).1.1 ⟨ws, hok⟩
+
+/-- Reference document acceptance implies walk acceptance. -/
+theorem walkRun_ok_of_parseBytes_ok_default (bs : List UInt8) (st : Staged)
+    (hstage : stage Limits.default bs = .ok st)
+    {t : Tape} (ht : parseBytes Limits.default (ByteString.literal bs) = .ok t) :
+    ∃ ws : List UInt64, walkRun Limits.default bs st = .ok ws := by
+  cases h : walkRun Limits.default bs st with
+  | ok ws => exact ⟨ws, rfl⟩
+  | refused r =>
+      obtain ⟨e, he⟩ := walkRun_refused_parseBytes_error_default bs st hstage h
+      rw [ht] at he
+      cases he
+
+/-- At the default limits the walk decides the reference's documents. -/
+theorem walkDecidesLikeReference_default :
+    LeanLLVM.JSON.Refinement.WalkDecidesLikeReference Limits.default := by
+  intro bs st hstage
+  exact ⟨fun ⟨ws, hok⟩ => parseBytes_ok_of_walkRun_ok_default bs st hstage hok,
+    fun ⟨t, ht⟩ => walkRun_ok_of_parseBytes_ok_default bs st hstage ht⟩
+
+/-- Accepted producer records decode to the reference tape's tokens at the default limits. -/
+theorem stagedTokensAgree_default :
+    LeanLLVM.JSON.Refinement.StagedTokensAgree Limits.default := by
+  intro bs ws hp
+  unfold producer at hp
+  cases hst : stage Limits.default bs with
+  | error r =>
+      rw [hst] at hp
+      cases hp
+  | ok st =>
+      rw [hst] at hp
+      obtain ⟨j, s, pv, hres⟩ := valueResume_of_accept bs st hst hp
+      exact (walkRun_ok_iff_of_valueResume Limits.default bs st hst j s pv hres).2 ws hp
+
 end LeanLLVM.Refinement

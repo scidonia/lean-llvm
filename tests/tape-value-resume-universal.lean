@@ -275,4 +275,106 @@ witness. -/
 #guard_msgs in
 #print axioms outside_after_quote_close
 
+/-! ### The landed theorems on the accepted witness -/
+
+/-- The staged value of the empty array. -/
+def stEmptyArray : Staged :=
+  { ep := entryPositions docEmptyArray, xp := stagedEscapes docEmptyArray,
+    hi := anyHi docEmptyArray }
+
+example : stage Limits.default docEmptyArray = .ok stEmptyArray := rfl
+
+example : ∃ ws : List UInt64,
+    walkRun Limits.default docEmptyArray stEmptyArray = .ok ws := ⟨_, rfl⟩
+
+example : ∃ (j : Nat) (s : WSt)
+    (pv : ParsedRev (skipFrom (ByteString.literal docEmptyArray) 0)),
+    ValueResume Limits.default docEmptyArray stEmptyArray j s pv := by
+  obtain ⟨ws, hws⟩ : ∃ ws : List UInt64,
+      walkRun Limits.default docEmptyArray stEmptyArray = .ok ws := ⟨_, rfl⟩
+  exact valueResume_of_accept docEmptyArray stEmptyArray rfl hws
+
+example : SimAt docEmptyArray stEmptyArray.ep stEmptyArray.xp stEmptyArray.hi
+    docEmptyArray.length 0 :=
+  simFamily_strong docEmptyArray stEmptyArray rfl 0
+
+/- The two discriminators do not stage into a walk acceptance: the refusal is
+definitional, so no `ValueResume` can be built by `valueResume_of_accept`. -/
+
+/-- The staged value of `1a`. -/
+def stOneA : Staged :=
+  { ep := entryPositions docOneA, xp := stagedEscapes docOneA, hi := anyHi docOneA }
+
+/-- The staged value of `truex`. -/
+def stTrueX : Staged :=
+  { ep := entryPositions docTrueX, xp := stagedEscapes docTrueX, hi := anyHi docTrueX }
+
+example : ¬ ∃ ws : List UInt64,
+    walkRun Limits.default docOneA stOneA = .ok ws := by
+  rintro ⟨ws, h⟩
+  exact nomatch h
+
+example : ¬ ∃ ws : List UInt64,
+    walkRun Limits.default docTrueX stTrueX = .ok ws := by
+  rintro ⟨ws, h⟩
+  exact nomatch h
+
+/-! ### The public theorems and the family, pinned -/
+
+/-- info: simFamily_strong : ∀ (bs : List UInt8) (st : Staged), stage Limits.default bs = Except.ok st → ∀ (i : Nat), SimAt bs st.ep st.xp st.hi bs.length i -/
+#guard_msgs (whitespace := lax) in
+#check @simFamily_strong
+
+/-- info: 'LeanLLVM.Refinement.simFamily_strong' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms simFamily_strong
+
+/-- info: valueResume_of_accept : ∀ (bs : List UInt8) (st : Staged), stage Limits.default bs = Except.ok st → ∀ {ws : List UInt64}, walkRun Limits.default bs st = POut.ok ws → ∃ j s pv, ValueResume Limits.default bs st j s pv -/
+#guard_msgs (whitespace := lax) in
+#check @valueResume_of_accept
+
+/-- info: 'LeanLLVM.Refinement.valueResume_of_accept' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms valueResume_of_accept
+
+/-- info: parseBytes_ok_of_walkRun_ok_default : ∀ (bs : List UInt8) (st : Staged), stage Limits.default bs = Except.ok st → ∀ {ws : List UInt64}, walkRun Limits.default bs st = POut.ok ws → ∃ t, parseBytes Limits.default (ByteString.literal bs) = ParseResult.ok t -/
+#guard_msgs (whitespace := lax) in
+#check @parseBytes_ok_of_walkRun_ok_default
+
+/-- info: 'LeanLLVM.Refinement.parseBytes_ok_of_walkRun_ok_default' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms parseBytes_ok_of_walkRun_ok_default
+
+/-- info: walkRun_ok_of_parseBytes_ok_default : ∀ (bs : List UInt8) (st : Staged), stage Limits.default bs = Except.ok st → ∀ {t : Tape}, parseBytes Limits.default (ByteString.literal bs) = ParseResult.ok t → ∃ ws, walkRun Limits.default bs st = POut.ok ws -/
+#guard_msgs (whitespace := lax) in
+#check @walkRun_ok_of_parseBytes_ok_default
+
+/-- info: 'LeanLLVM.Refinement.walkRun_ok_of_parseBytes_ok_default' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms walkRun_ok_of_parseBytes_ok_default
+
+/-- info: walkRun_refused_parseBytes_error_default : ∀ (bs : List UInt8) (st : Staged), stage Limits.default bs = Except.ok st → ∀ {r : PRefusal}, walkRun Limits.default bs st = POut.refused r → ∃ e, parseBytes Limits.default (ByteString.literal bs) = ParseResult.error e -/
+#guard_msgs (whitespace := lax) in
+#check @walkRun_refused_parseBytes_error_default
+
+/-- info: 'LeanLLVM.Refinement.walkRun_refused_parseBytes_error_default' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms walkRun_refused_parseBytes_error_default
+
+/-- info: walkDecidesLikeReference_default : Refinement.WalkDecidesLikeReference Limits.default -/
+#guard_msgs (whitespace := lax) in
+#check @walkDecidesLikeReference_default
+
+/-- info: 'LeanLLVM.Refinement.walkDecidesLikeReference_default' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms walkDecidesLikeReference_default
+
+/-- info: stagedTokensAgree_default : Refinement.StagedTokensAgree Limits.default -/
+#guard_msgs (whitespace := lax) in
+#check @stagedTokensAgree_default
+
+/-- info: 'LeanLLVM.Refinement.stagedTokensAgree_default' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms stagedTokensAgree_default
+
 end LeanLLVM.Refinement
