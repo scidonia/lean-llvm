@@ -73,7 +73,12 @@ Certification is at `649ec5b`, conditional on `NativeABI`, `CompiledWalkImplemen
 worst documents 1.2161 and 1.1095 under 1.25), with installation and route remaining
 `leanllvm_json_pipeline` until the lane is installed; the artifact relation and the emitted-level
 model remain premises; the C refinement and the producer's decision are no longer among the
-reasons. The sign-off is `docs/json-validate-only-obligation.md` §9.
+reasons.  A finer premise is recorded in `JsonTapeNativeObservable.lean`: the entry contract
+follows from `NativeRunObservable` plus `producerSound`, which drops exact record-word equality,
+accept header zeroing and the refusal classification/allocation shape from the hypotheses; the
+premise is not inhabited, and the residual C equalities (`flatStageC_eq_kStage`,
+`flatWalkC_eq_walkRun`, `nativeTapeRun_packs_producer`) remain unproved. The sign-off is
+`docs/json-validate-only-obligation.md` §9.
 
 ## What closing this would take, in order
 

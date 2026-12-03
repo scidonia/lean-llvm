@@ -273,6 +273,18 @@ On that path the units that carry the claim are:
   refusal the reference does not share surfaces as the producer's own word, never
   dressed as a reference error.
 
+**The reduced surface.**  The entry's trust surface has a finer form in
+`JsonTapeNativeObservable.lean`: `nativeParserCorrect_of_observable` reaches the same
+`NativeParserCorrect` from `NativeRunObservable` — an acceptance's zero status,
+header-plus-records extent and record-tail token view, and a refusal's non-zero status —
+together with `producerSound`.  `NativeRunTrust` implies it
+(`nativeRunObservable_of_trust`), so the certified statement above is unchanged; the
+reduction genuinely drops exact record-word equality, the accept header's zeroing, and
+the refusal classification/allocation shape from the entry's hypotheses.  The residual C
+equalities — `flatStageC_eq_kStage`, `flatWalkC_eq_walkRun`,
+`nativeTapeRun_packs_producer` — are named as unproved, not assumed, and
+`NativeRunObservable` has no in-tree inhabitant.
+
 **Refused.**  Everything not in that list is a claim this build does not carry: the
 three fields of the trust bundle — `NativeABI` (`JsonTapeNativeRun.lean:173`),
 `CompiledWalkImplementsModel` (`JsonTapeNativeRun.lean:212`) and

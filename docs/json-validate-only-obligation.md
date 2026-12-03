@@ -453,6 +453,16 @@ about the emitted object.
 implementing the model; and `FlatValidateBodyArtifact`
 (`JsonTapeValidateLoopRun.lean:1813`), the emitted body's relation to the pinned one.
 
+**The finer premise.**  `JsonTapeNativeObservable.lean` separates the observations the
+contract actually reads: `nativeParserCorrect_of_observable` proves `NativeParserCorrect`
+at `Limits.default` from `NativeRunObservable` plus the proved `producerSound`.
+`NativeRunTrust` implies that premise (`nativeRunObservable_of_trust`), so the certified
+statement is unchanged; the reduction drops exact record-word equality, accept-side
+header zeroing and the refusal classification/allocation shape from the entry's
+hypotheses.  The premise is not inhabited in the tree, and the residual C equalities
+(`flatStageC_eq_kStage`, `flatWalkC_eq_walkRun`, `nativeTapeRun_packs_producer`) remain
+open.
+
 **The artifact correspondence.**  `flatValidateBody_refines`
 (`JsonTapeValidateBodyIR.lean:394`) is proved unconditionally by
 `flatValidateBody_refines_proof` (`JsonTapeValidateLoopRun.lean:1796`);

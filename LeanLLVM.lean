@@ -444,3 +444,4 @@ import LeanLLVM.JSON.Refinement.JsonTapeResumeWhole
 import LeanLLVM.JSON.Refinement.JsonTapeValidateBodyIR
 import LeanLLVM.JSON.Refinement.JsonTapeValidateLoopRun
 import LeanLLVM.JSON.Refinement.JsonTapeNativeRun
+import LeanLLVM.JSON.Refinement.JsonTapeNativeObservable
