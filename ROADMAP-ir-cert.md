@@ -25,6 +25,35 @@ the extern.
 ```json
 {
   "version": 2,
+  "amendments": [
+    {
+      "revision": 2,
+      "source": "#proposal",
+      "reason": "A Term.switch constructor forces the printer, constant folder and ITree bridge to add a case; keep the switch in the AST",
+      "changes": [
+        {
+          "item": "F1",
+          "field": "ownedPaths",
+          "kind": "scope",
+          "from": [
+            "LeanLLVM/Syntax.lean",
+            "LeanLLVM/Parser.lean",
+            "LeanLLVM/Semantics.lean",
+            "LeanLLVMTest/Core.lean"
+          ],
+          "to": [
+            "LeanLLVM/Syntax.lean",
+            "LeanLLVM/Parser.lean",
+            "LeanLLVM/Semantics.lean",
+            "LeanLLVMTest/Core.lean",
+            "LeanLLVM/Printer.lean",
+            "LeanLLVM/Transform/ConstantFold.lean",
+            "LeanLLVM/ITree/Bridge.lean"
+          ]
+        }
+      ]
+    }
+  ],
   "collector": "dag/parity",
   "base": "1b251d5",
   "merge": "squash",
@@ -36,37 +65,52 @@ the extern.
       "id": "IRFRAG",
       "name": "IR switch and attribute semantics",
       "owner": "F1",
-      "surface": ["LeanLLVM/Syntax.lean", "LeanLLVM/Parser.lean", "LeanLLVM/Semantics.lean"]
+      "surface": [
+        "LeanLLVM/Syntax.lean",
+        "LeanLLVM/Parser.lean",
+        "LeanLLVM/Semantics.lean"
+      ]
     },
     {
       "id": "WALKREL",
       "name": "optimized walk cutpoint relation",
       "owner": "W1",
-      "surface": ["LeanLLVM/JSON/Refinement/JsonTapeWalkIR.lean"]
+      "surface": [
+        "LeanLLVM/JSON/Refinement/JsonTapeWalkIR.lean"
+      ]
     },
     {
       "id": "STAGEREL",
       "name": "staging IR relation",
       "owner": "S1",
-      "surface": ["LeanLLVM/JSON/Refinement/JsonTapeStagingIR.lean"]
+      "surface": [
+        "LeanLLVM/JSON/Refinement/JsonTapeStagingIR.lean"
+      ]
     },
     {
       "id": "ABIOBS",
       "name": "adapter observable relation",
       "owner": "A1",
-      "surface": ["LeanLLVM/JSON/Refinement/JsonTapeAbiIR.lean"]
+      "surface": [
+        "LeanLLVM/JSON/Refinement/JsonTapeAbiIR.lean"
+      ]
     },
     {
       "id": "TERMREL",
       "name": "IR termination measure",
       "owner": "T1",
-      "surface": ["LeanLLVM/JSON/Refinement/JsonTapeIRTermination.lean"]
+      "surface": [
+        "LeanLLVM/JSON/Refinement/JsonTapeIRTermination.lean"
+      ]
     },
     {
       "id": "ENTRYOBS",
       "name": "proof-visible native entry",
       "owner": "O1",
-      "surface": ["LeanLLVM/JSON/Refinement/JsonTapeNativeIR.lean", "LeanLLVM/JSON/ParseNative.lean"]
+      "surface": [
+        "LeanLLVM/JSON/Refinement/JsonTapeNativeIR.lean",
+        "LeanLLVM/JSON/ParseNative.lean"
+      ]
     }
   ],
   "items": [
@@ -79,7 +123,10 @@ the extern.
         "LeanLLVM/Syntax.lean",
         "LeanLLVM/Parser.lean",
         "LeanLLVM/Semantics.lean",
-        "LeanLLVMTest/Core.lean"
+        "LeanLLVMTest/Core.lean",
+        "LeanLLVM/Printer.lean",
+        "LeanLLVM/Transform/ConstantFold.lean",
+        "LeanLLVM/ITree/Bridge.lean"
       ],
       "profile": "Assurance",
       "workflow": "lean-proof",
@@ -95,8 +142,13 @@ the extern.
       "id": "W1",
       "title": "Compose the optimized walk",
       "outcome": "Every reachable walk cutpoint composes through the shared simulation relation: the value dispatch reaches the string path, the body-validator branch and sentinel states are covered, and the run reaches an outcome with the record buffer and frame stated.",
-      "dependsOn": ["F1"],
-      "consumes": ["IRFRAG", "WALKREL"],
+      "dependsOn": [
+        "F1"
+      ],
+      "consumes": [
+        "IRFRAG",
+        "WALKREL"
+      ],
       "ownedPaths": [
         "LeanLLVM/JSON/Refinement/JsonTapeWalkStringCut.lean",
         "LeanLLVM/JSON/Refinement/JsonTapeWalkIR.lean",
@@ -117,8 +169,13 @@ the extern.
       "id": "S1",
       "title": "Prove the staging IR",
       "outcome": "The reachable staging IR implements stage/kStage, including the block loop, dispatch, tail handling and refusal paths, and supplies the walk's staged inputs.",
-      "dependsOn": ["F1"],
-      "consumes": ["IRFRAG", "STAGEREL"],
+      "dependsOn": [
+        "F1"
+      ],
+      "consumes": [
+        "IRFRAG",
+        "STAGEREL"
+      ],
       "ownedPaths": [
         "LeanLLVM/JSON/Refinement/JsonTapeStagingIR.lean",
         "probes/install/ir/tape-flat-staging.ll"
@@ -137,8 +194,13 @@ the extern.
       "id": "A1",
       "title": "Prove the adapter IR",
       "outcome": "The reachable adapter IR produces the observable status, extent and record-token view on an acceptance, and the observable refusal status, with the input frame and output object relation stated.",
-      "dependsOn": ["F1"],
-      "consumes": ["IRFRAG", "ABIOBS"],
+      "dependsOn": [
+        "F1"
+      ],
+      "consumes": [
+        "IRFRAG",
+        "ABIOBS"
+      ],
       "ownedPaths": [
         "LeanLLVM/JSON/Refinement/JsonTapeAbiIR.lean",
         "probes/install/ir/tape-abi.ll"
@@ -158,8 +220,15 @@ the extern.
       "id": "T1",
       "title": "Prove IR termination",
       "outcome": "The staging, walk and adapter runs terminate within bounds derived from the input and limits, with the six sentinel states and every loop measure stated; JSON refusal, allocation failure and fuel exhaustion remain distinct.",
-      "dependsOn": ["W1", "S1"],
-      "consumes": ["WALKREL", "STAGEREL", "TERMREL"],
+      "dependsOn": [
+        "W1",
+        "S1"
+      ],
+      "consumes": [
+        "WALKREL",
+        "STAGEREL",
+        "TERMREL"
+      ],
       "ownedPaths": [
         "LeanLLVM/JSON/Refinement/JsonTapeIRTermination.lean"
       ],
@@ -177,8 +246,15 @@ the extern.
       "id": "O1",
       "title": "Inhabit the observable contract",
       "outcome": "NativeRunObservable is inhabited from the staged, walked and packed IR, NativeParserCorrect follows, and the Lean entry is a proof-visible definition whose extern replacement is a single named bridge.",
-      "dependsOn": ["A1", "T1"],
-      "consumes": ["ABIOBS", "TERMREL", "ENTRYOBS"],
+      "dependsOn": [
+        "A1",
+        "T1"
+      ],
+      "consumes": [
+        "ABIOBS",
+        "TERMREL",
+        "ENTRYOBS"
+      ],
       "ownedPaths": [
         "LeanLLVM/JSON/Refinement/JsonTapeNativeIR.lean",
         "LeanLLVM/JSON/Refinement/JsonTapeNativeObservable.lean",
@@ -200,8 +276,12 @@ the extern.
       "id": "C1",
       "title": "Re-certify the IR-built release",
       "outcome": "The final revision is rebuilt from the pinned IR, scored on the frozen corpus, and documented with the theorem, build and benchmark records identifying the same artifact and the remaining backend, FFI, runtime and model-fidelity assumptions named.",
-      "dependsOn": ["O1"],
-      "consumes": ["ENTRYOBS"],
+      "dependsOn": [
+        "O1"
+      ],
+      "consumes": [
+        "ENTRYOBS"
+      ],
       "ownedPaths": [
         "docs/json-tape-ir-g1-result.md",
         "docs/json-certification-gap.md",
