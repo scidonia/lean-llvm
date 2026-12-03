@@ -2,9 +2,9 @@
 The loop-run induction's per-arm bundle, arm by arm.
 
 `JsonTapeValidateLoopRun` proves the induction that turns `FlatValidateBodyArms`
-into `FlatValidateBodyArmsObligation`, and states the bundle's six fields as an
-interface for the arm proofs.  An interface whose hypotheses no reachable state
-satisfies would be vacuous, so this file exhibits one for each field:
+into `FlatValidateBodyArmsObligation`, and proves the bundle's six fields.  An
+interface whose hypotheses no reachable state satisfies would be vacuous, so
+this file exhibits one for each field:
 
 * a `while.body` head, produced by the pinned entry block's step from the
   caller's staging — not merely a state that satisfies `FlatValidateBodyHead`;
@@ -22,7 +22,10 @@ The model laws (`validatePositions_drop_acceptOne` and its companions), the pref
 step, the arm-hypotheses transport, the exit prefix conversion, the past-the-end
 exit and the `%inc` tie are exercised at concrete instances below, and
 `flatValidateBody_armsObligation_of_steps` is observed as a conditional
-implication: the antecedent `FlatValidateBodyArms` is not hypothesis-free.
+implication: the antecedent `FlatValidateBodyArms` is not hypothesis-free.  The
+bundle, the obligation, the unconditional refinement, the artifact relation
+`FlatValidateBodyArtifact` and the switch record are exercised as closed
+instances at the end.
 
 Elaborated by `lake env lean tests/tape-loop-run.lean`.
 -/
@@ -506,5 +509,23 @@ example : flatValidateBodyArmAt [0x5C, 0x6E] 7 ([] : List Nat) = some .exhausted
   decide
 
 example : flatValidateBodyArmAt [] 0 ([0] : List Nat) = none := by decide
+
+/-! ### The proved bundle and the unconditional refinement
+
+The closing section of `JsonTapeValidateLoopRun` proves the fields, so the
+bundle and the obligation are inhabited and the pinned refinement is
+unconditional.  The emitted-level theorem assumes `FlatValidateBodyArtifact`,
+the artifact relation between the emitted body and the pinned body; its
+reflexive instance is the pinned body itself, so the premise is satisfiable. -/
+example : FlatValidateBodyArms := flatValidateBody_arms
+
+example : FlatValidateBodyArmsObligation := flatValidateBody_armsObligation
+
+example : flatValidateBody_refines := flatValidateBody_refines_proof
+
+example : FlatValidateBodyArtifact flatValidateBodyBody := ⟨rfl, rfl, fun _ => rfl⟩
+
+example : flatValidateBody_switchLowering =
+    ⟨switchLowering_i8, switchLowering_i32⟩ := rfl
 
 end LeanLLVM.Refinement.JsonTapeValidateLoopRun

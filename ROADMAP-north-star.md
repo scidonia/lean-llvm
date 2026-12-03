@@ -193,7 +193,7 @@ Two decisions are recorded here rather than discovered later:
         "the unknown-escape and bad-hex steps are proved and pinned",
         "the surrogate high and low, unicode and noncharacter execution steps are proved and pinned",
         "the pair refusal, accept and noncharacter steps are proved and pinned by branch splitting and explicit cell rewrites, with no raised limits",
-        "the five arm facts, the bundle and the instantiated theorem remain; the switch-lowering tie is recorded, not kernel-checked"
+        "met: the five remaining fields, flatValidateBody_arms, the obligation discharge, the unconditional instantiated theorem and the conditional emitted theorem with FlatValidateBodyArtifact as its only extra premise are proved; the switch record is stated and the new public surface pinned"
       ],
       "commit": "JSON: connect the validate-only body",
       "profile": "Assurance",

@@ -9,8 +9,9 @@ exit through `cleanup134`.  What it does not do is run the loop: from a head at
 cursor `k` the obligation asks for the exit at the same cursor, and the loop
 visits every entry of the list between the two.
 
-This module supplies that run as an induction, conditional on a frozen bundle of
-per-arm steps.  Each field of `FlatValidateBodyArms` is one arm the pinned
+This module supplies that run as an induction over a frozen bundle of per-arm
+steps, and proves the bundle's fields.  Each field of `FlatValidateBodyArms` is
+one arm the pinned
 `while.body` dispatch can take, keyed by the model's own per-entry outcome at
 the head cursor:
 
@@ -21,15 +22,17 @@ the head cursor:
 * the four refusing arms reach the exit at their own cursor with the model's
   refusal.
 
-The bundle is a parameter here, not a proved truth: this module proves one of
-its fields, the control field `flatValidateBody_arm_control` below, and leaves
-the other five — and `FlatValidateBodyArms` itself — unproved.  What it does
-prove besides that field is the induction that consumes any bundle: strong
-induction on `ps.length - k`, the `cleanup131` continue edge for an intermediate
-cursor, the exhausted exit for the last one, and the prefix residue that carries
-the model's answer from the head cursor to the entry cursor.
-`FlatValidateBodyArms` is therefore an interface: its fields await the arm
-proofs, and the induction is what those proofs will feed.
+All six fields are proved here: the control field `flatValidateBody_arm_control`
+below, and the other five in the closing section from the classifier
+decompositions and the body's per-arm executions.  The induction consumes any
+bundle: strong induction on `ps.length - k`, the `cleanup131` continue edge for
+an intermediate cursor, the exhausted exit for the last one, and the prefix
+residue that carries the model's answer from the head cursor to the entry
+cursor.  The closing section also packages the six fields as
+`flatValidateBody_arms`, discharges `FlatValidateBodyArmsObligation` and
+`flatValidateBody_refines`, and states the emitted-level theorem conditional on
+the artifact relation `FlatValidateBodyArtifact`.  The closing part also records
+the switch lowering as `flatValidateBody_switchLowering`.
 
 The concrete `%inc` tie is here too.  `cleanup131`'s phi selects `%inc` from the
 eight simple-escape leaves, and `%inc` is `%k.0267 + 1` from the `if.end` block;
@@ -38,9 +41,11 @@ reads the phi's cursor as the entry cursor's successor, and
 `flatValidateBody_single_entry_exit` connects the last entry's exit to the entry
 cursor it started from.
 
-What is stated and not proved here: `FlatValidateBodyArms` itself.  Its six
-fields are the arms' obligation, and `tests/tape-loop-run.lean` exhibits a
-reachable head for each one, so no field is vacuous.
+`tests/tape-loop-run.lean` exhibits a reachable head for each of the six fields,
+so no field is vacuous; the unconditional instantiated theorem is
+`flatValidateBody_refines_proof`, and `flatValidateBody_refines_emitted` carries
+`FlatValidateBodyArtifact emit` as its only premise beyond the refinement's own
+hypotheses.  The switch tables are packaged as `flatValidateBody_switchLowering`.
 -/
 import LeanLLVM.JSON.Refinement.JsonTapeValidateBodyIR
 
@@ -1107,9 +1112,8 @@ mentions the bundle.
 
 The `armAt_drop_*` lemmas and the two `escapeAtCp_*_facts` decompositions are
 the classifier interface for the arms: they classify a head entry's dispatch and
-an escape's shape.  The control arm below consumes `armAt_drop_control`; the
-remaining decompositions are still unconsumed by an arm proof, matching the
-module header's `FlatValidateBodyArms` partial claim. -/
+an escape's shape.  The control arm below consumes `armAt_drop_control`, and the
+five arm fields in the closing section consume the rest. -/
 
 /-- **`escapeAtCp` at a refusal.**  A `none` answer is one of three shapes: no
 byte after the backslash, a byte that is neither a simple escape nor `u`, or a
@@ -1420,7 +1424,7 @@ private theorem armAt_drop_acceptPair {bs : List UInt8} {ps : List Nat} {pos0 k 
 /-! ### The control field
 
 This is one of `FlatValidateBodyArms`' six fields, stated from exactly the
-interface's hypotheses; the other five are not proved in this module.  Its
+interface's hypotheses; the other five are proved in the closing section.  Its
 classifier decomposition is the private `armAt_drop_control`, and its body
 execution is `flatValidateBody_exec_control`. -/
 
@@ -1456,5 +1460,486 @@ theorem flatValidateBody_arm_control
  Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms flatValidateBody_arm_control
+
+/-! ### The remaining arm fields, the bundle and the emitted theorem
+
+The module header above described `FlatValidateBodyArms` as an interface whose
+fields awaited proofs and recorded only the control field as proved here.  The
+five remaining fields are proved below from the classifier decompositions and
+the body's per-arm executions, so the bundle, the repaired obligation and
+`flatValidateBody_refines` are now unconditional.  The header's partial claim,
+the classifier section's "still unconsumed" note and the control field's
+introductory prose are corrected in place; this section is the record of the
+proved state.
+
+The five fields have exactly the conjuncts of `FlatValidateBodyArms`: the head,
+the arm hypotheses and the classifier's class, and no prefix, slot, cursor or
+budget premise.  The accepting fields derive the prefix at the origin
+(`FlatValidateBodyPrefix.refl`) and take their slot from the execution theorem;
+the pair arm's slot is the joined low unit the execution stores.  The refusing
+fields conclude the exit at the head's own cursor with the body's zero verdict.
+-/
+
+/-- A two-character escape's code unit is ASCII, so no simple escape is a
+surrogate.  (The body module's copy is private to that module.) -/
+private theorem simpleEscape_not_surrogate {c e : UInt8}
+    (h : simpleEscape c = some e) : IsSurrogateCp e.toNat = false := by
+  unfold simpleEscape at h
+  repeat' split at h
+  all_goals first
+    | (injection h with he; subst he; decide)
+    | exact absurd h (by simp)
+
+/-- A high surrogate whose `surrogateTail` is absent fails one of the four
+second-half tests: the two bytes at `+6`/`+7`, the low unit's four digits, or
+the low unit's range. -/
+private theorem surrogateTail_none_bad {bs : List UInt8} {off hi : Nat}
+    (hhi1 : 0xD800 ≤ hi) (hhi2 : hi ≤ 0xDBFF) (hlen : off + 12 ≤ bs.length)
+    (h : surrogateTail bs off hi = none) :
+    bs[off + 6]? ≠ some 0x5C ∨ bs[off + 7]? ≠ some 0x75 ∨
+      hex4 bs (off + 8) = none ∨
+      ∃ lo, hex4 bs (off + 8) = some lo ∧ (lo < 0xDC00 ∨ 0xDFFF < lo) := by
+  unfold surrogateTail at h
+  by_cases h6 : bs[off + 6]? = some 0x5C
+  · by_cases h7 : bs[off + 7]? = some 0x75
+    · rw [if_pos ⟨hhi1, hhi2, hlen, h6, h7⟩] at h
+      by_cases hx : hex4 bs (off + 8) = none
+      · exact Or.inr (Or.inr (Or.inl hx))
+      · obtain ⟨lo, hlo⟩ := Option.ne_none_iff_exists'.mp hx
+        by_cases hlo2 : 0xDC00 ≤ lo ∧ lo ≤ 0xDFFF
+        · simp [hlo, hlo2] at h
+        · exact Or.inr (Or.inr (Or.inr ⟨lo, hlo, by omega⟩))
+    · exact Or.inr (Or.inl h7)
+  · exact Or.inl h6
+
+/-- The accepting one-entry arm: a simple escape or a lone `\u` reaches the next
+`cleanup131` head at `k + 1` within the arm budget, with the slot unchanged. -/
+theorem flatValidateBody_arm_acceptOne
+    {mem0 : Mem} {bs : List UInt8} {ps : List Nat}
+    {p xp xj reason off pos0 next sl k : Nat} {s : State}
+    (hhead : FlatValidateBodyHead mem0 bs ps p xp xj reason off pos0 next sl k s)
+    (hhyps : FlatValidateBodyArmHyps mem0 next bs ps p xp xj reason off pos0 k)
+    (hcls : flatValidateBodyArmAt bs pos0 (ps.drop k) = some .acceptOne) :
+    ∃ (f : Nat) (sl' : Nat) (s' : State),
+      f + 1 ≤ 256 ∧
+      (∀ n, runFuel flatValidateCalls (f + n) flatValidateBodyBody s =
+        runFuel flatValidateCalls n flatValidateBodyBody s') ∧
+      FlatValidateBodyCleanupHead mem0 bs ps p xp xj reason off pos0 next sl'
+        (k + 1) s' := by
+  have hhyps' := hhyps
+  obtain ⟨-, -, -, hlist, -, hk, -⟩ := hhyps'
+  obtain ⟨q, hq⟩ : ∃ q, ps[k]? = some q := by
+    cases h : ps[k]? with
+    | none =>
+        rw [List.getElem?_eq_none_iff] at h
+        omega
+    | some q => exact ⟨q, rfl⟩
+  obtain ⟨b, hb, -⟩ := hlist q (List.mem_of_getElem? hq)
+  obtain ⟨hctl, cp, adv, hesc, hsur, hnc, h12⟩ := armAt_drop_acceptOne hq hb hcls
+  obtain ⟨c1, hbyte, hshape⟩ := escapeAtCp_some_facts hesc
+  rcases hshape with ⟨e, hse, hcp, hadv⟩ | ⟨hc1u, hrest⟩
+  · obtain ⟨n, s', hn, hrun, hhead'⟩ :=
+      flatValidateBody_arm_simple hhead hhyps (FlatValidateBodyPrefix.refl bs ps pos0 k)
+        hq hb hctl hbyte hse
+    have hn' : n ≤ 64 := hn
+    exact ⟨n, sl, s', by omega, hrun, hhead'⟩
+  · rcases hrest with ⟨hi, hhex, htail, hcp, hadv⟩ | ⟨hi, lo, hhex, h1, h2, hb6,
+      hb7, hlohex, hlo1, hlo2, hcp, hadv⟩
+    · obtain ⟨f, s', hf, hrun, hhead'⟩ :=
+        flatValidateBody_exec_unicode hhead hhyps hq hb hctl
+          (by rwa [hc1u] at hbyte) hhex (by rwa [hcp] at hsur)
+          (by rwa [hcp] at hnc) htail
+      exact ⟨f, sl, s', hf, hrun, hhead'⟩
+    · exact absurd hadv h12
+
+/-- info: 'LeanLLVM.Refinement.JsonTapeValidateLoopRun.flatValidateBody_arm_acceptOne' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms flatValidateBody_arm_acceptOne
+
+/-- The joined-pair arm: a surrogate pair reaches `cleanup131` at `k + 2` with
+the joined low unit as the slot. -/
+theorem flatValidateBody_arm_acceptPair
+    {mem0 : Mem} {bs : List UInt8} {ps : List Nat}
+    {p xp xj reason off pos0 next sl k : Nat} {s : State}
+    (hhead : FlatValidateBodyHead mem0 bs ps p xp xj reason off pos0 next sl k s)
+    (hhyps : FlatValidateBodyArmHyps mem0 next bs ps p xp xj reason off pos0 k)
+    (hcls : flatValidateBodyArmAt bs pos0 (ps.drop k) = some .acceptPair) :
+    ∃ (f : Nat) (sl' : Nat) (s' : State),
+      f + 1 ≤ 256 ∧
+      (∀ n, runFuel flatValidateCalls (f + n) flatValidateBodyBody s =
+        runFuel flatValidateCalls n flatValidateBodyBody s') ∧
+      FlatValidateBodyCleanupHead mem0 bs ps p xp xj reason off pos0 next sl'
+        (k + 2) s' := by
+  have hhyps' := hhyps
+  obtain ⟨-, -, -, hlist, -, hk, -⟩ := hhyps'
+  obtain ⟨q, hq⟩ : ∃ q, ps[k]? = some q := by
+    cases h : ps[k]? with
+    | none =>
+        rw [List.getElem?_eq_none_iff] at h
+        omega
+    | some q => exact ⟨q, rfl⟩
+  obtain ⟨_, hqeq⟩ := List.getElem?_eq_some_iff.mp hq
+  have hdrop : ps.drop k = ps[k] :: ps.drop (k + 1) := List.drop_eq_getElem_cons hk
+  obtain ⟨b', cp, adv, hb', hctl, hesc, hsur, hnc, h12⟩ :=
+    armAt_acceptPair_facts (by rwa [hdrop] at hcls)
+  rw [hqeq] at hb' hesc
+  obtain ⟨c1, hbyte, hshape⟩ := escapeAtCp_some_facts hesc
+  rcases hshape with ⟨e, hse, hcp, hadv⟩ | ⟨hc1u, hrest⟩
+  · exact absurd h12 (by omega : adv ≠ 12)
+  · rcases hrest with ⟨hi, hhex, htail, hcp, hadv⟩ | ⟨hi, lo, hhex, h1, h2, hb6,
+      hb7, hlohex, hlo1, hlo2, hcp, hadv⟩
+    · exact absurd h12 (by omega : adv ≠ 12)
+    · obtain ⟨f, s', hf, hrun, hhead'⟩ :=
+        flatValidateBody_exec_pair_accept hhead hhyps hq hb' hctl
+          (by rwa [hc1u] at hbyte) hhex ⟨h1, h2⟩ hb6 hb7 hlohex ⟨hlo1, hlo2⟩
+          (by rw [← hcp]; exact hnc)
+      exact ⟨f, lo, s', hf, hrun, hhead'⟩
+
+/-- info: 'LeanLLVM.Refinement.JsonTapeValidateLoopRun.flatValidateBody_arm_acceptPair' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms flatValidateBody_arm_acceptPair
+
+/-- The malformed-escape arm: every refusal shape reaches the exit at `k` with
+the body's zero verdict. -/
+theorem flatValidateBody_arm_badEscape
+    {mem0 : Mem} {bs : List UInt8} {ps : List Nat}
+    {p xp xj reason off pos0 next sl k : Nat} {s : State}
+    (hhead : FlatValidateBodyHead mem0 bs ps p xp xj reason off pos0 next sl k s)
+    (hhyps : FlatValidateBodyArmHyps mem0 next bs ps p xp xj reason off pos0 k)
+    (hcls : flatValidateBodyArmAt bs pos0 (ps.drop k) = some .badEscape) :
+    ∃ (f : Nat) (M' : Mem),
+      f ≤ 256 ∧
+      runFuel flatValidateCalls f flatValidateBodyBody s =
+        some (.ret (some (.int 32 0)) M') ∧
+      FlatValidateBodyExit mem0 next bs ps pos0 reason off xj k (.int 32 0) M' := by
+  have hhyps' := hhyps
+  obtain ⟨-, -, -, hlist, -, hk, -⟩ := hhyps'
+  obtain ⟨q, hq⟩ : ∃ q, ps[k]? = some q := by
+    cases h : ps[k]? with
+    | none =>
+        rw [List.getElem?_eq_none_iff] at h
+        omega
+    | some q => exact ⟨q, rfl⟩
+  obtain ⟨b, hb, -⟩ := hlist q (List.mem_of_getElem? hq)
+  obtain ⟨hctl, hesc⟩ := armAt_drop_badEscape hq hb hcls
+  rcases escapeAtCp_none_facts hesc with htr | ⟨c1, hbyte, hsimple, hnotu⟩ |
+    ⟨hbyte, hhex⟩
+  · exact flatValidateBody_exec_badEscape_truncated hhead hhyps hq hb hctl htr
+  · exact flatValidateBody_exec_badEscape_unknown hhead hhyps hq hb hctl hbyte
+      hnotu hsimple
+  · by_cases hge6 : q - pos0 + 6 ≤ bs.length
+    · exact flatValidateBody_exec_badEscape_hex hhead hhyps hq hb hctl hbyte hge6 hhex
+    · exact flatValidateBody_exec_badEscape_short_u hhead hhyps hq hb hctl hbyte
+        (by omega)
+
+/-- info: 'LeanLLVM.Refinement.JsonTapeValidateLoopRun.flatValidateBody_arm_badEscape' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms flatValidateBody_arm_badEscape
+
+/-- The lone-surrogate arm: a simple escape is never a surrogate, a joined pair
+is never in the surrogate range, and a lone unit splits by its high/low half and
+by whether its pair tail is truncated. -/
+theorem flatValidateBody_arm_unpairedSurrogate
+    {mem0 : Mem} {bs : List UInt8} {ps : List Nat}
+    {p xp xj reason off pos0 next sl k : Nat} {s : State}
+    (hhead : FlatValidateBodyHead mem0 bs ps p xp xj reason off pos0 next sl k s)
+    (hhyps : FlatValidateBodyArmHyps mem0 next bs ps p xp xj reason off pos0 k)
+    (hcls : flatValidateBodyArmAt bs pos0 (ps.drop k) = some .unpairedSurrogate) :
+    ∃ (f : Nat) (M' : Mem),
+      f ≤ 256 ∧
+      runFuel flatValidateCalls f flatValidateBodyBody s =
+        some (.ret (some (.int 32 0)) M') ∧
+      FlatValidateBodyExit mem0 next bs ps pos0 reason off xj k (.int 32 0) M' := by
+  have hhyps' := hhyps
+  obtain ⟨-, -, -, hlist, -, hk, -⟩ := hhyps'
+  obtain ⟨q, hq⟩ : ∃ q, ps[k]? = some q := by
+    cases h : ps[k]? with
+    | none =>
+        rw [List.getElem?_eq_none_iff] at h
+        omega
+    | some q => exact ⟨q, rfl⟩
+  obtain ⟨b, hb, -⟩ := hlist q (List.mem_of_getElem? hq)
+  obtain ⟨hctl, cp, adv, hesc, hsur⟩ := armAt_drop_unpairedSurrogate hq hb hcls
+  obtain ⟨c1, hbyte, hshape⟩ := escapeAtCp_some_facts hesc
+  rcases hshape with ⟨e, hse, hcp, hadv⟩ | ⟨hc1u, hrest⟩
+  · rw [hcp] at hsur
+    simp [simpleEscape_not_surrogate hse] at hsur
+  · rcases hrest with ⟨hi, hhex, htail, hcp, hadv⟩ | ⟨hi, lo, hhex, h1, h2, hb6,
+      hb7, hlohex, hlo1, hlo2, hcp, hadv⟩
+    · have hsur' : IsSurrogateCp hi = true := by rwa [hcp] at hsur
+      obtain ⟨hlo, hhi⟩ := (isSurrogateCp_iff hi).mp hsur'
+      by_cases hle : hi ≤ 0xDBFF
+      · by_cases hlen : q - pos0 + 12 ≤ bs.length
+        · exact flatValidateBody_exec_pair_refusal hhead hhyps hq hb hctl
+            (by rwa [hc1u] at hbyte) hhex ⟨hlo, hle⟩ hlen
+            (surrogateTail_none_bad hlo hle hlen htail)
+        · exact flatValidateBody_exec_surrogate_high hhead hhyps hq hb hctl
+            (by rwa [hc1u] at hbyte) hhex ⟨hlo, hle⟩ (by omega)
+      · exact flatValidateBody_exec_surrogate_low hhead hhyps hq hb hctl
+          (by rwa [hc1u] at hbyte) hhex ⟨by omega, hhi⟩
+    · rw [hcp] at hsur
+      obtain ⟨-, hhi⟩ := (isSurrogateCp_iff _).mp hsur
+      have hbig : 0x10000 ≤ 0x10000 + (hi - 0xD800) * 0x400 + (lo - 0xDC00) := by
+        omega
+      omega
+
+/-- info: 'LeanLLVM.Refinement.JsonTapeValidateLoopRun.flatValidateBody_arm_unpairedSurrogate' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms flatValidateBody_arm_unpairedSurrogate
+
+/-- The noncharacter arm: simple escapes are excluded, and the lone `\u` and
+joined-pair spellings dispatch to their own executions. -/
+theorem flatValidateBody_arm_noncharacter
+    {mem0 : Mem} {bs : List UInt8} {ps : List Nat}
+    {p xp xj reason off pos0 next sl k : Nat} {s : State}
+    (hhead : FlatValidateBodyHead mem0 bs ps p xp xj reason off pos0 next sl k s)
+    (hhyps : FlatValidateBodyArmHyps mem0 next bs ps p xp xj reason off pos0 k)
+    (hcls : flatValidateBodyArmAt bs pos0 (ps.drop k) = some .noncharacter) :
+    ∃ (f : Nat) (M' : Mem),
+      f ≤ 256 ∧
+      runFuel flatValidateCalls f flatValidateBodyBody s =
+        some (.ret (some (.int 32 0)) M') ∧
+      FlatValidateBodyExit mem0 next bs ps pos0 reason off xj k (.int 32 0) M' := by
+  have hhyps' := hhyps
+  obtain ⟨-, -, -, hlist, -, hk, -⟩ := hhyps'
+  obtain ⟨q, hq⟩ : ∃ q, ps[k]? = some q := by
+    cases h : ps[k]? with
+    | none =>
+        rw [List.getElem?_eq_none_iff] at h
+        omega
+    | some q => exact ⟨q, rfl⟩
+  obtain ⟨b, hb, -⟩ := hlist q (List.mem_of_getElem? hq)
+  obtain ⟨hctl, cp, adv, hesc, hsur, hnc, hadv⟩ :=
+    armAt_drop_noncharacter hq hb hcls
+  obtain ⟨c1, hbyte, hshape⟩ := escapeAtCp_some_facts hesc
+  rcases hshape with ⟨e, hse, hcp, hadv2⟩ | ⟨hc1u, hrest⟩
+  · rw [hcp] at hnc
+    simp [simpleEscape_not_noncharacter hse] at hnc
+  · rcases hrest with ⟨hi, hhex, htail, hcp, hadv6⟩ | ⟨hi, lo, hhex, h1, h2, hb6,
+      hb7, hlohex, hlo1, hlo2, hcp, hadv12⟩
+    · exact flatValidateBody_exec_noncharacter hhead hhyps hq hb hctl
+        (by rwa [hc1u] at hbyte) hhex (by rwa [hcp] at hsur)
+        (by rwa [hcp] at hnc) htail
+    · exact flatValidateBody_exec_pair_noncharacter hhead hhyps hq hb hctl
+        (by rwa [hc1u] at hbyte) hhex ⟨h1, h2⟩ hb6 hb7 hlohex ⟨hlo1, hlo2⟩
+        (by rw [← hcp]; exact hnc)
+
+/-- info: 'LeanLLVM.Refinement.JsonTapeValidateLoopRun.flatValidateBody_arm_noncharacter' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms flatValidateBody_arm_noncharacter
+
+/-! ### The bundle and its discharge
+
+With all six fields proved, the bundle is inhabited and the induction that
+consumes any bundle discharges the repaired obligation. -/
+
+/-- The six arm fields, packaged in the bundle's field order.  The tuple's
+elements are eta-expanded because each field theorem takes implicit parameters;
+the bare tuple leaves them unsolved. -/
+theorem flatValidateBody_arms : FlatValidateBodyArms :=
+  ⟨fun mem0 bs ps p xp xj reason off pos0 next sl k s =>
+     flatValidateBody_arm_acceptOne,
+   fun mem0 bs ps p xp xj reason off pos0 next sl k s =>
+     flatValidateBody_arm_acceptPair,
+   fun mem0 bs ps p xp xj reason off pos0 next sl k s =>
+     flatValidateBody_arm_control,
+   fun mem0 bs ps p xp xj reason off pos0 next sl k s =>
+     flatValidateBody_arm_badEscape,
+   fun mem0 bs ps p xp xj reason off pos0 next sl k s =>
+     flatValidateBody_arm_unpairedSurrogate,
+   fun mem0 bs ps p xp xj reason off pos0 next sl k s =>
+     flatValidateBody_arm_noncharacter⟩
+
+/-- info: 'LeanLLVM.Refinement.JsonTapeValidateLoopRun.flatValidateBody_arms' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms flatValidateBody_arms
+
+/-- The repaired loop obligation, from the proved bundle. -/
+theorem flatValidateBody_armsObligation : FlatValidateBodyArmsObligation :=
+  flatValidateBody_armsObligation_of_steps flatValidateBody_arms
+
+/-- info: 'LeanLLVM.Refinement.JsonTapeValidateLoopRun.flatValidateBody_armsObligation' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms flatValidateBody_armsObligation
+
+/-! ### The refinement at an arbitrary function
+
+`flatValidateBody_refines` states the run at the pinned body.  The emitted
+function is a different `Function`, so the emitted-level statement restates the
+run at a parameter `emit`, with the verbatim hypotheses and conclusion of
+`flatValidateBody_refines`, and transports the pinned theorem along the artifact
+relation `FlatValidateBodyArtifact`: the emitted body's parameters, entry block
+and step agree with the pinned body's.  `initState` reads only `params` and
+`entry?`, so the first two components of that relation give the staging
+equality and the third gives the run's fuel congruence; the relation says
+nothing about the verdict, budget, memory or exit, and it is inhabited by
+`emit := flatValidateBodyBody`. -/
+
+/-- **The validate-only body's refinement, unconditionally.**  The bundle and the
+discharged obligation turn the conditional induction into the pinned body's
+theorem; the callee is `flatHex4_refines`, used inside
+`flatValidateBody_refines_of_arms` and not restated here. -/
+theorem flatValidateBody_refines_proof : flatValidateBody_refines :=
+  flatValidateBody_refines_of_arms flatValidateBody_armsObligation
+
+/-- info: 'LeanLLVM.Refinement.JsonTapeValidateLoopRun.flatValidateBody_refines_proof' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms flatValidateBody_refines_proof
+
+/-- The artifact relation: the emitted `@flat_validate_body` has the pinned
+body's parameters, entry block and step.  The capture, the compiler and the
+recorded `opt -passes=lower-switch` run establish it outside Lean (see the
+lowering record below); the kernel carries it as this premise.  It is inhabited
+by `emit := flatValidateBodyBody`.  `initState` reads only `params` and `entry?`,
+so the first two fields give the staging equality and the third gives the run's
+fuel congruence; the relation says nothing about the verdict, budget, memory or
+exit. -/
+def FlatValidateBodyArtifact (emit : Function) : Prop :=
+  emit.params = flatValidateBodyBody.params ∧
+  emit.entry? = flatValidateBodyBody.entry? ∧
+  ∀ s : State, step flatValidateCalls emit s = step flatValidateCalls flatValidateBodyBody s
+
+/-- info: 'LeanLLVM.Refinement.JsonTapeValidateLoopRun.FlatValidateBodyArtifact' depends on axioms: [propext,
+ Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms FlatValidateBodyArtifact
+
+/-- The artifact relation's first two components give the staged state's
+equality. -/
+private theorem stagedState_eq_of_artifact {emit : Function}
+    (hp : emit.params = flatValidateBodyBody.params)
+    (he : emit.entry? = flatValidateBodyBody.entry?) (args : List Value)
+    (mem : Mem) (next : Nat) :
+    stagedState emit args mem next = stagedState flatValidateBodyBody args mem next := by
+  unfold stagedState initState
+  rw [hp, he]
+
+/-- The artifact relation's step congruence gives the run's equality at every
+fuel. -/
+private theorem runFuel_of_step_eq {emit : Function}
+    (h : ∀ s : State,
+      step flatValidateCalls emit s = step flatValidateCalls flatValidateBodyBody s) :
+    ∀ (n : Nat) (s : State),
+      runFuel flatValidateCalls n emit s =
+        runFuel flatValidateCalls n flatValidateBodyBody s
+  | 0, _ => rfl
+  | n + 1, s => by
+      rw [runFuel, runFuel, h s]
+      cases step flatValidateCalls flatValidateBodyBody s with
+      | ub => rfl
+      | ret v s' => rfl
+      | jump s' => exact runFuel_of_step_eq h n s'
+
+/-- **The instantiated validator theorem at the emitted body.**  Same staging,
+budget, value and exit as `flatValidateBody_refines`, with `emit` in place of
+the pinned body; the only premise beyond `flatValidateBody_refines`'s own
+hypotheses is `FlatValidateBodyArtifact emit` — the emitted body's parameters,
+entry block and step agree with the pinned body's.
+The relation is established outside Lean by the recorded capture and lowering,
+and says nothing about the verdict, budget, memory or exit. -/
+theorem flatValidateBody_refines_emitted {emit : Function}
+    (hart : FlatValidateBodyArtifact emit)
+    (mem : Mem) (next : Nat) (bs : List UInt8) (ps : List Nat)
+    (p xp xj reason off pos0 k0 : Nat)
+    (hbs : readBytes mem p bs.length = some bs)
+    (hxp : readBytes mem xp (4 * ps.length) = some (positionsBytes 4 ps))
+    (hxj : readBytes mem xj 8 = some (wordBytes 8 k0))
+    (hpos : ∀ q ∈ ps, pos0 ≤ q)
+    (hlist : ∀ q ∈ ps, ∃ b, bs[q - pos0]? = some b ∧
+      (b = 0x5C ∨ IsControlB b = true))
+    (hwidth : ∀ q ∈ ps, q < 2 ^ 32)
+    (hk0 : k0 < 2 ^ 64) (hpos0 : pos0 < 2 ^ 64)
+    (hpos0len : pos0 + bs.length < 2 ^ 64)
+    (hps : ps.length < 2 ^ 63) (hnext : next + 4 < 2 ^ 64)
+    (hxjp : RegionsApart xj 8 p bs.length)
+    (hxjxp : RegionsApart xj 8 xp (4 * ps.length))
+    (hxjr : RegionsApart xj 8 reason 4) (hxjo : RegionsApart xj 8 off 8)
+    (hxjn : RegionsApart xj 8 next 4)
+    (hrep : RegionsApart reason 4 p bs.length)
+    (hrexp : RegionsApart reason 4 xp (4 * ps.length))
+    (hreo : RegionsApart reason 4 off 8) (hren : RegionsApart reason 4 next 4)
+    (hofp : RegionsApart off 8 p bs.length)
+    (hofxp : RegionsApart off 8 xp (4 * ps.length))
+    (hofn : RegionsApart off 8 next 4)
+    (hnp : RegionsApart next 4 p bs.length)
+    (hnxp : RegionsApart next 4 xp (4 * ps.length)) :
+    ∃ (v : Value) (M' : Mem),
+      runFuel flatValidateCalls (flatValidateBodyBudget ps.length) emit
+        (stagedState emit
+          [.ptr p, .int 64 (BitVec.ofNat 64 bs.length), .ptr xp, .ptr xj,
+           .int 64 (BitVec.ofNat 64 ps.length), .int 64 (BitVec.ofNat 64 pos0),
+           .ptr reason, .ptr off] (flatValidateBodyStagedMem mem next) next) =
+        some (.ret (some v) M') ∧
+      FlatValidateBodyExit mem next bs ps pos0 reason off xj k0 v M' := by
+  obtain ⟨hp, he, hstep⟩ := hart
+  obtain ⟨v, M', hrun, hexit⟩ :=
+    flatValidateBody_refines_proof mem next bs ps p xp xj reason off pos0 k0
+      hbs hxp hxj hpos hlist hwidth hk0 hpos0 hpos0len hps hnext
+      hxjp hxjxp hxjr hxjo hxjn
+      hrep hrexp hreo hren
+      hofp hofxp hofn
+      hnp hnxp
+  refine ⟨v, M', ?_, hexit⟩
+  rw [stagedState_eq_of_artifact hp he, runFuel_of_step_eq hstep]
+  exact hrun
+
+/-- info: 'LeanLLVM.Refinement.JsonTapeValidateLoopRun.flatValidateBody_refines_emitted' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms flatValidateBody_refines_emitted
+
+/-! ### Switch lowering and the fixture tie
+
+The kernel checks the two switch tables against the pinned lowered chains:
+`switchLowering_i8` and `switchLowering_i32` (in `JsonTapeValidateBodyIR`) prove
+that the emitted arm tables `emittedSimpleDispatch` and
+`emittedSurrogateDispatch` select the same successors as
+`pinnedLoweredSuccessor` and `pinnedLoweredSuccessor32` at every switched value;
+`flatValidateBody_switchLowering` packages the two equalities.
+
+It does not check the artifact relation's capture side.  The fixture
+`probes/install/ir/json-tape-validate.ll` is the lowered emission; the build-time
+`#guard` in `JsonTapeValidateIR` checks that the parsed fixture's two functions
+equal `[flatValidateBodyBody, flatHex4Body]`.  The normalisation is
+`json-tape-validate.strip.tsv` (83 data rows) together with the empty rewrite
+table `json-tape-validate.rewrites.tsv`, whose headers assert that the two
+defines are the captured lowered emission less the strip rows, byte for byte.
+The pass check is the external
+`python3 probes/install/ir/check-switch-lowering.py` run recorded by the TSV
+headers: 32 switches, 0 mismatched.  The emitted module is not committed.  The
+build-time evaluator checks the fixture equality guard, and the kernel checks
+the theorems over the pinned blocks; neither checks the capture, the
+normalisation or `opt -passes=lower-switch` that produced them.
+-/
+
+/-- The two switch tables at the emitted arms, as one record: the i8 table and
+the i32 table select the pinned lowered chains' successors at every value. -/
+theorem flatValidateBody_switchLowering :
+    (∀ v : UInt8, pinnedLoweredSuccessor v = some (emittedSimpleDispatch v)) ∧
+    (∀ v : BitVec 32,
+      pinnedLoweredSuccessor32 v = some (emittedSurrogateDispatch v)) :=
+  ⟨switchLowering_i8, switchLowering_i32⟩
+
+/-- info: 'LeanLLVM.Refinement.JsonTapeValidateLoopRun.flatValidateBody_switchLowering' depends on axioms: [propext,
+ Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms flatValidateBody_switchLowering
 
 end LeanLLVM.Refinement.JsonTapeValidateLoopRun

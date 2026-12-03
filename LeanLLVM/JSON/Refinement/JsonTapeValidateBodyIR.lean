@@ -46,8 +46,12 @@ What is proved here:
   loop's remaining budget plus the entry step fits the body's budget.
 * `flatValidateBody_refines_of_arms`: the arms obligation implies the
   refinement — the entry seating, the loop's run and the budget lift compose.
-  `flatValidateBody_refines` is therefore implied by the **repaired**
-  `FlatValidateBodyArmsObligation`, not unconnected, but it is not unconditional.
+  The obligation is discharged in `JsonTapeValidateLoopRun`
+  (`flatValidateBody_armsObligation`), which also proves the unconditional
+  `flatValidateBody_refines` (`flatValidateBody_refines_proof`) and the
+  emitted-level statement `flatValidateBody_refines_emitted`, conditional on the
+  artifact relation `FlatValidateBodyArtifact` between the emitted body and the
+  pinned body (same parameters, entry block and step).
 * `FlatValidateBodyArmHyps` and the repaired `FlatValidateBodyArmsObligation`:
   the old bare obligation was false — at `mem0 = []`, `xp` outside memory,
   `k = 0`, `ps = [0]` the `while.body` load is `none` and the run is `ub`.  The
@@ -89,12 +93,12 @@ What is proved here:
   and at most one entry beyond the list — with the `cleanup131` continue edge
   and the generalized exhausted exit, by strong induction on `ps.length - k`.
   `FlatValidateBodyLoopRun` is its conclusion; `FlatValidateBodyArmOutcome` is
-  the per-head shape the arms will supply.  The dispatcher
-  `flatValidateBody_armsObligation_of_steps` is proved; of the six arm facts of
-  `FlatValidateBodyArms`, the control field is proved in
-  `JsonTapeValidateLoopRun`, and the other five remain, so packing them into
-  `FlatValidateBodyArmsObligation` — and the instantiated validator theorem —
-  is still open.
+  the per-head shape the arms supply.  The dispatcher
+  `flatValidateBody_armsObligation_of_steps` is proved, and in
+  `JsonTapeValidateLoopRun` all six arm fields of `FlatValidateBodyArms` are
+  proved, so the bundle (`flatValidateBody_arms`), the obligation
+  (`flatValidateBody_armsObligation`) and the instantiated validator theorem
+  (`flatValidateBody_refines_proof`) are unconditional there.
 * The `\u` chain's `n8u_step` kit cannot step three shapes: its `first` list's
   `n8u_dc_gep8_reg` alternative passes 9 arguments to a 10-argument theorem
   (omitting `off`), `n8u_dc_phi2` 18 to 16, and `n8u_dc_call_hex4` 8 to 7, so a
@@ -106,13 +110,20 @@ What is proved here:
   arm pins its observed footprint rather than assuming this carrier: the two
   `cleanup131` transitions, which execute no `gep`, are pinned as observed.
 
-What is stated and not proved here, as named `Prop` definitions rather than
-assumptions: `FlatValidateBodyArmsObligation`, whose unproved arm facts are five
-of the six fields of `FlatValidateBodyArms` (the control field is proved in
-`JsonTapeValidateLoopRun`); `flatValidateBody_armsObligation_of_steps` packs
-them into the obligation, and the unconditional instantiated validator theorem
-therefore remains unproved.  The callee's contract `flatHex4_refines`
-is proved by `flatHex4_refines_proof`.
+The named `Prop` definitions here are the interfaces the loop proof consumes;
+their truth is not assumed.  `FlatValidateBodyArmsObligation` is proved in
+`JsonTapeValidateLoopRun` (`flatValidateBody_armsObligation`) from the six proved
+fields of `FlatValidateBodyArms`, and `flatValidateBody_refines` is proved there
+unconditionally (`flatValidateBody_refines_proof`).  The callee's contract
+`flatHex4_refines` is proved by `flatHex4_refines_proof`.
+
+The emitted-level statement is `flatValidateBody_refines_emitted`: at a function
+`emit` with `FlatValidateBodyArtifact emit` (its parameters, entry block and step
+agree with the pinned body's; inhabited by `emit := flatValidateBodyBody`), the
+same run reaches the same exit.  That artifact relation is established outside
+Lean by the recorded capture and lowering; the kernel carries it as the premise,
+and it says nothing about the verdict, budget, memory or exit.
+
 The lowering tie the refinement rests on, and the exact point where the kernel
 stops, are stated in "The lowering tie and the trust boundary" above the
 reduction.  The emitted `.ll` is not committed: the build-time evaluator checks
@@ -490,9 +501,9 @@ quantified accepting run does not exist.  `FlatValidateBodyArmHyps` supplies the
 missing reads, premises and bounds, so the repaired statement is not the false
 bare one.  Its hypotheses are inhabited — the entry witness supplies a head with
 the staging, and the refinement's own hypothesis instance supplies the reads —
-but **its truth is not proved**: of the arm facts beyond the entry, entry-stop and
-simple-escape steps, the control field is proved in `JsonTapeValidateLoopRun` and
-the other five are open, so the obligation itself is not proved. -/
+and it is proved in `JsonTapeValidateLoopRun` as
+`flatValidateBody_armsObligation`, from the six proved fields of
+`FlatValidateBodyArms`. -/
 def FlatValidateBodyArmsObligation : Prop :=
   ∀ (mem0 : Mem) (bs : List UInt8) (ps : List Nat)
     (p xp xj reason off pos0 next : Nat) (sl k : Nat) (s : State),
@@ -1548,10 +1559,12 @@ the same successor as the pinned lowered chains (`pinnedLoweredSuccessor`,
 fixture equals the pinned function literals (the `#guard`) and runs the witness
 `#guard`s; it is not the kernel.  The **kernel** checks the proved execution and
 refinement theorems — the arm tables against the pinned chains
-(`switchLowering_i8`/`switchLowering_i32`), the callee run
-`flatHex4_refines_proof` and the conditional reduction — while the unproved
-`Prop` definitions (`flatValidateBody_refines`,
-`FlatValidateBodyArmsObligation`) are not kernel-checked.
+(`switchLowering_i8`/`switchLowering_i32`, packaged as
+`flatValidateBody_switchLowering`), the callee run `flatHex4_refines_proof`, the
+six arm fields and the unconditional `flatValidateBody_refines_proof` — while
+the artifact relation `FlatValidateBodyArtifact` that the emitted-level theorem
+`flatValidateBody_refines_emitted` assumes is established outside Lean, and is
+not kernel-checked.
 Neither checks that the
 committed fixture is the normalisation of the captured emission (that is the
 strip/rewrites derivation), nor that clang emits that module from the C source,
@@ -1564,9 +1577,8 @@ switch module is therefore not a kernel-checked object, and nothing here claims
 it is.
 
 The entry and entry-stop steps proved above do not traverse either switch — they
-leave `entry` and `cleanup134` — but the loop obligation and the unproved escape
-arms would run the lowered fixture, so the tie is needed for the body they
-describe. -/
+leave `entry` and `cleanup134` — but the loop obligation and the escape arms run
+the lowered fixture, so the tie is needed for the body they describe. -/
 
 /-- **The arms obligation implies the refinement.**  From the pinned entry block's
 staging, case-split on whether the caller's cursor has reached the list's end: at
