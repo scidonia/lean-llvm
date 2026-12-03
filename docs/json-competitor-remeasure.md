@@ -1,5 +1,151 @@
 # The competitor numbers on the current tree, and what actually moved them
 
+**3 December 2026 · base `736fa4a` · worker `ns-fullf-01a21253` · corpus `remeasure-2026-12`,
+manifest `7f78a824…` · INTEL XEON PLATINUM 8581C, 8 vCPU (2 threads/core, 4 cores/socket, KVM),
+62 GB.**
+
+This is the measurement the section below reserved. The population is the frozen six documents,
+not the historical ten. The candidate is the native tape endpoint's validate-only lane at this
+revision (`FLAT_VALIDATE=1`, entry `leanllvm_json_tape_flat`), linked into
+`leanllvm-json-structural-pair`; both comparators were built on the same worker and measured in
+the same sessions. The commit changes only refinement modules, tests and the roadmap, not the C
+producer, so this is the native lane's performance at the revision whose body check
+`flatValidateBody_refines_proof` now proves — not a post-repair speedup.
+
+## Verdict, scored separately per comparator
+
+The bar is elapsed ours/comparator ≤ 1.10 on the geometric mean over the six documents. The gate
+protocol's 1.25 per-workload ceiling is reported beside it: the protocol defines it over its
+priority workloads, and this population declares all six documents as its workloads, so a document
+above the ceiling is reported and never dropped.
+
+| comparator | aggregate ours/comparator | worst document | verdict |
+|---|---:|---:|---|
+| simdjson 5.0.5 (digest) | **1.162** | `locales-24k` 2.085 | **miss** |
+| yyjson 0.13.0 (digest) | **1.079** | `locales-24k` 1.572 | aggregate pass, 1.25 ceiling missed |
+
+The simdjson aggregate exceeds the bar by 5.6%, and five of six documents are above 1. Removing
+`locales-24k` from the geomean would leave 1.034 on simdjson and 1.000 on yyjson, but the gate
+counts every document, and `locales-24k` is 2.085 against simdjson and 1.572 against yyjson.
+
+## Per document
+
+Unit: nanoseconds per call, the median of 21 timed repetitions on CPU 0. The rows are the pair's
+`A-native-tape` arm (shipped `summaryOfTape`, reuse none) for ours, simdjson's
+`parse-plus-digest` row, and yyjson's `digest` row. The `ns` columns are the median of the two
+sessions' per-document six-round medians. Each ratio is the gate's statistic — that round's paired
+ratio, the median over the session's six rounds, and for the combined figure the median over all
+twelve round ratios — so a ratio is not exactly the quotient of the two medians beside it.
+
+| document | ours ns | simdjson ns | ours/simdjson | yyjson ns | ours/yyjson |
+|---|---:|---:|---:|---:|---:|
+| catalog-48k | 53,294 | 51,124 | 1.052 | 56,420 | 0.952 |
+| settings-12k | 15,227 | 14,471 | 1.045 | 13,750 | 1.107 |
+| escapes-24k | 19,219 | 17,069 | 1.137 | 18,394 | 1.044 |
+| coords-48k | 88,852 | 98,186 | 0.906 | 91,541 | 0.979 |
+| sessions-48k | 50,334 | 48,179 | 1.042 | 54,123 | 0.930 |
+| locales-24k | 41,313 | 19,614 | **2.085** | 26,246 | **1.572** |
+
+**Losses.** Against simdjson, five of six documents are above 1: `locales-24k` (2.085),
+`escapes-24k` (1.137), `catalog-48k` (1.052), `settings-12k` (1.045), `sessions-48k` (1.042);
+`coords-48k` (0.906) is the one win. Against yyjson, `locales-24k` (1.572), `settings-12k`
+(1.107) and `escapes-24k` (1.044) lose; `catalog-48k` (0.952), `sessions-48k` (0.930) and
+`coords-48k` (0.979) win. Against yyjson the wins and losses nearly cancel outside
+`locales-24k`; against simdjson they do not.
+
+**Repeatability.** Two six-round sessions on the same host, actor order alternating each round:
+
+| session | ours/simdjson | ours/yyjson |
+|---|---:|---:|
+| run 1 | 1.1674 | 1.0874 |
+| run 2 | 1.1582 | 1.0705 |
+| combined | **1.1619** | **1.0786** |
+
+Steal was 0 on both the whole CPU and CPU 0 in every round of both sessions; the 1-minute load
+average at each round start was 0.22–0.28 (the 5- and 15-minute averages were 1.20–1.23 and
+4.73–4.78, carried in from before the run). Per-session per-document round-ratio spreads (max/min)
+are 1.03–1.25. Across the twelve round ratios, `locales-24k` against simdjson ranges 1.963–2.217,
+and `escapes-24k` against simdjson 1.045–1.198. The two session aggregates agree to 0.8% and 1.6%
+on simdjson and yyjson.
+
+## Artifacts and build
+
+| item | value |
+|---|---|
+| revision | `736fa4a3006b2d83bf6e27539ef3c2f78203e792` |
+| lane | `FLAT_VALIDATE=1` — validate-only, padded base, `endpoint-build.sh` prints `lane=default-lane` |
+| kernel flags | `-O3 -march=x86-64-v3 -mpclmul -std=gnu11 -falign-loops=64 -falign-functions=64 -I <repo>/kernel/json` |
+| walk defines | `-DFLAT_SEP=1 -DFLAT_SKIP_EXPANDER=1 -DFLAT_VALIDATE_ONLY=1 -DFLAT_BODYVAL_TABLE=1 -DFLAT_PADDED_BASE=1 -DFLAT_FAST_NUM=1 -DFLAT_RUNTIME_NOESC=0` |
+| adapter flags | `-march=x86-64-v3 -mpclmul -std=gnu11 -I /nix/store/bkkg0bxfw5xl46icjwkd1ap9d0f19rd3-lean4-4.35.0/include -fstack-clash-protection -ffp-contract=off -fdata-sections -ffunction-sections -fPIC -fvisibility=hidden` |
+| `tape_flat.o` | `baffd2967b2103a992e3ce16791ca7aa32d21ce4eab45410aadedabdd45c94f5` |
+| `tape_flat_walk_nopol.o` | `f5572c6c7ba6b813a498e6a969895451a1cef30ce0be1060d3475c634d9fa950` |
+| `tape_flat_walk_pol.o` | `f215a8ebac77fe24540517a4356f5178dd72f81e589b1e28a2fc7cf3967005c9` |
+| `tape_flat_walk_empty.o` | `716fd03fe0092c8d00d40fc35621cf1cf089762e51a4ddc77d29fd3bd836d25a` |
+| `tape_abi.o` | `bb56cbfd3f29a44b23e8a7b6834f064a3cb9e609002ce8e578960b4ea00e61cf` |
+| `tape_native.o` | `ddc7de9cacad0c4c28d1a1d244cd1508241d3e57c1b7e5e3b5f7fe24364767a4` |
+| native archive | `dae46dc07964891d062f6330aeb0eb360b4fe53edfba9657d7c178a348a086a0` |
+| executable | `leanllvm-json-structural-pair`, 3,919,248 bytes, `45f91dde34821b7663546d3d4a47ae2055ecd0690002464e4cb74a53c5890334` |
+| fold placement | `foldWordLoop` at `0x24020`, pinned phase `0x20` |
+| simdjson | 5.0.5, dispatched `icelake` (AVX-512); `digest-bench` `671579040aaec06beeb60ddf941c1447a3a385641fa1bb19cb9f7d17ca0e3a50`; summary object `f5feda34ec5d083445fd7cce1e282984e4466b276498fc9ac875cfb280f3b6bd`; adapter archive `88e89139caa9ca3c3f006dba41f182fd0ecf7e05a1a2eddc3505435cfd2d11bc` |
+| yyjson | 0.13.0, tarball `34e0f62a2bc11ab20d601e8ca1cc2b2079503aa45119a19133d89d19b94a0fae`, `yyjson.c` `d2d58ef0a3b2267862dc363832c4f3185fd375aea933d5d3419d1a940d6ece2e`; `yyjson-arm` `ecc43fc9ca694a09d9484d1c76099f442962017ca03b8d1fe43d8c17983dbd78`, flags `-O3 -DNDEBUG -Wall -Wextra -Werror -flto` |
+| compilers | clang/clang++ 21.1.8 for the C kernel and the C++ objects (simdjson adapter, Lean shim); Lean 4.35.0 toolchain; adapter cflags from `leanc --print-cflags` |
+
+```bash
+nix develop -c bash probes/bench/flat/endpoint-build.sh          # archive, adapter, pair, digest-bench
+CC=clang bash probes/bench/yyjson/build.sh --out DIR             # yyjson-arm from the pinned tarball
+nix develop -c bash probes/bench/heldout/run.sh --out CORPUS      # verify then materialise
+```
+
+After the timed sessions the endpoint build was re-run; its output names the same archive, pair,
+`digest-bench` and adapter-archive values as the table above, which were recorded from the first
+build, so the measured artifact did not change and the timing was not repeated.
+
+`endpoint-build.sh` names the simdjson 5.0.5 dev and lib store paths literally. Both must be
+realised on the measuring host; the dev output was absent on this worker and was substituted from
+the same pinned derivation, which is why the table records that path's hash.
+
+## The gate, before any timing
+
+The corpus was generated twice by `run.sh` and compared byte for byte, then verified against the
+frozen table: `manifest_sha256=7f78a8242c8c82a5f323421e0b57604def8424639743b8734452090b45fcc9dd`,
+six documents, 208,896 bytes. The `(count, digest)` pairs are the output of an independent Python
+tree walk over the parsed document, not of any measured arm; all three actors then agreed with it
+on all six documents before a single timed call:
+
+| document | count | digest |
+|---|---:|---|
+| catalog-48k | 6,495 | `0x024aa277a9c43b59` |
+| settings-12k | 2,121 | `0xde7c4cf3dfd0aeb2` |
+| escapes-24k | 1,282 | `0x078487b96ccf8b65` |
+| coords-48k | 8,466 | `0x55e017c8c6ec78b5` |
+| sessions-48k | 6,158 | `0x34694a5aeddba805` |
+| locales-24k | 2,450 | `0xb3066c0b78afd75f` |
+
+The pair's check reported `CHECKSUM mode=check docs=6 agree=36 mismatch=0`; the simdjson gate
+compared all six rows with 0 mismatches, and yyjson's `--verify-only` exited 0 after listing the
+six rows against a manifest carrying the oracle digests. After timing, the `(count, digest)` pair
+embedded in all 216 timed rows (two sessions × six rounds × six documents × three actors) was
+re-checked against the oracle: 0 mismatches. Matched observable work is therefore parse plus the
+shared FNV-1a tag fold on all three actors, with the boundaries each arm already records: ours
+allocates a tape per call, simdjson retains its parser and padded buffer, yyjson frees its
+document outside the `digest` clock.
+
+## What this does not claim
+
+- It is not the historical population: the six `heldout/` documents and four one-MiB shapes are
+  not regenerated or timed here, and no ratio is built for them.
+- It does not certify the lane. The body check's C refinement is proved at this revision, but the
+  emitted-level relation (`FlatValidateBodyArtifact`) is established outside Lean, and the
+  certified route in `docs/contract.md` §7.15 remains `leanllvm_json_pipeline`; see
+  `docs/json-validate-only-obligation.md`.
+- A pass against one comparator is not "competitive" against both: the simdjson bar is missed,
+  and `locales-24k` misses the 1.25 per-workload ceiling against both comparators.
+
+## History
+
+The sections below measured earlier trees over different corpora. Their ratios stay those of the
+tree and corpus each names and are not extended to the population above.
+
 **30 November 2026 · base `f01a4a0` · fresh worker `remeasure-01a21253` · corpus `890bda80…`.**
 The headline table in `docs/json-cross-library-result.md` was measured before the producer gained the
 fast-number scan, the empty-walk/padded-base bundle and the per-block emitter. This re-measures it on
@@ -56,15 +202,15 @@ remain the two at-or-above-1 documents, exactly as recorded.
 `docs/json-cross-library-result.md`'s table is **superseded** by this one for any claim about the
 current tree. Its attribution sections remain valid for the tree they measured.
 
-## The next re-measurement: corpus `remeasure-2026-12` frozen, measurement pending
+## The population: corpus `remeasure-2026-12`, frozen and measured
 
-**3 December 2026 · base `212ecb4` · corpus `remeasure-2026-12`.**
+**3 December 2026 · frozen at base `212ecb4` · measured at `736fa4a` · corpus `remeasure-2026-12`.**
 
 The section above is **history**: it measured the tree at `f01a4a0` over the committed flat corpus
 (`890bda80…`). Its ratios stay those of that tree and that corpus; none of them is extended to the
-population below, and this page adds no new ratio or speed claim.
+population measured at the top of this page.
 
-The population for the next re-measurement is frozen. It is named `remeasure-2026-12` and generated
+The population measured above is frozen. It is named `remeasure-2026-12` and generated
 by `probes/bench/heldout/gen.py`. It reproduces neither historical set — not the six `heldout/`
 documents and four one-MiB shapes of the first competitive gate, and not the flat corpus the numbers
 above were taken over. It has its own document names, record vocabulary, sizes and seed.
@@ -105,6 +251,11 @@ and `run.sh` refuses an output directory inside the checkout. An existing direct
 left alone unless `--replace` is given; a generation that differs from the frozen table exits
 non-zero instead of becoming a new baseline. The generator needs only Python 3 and its standard
 library; `run.sh` needs bash and the coreutils the other bench scripts use.
+
+`run.sh` and `gen.py` are the corpus commit's scripts (`aa7293f`, made executable in `fc530f3`).
+This page describes what they do; it does not pin a separate behaviour contract for the scripts.
+The acceptance check a re-run relies on is the frozen manifest below: a directory is this corpus
+only if `gen.py --verify DIR` prints `VERIFIED` with `manifest_sha256=7f78a824…`.
 
 ### The manifest
 
@@ -153,10 +304,18 @@ different `PYTHONHASHSEED` and a different locale compared identical with `diff 
 a stripped environment with a different interpreter produced the same bytes. One changed byte, an
 extra document or a changed manifest fails `--verify` and names the file.
 
-## What remains
+## Re-running the measurement
 
-The measurement half is not done and cannot start from this tree: the repaired native binary is not
-built yet, so there is no row to record and no ratio to compute for `remeasure-2026-12`. When a build
-exists, verify the corpus with `gen.py --verify DIR` before timing, run both arms on one host class
-under the protocol in `docs/json-competitive-gate.md`, and record the rows here. Until then this
-section keeps sizes and hashes only, and the historical values above are not re-used.
+The rows for this population are in the section at the top of this page, taken at `736fa4a` with
+the artifacts and hashes recorded there, under the gate protocol in
+`docs/json-competitive-gate.md`. The corpus bytes are not tracked: materialise them with
+`probes/bench/heldout/run.sh --out DIR`, the committed script described above (`aa7293f`). The
+acceptance check for a materialised directory is `gen.py --verify DIR` naming the frozen manifest
+`7f78a824…`; this page does not pin a separate contract for the script's own checks. A different
+corpus, a different host class, or a changed binary needs its own rows; the values in
+this page are not transportable, and the historical values above are not re-used.
+
+The `(count, digest)` oracle for the six documents is derivable with
+`probes/bench/structural-oracle.py` (or any independent tree walk using the tag and fold contract
+in `docs/json-cross-library-corpus.md`); the pairs are listed in the top section. A re-run must
+reproduce them before any timed call, as this one did.

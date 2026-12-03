@@ -214,7 +214,7 @@ Two decisions are recorded here rather than discovered later:
       ],
       "evidence": [
         "the corpus is frozen and tracked before any tuning: gen.py/run.sh pin a FROZEN manifest (sha256 7f78a824…), six documents, 208,896 bytes, regeneration byte-identical across interpreters and environments",
-        "one host and session, both comparators, matched observable work — awaiting the repaired binary; no ratio recorded yet",
+        "measured at `736fa4a` on one host in two six-round sessions: yyjson 1.079 passes the 1.10 gate; simdjson 1.162 misses it, with per-document losses recorded (locales-24k 2.085 against simdjson and 1.572 against yyjson, over the 1.25 ceiling); the speed gate is not met",
         "the ≤ 1.10 gate scored separately per comparator, with per-document losses",
         "revision, flags, object and executable hashes recorded"
       ],
