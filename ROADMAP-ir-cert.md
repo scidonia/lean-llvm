@@ -52,6 +52,42 @@ the extern.
           ]
         }
       ]
+    },
+    {
+      "revision": 3,
+      "source": "#proposal",
+      "reason": "The Term.switch constructor forces six further exhaustive match sites; record them in F1 ownership before verification",
+      "changes": [
+        {
+          "item": "F1",
+          "field": "ownedPaths",
+          "kind": "scope",
+          "from": [
+            "LeanLLVM/Syntax.lean",
+            "LeanLLVM/Parser.lean",
+            "LeanLLVM/Semantics.lean",
+            "LeanLLVMTest/Core.lean",
+            "LeanLLVM/Printer.lean",
+            "LeanLLVM/Transform/ConstantFold.lean",
+            "LeanLLVM/ITree/Bridge.lean"
+          ],
+          "to": [
+            "LeanLLVM/Syntax.lean",
+            "LeanLLVM/Parser.lean",
+            "LeanLLVM/Semantics.lean",
+            "LeanLLVMTest/Core.lean",
+            "LeanLLVM/Printer.lean",
+            "LeanLLVM/Transform/ConstantFold.lean",
+            "LeanLLVM/ITree/Bridge.lean",
+            "LeanLLVM/ITree/Interpret.lean",
+            "LeanLLVM/Transform/FoldBranches.lean",
+            "LeanLLVM/Refinement/PathTransport.lean",
+            "LeanLLVM/Refinement/Relation.lean",
+            "LeanLLVM/JSON/Refinement/JsonUnitContracts.lean",
+            "LeanLLVM/JSON/Refinement/JsonStage2WalkScopeBudget.lean"
+          ]
+        }
+      ]
     }
   ],
   "collector": "dag/parity",
@@ -126,7 +162,13 @@ the extern.
         "LeanLLVMTest/Core.lean",
         "LeanLLVM/Printer.lean",
         "LeanLLVM/Transform/ConstantFold.lean",
-        "LeanLLVM/ITree/Bridge.lean"
+        "LeanLLVM/ITree/Bridge.lean",
+        "LeanLLVM/ITree/Interpret.lean",
+        "LeanLLVM/Transform/FoldBranches.lean",
+        "LeanLLVM/Refinement/PathTransport.lean",
+        "LeanLLVM/Refinement/Relation.lean",
+        "LeanLLVM/JSON/Refinement/JsonUnitContracts.lean",
+        "LeanLLVM/JSON/Refinement/JsonStage2WalkScopeBudget.lean"
       ],
       "profile": "Assurance",
       "workflow": "lean-proof",
