@@ -342,6 +342,12 @@ the extern.
       ],
       "commit": "JSON: re-certify the native entry at its pinned IR"
     }
+  ],
+  "settlements": [
+    {
+      "interface": "IRFRAG",
+      "commit": "b4adccca32"
+    }
   ]
 }
 ```
