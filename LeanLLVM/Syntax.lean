@@ -419,6 +419,14 @@ inductive Term where
   | ret (ty : Ty) (v : Option Operand)
   | br (dest : String)
   | condbr (cond : Operand) (thenBlock elseBlock : String)
+  /-- An integer dispatch: `switch iw %v, label %default [ iw C, label %L, … ]`.
+  The type `ty` is the written switch type and is what the parser reads the
+  operand and every case literal at; the semantics checks it against the value
+  the operand evaluates to, so a hand-built AST whose `ty` is not an integer
+  type or disagrees with the operand's value is `ub`.  Selection is by integer
+  equality in list order; LLVM's verifier forbids duplicate constants, and the
+  parser refuses them by name rather than letting the first entry win. -/
+  | switch (ty : Ty) (v : Operand) (default : String) (cases : List (Const × String))
   | unreachable
   deriving DecidableEq, Repr
 
@@ -428,6 +436,7 @@ def Term.uses : Term → List String
   | .ret _ none => []
   | .br _ => []
   | .condbr c _ _ => c.regs
+  | .switch _ v _ _ => v.regs
   | .unreachable => []
 
 /-- Successor block names. -/
@@ -435,6 +444,7 @@ def Term.targets : Term → List String
   | .ret .. => []
   | .br d => [d]
   | .condbr _ t f => [t, f]
+  | .switch _ _ d cs => d :: cs.map (·.2)
   | .unreachable => []
 
 /-- A basic block. -/

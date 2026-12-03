@@ -122,6 +122,7 @@ def substTerm (σ : Subst) : Term → Term
   | .ret ty v => .ret ty (v.map (substOperand σ))
   | .br d => .br d
   | .condbr c t f => .condbr (substOperand σ c) t f
+  | .switch ty v d cs => .switch ty (substOperand σ v) d cs
   | .unreachable => .unreachable
 
 /-- Fold a binary operation whose operands are already literals of the
@@ -722,6 +723,11 @@ theorem execTerm_subst {σ : Subst} {s : State} (h : EnvEmbeds s.env σ) (t : Te
   | br d => rfl
   | condbr c a b =>
       change execTerm s (.condbr (substOperand σ c) a b) = execTerm s (.condbr c a b)
+      simp only [execTerm]
+      rw [evalOperand_subst h]
+  | switch ty v d cs =>
+      change execTerm s (.switch ty (substOperand σ v) d cs) =
+        execTerm s (.switch ty v d cs)
       simp only [execTerm]
       rw [evalOperand_subst h]
   | unreachable => rfl

@@ -76,6 +76,7 @@ theorem execTerm_foldTerm (s : State) (t : Term) :
           | vectorPoison _ _ => simp [truthValue]
   | ret ty v => rfl
   | br d => rfl
+  | switch ty v d cs => rfl
   | unreachable => rfl
 
 theorem foldTermBlock_name (b : Block) : (foldTermBlock b).name = b.name := rfl

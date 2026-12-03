@@ -903,6 +903,10 @@ theorem execTerm_jump_mem (s : State) (t : Term) (s' : State)
                         · simp only [execTerm, hOp, if_neg h1, if_neg h0] at h
                           exact absurd h (by simp)
                   | succ w'' => simp [execTerm, hOp] at h
+  | switch ty v d cs =>
+      simp only [execTerm] at h
+      repeat' split at h
+      all_goals (cases h <;> try rfl)
   | unreachable => simp [execTerm] at h
 
 theorem exec_termT (calls : Calls) (n : Nat) (f : Function) (s : State) (t : Term)

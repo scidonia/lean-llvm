@@ -293,6 +293,10 @@ def Term.render : Term → String
   | .ret ty (some v) => s!"  ret {ty.render} {v.token}"
   | .br dest => s!"  br label %{dest}"
   | .condbr c t f => s!"  br i1 {c.token}, label %{t}, label %{f}"
+  | .switch ty v d cs =>
+      let cases := cs.map fun c => s!"    {ty.render} {Const.render c.1}, label %{c.2}"
+      String.intercalate "\n"
+        ([s!"  switch {ty.render} {v.token}, label %{d} ["] ++ cases ++ ["  ]"])
   | .unreachable => "  unreachable"
 
 def Block.renderWith (regTy : String → Option Ty) (b : Block) : String :=

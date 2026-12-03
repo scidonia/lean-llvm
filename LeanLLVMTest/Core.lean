@@ -219,9 +219,9 @@ entry:
   | .error e => mentions e "!tbaa" && mentions e "terminator"
   | .ok _ => false
 
-/-- A call argument's `nonnull` constrains a value the body computed, and the
-reader drops it with the obligation recorded at `callArgAttributes`; the operand
-parses as if the attribute were absent. -/
+/-- A call argument's attribute constrains a value the body computed, and the
+reader drops the set recorded at `callArgAttributes` with its obligation; the
+argument parses as if the attribute were absent. -/
 def callArgAttrSrc (att : String) : String :=
 "define void @f(ptr %p) {
 entry:
@@ -236,16 +236,40 @@ entry:
   | .ok m, .ok n => m = n
   | _, _ => false
 
--- The control: the rest of the call-argument attribute set stays refused by
--- name, so the drop is the one measured obligation and not a general licence.
+-- `readonly`, `align N`, `dereferenceable(N)` and `range(...)` are the rest of
+-- the set the pinned walk writes at a call argument; each is dropped with its
+-- argument, so the operand parses as if the attribute were absent.
 #guard
-  match parseModule (callArgAttrSrc " align 8") with
-  | .error e => mentions e "align" && mentions e "not modelled"
-  | .ok _ => false
+  match parseModule (callArgAttrSrc " readonly"), parseModule (callArgAttrSrc "") with
+  | .ok m, .ok n => m = n
+  | _, _ => false
 
 #guard
-  match parseModule (callArgAttrSrc " noundef") with
-  | .error e => mentions e "noundef" && mentions e "not modelled"
+  match parseModule (callArgAttrSrc " align 8"), parseModule (callArgAttrSrc "") with
+  | .ok m, .ok n => m = n
+  | _, _ => false
+
+#guard
+  match parseModule (callArgAttrSrc " noundef"), parseModule (callArgAttrSrc "") with
+  | .ok m, .ok n => m = n
+  | _, _ => false
+
+#guard
+  match parseModule (callArgAttrSrc " dereferenceable(16)"),
+      parseModule (callArgAttrSrc "") with
+  | .ok m, .ok n => m = n
+  | _, _ => false
+
+#guard
+  match parseModule (callArgAttrSrc " noundef nonnull align 8 dereferenceable(1160)"),
+      parseModule (callArgAttrSrc "") with
+  | .ok m, .ok n => m = n
+  | _, _ => false
+
+-- A member outside the observed set stays refused by name, with its position.
+#guard
+  match parseModule (callArgAttrSrc " byval(ptr)") with
+  | .error e => mentions e "byval" && mentions e "not modelled"
   | .ok _ => false
 
 -- A declaration's header is checked with the same discipline as a definition's:
@@ -1251,7 +1275,7 @@ narrowed to a special case — changes this file rather than passing unnoticed.
 #guard_msgs in
 #print axioms LeanLLVM.denoteCode_setPre
 
-/-- info: 'LeanLLVM.execTerm_setPre' depends on axioms: [propext] -/
+/-- info: 'LeanLLVM.execTerm_setPre' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in
 #print axioms LeanLLVM.execTerm_setPre
 
@@ -1404,6 +1428,22 @@ def refusedWith (src : String) (tokens : List String) : Bool :=
   match parseModule src with
   | .error e => tokens.all (mentions e)
   | .ok _ => false
+
+/-- A call's prefix: a calling convention and call-site return attributes are
+read and dropped before the return type. -/
+def callPrefixSrc (pre : String) : String :=
+"declare i32 @g(i32)
+
+define void @f() {
+entry:
+  %r = call " ++ pre ++ "i32 @g(i32 1)
+  ret void
+}
+"
+
+#guard sameFunction (callPrefixSrc "fastcc ") (callPrefixSrc "")
+#guard sameFunction (callPrefixSrc "range(i64 0, 65) ") (callPrefixSrc "")
+#guard refusedWith (callPrefixSrc "cc 10 ") ["calling convention", "cc <n>"]
 
 /-- The integer a run returns, or `none` for `ub` and for an unfinished run. -/
 def intOut (o : Option Outcome) : Option Nat :=
@@ -2148,8 +2188,327 @@ entry:
            (.vec 4 (.int 32), .imm (.vector 32 [1, 2, 3, 4]))] ]
       | _ => false
   | none => false
-#guard refusedWith (argsSrc "i32 1, i32 range(i32 0, 65) %x")
-  ["argument 2", "range", "not modelled"]
+#guard
+  match parseModule (argsSrc "i32 1, i32 range(i32 0, 65) %x"),
+      parseModule (argsSrc "i32 1, i32 %x") with
+  | .ok m, .ok n => m = n
+  | _, _ => false
+
+#guard
+  match parseModule (argsSrc "i64 noundef range(i64 -4294967296, 4294967295) %n"),
+      parseModule (argsSrc "i64 %n") with
+  | .ok m, .ok n => m = n
+  | _, _ => false
+
+-- A `switch` dispatches on an integer register: the terminator keeps the written
+-- type, the default label and the case list, and the run selects a case by
+-- integer equality or falls through to the default.  The shape below is the
+-- pinned walk's form, one case per line between `[` and `]`.
+def switchSample : String :=
+"define i32 @sw(i32 %x) {
+entry:
+  switch i32 %x, label %def [
+    i32 1, label %one
+    i32 2, label %two
+  ]
+one:
+  ret i32 10
+two:
+  ret i32 20
+def:
+  ret i32 30
+}
+"
+
+#guard
+  match onlyFunction switchSample with
+  | some f =>
+      match f.blocks with
+      | b :: _ =>
+          b.term = .switch (.int 32) (.reg "%x") "def"
+            [(.int 32 (BitVec.ofNat 32 1), "one"),
+             (.int 32 (BitVec.ofNat 32 2), "two")]
+      | [] => false
+  | none => false
+
+-- Selection, the second arm, and fallthrough to the default.
+#guard intOf noCalls switchSample [.int 32 (BitVec.ofNat 32 1)] = some (some 10)
+#guard intOf noCalls switchSample [.int 32 (BitVec.ofNat 32 2)] = some (some 20)
+#guard intOf noCalls switchSample [.int 32 (BitVec.ofNat 32 3)] = some (some 30)
+
+-- The printed switch re-parses to the same module.
+#guard
+  match parseModule switchSample with
+  | .ok m => parseModule (Module.render m) = .ok m
+  | .error _ => false
+
+-- A switch on a non-integer, a case at another type, a repeated constant and a
+-- poison case are each refused by name.
+#guard refusedWith "define i32 @p(ptr %p) {
+entry:
+  switch ptr %p, label %d [
+    ptr null, label %a
+  ]
+}
+" ["integer type"]
+
+#guard refusedWith "define i32 @p(i32 %x) {
+entry:
+  switch i32 %x, label %d [
+    i8 1, label %a
+  ]
+}
+" ["written i8", "switch type", "i32"]
+
+#guard refusedWith "define i32 @p(i32 %x) {
+entry:
+  switch i32 %x, label %d [
+    i32 1, label %a
+    i32 1, label %b
+  ]
+}
+" ["two cases", "constant 1", "%a", "%b"]
+
+#guard refusedWith "define i32 @p(i32 %x) {
+entry:
+  switch i32 %x, label %d [
+    i32 poison, label %a
+  ]
+}
+" ["integer", "poison"]
+
+-- The value dispatch of the pinned walk, verbatim: block 33's switch over the
+-- loaded byte, with its seven arms.  Only the surrounding function is stubbed.
+def pinnedSwitchSample : String :=
+"define i32 @pinned(i8 %45) {
+entry:
+  switch i8 %45, label %234 [
+    i8 123, label %46
+    i8 91, label %46
+    i8 125, label %78
+    i8 93, label %78
+    i8 44, label %113
+    i8 58, label %129
+    i8 34, label %142
+  ]
+}
+"
+
+#guard
+  match onlyFunction pinnedSwitchSample with
+  | some f =>
+      match f.blocks with
+      | b :: _ =>
+          b.term = .switch (.int 8) (.reg "%45") "234"
+            [(.int 8 (BitVec.ofNat 8 123), "46"),
+             (.int 8 (BitVec.ofNat 8 91), "46"),
+             (.int 8 (BitVec.ofNat 8 125), "78"),
+             (.int 8 (BitVec.ofNat 8 93), "78"),
+             (.int 8 (BitVec.ofNat 8 44), "113"),
+             (.int 8 (BitVec.ofNat 8 58), "129"),
+             (.int 8 (BitVec.ofNat 8 34), "142")]
+      | [] => false
+  | none => false
+
+-- The pinned dispatch selects each written label; a selector of another width
+-- is `ub` rather than a miss, matching `execTerm`'s width rule.
+#guard
+  match onlyFunction pinnedSwitchSample with
+  | some f =>
+      match f.blocks with
+      | b :: _ =>
+          (match execTerm ⟨[("%45", .int 8 91)], [], 0, "entry", none⟩ b.term with
+           | .jump s' => s'.pc = "46"
+           | _ => false) &&
+          (match execTerm ⟨[("%45", .int 8 123)], [], 0, "entry", none⟩ b.term with
+           | .jump s' => s'.pc = "46"
+           | _ => false) &&
+          (match execTerm ⟨[("%45", .int 8 7)], [], 0, "entry", none⟩ b.term with
+           | .jump s' => s'.pc = "234"
+           | _ => false) &&
+          (match execTerm ⟨[("%45", .int 16 91)], [], 0, "entry", none⟩ b.term with
+           | .ub => true
+           | _ => false)
+      | [] => false
+  | none => false
+
+-- The target list carries the default first and every case label, duplicates
+-- included — the list `execTerm_switch_jump_targets` quantifies over.
+#guard
+  match onlyFunction pinnedSwitchSample with
+  | some f =>
+      match f.blocks with
+      | b :: _ =>
+          b.term.targets = ["234", "46", "46", "78", "78", "113", "129", "142"]
+      | [] => false
+  | none => false
+
+-- A register selector bound at another width is refused with both widths.
+#guard refusedWith "define i32 @p(i32 %x) {
+entry:
+  switch i8 %x, label %d [
+    i8 1, label %a
+  ]
+d:
+  ret i32 0
+a:
+  ret i32 1
+}
+" ["switch in block", "selects on", "i8", "i32"]
+
+-- The pinned second definition's group is the location-less `memory(<effect>)`
+-- form; the scan must classify it rather than refuse it.
+#guard onlyFunction "define i32 @g() #0 {
+entry:
+  ret i32 0
+}
+attributes #0 = { nofree norecurse nounwind sspstrong memory(readwrite, inaccessiblemem: none) uwtable }
+" ≠ none
+
+-- A call-site attribute-group reference is resolved against the module's
+-- `attributes` lines, and a definition's tail is read the same way.
+def attrGroupSample : String :=
+"define i32 @g(ptr noundef %x) #0 align 8 {
+entry:
+  %r = call i32 @f(ptr noundef nonnull readonly align 8 dereferenceable(16) %x) #0
+  ret i32 %r
+}
+attributes #0 = { nounwind }
+"
+
+#guard onlyFunction attrGroupSample ≠ none
+
+-- The call's argument keeps only its type and operand: the dropped pointer
+-- attributes contribute no operand and no argument.
+#guard
+  match onlyFunction attrGroupSample with
+  | some f =>
+      match f.blocks with
+      | b :: _ =>
+          b.instrs = [ .call "%r" (.int 32) "f" [(.ptr, .reg "%x")] ]
+      | [] => false
+  | none => false
+
+-- An undeclared group, a group that refers to another, and a `noreturn` member
+-- are each refused by name.
+#guard refusedWith "define i32 @g() #9 {
+entry:
+  ret i32 0
+}
+" ["attribute group", "#9"]
+
+#guard refusedWith "define i32 @g() #0 {
+entry:
+  ret i32 0
+}
+attributes #0 = { #1 }
+attributes #1 = { nounwind }
+" ["nested", "#0"]
+
+#guard refusedWith "define i32 @g() #0 {
+entry:
+  ret i32 0
+}
+attributes #0 = { noreturn }
+" ["noreturn"]
+
+-- `initializes((lo, hi))` on a definition parameter is a callee promise the model
+-- drops, like `writeonly`; a malformed range is refused by name.
+#guard
+  match onlyFunction "define void @w(ptr noundef writeonly captures(none) initializes((0, 16)) %p) {
+entry:
+  ret void
+}
+" with
+  | some f => f.params = [("%p", .ptr)]
+  | none => false
+
+#guard refusedWith "define void @w(ptr initializes((0)) %p) {
+entry:
+  ret void
+}
+" ["initializes", "ranges"]
+#guard refusedWith "define i32 @lp(i1 %c) {
+entry:
+  br i1 %c, label %a, label %b, !tbaa !0
+a:
+  ret i32 1
+b:
+  ret i32 0
+}
+!0 = !{!0}
+" ["!tbaa", "terminator"]
+
+/-! ### Non-triviality witnesses for the switch ledger -/
+
+-- L1: a switch on a literal dispatches to the written case label, and that
+-- label is a member of the term's own target list.
+example :
+    execTerm ⟨[], [], 0, "entry", none⟩
+      (.switch (.int 8) (.imm (.int 8 7)) "d" [(.int 8 7, "a")]) =
+      .jump ⟨[], [], 0, "a", some "entry"⟩ := rfl
+
+example :
+    "a" ∈ (Term.switch (.int 8) (.imm (.int 8 7)) "d"
+      [(.int 8 7, "a")]).targets := by
+  simp [Term.targets]
+
+-- L2: a switch is a jump, and a jump does not carry the predecessor into its
+-- result, so `execTerm_setPre` holds on it.
+example :
+    execTerm ((⟨[], [], 0, "entry", none⟩ : State).setPre (some "p"))
+      (.switch (.int 8) (.imm (.int 8 1)) "d" [(.int 8 1, "a")]) =
+    (execTerm ⟨[], [], 0, "entry", none⟩
+      (.switch (.int 8) (.imm (.int 8 1)) "d" [(.int 8 1, "a")])).setPre (some "p") := rfl
+
+-- L3: a `ret` of a literal is a `ret`, and its value is not the marker.
+example :
+    step noCalls ⟨"f", .int 32, [],
+        [⟨"entry", [], .ret (.int 32) (some (.imm (.int 32 1)))⟩]⟩
+      ⟨[], [], 0, "entry", none⟩ =
+      .ret (some (.int 32 1)) ⟨[], [], 0, "entry", none⟩ := rfl
+
+example : (.int 32 1 : Value) ≠ .poison := by
+  intro h
+  cases h
+
+-- L4: `execTerm_ret_mem` at a `ret .void none` keeps the state's memory.
+example :
+    (⟨[], [], 0, "entry", none⟩ : State).mem =
+      (⟨[], [], 0, "entry", none⟩ : State).mem :=
+  LeanLLVM.ITree.execTerm_ret_mem _ _ _ _
+    (rfl : execTerm ⟨[], [], 0, "entry", none⟩ (.ret .void none) =
+      .ret none ⟨[], [], 0, "entry", none⟩)
+
+-- L5: the empty substitution embeds the environment vacuously and leaves the
+-- term unchanged, so substitution preserves the switch's execution.
+example :
+    EnvEmbeds ([("%c", .int 8 1)] : Env) (fun _ => none) := by
+  intro x c h
+  cases h
+
+example :
+    execTerm ⟨[("%c", .int 8 1)], [], 0, "entry", none⟩
+      (substTerm (fun _ => none)
+        (.switch (.int 8) (.reg "%c") "d" [(.int 8 1, "a")])) =
+    execTerm ⟨[("%c", .int 8 1)], [], 0, "entry", none⟩
+      (.switch (.int 8) (.reg "%c") "d" [(.int 8 1, "a")]) := rfl
+
+/-- info: 'LeanLLVM.execTerm_switch_jump_targets' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms LeanLLVM.execTerm_switch_jump_targets
+
+/-- info: 'LeanLLVM.step_ret_ne_poison' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms LeanLLVM.step_ret_ne_poison
+
+/-- info: 'LeanLLVM.ITree.execTerm_ret_mem' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms LeanLLVM.ITree.execTerm_ret_mem
+
+/-- info: 'LeanLLVM.execTerm_subst' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms LeanLLVM.execTerm_subst
 
 /-- info: 'LeanLLVM.evalInstr_callVoid_env' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in

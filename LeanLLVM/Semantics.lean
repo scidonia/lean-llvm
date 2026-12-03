@@ -1518,7 +1518,45 @@ def execTerm (s : State) : Term → Ctrl
           else if bit = (0 : BitVec 1) then .jump { s with pc := f, pre := some s.pc }
           else .ub
       | _ => .ub
+  | .switch ty v d cs =>
+      match ty, evalOperand s v with
+      | .int w, some (.int w' b) =>
+          if w' = w then
+            let dest := (cs.find? fun c => c.1.toValue = some (.int w' b)).map (·.2)
+            .jump { s with pc := dest.getD d, pre := some s.pc }
+          else .ub
+      | _, _ => .ub
   | .unreachable => .ub
+
+/-- The destination a switch selects is one of its targets: the default label
+when no case matches, or the label of the case entry `find?` returns. -/
+private theorem switchSelected_mem (d : String) (cs : List (Const × String))
+    (p : Const × String → Bool) :
+    ((cs.find? p).map (·.2)).getD d ∈ d :: cs.map (·.2) := by
+  cases hfind : cs.find? p with
+  | none => simp [hfind]
+  | some q =>
+      obtain ⟨c, l⟩ := q
+      simp only [hfind, Option.map_some, Option.getD_some, List.mem_cons]
+      exact Or.inr (List.mem_map_of_mem (List.mem_of_find?_eq_some hfind))
+
+/-- A switch's taken edge is a target the text writes: the default label or a
+case label.  The selector reads an integer of the written width, the first case
+whose constant is that value selects its own label, and no match selects the
+default; the `ub` branches produce no jump at all.  A path composition may
+therefore follow `Term.targets` for a switch without unfolding the selection. -/
+theorem execTerm_switch_jump_targets (s : State) (ty : Ty) (v : Operand)
+    (d : String) (cs : List (Const × String)) (s' : State)
+    (h : execTerm s (.switch ty v d cs) = .jump s') :
+    s'.pc ∈ (Term.switch ty v d cs).targets := by
+  simp only [execTerm] at h
+  split at h
+  · split at h
+    · cases h
+      simp only [Term.targets]
+      exact switchSelected_mem d cs _
+    · cases h
+  · cases h
 
 /-- One control step of a function. -/
 def step (calls : Calls) (f : Function) (s : State) : Ctrl :=
@@ -1644,6 +1682,11 @@ theorem step_ret_ne_poison {calls : Calls} {f : Function} {s : State} {v : Value
                   · cases h
       | br d => rw [ht] at h; simp [execTerm] at h
       | condbr c t e =>
+          rw [ht] at h
+          simp only [execTerm] at h
+          repeat' split at h
+          all_goals (cases h)
+      | switch ty v d cs =>
           rw [ht] at h
           simp only [execTerm] at h
           repeat' split at h
@@ -2518,6 +2561,10 @@ theorem execTerm_setPre (s : State) (p : Option String) (t : Term) :
               | some x => rfl
   | br dest => rfl
   | condbr c t f =>
+      simp only [execTerm, evalOperand_setPre, State.setPre_pc]
+      repeat' split
+      all_goals rfl
+  | switch ty v d cs =>
       simp only [execTerm, evalOperand_setPre, State.setPre_pc]
       repeat' split
       all_goals rfl

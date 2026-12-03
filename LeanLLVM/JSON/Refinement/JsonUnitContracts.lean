@@ -444,6 +444,30 @@ theorem execTerm_next_irr {s t : State} (h : SameApartFromNext s t) (term : Term
           | vecPoison n w l => simp [hc, CtrlSameApartFromNext]
           | float b => simp [hc, CtrlSameApartFromNext]
           | poison => simp [hc, CtrlSameApartFromNext]
+  | switch ty v d cs =>
+      simp only [execTerm]
+      rw [evalOperand_env_eq henv v]
+      cases ty with
+      | int w =>
+          cases evalOperand t v with
+          | none => simp [CtrlSameApartFromNext]
+          | some x =>
+              cases x with
+              | int w' b =>
+                  by_cases hw : w' = w
+                  · simp [CtrlSameApartFromNext, SameApartFromNext, henv, hmem, hpc, hpre, hw]
+                  · simp [CtrlSameApartFromNext, hw]
+              | ptr a => simp [CtrlSameApartFromNext]
+              | vec n w' l => simp [CtrlSameApartFromNext]
+              | vecPoison n w' l => simp [CtrlSameApartFromNext]
+              | float b => simp [CtrlSameApartFromNext]
+              | poison => simp [CtrlSameApartFromNext]
+      | ptr => simp [CtrlSameApartFromNext]
+      | void => simp [CtrlSameApartFromNext]
+      | vec n e => simp [CtrlSameApartFromNext]
+      | array n e => simp [CtrlSameApartFromNext]
+      | struct n b => simp [CtrlSameApartFromNext]
+      | double => simp [CtrlSameApartFromNext]
   | unreachable => simp [execTerm, CtrlSameApartFromNext]
 
 set_option linter.unusedSimpArgs false in

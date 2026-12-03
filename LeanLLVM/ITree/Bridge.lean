@@ -241,6 +241,10 @@ theorem execTerm_ret_mem (s : State) (t : Term) (v : Option Value) (s' : State)
       simp only [execTerm] at h
       repeat' (split at h)
       all_goals (cases h)
+  | .switch ty v d cs =>
+      simp only [execTerm] at h
+      repeat' (split at h)
+      all_goals (cases h)
   | .ret ty w =>
       cases ty with
       | void =>

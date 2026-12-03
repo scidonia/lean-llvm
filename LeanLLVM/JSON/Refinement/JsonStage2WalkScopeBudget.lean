@@ -90,6 +90,7 @@ def walkSucc (n : String) : List String :=
       match b.term with
       | .br t => [t]
       | .condbr _ t e => [t, e]
+      | .switch _ _ d cs => d :: cs.map (·.2)
       | .ret _ _ => []
       | .unreachable => []
 

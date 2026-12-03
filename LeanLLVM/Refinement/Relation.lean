@@ -573,6 +573,11 @@ theorem step_ret_isSome {calls : Calls} {f : Function} (hf : retsValued f = true
                   | vec n w l => rw [hc] at h; simp at h
                   | vecPoison n w l => rw [hc] at h; simp at h
                   | poison => simp [evalOperand_ne_poison] at hc
+          | switch ty v d cs =>
+              rw [ht] at h
+              simp only [execTerm] at h
+              repeat' split at h
+              all_goals (cases h)
           | unreachable => rw [ht] at h; simp [execTerm] at h
 
 /-- A completed run of a `retsValued` body carries a value.  `execTerm` decides

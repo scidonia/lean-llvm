@@ -262,6 +262,15 @@ def runExact {α} (p : P α) (ts : List String) : Except String α :=
   | .ok (a, []) => .ok a
   | .ok (_, rest) => .error s!"unexpected trailing tokens: {String.intercalate " " rest}"
 
+/-- Run a token-list rewrite as a parser step: the rewrite sees the remaining
+tokens and returns the tokens after what it consumed.  It is how a call's
+prefix — a calling convention and call-site return attributes — is consumed
+before the return type is read. -/
+def rewrite (f : List String → Except String (List String)) : P Unit := fun ts =>
+  match f ts with
+  | .error e => .error e
+  | .ok rest => .ok ((), rest)
+
 end P
 
 /-! ### Types and literals -/
@@ -404,6 +413,22 @@ def parseNat (s : String) : Option Nat :=
 def parseInt (s : String) : Option Int :=
   if s.startsWith "-" then (parseNat (s.drop 1).toString).map fun n => -(n : Int)
   else (parseNat s).map fun n => (n : Int)
+
+/-- The tokens between a `(` already consumed and the `)` that matches it, with
+the tokens after the close.  The depth counts the groups opened inside, so a
+nested group is kept whole and does not end the parameter list early: a
+parameter's attribute (`range(i64 0, 65)`) has its own argument list, and the
+`,` that follows it separates parameters rather than trailing the list. -/
+def takeParenGroup (toks : List String) : Except String (List String × List String) :=
+  let rec go (depth : Nat) (acc : List String) :
+      List String → Except String (List String × List String)
+    | [] => .error "unterminated parameter list: expected ')'"
+    | ")" :: rest =>
+        if depth = 0 then .ok (acc.reverse, rest)
+        else go (depth - 1) (")" :: acc) rest
+    | "(" :: rest => go (depth + 1) ("(" :: acc) rest
+    | t :: rest => go depth (t :: acc) rest
+  go 0 [] toks
 
 /-- Split a decimal literal's characters at its exponent marker: the mantissa's
 characters and the exponent.  A malformed exponent yields `none`. -/
@@ -779,26 +804,195 @@ def splitCallArgs (toks : List String) : List (List String) :=
   match toks.foldl step (0, [], []) with
   | (_, acc, cur) => (cur.reverse :: acc).reverse
 
+/-- A field of a named struct's definition, read from the definition's own
+tokens.  The model keeps no aggregate type with fields — a named struct's extent
+is all `Ty.struct` carries — so this reading exists only to compute that extent
+and is dropped with the definition. -/
+inductive FieldTy where
+  | int (w : Nat)
+  | float (w : Nat)
+  | ptr (as : Nat)
+  | array (n : Nat) (elem : FieldTy)
+  | vec (n : Nat) (elem : FieldTy)
+  | named (key : String)
+  | inline (fields : List FieldTy) (packed : Bool)
+
+/-- Read one field type from the tokens of a struct definition, returning it and
+the remaining tokens.  A nested aggregate is read rather than refused, because a
+production emission's own type definitions write them (`[96 x i64]`); a named
+type is read as a reference to be resolved through the module's definitions,
+which is why a forward reference works.  A type outside the set below is
+refused by name. -/
+def parseFieldTy (fuel : Nat) (toks : List String) : Except String (FieldTy × List String) :=
+  match fuel with
+  | 0 => .error "internal parser error: field type fuel exhausted"
+  | fuel + 1 =>
+      -- The fields between an inline struct's braces, read by the same reader:
+      -- the recursion is on the enclosing function's fuel and on this loop's
+      -- own, so both are structurally decreasing.
+      let rec goFields (moreFuel : Nat) (ts : List String) :
+          Except String (List FieldTy × List String) :=
+        match moreFuel with
+        | 0 => .error "internal parser error: field list fuel exhausted"
+        | moreFuel + 1 =>
+            match ts with
+            | "}" :: rest => pure ([], rest)
+            | _ => do
+                let (f, rest) ← parseFieldTy fuel ts
+                match rest with
+                | "," :: rest' => do
+                    let (fs, rest'') ← goFields moreFuel rest'
+                    pure (f :: fs, rest'')
+                | "}" :: rest' => pure ([f], rest')
+                | _ => throw "a struct's field list needs ',' or '}' after a field type"
+      match toks with
+      | [] => .error "unexpected end of line in a struct field type"
+      | "[" :: nTok :: "x" :: rest => do
+          let n ← match nTok.toNat? with
+            | some n =>
+                if 0 < n then pure n else throw "a struct field's array needs at least one element"
+            | none => throw s!"invalid array element count '{nTok}' in a struct field"
+          let (elem, rest) ← parseFieldTy fuel rest
+          match rest with
+          | "]" :: more => pure (.array n elem, more)
+          | _ => throw "a struct field's array type needs a closing ']'"
+      | "<" :: nTok :: "x" :: rest => do
+          let n ← match nTok.toNat? with
+            | some n =>
+                if 0 < n then pure n else throw "a struct field's vector needs at least one lane"
+            | none => throw s!"invalid vector lane count '{nTok}' in a struct field"
+          let (elem, rest) ← parseFieldTy fuel rest
+          let elem ← match elem with
+            | .int w => pure (.int w)
+            | .float w => pure (.float w)
+            | _ => throw "a struct field's vector element is not modelled"
+          match rest with
+          | ">" :: more => pure (.vec n elem, more)
+          | _ => throw "a struct field's vector type needs a closing '>'"
+      | "<" :: "{" :: rest => do
+          let (fields, rest) ← goFields fuel rest
+          match rest with
+          | ">" :: more => pure (.inline fields true, more)
+          | _ => throw "a packed struct field needs a closing '>'"
+      | "{" :: rest => do
+          let (fields, rest) ← goFields fuel rest
+          pure (.inline fields false, rest)
+      | "ptr" :: "addrspace" :: "(" :: nTok :: ")" :: rest => do
+          let as ← match nTok.toNat? with
+            | some n => pure n
+            | none => throw s!"invalid address space '{nTok}' in a struct field"
+          pure (.ptr as, rest)
+      | "ptr" :: rest => pure (.ptr 0, rest)
+      | t :: rest =>
+          if t = "double" then pure (.float 64, rest)
+          else if t = "float" then pure (.float 32, rest)
+          else if t = "half" then pure (.float 16, rest)
+          else if t = "x86_fp80" then pure (.float 80, rest)
+          else if t = "fp128" || t = "ppc_fp128" then pure (.float 128, rest)
+          else if t.startsWith "%" then
+            let raw := (t.drop 1).toString
+            pure (.named (if raw.startsWith "struct." then (raw.drop 7).toString else raw), rest)
+          else
+            match (t.drop 1).toString.toNat? with
+            | some w =>
+                if t.startsWith "i" && 0 < w then pure (.int w, rest)
+                else throw s!"unsupported struct field type '{t}'"
+            | none => throw s!"unsupported struct field type '{t}'"
+
+/-- A field type's size and alignment: `store` is the size the value occupies,
+`alloc` the size it is allocated (the stored size rounded up to the alignment),
+and `align` the alignment itself.  A struct is laid out field by field on `alloc`
+and rounded to the largest `align`; a packed struct is laid out on `store` with
+alignment 1. -/
+structure FieldExtent where
+  store : Nat
+  alloc : Nat
+  align : Nat
+
+/-- A named struct definition, as the extent rule reads it.  `tokens` is the
+number of tokens its body was read from, which bounds the nesting the reader has
+to follow. -/
+structure StructDef where
+  key : String
+  fields : List FieldTy
+  packed : Bool
+  tokens : Nat
+
+/-- The return-value attributes with no argument.  Each constrains the value a
+function returns, and in this model that value is whatever the `Calls`
+environment's outcome carries, so there is no field for the constraint. -/
+def isBareReturnAttr (t : String) : Bool :=
+  ["zeroext", "signext", "noext", "inreg", "noalias", "nonnull", "noundef"].contains t
+
+/-- The return-value attributes whose argument is parenthesised.  `nofpclass` is
+deliberately absent: its argument names a vocabulary of floating-point classes
+(`nan`, `inf`, `zero`, …) that the model has no reading of, and an attribute
+whose argument cannot be checked is refused by name rather than accepted on its
+syntax alone. -/
+def isParenReturnAttr (t : String) : Bool :=
+  ["dereferenceable", "dereferenceable_or_null", "range",
+   "sret", "byval", "byref", "inalloca", "preallocated"].contains t
+
+/-- Read one parenthesised attribute argument: the tokens between `(` and its
+`)`.  No attribute argument the reader admits nests, and a nested `(` is refused
+by name rather than counted. -/
+def takeParenArg : List String → Except String (List String × List String)
+  | [] => .error "unterminated attribute argument: expected ')'"
+  | ")" :: rest => .ok ([], rest)
+  | "(" :: _ => .error "a nested '(' in a return attribute's argument is not modelled"
+  | t :: rest => do
+      let (arg, rest) ← takeParenArg rest
+      .ok (t :: arg, rest)
+
+/-- Whether `s` is an integer literal, with an optional leading minus. -/
+def isIntLit (s : String) : Bool :=
+  (parseNat s).isSome || (s.startsWith "-" && (parseNat (s.drop 1).toString).isSome)
+
+/-- Check one return attribute's parenthesised argument for the shape its name
+requires: a range is an integer type and two integer bounds, a dereferenceable
+count is a decimal, and a type argument is a type. -/
+def checkReturnAttrArg (name : String) (arg : List String) : Except String Unit :=
+  if arg.isEmpty then .error s!"the return attribute '{name}' has an empty argument"
+  else match name with
+  | "range" =>
+      match arg with
+      | [tyTok, lo, ",", hi] =>
+          match parseTy tyTok with
+          | .ok (.int _) =>
+              if isIntLit lo && isIntLit hi then .ok ()
+              else .error s!"the return attribute 'range' needs two integer bounds, got '{lo}' and '{hi}'"
+          | .ok _ => .error s!"the return attribute 'range' needs an integer type, got '{tyTok}'"
+          | .error e => .error e
+      | _ => .error s!"the return attribute 'range' needs a type and two bounds, got '{String.intercalate " " arg}'"
+  | "dereferenceable" | "dereferenceable_or_null" =>
+      match arg with
+      | [n] => if (parseNat n).isSome then .ok ()
+          else .error s!"the return attribute '{name}' needs a decimal byte count, got '{n}'"
+      | _ => .error s!"the return attribute '{name}' needs one byte count, got '{String.intercalate " " arg}'"
+  | _ =>
+      match parseFieldTy (arg.length + 2) arg with
+      | .ok (_, []) => .ok ()
+      | .ok (_, extra) => .error s!"the return attribute '{name}' has tokens after its type: '{String.intercalate " " extra}'"
+      | .error e => .error e
+
 /-- Tokens that introduce a call argument's attribute, as in `ptr noundef %p` or
 `i64 range(i64 0, 65) %n`.  An attribute constrains the argument's value and the
 instruction has no field for the constraint.  The set is closed; a token outside
 it reaches the operand grammar, which names whatever it could not read.
 
-The members are classified the way a definition parameter's attributes are, and
-`nonnull` is the one the reader accepts and drops.  The two situations differ in
-who the constraint binds.  A parameter attribute constrains an argument of the
-imported function, so dropping it would widen the class of arguments the body is
-claimed to implement; that is why `parseParamAttrs` refuses `nonnull` there.  A
-call argument's attribute constrains a value the body has already computed, so the
-function's own argument class is unchanged.  Dropping it adds model executions in
-which the call receives `.ptr 0` — undefined at that call in LLVM, and maybe the
-value whose absence the compiled body assumed.  That is the widening direction
-`!tbaa` takes, and it carries the same stated obligation: a refinement of this
-text is claimed only for executions in which the pointer argument is not
-`.ptr 0`, and no proof may cite the model's null-passing execution as evidence
-about the source.  The remaining members stay refused by name, each naming what
-it constrains: the reader admits one attribute because the production emission
-writes it, not a general licence to drop any value constraint. -/
+The members are classified the way a definition parameter's attributes are, but
+the two situations differ in who the constraint binds.  A parameter attribute
+constrains an argument of the imported function, so dropping it would widen the
+class of arguments the body is claimed to implement; that is why
+`parseParamAttrs` refuses `nonnull` there.  A call argument's attribute constrains
+a value the body has already computed, so the function's own argument class is
+unchanged; dropping it widens only the executions of that call.  The members the
+reader drops, and the obligation each carries, are the ones `isDroppedCallArgAttr`
+names: `noundef`, `nonnull`, `align`, `dereferenceable` and `range` constrain the
+argument's value, and `readonly` is instead a promise about the callee's own use
+of the pointer.  The other members of this set stay refused by name, each naming
+what it constrains: the dropped set is the observed one, not a general licence to
+drop any value constraint. -/
 def callArgAttributes : List String :=
   ["noundef", "nonnull", "align", "dereferenceable", "dereferenceable_or_null",
    "range", "signext", "zeroext", "inreg", "byval", "byref", "preallocated",
@@ -806,15 +1000,64 @@ def callArgAttributes : List String :=
    "swiftself", "swiftasync", "nofpclass", "allocalign", "allocptr",
    "alignstack", "inalloca", "nest"]
 
-/-- The call-argument attributes the reader accepts and drops.  `nonnull` is the
-one member; the obligation its drop states is in the section comment above. -/
+/-- The call-argument attributes the reader accepts and drops: the set the pinned
+walk writes at a call site.  `noundef`, `nonnull`, `align`, `dereferenceable` and
+`range` make a violating argument undefined behaviour at that call, and the model
+neither checks them nor reproduces the assumption, so dropping them adds model
+executions in which the callee receives a value the source does not define there;
+a refinement claim about this caller is therefore claimed only for executions
+whose argument satisfies the constraint, and no proof may cite the model's
+execution of an excluded argument as evidence about the source.  `readonly` is a
+promise about the callee's own use of the pointer (it does not write through it),
+not a constraint on the argument's value: dropping it admits a callee that writes
+where the text promised otherwise, the reading the parameter list gives
+`readonly`/`writeonly`.  `dereferenceable_or_null` is not in the set: the pinned
+walk does not write it, and the admitted set stays the observed one. -/
 def isDroppedCallArgAttr (t : String) : Bool :=
-  ["nonnull"].contains t
+  ["noundef", "nonnull", "readonly", "align", "dereferenceable", "range"].contains t
+
+/-- Remove the dropped call-argument attributes from an argument's tokens,
+including the number or parenthesised argument each carries:
+`ptr noundef nonnull align 8 dereferenceable(16) %p` and
+`i64 noundef range(i64 -4294967296, 4294967295) %n` both leave their type and
+operand.  The parenthesised forms are shape-checked by the same reader a return
+attribute's argument uses (`checkReturnAttrArg`), so a malformed argument is
+refused by name rather than skipped; `align` needs its decimal and a bare
+`range`/`dereferenceable` without an argument is refused. -/
+def dropDroppedCallArgAttrs : Nat → List String → Except String (List String)
+  | 0, toks => .ok toks
+  | _ + 1, [] => .ok []
+  | fuel + 1, "align" :: n :: rest =>
+      if (parseNat n).isSome then dropDroppedCallArgAttrs fuel rest
+      else .error s!"the call-argument attribute 'align' needs a decimal alignment, \
+          got '{n}'"
+  | _ + 1, ["align"] =>
+      .error "the call-argument attribute 'align' needs a decimal alignment"
+  | fuel + 1, t :: "(" :: rest =>
+      if t = "dereferenceable" || t = "range" then
+        match takeParenGroup rest with
+        | .error e => .error e
+        | .ok (arg, rest') =>
+            match checkReturnAttrArg t arg with
+            | .error e => .error s!"the call-argument attribute '{t}' {e}"
+            | .ok _ => dropDroppedCallArgAttrs fuel rest'
+      else do
+        let rest' ← dropDroppedCallArgAttrs fuel rest
+        .ok (t :: "(" :: rest')
+  | _ + 1, ["dereferenceable"] =>
+      .error "the call-argument attribute 'dereferenceable' needs its parenthesised argument"
+  | _ + 1, ["range"] =>
+      .error "the call-argument attribute 'range' needs its parenthesised argument"
+  | fuel + 1, t :: rest =>
+      if isDroppedCallArgAttr t then dropDroppedCallArgAttrs fuel rest
+      else do
+        let rest' ← dropDroppedCallArgAttrs fuel rest
+        .ok (t :: rest')
 
 /-- Parse one argument of a call from the tokens between two commas.  A failure
 names the argument's position, and an attribute names itself and says what it
-constrains.  A dropped attribute is removed before the operand is read, so
-`ptr nonnull %p` parses to the same operand as `ptr %p`. -/
+constrains.  A dropped attribute is removed, with its argument, before the type
+and operand are read (`dropDroppedCallArgAttrs`). -/
 def parseCallArg (idx : Nat) (toks : List String) : Except String (Ty × Operand) :=
   match toks with
   | [] => .error s!"argument {idx} of a call is empty"
@@ -826,10 +1069,12 @@ def parseCallArg (idx : Nat) (toks : List String) : Except String (Ty × Operand
               not modelled: it constrains the argument's value and no field here \
               reads the constraint"
       | none =>
-          match P.runExact parseTypedOperand
-              (toks.filter fun t => !isDroppedCallArgAttr t) with
-          | .ok a => .ok a
-          | .error e => .error s!"in call argument {idx}: {e}"
+          match dropDroppedCallArgAttrs (toks.length + 1) toks with
+          | .error e => .error s!"argument {idx} of a call: {e}"
+          | .ok cleaned =>
+              match P.runExact parseTypedOperand cleaned with
+              | .ok a => .ok a
+              | .error e => .error s!"in call argument {idx}: {e}"
 
 /-- Parse a call's argument list from the tokens between the parentheses.  The
 positions in a refusal are 1-based, so they count the way the text does. -/
@@ -1062,6 +1307,158 @@ def checkIntrinsicShape (callee : String) (retTy : Ty)
             <16 x i8> with two operands and a <8 x i16> result"
       else .ok ()
 
+/-- Whether a token is a metadata node reference, `!<decimal>`: the form an
+instruction writes to name a module-level `!<n> = !{...}` line. -/
+def isMetadataNode (s : String) : Bool :=
+  s.length > 1 && s.startsWith "!" && (s.drop 1).toString.all Char.isDigit
+
+/-- Read one instruction metadata attachment's kind and value, dropping the one
+kind the model may drop and refusing every other by name.
+
+`!tbaa` is the optimiser's aliasing licence: it claims the accessed address holds
+the named type, which is what lets a pass assume two differently-typed accesses
+do not overlap.  The model's memory is byte-addressed and no instruction's
+behaviour depends on the accessed object's type or provenance, so the claim is
+not a fact the model can state — and not one it needs, because the access's width
+and value type are already in the instruction.  So dropping it **widens**.  It
+removes the licence, and with it the restriction that only a well-typed access is
+a defined one: the model admits every byte state, including states against which
+a contradicted TBAA promise would have let the annotated text's optimiser
+miscompile.  That is the direction this fragment accepts elsewhere (`nuw`,
+`noundef`), and its price is stated rather than hidden: the import rests on the
+compiler's aliasing claim for the transformations it has already made, and no
+proof about the imported text may cite TBAA to justify one.
+
+`tbaaAdmitted` carries the instruction's kind: it is `true` for a `load`,
+`store` or `alloca`, the instructions that name an access with an addressed
+object, and `false` for a terminator.  A terminator has no access for the
+attachment to constrain, so `!tbaa` there is refused by name rather than read —
+the acceptance is by instruction kind, not by attachment spelling.
+
+Only a node reference is accepted as the value.  `!tbaa !0` names a line the
+module header has shape-checked and this reader does not resolve, so the type
+tree stays the compiler's and is never read as a fact about the model's bytes; a
+value written inline (`!tbaa !{...}`) is refused, because then the attachment
+would be the only statement of a type the module header never sees.  Every other
+kind — `!alias.scope`, `!noalias`, `!prof`, `!range`, `!nonnull`, `!llvm.loop`,
+`!dbg`, … — is refused by name: each states something else (a scope, a branch
+hint, a value range, a loop property, a source location) that no field here
+reads. -/
+def checkAttach (tbaaAdmitted : Bool) (kind : String) : P Unit := do
+  if kind = "!tbaa" then
+    if !tbaaAdmitted then
+      P.fail "the metadata attachment '!tbaa' is not modelled at a terminator: \
+          it constrains the type of an accessed object, and only a load, store or \
+          alloca names such an access"
+  else
+    P.fail s!"the metadata attachment '{kind}' is not modelled: neither the \
+        model's byte-addressed memory nor any instruction field reads what it \
+        states, and '!tbaa' is the only kind this reader has a direction for"
+  let v ← P.next
+  if !isMetadataNode v then
+    P.fail s!"the '!tbaa' attachment's value '{v}' is not modelled: the value \
+        must be a node reference '!<n>' naming a metadata line, not a value \
+        written inline"
+
+/-- Read zero or more instruction metadata attachments.  `fuel` counts tokens, so
+the recursion decreases a value the equation compiler can see; a token list whose
+head is not a comma ends the loop and is returned for the caller's exact-run
+check.  `tbaaAdmitted` is passed through to `checkAttach`, so the caller decides
+by instruction kind whether a `!tbaa` attachment can be dropped here. -/
+def parseAttachOpts (tbaaAdmitted : Bool) : Nat → P Unit
+  | 0, ts => .ok ((), ts)
+  | fuel + 1, ts =>
+      match ts with
+      | [] => .ok ((), [])
+      | "," :: rest =>
+          match rest with
+          | [] => .error "expected a metadata attachment after ','"
+          | kind :: more =>
+              if kind.startsWith "!" then
+                match checkAttach tbaaAdmitted kind more with
+                | .error e => .error e
+                | .ok (_, rest') => parseAttachOpts tbaaAdmitted fuel rest'
+              else
+                .error s!"expected a metadata attachment after ',', got '{kind}'"
+      | _ => .ok ((), ts)
+
+/-- Read zero or more instruction metadata attachments, taking the fuel from the
+token list it is given.  `tbaaAdmitted` is the instruction kind's answer to
+whether `!tbaa` names an access here; `parseAlignOpt` passes `true` for the
+memory instructions and the terminator parser passes `false`. -/
+def parseAttachSuffix (tbaaAdmitted : Bool) : P Unit :=
+  fun ts => parseAttachOpts tbaaAdmitted (ts.length + 1) ts
+
+/-- Read a call's site attributes: an optional `#N` attribute-group reference
+followed by any metadata attachments.  The reference's meaning is resolved by
+`checkGroupReferences` against the module's `attributes #N` lines; a call may
+access memory, so `!tbaa` is admitted here by `parseAttachSuffix true`. -/
+def parseCallSiteAttrs : P Unit := do
+  match (← P.peek) with
+  | some t =>
+      if t.startsWith "#" then
+        let _ ← P.next
+        parseAttachSuffix true
+      else parseAttachSuffix true
+  | none => pure ()
+
+/-- Calling conventions a call site may write before its return type.  A
+convention is a register-assignment and ABI decision; the model passes logical
+argument values and resolves the callee through `Calls`, so the convention is
+not observable.  The pinned emission writes `fastcc`, which is dropped; every
+other named convention in this closed list is refused by name, and a numeric
+`cc <n>` is refused with it. -/
+def isRefusedCallConv (t : String) : Bool :=
+  ["ccc", "coldcc", "anyregcc", "preserve_mostcc", "preserve_allcc",
+   "preserve_nonecc", "cxx_fast_tlscc", "swiftcc", "tailcc",
+   "cfguard_checkcc", "x86_stdcallcc", "x86_fastcallcc", "x86_vectorcallcc",
+   "x86_intrcc", "arm_apcscc", "arm_aapcscc", "arm_aapcs_vfpcc",
+   "msp430_intrcc", "avr_intrcc", "avr_signalcc", "ptx_kernel", "ptx_device",
+   "spir_func", "spir_kernel", "intel_ocl_bicc", "win64cc", "hhvmcc",
+   "hhvm_ccc"].contains t
+
+/-- Read a call site's prefix: an optional calling convention and optional
+return attributes, both before the return type.  `fastcc` is dropped (its
+reason is at `isRefusedCallConv`); a call-site return attribute is read with
+the same shape check a definition's return attribute gets (`checkReturnAttrArg`)
+and dropped, for the same reason: it can only *exclude* the returned value, and
+the model takes that value from `Calls`, so dropping widens the admitted values
+without adding a run.  The fuel is the token count, because a parenthesised
+argument is skipped through `takeParenArg` rather than by a structural
+decrease. -/
+def parseCallPrefix : Nat → List String → Except String (List String)
+  | 0, ts => .ok ts
+  | _ + 1, [] => .ok []
+  | fuel + 1, "fastcc" :: rest => parseCallPrefix fuel rest
+  | _ + 1, "cc" :: _ =>
+      .error "the calling convention 'cc <n>' is not modelled: the model's \
+          callee is resolved through its call environment and has no register \
+          assignment"
+  | fuel + 1, t :: rest =>
+      if isRefusedCallConv t then
+        .error s!"the calling convention '{t}' is not modelled: the model's \
+            callee is resolved through its call environment and has no register \
+            assignment"
+      else if t = "align" then
+        match rest with
+        | n :: rest' =>
+            if (parseNat n).isSome then parseCallPrefix fuel rest'
+            else .error s!"the call-site return attribute 'align' needs a \
+                decimal alignment, got '{n}'"
+        | [] => .error "the call-site return attribute 'align' needs a decimal alignment"
+      else if isBareReturnAttr t then parseCallPrefix fuel rest
+      else if isParenReturnAttr t then
+        match rest with
+        | "(" :: more =>
+            match takeParenArg more with
+            | .error e => .error e
+            | .ok (arg, rest') =>
+                match checkReturnAttrArg t arg with
+                | .error e => .error e
+                | .ok _ => parseCallPrefix fuel rest'
+        | _ => .error s!"malformed call-site return attribute '{t}': expected '('"
+      else .ok (t :: rest)
+
 /-- The call instruction, with or without a destination register:
 `[<dst> =] [tail] call <retTy> [<function type>] @<callee>(<args>)`.
 
@@ -1117,6 +1514,7 @@ resolve meaningfully.  Any other callee is
 still resolved by the environment alone; that fall-through is deliberate, and a
 call target no environment resolves is `ub` rather than silently read. -/
 def parseCall (dst : Option String) : P Stmt := do
+  P.rewrite (fun ts => parseCallPrefix (ts.length + 1) ts)
   let retTy ← expectTy
   let first ← P.next
   let (callee, writtenSig) ←
@@ -1148,6 +1546,12 @@ def parseCall (dst : Option String) : P Stmt := do
         match checkIntrinsicShape callee retTy args with
         | .error e => P.fail e
         | .ok u => pure u
+      -- A call site may also name an attribute group (`#14`) between its
+      -- argument list and any metadata attachment.  The reference is consumed
+      -- here and resolved by `checkGroupReferences` once the module's group map
+      -- is known; `!tbaa` is admitted at a call because the callee may access
+      -- the memory it describes.
+      parseCallSiteAttrs
       match dst with
       | some d =>
           if retTy = .void then
@@ -1415,6 +1819,29 @@ def checkCastTypes (f : Function) : Except String Unit :=
   | .error e => .error e
   | .ok _ => .ok ()
 
+/-- A switch's selector must be an integer value of the switch's written type.
+A register operand carries no type in the AST, so its type is read from the
+function's own parameters and definitions; a register that is neither is the
+undefined-register refusal the other type checks give.  A literal selector was
+read at the switch type by `parseOperand`. -/
+def checkSwitchTypes (f : Function) : Except String Unit :=
+  f.blocks.foldlM (fun _ b =>
+    match b.term with
+    | .switch ty v _ _ =>
+        match v with
+        | .reg n =>
+            match Function.regType f n with
+            | some ty' =>
+                if ty' = ty then .ok ()
+                else
+                  .error s!"switch in block '{b.name}' selects on {ty.render} but \
+                      {n} has type {ty'.render}"
+            | none =>
+                .error s!"switch in block '{b.name}' reads {n}, which @{f.name} \
+                    neither takes as a parameter nor defines"
+        | _ => .ok ()
+    | _ => .ok ()) ()
+
 /-- Check a `store`'s value operand against the written type, when the operand
 names a register the function defines.
 
@@ -1496,88 +1923,6 @@ def shuffleMaskEntries (n : Nat) : P (List Nat) := fun ts =>
                 '{elemTok}'"
     | [_] => .error "incomplete shufflevector mask entry: expected '<i32> <value>'"
   go [] ts
-
-/-- Whether a token is a metadata node reference, `!<decimal>`: the form an
-instruction writes to name a module-level `!<n> = !{...}` line. -/
-def isMetadataNode (s : String) : Bool :=
-  s.length > 1 && s.startsWith "!" && (s.drop 1).toString.all Char.isDigit
-
-/-- Read one instruction metadata attachment's kind and value, dropping the one
-kind the model may drop and refusing every other by name.
-
-`!tbaa` is the optimiser's aliasing licence: it claims the accessed address holds
-the named type, which is what lets a pass assume two differently-typed accesses
-do not overlap.  The model's memory is byte-addressed and no instruction's
-behaviour depends on the accessed object's type or provenance, so the claim is
-not a fact the model can state — and not one it needs, because the access's width
-and value type are already in the instruction.  So dropping it **widens**.  It
-removes the licence, and with it the restriction that only a well-typed access is
-a defined one: the model admits every byte state, including states against which
-a contradicted TBAA promise would have let the annotated text's optimiser
-miscompile.  That is the direction this fragment accepts elsewhere (`nuw`,
-`noundef`), and its price is stated rather than hidden: the import rests on the
-compiler's aliasing claim for the transformations it has already made, and no
-proof about the imported text may cite TBAA to justify one.
-
-`tbaaAdmitted` carries the instruction's kind: it is `true` for a `load`,
-`store` or `alloca`, the instructions that name an access with an addressed
-object, and `false` for a terminator.  A terminator has no access for the
-attachment to constrain, so `!tbaa` there is refused by name rather than read —
-the acceptance is by instruction kind, not by attachment spelling.
-
-Only a node reference is accepted as the value.  `!tbaa !0` names a line the
-module header has shape-checked and this reader does not resolve, so the type
-tree stays the compiler's and is never read as a fact about the model's bytes; a
-value written inline (`!tbaa !{...}`) is refused, because then the attachment
-would be the only statement of a type the module header never sees.  Every other
-kind — `!alias.scope`, `!noalias`, `!prof`, `!range`, `!nonnull`, `!llvm.loop`,
-`!dbg`, … — is refused by name: each states something else (a scope, a branch
-hint, a value range, a loop property, a source location) that no field here
-reads. -/
-def checkAttach (tbaaAdmitted : Bool) (kind : String) : P Unit := do
-  if kind = "!tbaa" then
-    if !tbaaAdmitted then
-      P.fail "the metadata attachment '!tbaa' is not modelled at a terminator: \
-          it constrains the type of an accessed object, and only a load, store or \
-          alloca names such an access"
-  else
-    P.fail s!"the metadata attachment '{kind}' is not modelled: neither the \
-        model's byte-addressed memory nor any instruction field reads what it \
-        states, and '!tbaa' is the only kind this reader has a direction for"
-  let v ← P.next
-  if !isMetadataNode v then
-    P.fail s!"the '!tbaa' attachment's value '{v}' is not modelled: the value \
-        must be a node reference '!<n>' naming a metadata line, not a value \
-        written inline"
-
-/-- Read zero or more instruction metadata attachments.  `fuel` counts tokens, so
-the recursion decreases a value the equation compiler can see; a token list whose
-head is not a comma ends the loop and is returned for the caller's exact-run
-check.  `tbaaAdmitted` is passed through to `checkAttach`, so the caller decides
-by instruction kind whether a `!tbaa` attachment can be dropped here. -/
-def parseAttachOpts (tbaaAdmitted : Bool) : Nat → P Unit
-  | 0, ts => .ok ((), ts)
-  | fuel + 1, ts =>
-      match ts with
-      | [] => .ok ((), [])
-      | "," :: rest =>
-          match rest with
-          | [] => .error "expected a metadata attachment after ','"
-          | kind :: more =>
-              if kind.startsWith "!" then
-                match checkAttach tbaaAdmitted kind more with
-                | .error e => .error e
-                | .ok (_, rest') => parseAttachOpts tbaaAdmitted fuel rest'
-              else
-                .error s!"expected a metadata attachment after ',', got '{kind}'"
-      | _ => .ok ((), ts)
-
-/-- Read zero or more instruction metadata attachments, taking the fuel from the
-token list it is given.  `tbaaAdmitted` is the instruction kind's answer to
-whether `!tbaa` names an access here; `parseAlignOpt` passes `true` for the
-memory instructions and the terminator parser passes `false`. -/
-def parseAttachSuffix (tbaaAdmitted : Bool) : P Unit :=
-  fun ts => parseAttachOpts tbaaAdmitted (ts.length + 1) ts
 
 /-- Read an instruction's optional trailing `, align N` and metadata attachments,
 returning the written alignment or `none` when the text ends there.  The
@@ -2140,6 +2485,57 @@ where
       | _ => P.fail "cast result must be an integer type"
     pure (.instr (mk dst wIn wOut v))
 
+/-- Read a switch's case list, from the `[` already consumed to its closing
+`]`.  Each entry is `<type> <integer>, label %<block>`, and the written type must
+be the switch's own: LLVM's verifier rejects a case at another type, and reading
+one here at the switch type would silently retype it.  A case value that is not
+an integer constant (`undef`, `poison`) is refused by name, because the model has
+no poison and a case list that could select nothing is not a dispatch.  The fuel
+is the token count, so each recursion consumes tokens. -/
+def switchCases (ty : Ty) (fuel : Nat) (acc : List (Const × String)) (ts : List String) :
+    Except String (List (Const × String) × List String) :=
+  match fuel with
+  | 0 => .error "internal parser error: switch case fuel exhausted"
+  | fuel + 1 =>
+      match ts with
+      | "]" :: rest => .ok (acc.reverse, rest)
+      | [] => .error "unterminated switch case list: expected ']'"
+      | tyTok :: litTok :: "," :: "label" :: lblTok :: rest =>
+          match parseTy tyTok with
+          | .error e => .error s!"in a switch case: {e}"
+          | .ok ct =>
+              if ct ≠ ty then
+                .error s!"a switch case is written {ct.render}, but the switch type \
+                    is {ty.render}"
+              else
+                match parseConst ty litTok with
+                | .error e => .error e
+                | .ok (c@(.int _ _)) =>
+                    let lbl :=
+                      if lblTok.startsWith "%" then (lblTok.drop 1).toString else lblTok
+                    switchCases ty fuel ((c, lbl) :: acc) rest
+                | .ok _ =>
+                    .error s!"a switch case's value '{litTok}' is not an integer \
+                        constant: the model has no poison case"
+      | _ =>
+          .error "malformed switch case: expected '<type> <integer>, label %<block>'"
+
+/-- A switch's case constants are distinct: LLVM's verifier requires it, and the
+model's selection reads the list in order, so a repeated constant would make the
+dispatch depend on an order the text does not define.  The refusal names the
+constant and both labels. -/
+def checkSwitchDuplicates (cases : List (Const × String)) : Except String Unit :=
+  let rec go : List (Const × String) → List (Const × String) → Except String Unit
+    | [], _ => .ok ()
+    | (c, lbl) :: rest, seen =>
+        match seen.find? (fun p => p.1 = c) with
+        | some (_, prev) =>
+            .error s!"switch has two cases with the constant {Const.render c}: \
+                labels %{prev} and %{lbl} — LLVM requires distinct case values and \
+                the model does not choose between them"
+        | none => go rest ((c, lbl) :: seen)
+  go cases []
+
 def parseSimple : P Stmt := do
   let op ← P.next
   match op with
@@ -2177,6 +2573,25 @@ def parseSimple : P Stmt := do
             let elseBlock := if fb.startsWith "%" then (fb.drop 1).toString else fb
             parseAttachSuffix false
             pure (.term (.condbr c thenBlock elseBlock))
+  | "switch" => do
+      let ty ← expectTy
+      match ty with
+      | .int _ => pure ()
+      | _ =>
+          P.fail s!"a switch operand must be an integer type, got {ty.render}: \
+              LLVM's switch dispatches on an integer value"
+      let v ← parseOperand ty
+      P.expect ","
+      P.expect "label"
+      let d ← P.next
+      let default := if d.startsWith "%" then (d.drop 1).toString else d
+      P.expect "["
+      let cases ← fun ts => switchCases ty (ts.length + 1) [] ts
+      match checkSwitchDuplicates cases with
+      | .error e => P.fail e
+      | .ok _ =>
+          parseAttachSuffix false
+          pure (.term (.switch ty v default cases))
   | "unreachable" => do
       parseAttachSuffix false
       pure (.term .unreachable)
@@ -2233,20 +2648,38 @@ def parseBlockBody (layout : Layout) (name : String) (ls : List (List String)) :
   -- block.  LLVM requires `phi` nodes to be the first instructions of a basic
   -- block; a `phi` after one has no defined meaning in the model either, because
   -- the block's entry is the only point at which the predecessor is known.
-  let rec collect (ls : List (List String)) (acc : List Instr) (seen : Bool) :
+  -- A `switch` writes its type and operand on its first line and one case per
+  -- following line until the closing `]`, so its statement is gathered before
+  -- it is parsed; every other instruction and terminator is one line.
+  let rec gatherSwitch (acc : List String) (lines : List (List String)) (fuel : Nat) :
+      List String × List (List String) :=
+    match fuel, lines with
+    | 0, _ => (acc, lines)
+    | _, [] => (acc, [])
+    | fuel + 1, l :: rest =>
+        let acc := acc ++ l
+        if l.contains "]" then (acc, rest) else gatherSwitch acc rest fuel
+  let rec collect (fuel : Nat) (ls : List (List String)) (acc : List Instr) (seen : Bool) :
       Except String (List Instr × Term × List (List String)) :=
-    match ls with
-    | [] => .error s!"block '{name}' has no terminator"
-    | l :: rest =>
-        match parseStmtLine layout l with
-        | .error e => .error s!"in block '{name}': {e}"
-        | .ok (.instr i) =>
-            if i.isPhi && seen then
-              .error s!"in block '{name}': a phi must be the first instructions of its \
-                  block, and this one follows a non-phi instruction"
-            else collect rest (i :: acc) (seen || !i.isPhi)
-        | .ok (.term t) => .ok (acc.reverse, t, rest)
-  let (instrs, term, rest) ← collect ls [] false
+    match fuel with
+    | 0 => .error "internal parser error: block statement fuel exhausted"
+    | fuel + 1 =>
+      match ls with
+      | [] => .error s!"block '{name}' has no terminator"
+      | l :: rest =>
+          let (line, rest') :=
+            if l.head? = some "switch" && !l.contains "]" then
+              gatherSwitch l rest (rest.length + 1)
+            else (l, rest)
+          match parseStmtLine layout line with
+          | .error e => .error s!"in block '{name}': {e}"
+          | .ok (.instr i) =>
+              if i.isPhi && seen then
+                .error s!"in block '{name}': a phi must be the first instructions of its \
+                    block, and this one follows a non-phi instruction"
+              else collect fuel rest' (i :: acc) (seen || !i.isPhi)
+          | .ok (.term t) => .ok (acc.reverse, t, rest')
+  let (instrs, term, rest) ← collect (ls.length + 1) ls [] false
   .ok (⟨name, instrs, term⟩, rest)
 
 /-- A label for a block that carries none: the smallest decimal that appears
@@ -2407,23 +2840,53 @@ def obligationRefusal (idx : Nat) (shown : String) : String :=
       body may have been optimised on the assumption, and the module has no field to \
       carry the obligation as a hypothesis"
 
+/-- Check an `initializes(...)` argument: a comma-separated list of `(lo, hi)`
+byte ranges, each bound a decimal offset.  The attribute says the callee
+initialises those bytes of the pointed-to object; the model does not track which
+bytes a callee writes — its memory is the `Calls` environment's — so the reader
+checks the shape and drops it, the same way it drops `writeonly`. -/
+def checkInitializesArg (arg : List String) : Except String Unit :=
+  let chunks := splitCallArgs arg
+  if chunks.isEmpty then .error "has an empty argument"
+  else chunks.foldlM (fun _ c =>
+    match c with
+    | ["(", lo, ",", hi, ")"] =>
+        if (parseNat lo).isSome && (parseNat hi).isSome then .ok ()
+        else .error s!"needs decimal byte offsets, got '({lo}, {hi})'"
+    | _ => .error s!"needs '(lo, hi)' ranges, got '{String.intercalate " " c}'") ()
+
 /-- Read the attributes in front of a definition parameter's name, checking each
 shape and either dropping it or refusing it for the reason the section comment
 gives.  The first token that is not an attribute is returned with the tokens
 after it; the caller requires it to be the parameter's `%`-name. -/
-def parseParamAttrs (idx : Nat) : List String → Except String (List String)
-  | [] => .error s!"parameter {idx} has no name: expected a parameter name after its type"
-  | t :: rest =>
-      if isDroppedParamAttr t then parseParamAttrs idx rest
+def parseParamAttrs (idx : Nat) (fuel : Nat) (toks : List String) :
+    Except String (List String) :=
+  match fuel, toks with
+  | 0, _ => .error "internal parser error: parameter attribute fuel exhausted"
+  | _ + 1, [] =>
+      .error s!"parameter {idx} has no name: expected a parameter name after its type"
+  | fuel + 1, t :: rest =>
+      if isDroppedParamAttr t then parseParamAttrs idx fuel rest
       else if t = "captures" then
         match rest with
         | "(" :: arg :: ")" :: rest' =>
-            if isCapturesArg arg then parseParamAttrs idx rest'
+            if isCapturesArg arg then parseParamAttrs idx fuel rest'
             else .error s!"the parameter attribute 'captures({arg})' is not modelled: \
                 its argument is one of none, address, address_is_null, provenance or \
                 read_provenance"
         | _ => .error "malformed parameter attribute 'captures': expected one \
             parenthesised argument, as in 'captures(none)'"
+      else if t = "initializes" then
+        match rest with
+        | "(" :: more =>
+            match takeParenGroup more with
+            | .error e => .error e
+            | .ok (arg, rest') =>
+                match checkInitializesArg arg with
+                | .error e => .error s!"the parameter attribute 'initializes' {e}"
+                | .ok _ => parseParamAttrs idx fuel rest'
+        | _ => .error "malformed parameter attribute 'initializes': expected a \
+            parenthesised list of '(lo, hi)' ranges"
       else if t = "align" then
         match rest with
         | n :: _ => .error (obligationRefusal idx s!"align {n}")
@@ -2453,7 +2916,7 @@ def parseParamsFrom (fuel : Nat) (idx : Nat) (ts : List String) :
         match parseTy tyTok with
         | .error e => .error e
         | .ok ty =>
-            match parseParamAttrs idx rest with
+            match parseParamAttrs idx (rest.length + 1) rest with
             | .error e => .error e
             | .ok l =>
                 match l with
@@ -2668,120 +3131,6 @@ def parseDataLayout (text : String) : Except String TargetLayout :=
               .error s!"data layout spec '{spec}' is not modelled: an aggregate-alignment spec would move a struct's byte"
           | _ => .error s!"data layout spec '{spec}' is not modelled"
   go (text.splitOn "-") {}
-
-/-- A field of a named struct's definition, read from the definition's own
-tokens.  The model keeps no aggregate type with fields — a named struct's extent
-is all `Ty.struct` carries — so this reading exists only to compute that extent
-and is dropped with the definition. -/
-inductive FieldTy where
-  | int (w : Nat)
-  | float (w : Nat)
-  | ptr (as : Nat)
-  | array (n : Nat) (elem : FieldTy)
-  | vec (n : Nat) (elem : FieldTy)
-  | named (key : String)
-  | inline (fields : List FieldTy) (packed : Bool)
-
-/-- Read one field type from the tokens of a struct definition, returning it and
-the remaining tokens.  A nested aggregate is read rather than refused, because a
-production emission's own type definitions write them (`[96 x i64]`); a named
-type is read as a reference to be resolved through the module's definitions,
-which is why a forward reference works.  A type outside the set below is
-refused by name. -/
-def parseFieldTy (fuel : Nat) (toks : List String) : Except String (FieldTy × List String) :=
-  match fuel with
-  | 0 => .error "internal parser error: field type fuel exhausted"
-  | fuel + 1 =>
-      -- The fields between an inline struct's braces, read by the same reader:
-      -- the recursion is on the enclosing function's fuel and on this loop's
-      -- own, so both are structurally decreasing.
-      let rec goFields (moreFuel : Nat) (ts : List String) :
-          Except String (List FieldTy × List String) :=
-        match moreFuel with
-        | 0 => .error "internal parser error: field list fuel exhausted"
-        | moreFuel + 1 =>
-            match ts with
-            | "}" :: rest => pure ([], rest)
-            | _ => do
-                let (f, rest) ← parseFieldTy fuel ts
-                match rest with
-                | "," :: rest' => do
-                    let (fs, rest'') ← goFields moreFuel rest'
-                    pure (f :: fs, rest'')
-                | "}" :: rest' => pure ([f], rest')
-                | _ => throw "a struct's field list needs ',' or '}' after a field type"
-      match toks with
-      | [] => .error "unexpected end of line in a struct field type"
-      | "[" :: nTok :: "x" :: rest => do
-          let n ← match nTok.toNat? with
-            | some n =>
-                if 0 < n then pure n else throw "a struct field's array needs at least one element"
-            | none => throw s!"invalid array element count '{nTok}' in a struct field"
-          let (elem, rest) ← parseFieldTy fuel rest
-          match rest with
-          | "]" :: more => pure (.array n elem, more)
-          | _ => throw "a struct field's array type needs a closing ']'"
-      | "<" :: nTok :: "x" :: rest => do
-          let n ← match nTok.toNat? with
-            | some n =>
-                if 0 < n then pure n else throw "a struct field's vector needs at least one lane"
-            | none => throw s!"invalid vector lane count '{nTok}' in a struct field"
-          let (elem, rest) ← parseFieldTy fuel rest
-          let elem ← match elem with
-            | .int w => pure (.int w)
-            | .float w => pure (.float w)
-            | _ => throw "a struct field's vector element is not modelled"
-          match rest with
-          | ">" :: more => pure (.vec n elem, more)
-          | _ => throw "a struct field's vector type needs a closing '>'"
-      | "<" :: "{" :: rest => do
-          let (fields, rest) ← goFields fuel rest
-          match rest with
-          | ">" :: more => pure (.inline fields true, more)
-          | _ => throw "a packed struct field needs a closing '>'"
-      | "{" :: rest => do
-          let (fields, rest) ← goFields fuel rest
-          pure (.inline fields false, rest)
-      | "ptr" :: "addrspace" :: "(" :: nTok :: ")" :: rest => do
-          let as ← match nTok.toNat? with
-            | some n => pure n
-            | none => throw s!"invalid address space '{nTok}' in a struct field"
-          pure (.ptr as, rest)
-      | "ptr" :: rest => pure (.ptr 0, rest)
-      | t :: rest =>
-          if t = "double" then pure (.float 64, rest)
-          else if t = "float" then pure (.float 32, rest)
-          else if t = "half" then pure (.float 16, rest)
-          else if t = "x86_fp80" then pure (.float 80, rest)
-          else if t = "fp128" || t = "ppc_fp128" then pure (.float 128, rest)
-          else if t.startsWith "%" then
-            let raw := (t.drop 1).toString
-            pure (.named (if raw.startsWith "struct." then (raw.drop 7).toString else raw), rest)
-          else
-            match (t.drop 1).toString.toNat? with
-            | some w =>
-                if t.startsWith "i" && 0 < w then pure (.int w, rest)
-                else throw s!"unsupported struct field type '{t}'"
-            | none => throw s!"unsupported struct field type '{t}'"
-
-/-- A field type's size and alignment: `store` is the size the value occupies,
-`alloc` the size it is allocated (the stored size rounded up to the alignment),
-and `align` the alignment itself.  A struct is laid out field by field on `alloc`
-and rounded to the largest `align`; a packed struct is laid out on `store` with
-alignment 1. -/
-structure FieldExtent where
-  store : Nat
-  alloc : Nat
-  align : Nat
-
-/-- A named struct definition, as the extent rule reads it.  `tokens` is the
-number of tokens its body was read from, which bounds the nesting the reader has
-to follow. -/
-structure StructDef where
-  key : String
-  fields : List FieldTy
-  packed : Bool
-  tokens : Nat
 
 /-- The extent of one field type.  `known` holds the extents of the struct
 definitions already laid out, and a named field that is not there is reported as
@@ -3032,63 +3381,6 @@ def resolveNamedTypes (declared : Layout) (dl : TargetLayout) (types : List Name
             else throw s!"'%struct.{d.key}' is {e.alloc} bytes in the module, but the declared layout gives it {bytes}"
         | none => pure (out ++ [(d.key, e.alloc)])) declared
 
-/-- The return-value attributes with no argument.  Each constrains the value a
-function returns, and in this model that value is whatever the `Calls`
-environment's outcome carries, so there is no field for the constraint. -/
-def isBareReturnAttr (t : String) : Bool :=
-  ["zeroext", "signext", "noext", "inreg", "noalias", "nonnull", "noundef"].contains t
-
-/-- The return-value attributes whose argument is parenthesised.  `nofpclass` is
-deliberately absent: its argument names a vocabulary of floating-point classes
-(`nan`, `inf`, `zero`, …) that the model has no reading of, and an attribute
-whose argument cannot be checked is refused by name rather than accepted on its
-syntax alone. -/
-def isParenReturnAttr (t : String) : Bool :=
-  ["dereferenceable", "dereferenceable_or_null", "range",
-   "sret", "byval", "byref", "inalloca", "preallocated"].contains t
-
-/-- Read one parenthesised attribute argument: the tokens between `(` and its
-`)`.  No attribute argument the reader admits nests, and a nested `(` is refused
-by name rather than counted. -/
-def takeParenArg : List String → Except String (List String × List String)
-  | [] => .error "unterminated attribute argument: expected ')'"
-  | ")" :: rest => .ok ([], rest)
-  | "(" :: _ => .error "a nested '(' in a return attribute's argument is not modelled"
-  | t :: rest => do
-      let (arg, rest) ← takeParenArg rest
-      .ok (t :: arg, rest)
-
-/-- Whether `s` is an integer literal, with an optional leading minus. -/
-def isIntLit (s : String) : Bool :=
-  (parseNat s).isSome || (s.startsWith "-" && (parseNat (s.drop 1).toString).isSome)
-
-/-- Check one return attribute's parenthesised argument for the shape its name
-requires: a range is an integer type and two integer bounds, a dereferenceable
-count is a decimal, and a type argument is a type. -/
-def checkReturnAttrArg (name : String) (arg : List String) : Except String Unit :=
-  if arg.isEmpty then .error s!"the return attribute '{name}' has an empty argument"
-  else match name with
-  | "range" =>
-      match arg with
-      | [tyTok, lo, ",", hi] =>
-          match parseTy tyTok with
-          | .ok (.int _) =>
-              if isIntLit lo && isIntLit hi then .ok ()
-              else .error s!"the return attribute 'range' needs two integer bounds, got '{lo}' and '{hi}'"
-          | .ok _ => .error s!"the return attribute 'range' needs an integer type, got '{tyTok}'"
-          | .error e => .error e
-      | _ => .error s!"the return attribute 'range' needs a type and two bounds, got '{String.intercalate " " arg}'"
-  | "dereferenceable" | "dereferenceable_or_null" =>
-      match arg with
-      | [n] => if (parseNat n).isSome then .ok ()
-          else .error s!"the return attribute '{name}' needs a decimal byte count, got '{n}'"
-      | _ => .error s!"the return attribute '{name}' needs one byte count, got '{String.intercalate " " arg}'"
-  | _ =>
-      match parseFieldTy (arg.length + 2) arg with
-      | .ok (_, []) => .ok ()
-      | .ok (_, extra) => .error s!"the return attribute '{name}' has tokens after its type: '{String.intercalate " " extra}'"
-      | .error e => .error e
-
 /-- Read a function definition's return attributes: each is checked for the shape
 its name requires and then dropped.  The model has no field for a constraint on
 the returned value — the caller's `Calls` environment supplies it — and every
@@ -3246,22 +3538,6 @@ def dropHeaderSurface : List String → List String
       if (parseNat n).isSome then dropHeaderSurface rest else "cc" :: n :: rest
   | t :: rest => if isHeaderSurface t then dropHeaderSurface rest else t :: rest
 
-/-- The tokens between a `(` already consumed and the `)` that matches it, with
-the tokens after the close.  The depth counts the groups opened inside, so a
-nested group is kept whole and does not end the parameter list early: a
-parameter's attribute (`range(i64 0, 65)`) has its own argument list, and the
-`,` that follows it separates parameters rather than trailing the list. -/
-def takeParenGroup (toks : List String) : Except String (List String × List String) :=
-  let rec go (depth : Nat) (acc : List String) :
-      List String → Except String (List String × List String)
-    | [] => .error "unterminated parameter list: expected ')'"
-    | ")" :: rest =>
-        if depth = 0 then .ok (acc.reverse, rest)
-        else go (depth - 1) (")" :: acc) rest
-    | "(" :: rest => go (depth + 1) ("(" :: acc) rest
-    | t :: rest => go depth (t :: acc) rest
-  go 0 [] toks
-
 /-! ### A definition's function attributes
 
 A definition's header may carry attributes between the parameter list and the
@@ -3350,8 +3626,10 @@ def takeQuotedValue : List String → Except String (List String)
 def isMemoryLocation (t : String) : Bool := ["argmem", "inaccessiblemem"].contains t
 def isMemoryEffect (t : String) : Bool := ["none", "read", "write", "readwrite"].contains t
 
-/-- Check a `memory(...)` argument: `none`, or comma-separated
-`<location> : <effect>` groups. -/
+/-- Check a `memory(...)` argument: `none`, a bare effect (`readwrite`), or
+comma-separated `<location> : <effect>` groups.  The bare effect is LLVM 21's
+"all locations, that effect" form and is what the pinned `#2` writes; it is a
+shape of the same reading, not a new drop. -/
 def checkMemoryAttrArg (arg : List String) : Except String Unit :=
   if arg = ["none"] then .ok ()
   else
@@ -3359,12 +3637,15 @@ def checkMemoryAttrArg (arg : List String) : Except String Unit :=
     if chunks.isEmpty then .error "the function attribute 'memory' has an empty argument"
     else chunks.foldlM (fun _ c =>
       match c with
+      | [eff] =>
+          if isMemoryEffect eff then .ok ()
+          else .error s!"the function attribute 'memory' names an unknown effect: '{eff}'"
       | [loc, ":", eff] =>
           if isMemoryLocation loc && isMemoryEffect eff then .ok ()
           else .error s!"the function attribute 'memory' names an unknown location or \
               effect: '{String.intercalate " " c}'"
-      | _ => .error s!"the function attribute 'memory' needs a location, ':' and an \
-          effect, got '{String.intercalate " " c}'") ()
+      | _ => .error s!"the function attribute 'memory' needs an effect or a location, \
+          ':' and an effect, got '{String.intercalate " " c}'") ()
 
 /-- Look an attribute group up by its `#N` spelling. -/
 def lookupAttributeGroup (groups : AttributeGroups) (id : String) : Option (List String) :=
@@ -3375,7 +3656,7 @@ group's own members and classifying each one.  The reasons are in the section
 comment above.  A group's members are spliced in front of the tail, so the walk
 stays structurally recursive on its fuel; a group may not refer to another
 group, which bounds the splice. -/
-def checkFunctionAttrs (name : String) (groups : AttributeGroups)
+def checkFunctionAttrs (site : String) (groups : AttributeGroups)
     (toks : List String) : Except String Unit :=
   let fuel := toks.length + (groups.foldl (fun acc g => acc + g.2.length + 1) 0) + 1
   let rec go : Nat → List String → Except String Unit
@@ -3385,13 +3666,12 @@ def checkFunctionAttrs (name : String) (groups : AttributeGroups)
         if t.startsWith "#" then
           match lookupAttributeGroup groups t with
           | none =>
-              .error s!"unsupported attribute group '{t}' after the parameter list of \
-                  @{name}: the module declares no 'attributes {t}' line"
+              .error s!"unsupported attribute group '{t}' {site}: the module \
+                  declares no 'attributes {t}' line"
           | some body =>
               if body.any (fun b => b.startsWith "#") then
-                .error s!"unsupported nested attribute group reference in '{t}' after the \
-                    parameter list of @{name}: a group that refers to another group is not \
-                    modelled"
+                .error s!"unsupported nested attribute group reference in '{t}' {site}: \
+                    a group that refers to another group is not modelled"
               else go fuel (body ++ rest)
         else if t = "align" then
           match rest with
@@ -3399,12 +3679,12 @@ def checkFunctionAttrs (name : String) (groups : AttributeGroups)
               if (parseNat n).isSome then go fuel rest'
               else .error s!"the function attribute 'align' needs a decimal alignment, \
                   got '{n}'"
-          | [] => .error s!"the function attribute 'align' after the parameter list of \
-              @{name} needs a decimal alignment"
+          | [] => .error s!"the function attribute 'align' {site} needs a \
+              decimal alignment"
         else if t = "noreturn" then
-          .error s!"unsupported function attribute 'noreturn' after the parameter list of \
-              @{name}: it promises that a call has no successor, a returning body makes the \
-              caller's continuation undefined behaviour, and the model has no field to carry \
+          .error s!"unsupported function attribute 'noreturn' {site}: it promises \
+              that a call has no successor, a returning body makes the caller's \
+              continuation undefined behaviour, and the model has no field to carry \
               the promise"
         else if t = "memory" then
           match rest with
@@ -3412,8 +3692,8 @@ def checkFunctionAttrs (name : String) (groups : AttributeGroups)
               let (arg, rest') ← takeParenGroup more
               checkMemoryAttrArg arg
               go fuel rest'
-          | _ => .error s!"malformed function attribute 'memory' after the parameter list \
-              of @{name}: expected a parenthesised argument"
+          | _ => .error s!"malformed function attribute 'memory' {site}: expected a \
+              parenthesised argument"
         else if t = "uwtable" then
           match rest with
           | "(" :: arg :: ")" :: rest' =>
@@ -3426,21 +3706,54 @@ def checkFunctionAttrs (name : String) (groups : AttributeGroups)
           match rest with
           | "=" :: v :: more =>
               if !isQuotedToken t then
-                .error s!"malformed function attribute '{t}' after the parameter list \
-                    of @{name}"
+                .error s!"malformed function attribute '{t}' {site}"
               else if !isDroppedStringAttrKey (unquoteToken t) then
-                .error s!"unsupported string function attribute '{t}' after the parameter \
-                    list of @{name}: the reader has no rule for it"
+                .error s!"unsupported string function attribute '{t}' {site}: the \
+                    reader has no rule for it"
               else if !v.startsWith "\"" then
                 .error s!"the function attribute '{t}' needs a quoted value, got '{v}'"
               else do
                 let rest' ← takeQuotedValue (v :: more)
                 go fuel rest'
-          | _ => .error s!"malformed function attribute '{t}' after the parameter list of \
-              @{name}: expected '=' and a quoted value"
+          | _ => .error s!"malformed function attribute '{t}' {site}: expected '=' \
+              and a quoted value"
         else
-          .error s!"unsupported function attribute '{t}' after the parameter list of @{name}"
+          .error s!"unsupported function attribute '{t}' {site}"
   go fuel toks
+
+/-- Resolve every `#N` attribute-group reference the module writes outside a
+declaration, and classify the group's members with the function-attribute reader.
+A call site names a group after its argument list and a `define` names one after
+its parameter list; both are the same vocabulary, so a member without a rule is
+refused by name at either.  A declaration's reference is left to `parseDecl`,
+which refuses the declaration's whole tail by name.  The scan reads the tokens of
+the module's lines, because the reference is read and dropped before a body
+becomes an AST and the AST has no field to carry it. -/
+def checkGroupReferences (groups : AttributeGroups) (lines : List (List String)) :
+    Except String Unit :=
+  let rec go : List (List String) → Except String Unit
+    | [] => .ok ()
+    | l :: rest =>
+        match l with
+        | "attributes" :: _ => go rest
+        | "declare" :: _ => go rest
+        | _ =>
+            match l.find? (fun t => t.startsWith "#" && t.length > 1) with
+            | none => go rest
+            | some t =>
+                match lookupAttributeGroup groups t with
+                | none =>
+                    .error s!"unsupported attribute group '{t}': the module declares \
+                        no 'attributes {t}' line"
+                | some body =>
+                    if body.any (fun b => b.startsWith "#") then
+                      .error s!"unsupported nested attribute group reference in '{t}': \
+                          a group that refers to another group is not modelled"
+                    else
+                      match checkFunctionAttrs s!"in the attribute group {t}" groups body with
+                      | .error e => .error e
+                      | .ok _ => go rest
+  go lines
 
 def parseFunction (layout : Layout) (groups : AttributeGroups) (header : List String)
     (rest : List (List String)) :
@@ -3476,7 +3789,7 @@ def parseFunction (layout : Layout) (groups : AttributeGroups) (header : List St
     | _ => (afterParams, false)
   if !hasBody then
     throw s!"malformed function header of @{name}: expected an opening brace after the parameter list"
-  checkFunctionAttrs name groups functionAttrs
+  checkFunctionAttrs s!"after the parameter list of @{name}" groups functionAttrs
   let (body, rest') ← takeBody rest
   let blocks ← parseBlocks layout body
   let f : Function := ⟨name, retTy, params, blocks⟩
@@ -3494,7 +3807,10 @@ def parseFunction (layout : Layout) (groups : AttributeGroups) (header : List St
               | .ok _ =>
                   match checkCastTypes f with
                   | .error e => throw e
-                  | .ok _ => .ok (f, rest')
+                  | .ok _ =>
+                      match checkSwitchTypes f with
+                      | .error e => throw e
+                      | .ok _ => .ok (f, rest')
 
 /-- Read one declaration parameter from the tokens between two commas: its type
 and, optionally, a `%name`.  `Decl` carries parameter types and no names, so a
@@ -3601,6 +3917,7 @@ one defined later in the same header, and the second walks the module in order.
 def parseModuleWith (layout : Layout) (src : String) : Except String Module := do
   let lines := tokenLines src
   let (dl, types, groups) ← scanHeader lines
+  checkGroupReferences groups lines
   let effective ← resolveNamedTypes layout dl types
   let rec go : Nat → List (List String) → List Decl → List Function →
       Except String Module

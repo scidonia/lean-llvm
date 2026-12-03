@@ -95,6 +95,10 @@ theorem execTerm_env {s s' : State} {tm : Term} (h : execTerm s tm = .jump s') :
           | array n e => simp only [execTerm] at h; split at h <;> cases h
           | struct n b => simp only [execTerm] at h; split at h <;> cases h
           | double => simp only [execTerm] at h; split at h <;> cases h
+  | switch ty v d cs =>
+      simp only [execTerm] at h
+      repeat' split at h
+      all_goals (cases h <;> try rfl)
   | unreachable => simp only [execTerm] at h; cases h
 
 /-- A block found by name is named that name.  Private: the walk's modules state
@@ -171,7 +175,7 @@ theorem Path.lookupName_all {calls : Calls} {f : Function} {ok : String → Prop
 
 /-! ### Axiom footprints -/
 
-/-- info: 'LeanLLVM.Refinement.execTerm_env' depends on axioms: [propext] -/
+/-- info: 'LeanLLVM.Refinement.execTerm_env' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in
 #print axioms execTerm_env
 
