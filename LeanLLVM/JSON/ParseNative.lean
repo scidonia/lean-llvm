@@ -170,8 +170,9 @@ success never enters that branch and never calls the reference.
 
 The replay is sound under one hypothesis: the producer accepts exactly the
 documents the reference accepts.  That is what makes every refusal the entry
-reaches a refusal with a reference error to report, and it is what the 372-row
-differential observes and no theorem states. -/
+reaches a refusal with a reference error to report.  For `Limits.default` the
+decision is proved by `producerSound`, from the two-case agreement; for other
+limits it remains the hypothesis. -/
 def decodeNativeOut (l : Limits) (input out : ByteArray) : Except ParseError NativeTape :=
   let h := readWord out 0
   let status := (h &&& 0xFF).toNat

@@ -2174,8 +2174,11 @@ decision; no row is added here.
 The benchmark-only fast family is measured in the performance note, [the
 heterogeneous corpus and the certification
 state](json-pipeline-performance.md#the-heterogeneous-corpus-the-c-split-the-dfa-and-the-c-consumer-measured-2026-11-22).
-It is not installed, not committed, and has no refinement theorem over any C
-body; the certified route still calls `leanllvm_json_pipeline`, and the default
+It is not installed and not committed; its body check is now proved at the
+pinned body (`flatValidateBody_refines`, obligation note §5), with the emitted
+relation `FlatValidateBodyArtifact` and the C walk equality as the named premises
+of the release record, and certification is withheld on the measured speed gate.
+The certified route still calls `leanllvm_json_pipeline`, and the default
 stage 2 is the certified `leanllvm_json_stage2`.
 
 **What the model development proved.** Four uncommitted modules in the scratch

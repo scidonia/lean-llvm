@@ -16,11 +16,12 @@
 # `kScanFrom_reported`, `kBodyScan_reported`) and the recorded body identity
 # (`validateOnly_body_record_eq`, `walkRefinement_spec`).
 #
-# **Certification of the body check awaits one C refinement, `flatValidateBody_refines`
-# (see `docs/json-validate-only-obligation.md` §5); the producer's end-to-end contract
-# additionally takes the premises that page's §6 refuses.**  Until it lands this lane is
-# the endpoint's default and nothing new is certified; the certified route in
-# `docs/contract.md` §7.15 remains `leanllvm_json_pipeline`.
+# The body check is now proved (`flatValidateBody_refines`, see
+# `docs/json-validate-only-obligation.md` §5); the emitted relation
+# `FlatValidateBodyArtifact` and the C walk equality are the named premises of
+# the release record, and certification is withheld on the measured speed gate.
+# This lane is the endpoint's default; the certified route in `docs/contract.md`
+# §7.15 remains `leanllvm_json_pipeline`.
 #
 # `native-tape.sh` derives the rest of that configuration from the one switch.
 # Eight switches are the lane's and the guard below checks each:

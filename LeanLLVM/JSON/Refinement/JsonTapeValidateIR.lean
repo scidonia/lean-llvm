@@ -20,7 +20,9 @@ The body the pin ties is the **lowered** emission: the importer does not model
 `switch`, so the simple-escape dispatch — one `switch` on the escaped byte — is
 `opt -passes=lower-switch`'s chain of compares.  That the lowering preserves the
 successor function is a property of the recorded pass, checked for the stage-2
-route by `check-switch-lowering.py`; for this switch the same check is owed.  A
+route by `check-switch-lowering.py`; for this switch the check is recorded in the
+fixture's header — 32 switches, 0 mismatched over exhaustive i8 and
+representative wider types.  A
 deposit of this module into a proof that reads `flat_validate_body`'s steps must
 carry that correspondence, because the pinned body is not the emitted body.
 
