@@ -1,0 +1,225 @@
+# Roadmap — certify the native tape entry at its LLVM IR
+
+The measured native lane is already fast enough and its archive can be built
+from pinned LLVM IR instead of C. The remaining question is behavioral: does
+that IR implement the model `NativeParserCorrect` states, on the admitted input
+domain, and does it terminate?
+
+The first slice is done. `probes/bench/native-tape-ir.sh` captures the scored
+configuration and builds the archive from its modules with no C compile;
+`docs/json-tape-ir-g1-result.md` records the score and the first optimized-walk
+cutpoint. The pinned walk is not wholly inside the current reader’s fragment:
+the function carries `switch` terminators and call attribute-group references,
+and the proved string step begins at block 160 rather than the switch. That gap
+sets the first item.
+
+The target remains the pinned `-O3` IR already measured. A proof-friendly
+rewrite is not authorized by this roadmap; if a slice cannot model a construct,
+the construct is modelled or named, not assumed away.
+
+The model side is settled: `producerSound` and `NativeParserCorrect` exist, and
+`NativeRunObservable` is the premise the entry theorem consumes. The IR work is
+to inhabit that premise, prove termination, and bind the proof-visible entry to
+the extern.
+
+```json
+{
+  "version": 2,
+  "collector": "dag/parity",
+  "base": "1b251d5",
+  "merge": "squash",
+  "delivery": "branch",
+  "ci": "advisory",
+  "gate": "nix develop -c lake build",
+  "interfaces": [
+    {
+      "id": "IRFRAG",
+      "name": "IR switch and attribute semantics",
+      "owner": "F1",
+      "surface": ["LeanLLVM/Syntax.lean", "LeanLLVM/Parser.lean", "LeanLLVM/Semantics.lean"]
+    },
+    {
+      "id": "WALKREL",
+      "name": "optimized walk cutpoint relation",
+      "owner": "W1",
+      "surface": ["LeanLLVM/JSON/Refinement/JsonTapeWalkIR.lean"]
+    },
+    {
+      "id": "STAGEREL",
+      "name": "staging IR relation",
+      "owner": "S1",
+      "surface": ["LeanLLVM/JSON/Refinement/JsonTapeStagingIR.lean"]
+    },
+    {
+      "id": "ABIOBS",
+      "name": "adapter observable relation",
+      "owner": "A1",
+      "surface": ["LeanLLVM/JSON/Refinement/JsonTapeAbiIR.lean"]
+    },
+    {
+      "id": "TERMREL",
+      "name": "IR termination measure",
+      "owner": "T1",
+      "surface": ["LeanLLVM/JSON/Refinement/JsonTapeIRTermination.lean"]
+    },
+    {
+      "id": "ENTRYOBS",
+      "name": "proof-visible native entry",
+      "owner": "O1",
+      "surface": ["LeanLLVM/JSON/Refinement/JsonTapeNativeIR.lean", "LeanLLVM/JSON/ParseNative.lean"]
+    }
+  ],
+  "items": [
+    {
+      "id": "F1",
+      "title": "Model the pinned walk's switch and attribute surface",
+      "outcome": "The reader and semantics accept and interpret the pinned walk's switch terminators and the call/parameter attribute-group references it carries, or refuse a construct the model deliberately excludes by a named rule; the pinned walk's reachable blocks can be parsed without hand-extracting them.",
+      "dependsOn": [],
+      "ownedPaths": [
+        "LeanLLVM/Syntax.lean",
+        "LeanLLVM/Parser.lean",
+        "LeanLLVM/Semantics.lean",
+        "LeanLLVMTest/Core.lean"
+      ],
+      "profile": "Assurance",
+      "workflow": "lean-proof",
+      "evidence": [
+        "a parse of the pinned walk module, or a named refusal for each construct left outside the fragment",
+        "switch selection and fallthrough agree with the pinned text on concrete arms",
+        "the existing core parse/run guards still pass",
+        "no sorry, admit or native_decide; axiom pins for any new soundness statement"
+      ],
+      "commit": "JSON: model the switch and attribute surface of the pinned walk"
+    },
+    {
+      "id": "W1",
+      "title": "Compose the optimized walk",
+      "outcome": "Every reachable walk cutpoint composes through the shared simulation relation: the value dispatch reaches the string path, the body-validator branch and sentinel states are covered, and the run reaches an outcome with the record buffer and frame stated.",
+      "dependsOn": ["F1"],
+      "consumes": ["IRFRAG", "WALKREL"],
+      "ownedPaths": [
+        "LeanLLVM/JSON/Refinement/JsonTapeWalkStringCut.lean",
+        "LeanLLVM/JSON/Refinement/JsonTapeWalkIR.lean",
+        "probes/install/ir/tape-flat-walk-string-cut.ll",
+        "probes/install/ir/tape-flat-walk.ll"
+      ],
+      "profile": "Assurance",
+      "workflow": "lean-proof",
+      "evidence": [
+        "cutpoint lemmas for dispatch, string, container and sentinel paths",
+        "composition to the walk's refusal/accept outcome",
+        "the pinned fixture parses to the AST the relation is stated over",
+        "axiom pins within propext, Classical.choice, Quot.sound"
+      ],
+      "commit": "JSON: compose the optimized walk cutpoints"
+    },
+    {
+      "id": "S1",
+      "title": "Prove the staging IR",
+      "outcome": "The reachable staging IR implements stage/kStage, including the block loop, dispatch, tail handling and refusal paths, and supplies the walk's staged inputs.",
+      "dependsOn": ["F1"],
+      "consumes": ["IRFRAG", "STAGEREL"],
+      "ownedPaths": [
+        "LeanLLVM/JSON/Refinement/JsonTapeStagingIR.lean",
+        "probes/install/ir/tape-flat-staging.ll"
+      ],
+      "profile": "Assurance",
+      "workflow": "lean-proof",
+      "evidence": [
+        "a loop invariant over the 64-byte block walk",
+        "dispatch and refusal paths related to the model",
+        "the staged entry/escape arrays are the walk's preconditions",
+        "axiom pins within propext, Classical.choice, Quot.sound"
+      ],
+      "commit": "JSON: prove the staging IR implements its model"
+    },
+    {
+      "id": "A1",
+      "title": "Prove the adapter IR",
+      "outcome": "The reachable adapter IR produces the observable status, extent and record-token view on an acceptance, and the observable refusal status, with the input frame and output object relation stated.",
+      "dependsOn": ["F1"],
+      "consumes": ["IRFRAG", "ABIOBS"],
+      "ownedPaths": [
+        "LeanLLVM/JSON/Refinement/JsonTapeAbiIR.lean",
+        "probes/install/ir/tape-abi.ll"
+      ],
+      "profile": "Assurance",
+      "workflow": "lean-proof",
+      "evidence": [
+        "allocation size and header status proved for both paths",
+        "record-copy and token-view relation",
+        "the input is not read after release and the returned object is fresh",
+        "a negative control rejects a wrong extent or status",
+        "axiom pins within propext, Classical.choice, Quot.sound"
+      ],
+      "commit": "JSON: prove the adapter IR's observable object"
+    },
+    {
+      "id": "T1",
+      "title": "Prove IR termination",
+      "outcome": "The staging, walk and adapter runs terminate within bounds derived from the input and limits, with the six sentinel states and every loop measure stated; JSON refusal, allocation failure and fuel exhaustion remain distinct.",
+      "dependsOn": ["W1", "S1"],
+      "consumes": ["WALKREL", "STAGEREL", "TERMREL"],
+      "ownedPaths": [
+        "LeanLLVM/JSON/Refinement/JsonTapeIRTermination.lean"
+      ],
+      "profile": "Assurance",
+      "workflow": "lean-proof",
+      "evidence": [
+        "a fuel bound and a proof the run reaches an outcome within it",
+        "loop measures for the block walk and the walk state machine",
+        "sentinel and allocation paths covered",
+        "axiom pins within propext, Classical.choice, Quot.sound"
+      ],
+      "commit": "JSON: prove the native IR terminates within its bounds"
+    },
+    {
+      "id": "O1",
+      "title": "Inhabit the observable contract",
+      "outcome": "NativeRunObservable is inhabited from the staged, walked and packed IR, NativeParserCorrect follows, and the Lean entry is a proof-visible definition whose extern replacement is a single named bridge.",
+      "dependsOn": ["A1", "T1"],
+      "consumes": ["ABIOBS", "TERMREL", "ENTRYOBS"],
+      "ownedPaths": [
+        "LeanLLVM/JSON/Refinement/JsonTapeNativeIR.lean",
+        "LeanLLVM/JSON/Refinement/JsonTapeNativeObservable.lean",
+        "LeanLLVM/JSON/ParseNative.lean",
+        "LeanLLVM.lean"
+      ],
+      "profile": "Assurance",
+      "workflow": "lean-proof",
+      "evidence": [
+        "a proof of NativeRunObservable at Limits.default from the IR composition",
+        "NativeParserCorrect from the existing observable theorem",
+        "the old trust bundle and the new observable route remain distinguishable",
+        "the extern bridge is one explicit premise, not an axiom",
+        "axiom pins within propext, Classical.choice, Quot.sound"
+      ],
+      "commit": "JSON: inhabit the native entry's observable contract from IR"
+    },
+    {
+      "id": "C1",
+      "title": "Re-certify the IR-built release",
+      "outcome": "The final revision is rebuilt from the pinned IR, scored on the frozen corpus, and documented with the theorem, build and benchmark records identifying the same artifact and the remaining backend, FFI, runtime and model-fidelity assumptions named.",
+      "dependsOn": ["O1"],
+      "consumes": ["ENTRYOBS"],
+      "ownedPaths": [
+        "docs/json-tape-ir-g1-result.md",
+        "docs/json-certification-gap.md",
+        "docs/json-native-tape-pipeline.md",
+        "docs/json-validate-only-obligation.md",
+        "docs/json-competitor-remeasure.md",
+        "probes/bench/native-tape-ir.sh"
+      ],
+      "profile": "Focused",
+      "workflow": "build-first",
+      "evidence": [
+        "an IR-built archive and linked executable with recorded hashes",
+        "the frozen corpus gate re-run on that executable",
+        "the release record names the theorem and the remaining premises",
+        "the C equality names are retired from the certified path"
+      ],
+      "commit": "JSON: re-certify the native entry at its pinned IR"
+    }
+  ]
+}
+```
