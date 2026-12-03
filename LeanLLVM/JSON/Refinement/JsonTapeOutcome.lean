@@ -4,9 +4,9 @@ halt of the walk's own, and every refusal the producer constructs carries a
 non-zero status.
 
 `JsonTapeProducer` leaves the first open as `FuelSufficient`, the run's
-separation from `fuelFallback`, the word `walkGo` returns at fuel zero;
-`NativeEntry` leaves the second open as `ModelRefusalStatus` for `producer` and
-consumes it as a premise.  This module closes both from the walk's rank
+separation from `fuelFallback`, the word `walkGo` returns at fuel zero; it
+declares the second as `ModelRefusalStatus` for `producer`, which `NativeEntry`
+consumes as a premise.  This module closes both from the walk's rank
 decrease (`step_rank`), its cursor bound (`step_k_le`) and the refusal
 constructors of the staging gate, `refAt`, the depth guard and `walkBody`.
 
@@ -24,7 +24,6 @@ the fallback, whose reason is zero.  `walkBody_error_status` and
 the status theorem reads the former, the fuel separation the latter.
 -/
 import LeanLLVM.JSON.Refinement.JsonTapeProducer
-import LeanLLVM.JSON.Refinement.NativeEntry
 
 set_option maxRecDepth 100000
 set_option maxHeartbeats 0
@@ -263,7 +262,7 @@ theorem walkGo_refused_status (l : Limits) (bs : List UInt8) (ep xp : List Nat)
 
 /-- **The premise as a theorem.**  Every refusal the producer model constructs
 has a non-zero status: the gate's before staging, the walk's after it.  This
-inhabits `NativeEntry`'s open `ModelRefusalStatus` predicate. -/
+inhabits `JsonTapeProducer`'s `ModelRefusalStatus`, consumed by `NativeEntry`. -/
 theorem modelRefusalStatus (l : Limits) : ModelRefusalStatus l := by
   intro bs r h
   unfold producer at h

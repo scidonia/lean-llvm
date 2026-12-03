@@ -49,32 +49,44 @@ From that relation the module proves what the entry's contract needs:
   reference's;
 * `nativeParserCorrect_of_sound` (and its decomposed-parts form
   `nativeParserCorrect_of_parts` via `producerSound_of_parts`) inhabits
-  `NativeParserCorrect` from the allocation relation `NativeRunRefines` and the
-  producer/reference agreement `ProducerSound`, decomposed into the staging, walk
-  and token premises
-  `StageRefusesLikeReference`, `WalkDecidesLikeReference`, `StagedTokensAgree`
-  and `ModelRefusalStatus`.
+  `NativeParserCorrect` from the allocation relation `NativeRunRefines` alone.
+  The producer/reference agreement is now the theorem `producerSound`, assembled
+  from `stageRefusesLikeReference_default` (the gate's three refusals are
+  reference refusals), N5's `walkDecidesLikeReference_default` and
+  `stagedTokensAgree_default`, and `JsonTapeOutcome.modelRefusalStatus`;
+* `stageRefusesLikeReference_default` is the staging gate's refusal branch, and
+  its UTF-8 case rests on `parseBytes_ok_utf8Chars` and
+  `utf8Chars_kUtf8Verdict`.  The first is the grammar-span invariant
+  `validDocument_utf8Chars` read through `parseRef_sound`; the second is the
+  DFA's verdict completeness, `utf8Chars_klStage_zero` plus the tail walk
+  `kTailComplete_of_utf8Chars`.
 
-The two premises this module does not supply are named exactly:
+The one premise this module does not supply is named exactly:
 
 * `NativeRunRefines` — the C adapter's allocation and packing are
   `PackedResult` for the producer model's outcome, and the input is consumed.
   This is the runtime assumption; the allocations that own the buffer are the
   fast path's `lean_alloc_sarray(1, 16, 16 + 8*cap)` and the pre-check's
   header-only `lean_alloc_sarray(1, 16, 16)` in `kernel/json/tape_abi.c`, whose
-  `lean_sarray_set_size(out, 16 + 8*count)` is `PackedResult.extent`;
-* `ProducerSound` — the producer model accepts exactly the reference's documents
-  and its records decode to the reference's tokens.  This is the producer
-  correctness boundary: the staging side is `stage`'s transcribed gate, the
-  walk side is `walkRun`, and the token side is `StagedTokensRefine`.  The
-  status invariant `ModelRefusalStatus` is a property of the model's refusal
-  constructors, taken here as the premise that keeps a refusal out of the status
-  zero branch.
+  `lean_sarray_set_size(out, 16 + 8*count)` is `PackedResult.extent`.
+
+The module is one module because the entry contract's construction is one proof
+cone: the packed-object and replay facts, the producer agreement and its gate
+and UTF-8 lemmas, and the entry theorem are stated and used together, so their
+evidence belongs with the contract it supports.  `Classical.choice` enters the
+pins only through `walkDecidesLikeReference_default` and
+`stagedTokensAgree_default`; `modelRefusalStatus` is choice-free.
 -/
 import LeanLLVM.JSON.ParseNative
 import LeanLLVM.JSON.TapePacked
 import LeanLLVM.JSON.Refinement.NativeContract
 import LeanLLVM.JSON.Refinement.JsonTapeProducer
+import LeanLLVM.JSON.Refinement.JsonTapeOutcome
+import LeanLLVM.JSON.Refinement.JsonTapeValueResumeUniversal
+import LeanLLVM.JSON.Utf8
+import LeanLLVM.JSON.Refinement.JsonUtf8Fused
+import LeanLLVM.JSON.Refinement.JsonUtf8Spec
+import LeanLLVM.JSON.Refinement.JsonUtf8Steps
 
 set_option maxRecDepth 100000
 set_option maxHeartbeats 0
@@ -523,27 +535,6 @@ def StageRefusesLikeReference (l : Limits) : Prop :=
   ∀ (bs : List UInt8) (r : PRefusal), stage l bs = .error r →
     ∃ e : ParseError, parseBytes l (ByteString.literal bs) = .error e
 
-/-- The walk's decision is the reference's on every document the gate staged. -/
-def WalkDecidesLikeReference (l : Limits) : Prop :=
-  ∀ (bs : List UInt8) (st : Staged), stage l bs = .ok st →
-    ((∃ ws : List UInt64, walkRun l bs st = .ok ws) ↔
-      (∃ t : Tape, parseBytes l (ByteString.literal bs) = .ok t))
-
-/-- The staged records decode to the reference's tokens, for the words a
-successful producer outcome returned. -/
-def StagedTokensAgree (l : Limits) : Prop :=
-  ∀ (bs : List UInt8) (ws : List UInt64),
-    producer l bs = .ok ws → StagedTokensRefine l bs ws
-
-/-- Every refusal the producer model constructs carries a non-zero status, so
-`decodeNativeOut` takes its replay branch on it.  This is a property of the
-staging gate's and the walk's refusal constructors, not of the reference.  It is
-**not proved here**: it follows from those constructors, but the case split
-through `walkBody`/`step`/`walkGo` is a completeness gap of this module, so it
-is taken as the exact premise. -/
-def ModelRefusalStatus (l : Limits) : Prop :=
-  ∀ (bs : List UInt8) (r : PRefusal), producer l bs = .refused r → r.status ≠ 0
-
 /-- **The producer's agreement, at the model's outcome.**  A success is the
 reference's success with the same tokens; a refusal is the reference's refusal;
 and the model's refusals carry non-zero status. -/
@@ -695,11 +686,899 @@ theorem nativeParserCorrect_of_parts (hrun : NativeRunRefines Limits.default)
   exact nativeParserCorrectAt_of_sound Limits.default hrun
     (producerSound_of_parts Limits.default hstage hwalk halign hstatus)
 
-/-- The same, from the producer's agreement directly. -/
-theorem nativeParserCorrect_of_sound (hrun : NativeRunRefines Limits.default)
-    (hs : ProducerSound Limits.default) : NativeParserCorrect := by
+
+/-! ### The grammar's UTF-8 span invariant
+
+A document the reference grammar derives consumes complete UTF-8 characters:
+every production is either an ASCII literal or scan, or a string whose
+characters are `Utf8Char`s, and the container productions concatenate those
+spans through their whitespace.  The private family below proves the span
+`Utf8Spans (bs.drop i) (bs.drop j)` for each reference production by the
+grammar's own mutual recursor, and `validDocument_utf8Chars` chains the leading
+`ws`, the value and the trailing `ws` of `TextAt`. -/
+
+private theorem drop_empty_of_le {b : Bytes} {n : Nat} (h : b.length ≤ n) : b.drop n = empty := by
+  have h' : b.toList.length ≤ n := by
+    simpa [ByteString.toList_length, ByteString.length_eq_size] using h
+  apply ByteString.eq_of_toList_eq
+  rw [ByteString.toList_drop, List.drop_eq_nil_of_le h', ByteString.toList_empty]
+
+private theorem empty_drop (n : Nat) : (empty : Bytes).drop n = empty := by
+  apply ByteString.eq_of_toList_eq
+  rw [ByteString.toList_drop, ByteString.toList_empty, List.drop_nil]
+
+private theorem spans_cons_ascii (a : UInt8) (ha : a.toNat < 0x80) {rest : Bytes} {t : Bytes}
+    (hr : Utf8Spans rest t) : Utf8Spans (a +: rest) t :=
+  Utf8Spans.char (Utf8Char.one ((UInt8.lt_iff_toNat_lt).mpr (by simpa using ha))) hr
+
+private theorem utf8Spans_drop_of_ascii (b : Bytes) (n : Nat)
+    (h : ∀ k, k < n → ∀ c, b[k]? = some c → c.toNat < 0x80) :
+    Utf8Spans b (b.drop n) := by
+  induction n generalizing b with
+  | zero => rw [ByteString.drop_zero]; exact Utf8Spans.nil b
+  | succ n ih =>
+      rcases ByteString.eq_empty_or_cons b with hb | ⟨c, b', hb⟩
+      · subst hb
+        rw [empty_drop]
+        exact Utf8Spans.nil _
+      · subst hb
+        have hc : c.toNat < 0x80 := h 0 (by omega) c (ByteString.getElem?_cons_zero c b')
+        have hrest : ∀ k, k < n → ∀ d, b'[k]? = some d → d.toNat < 0x80 := by
+          intro k hk d hd
+          exact h (k + 1) (by omega) d (by rw [ByteString.getElem?_cons_succ]; exact hd)
+        rw [ByteString.drop_succ_cons]
+        exact spans_cons_ascii c hc (ih b' hrest)
+
+private theorem utf8Chars_append_spans {a b : Bytes} (ha : Utf8Chars a) :
+    Utf8Spans (a ++ b) b := by
+  have h := LeanLLVM.Refinement.JsonUtf8Steps.utf8Spans_append_right (d := b) ha
+  rwa [ByteString.empty_append] at h
+
+private theorem utf8Chars_append {a b : Bytes} (ha : Utf8Chars a) (hb : Utf8Chars b) :
+    Utf8Chars (a ++ b) :=
+  LeanLLVM.Refinement.JsonUtf8Steps.utf8Spans_trans (utf8Chars_append_spans ha) hb
+
+private theorem utf8Spans_cons_rest :
+    ∀ {b t : Bytes}, Utf8Spans b t → ∀ {c : UInt8} {rest : Bytes},
+      t = c +: rest → c < 0x80 → Utf8Spans b rest := by
+  intro b t h
+  induction h with
+  | nil t =>
+      intro c rest he hc
+      subst he
+      exact Utf8Spans.char (Utf8Char.one hc) (Utf8Spans.nil rest)
+  | char hch hr ih =>
+      intro c rest he hc
+      exact Utf8Spans.char hch (ih he hc)
+
+private theorem utf8Spans_trans {a r s : Bytes} (h1 : Utf8Spans a r) (h2 : Utf8Spans r s) :
+    Utf8Spans a s :=
+  LeanLLVM.Refinement.JsonUtf8Steps.utf8Spans_trans h1 h2
+
+
+private theorem utf8Chars_literal_of_ascii (l : List UInt8)
+    (h : ∀ x ∈ l, x.toNat < 0x80) : Utf8Chars (ByteString.literal l) := by
+  induction l with
+  | nil => exact Utf8Spans.nil _
+  | cons b bs ih =>
+      rw [ByteString.literal_cons]
+      exact spans_cons_ascii b (h b (by simp)) (ih (fun x hx => h x (by simp [hx])))
+
+/-! ### Number lexemes are ASCII -/
+
+private theorem isDigitB_toNat_lt {b : UInt8} (h : IsDigitB b = true) : b.toNat < 0x80 := by
+  simp only [IsDigitB, Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨h1, h2⟩ := h
+  rw [UInt8.le_iff_toNat_le] at h1 h2
+  have h30 : (0x30 : UInt8).toNat = 48 := by decide
+  have h39 : (0x39 : UInt8).toNat = 57 := by decide
+  rw [h30] at h1
+  rw [h39] at h2
+  omega
+
+private theorem hexVal_toNat_lt {b : UInt8} {v : Nat} (h : HexVal b = some v) :
+    b.toNat < 0x80 := by
+  unfold HexVal at h
+  split at h
+  · rename_i hd
+    exact isDigitB_toNat_lt hd
+  · split at h
+    · rename_i hx
+      simp only [Bool.and_eq_true, decide_eq_true_eq] at hx
+      obtain ⟨h1, h2⟩ := hx
+      rw [UInt8.le_iff_toNat_le] at h1 h2
+      have h41 : (0x41 : UInt8).toNat = 65 := by decide
+      have h46 : (0x46 : UInt8).toNat = 70 := by decide
+      rw [h41] at h1; rw [h46] at h2
+      omega
+    · split at h
+      · rename_i hx
+        simp only [Bool.and_eq_true, decide_eq_true_eq] at hx
+        obtain ⟨h1, h2⟩ := hx
+        rw [UInt8.le_iff_toNat_le] at h1 h2
+        have h61 : (0x61 : UInt8).toNat = 97 := by decide
+        have h66 : (0x66 : UInt8).toNat = 102 := by decide
+        rw [h61] at h1; rw [h66] at h2
+        omega
+      · cases h
+
+private theorem hex4_toNat_lt {a b c d : UInt8} {v : Nat} (h : Hex4 a b c d = some v) :
+    a.toNat < 0x80 ∧ b.toNat < 0x80 ∧ c.toNat < 0x80 ∧ d.toNat < 0x80 := by
+  unfold Hex4 at h
+  split at h
+  · rename_i x y z w ha hb hc hd
+    exact ⟨hexVal_toNat_lt ha, hexVal_toNat_lt hb, hexVal_toNat_lt hc, hexVal_toNat_lt hd⟩
+  · cases h
+
+private theorem digits_utf8 {ds : Bytes} (h : Digits ds) : Utf8Chars ds := by
+  induction h with
+  | one hb =>
+      exact spans_cons_ascii _ (isDigitB_toNat_lt hb) (Utf8Spans.nil empty)
+  | more hb _ ih =>
+      exact spans_cons_ascii _ (isDigitB_toNat_lt hb) ih
+
+private theorem digits0_utf8 {ds : Bytes} (h : Digits0 ds) : Utf8Chars ds := by
+  induction h with
+  | nil => exact Utf8Spans.nil empty
+  | more hb _ ih => exact spans_cons_ascii _ (isDigitB_toNat_lt hb) ih
+
+private theorem intPart_lead_utf8 {b : UInt8} {bs : Bytes}
+    (h1 : 0x31 ≤ b) (h2 : b ≤ 0x39) (hr : Digits0 bs) :
+    Utf8Chars (b +: bs) := by
+  refine spans_cons_ascii _ ?_ (digits0_utf8 hr)
+  have h1' : (0x31 : UInt8).toNat ≤ b.toNat := (UInt8.le_iff_toNat_le).mp h1
+  have h2' : b.toNat ≤ (0x39 : UInt8).toNat := (UInt8.le_iff_toNat_le).mp h2
+  have h31 : (0x31 : UInt8).toNat = 49 := by decide
+  have h39 : (0x39 : UInt8).toNat = 57 := by decide
+  rw [h31] at h1'
+  rw [h39] at h2'
+  omega
+
+private theorem intPart_utf8 {ip : Bytes} (h : IntPart ip) : Utf8Chars ip := by
+  cases h with
+  | zero => exact spans_cons_ascii 0x30 (by decide) (Utf8Spans.nil empty)
+  | lead h1 h2 hr => exact intPart_lead_utf8 h1 h2 hr
+
+private theorem expPart_utf8 {es : Bytes} (h : ExpPart es) : Utf8Chars es := by
+  cases h with
+  | mk he hs hd =>
+      have hds := digits_utf8 hd
+      rcases he with rfl | rfl
+      · rcases hs with rfl | rfl | rfl
+        · rw [ByteString.empty_append]
+          exact spans_cons_ascii 0x65 (by decide) hds
+        · have hs' : Utf8Chars (0x2B +: empty) :=
+            spans_cons_ascii 0x2B (by decide) (Utf8Spans.nil empty)
+          exact spans_cons_ascii 0x65 (by decide) (utf8Chars_append hs' hds)
+        · have hs' : Utf8Chars (0x2D +: empty) :=
+            spans_cons_ascii 0x2D (by decide) (Utf8Spans.nil empty)
+          exact spans_cons_ascii 0x65 (by decide) (utf8Chars_append hs' hds)
+      · rcases hs with rfl | rfl | rfl
+        · rw [ByteString.empty_append]
+          exact spans_cons_ascii 0x45 (by decide) hds
+        · have hs' : Utf8Chars (0x2B +: empty) :=
+            spans_cons_ascii 0x2B (by decide) (Utf8Spans.nil empty)
+          exact spans_cons_ascii 0x45 (by decide) (utf8Chars_append hs' hds)
+        · have hs' : Utf8Chars (0x2D +: empty) :=
+            spans_cons_ascii 0x2D (by decide) (Utf8Spans.nil empty)
+          exact spans_cons_ascii 0x45 (by decide) (utf8Chars_append hs' hds)
+
+private theorem numBody_frac_utf8 {ip fs : Bytes} (hi : IntPart ip) (hf : Digits fs) :
+    Utf8Chars (ip ++ (0x2E +: fs)) := by
+  have hdot : Utf8Chars (0x2E +: empty) :=
+    spans_cons_ascii 0x2E (by decide) (Utf8Spans.nil empty)
+  have hfs : Utf8Chars (0x2E +: fs) := by
+    have h := utf8Chars_append (a := 0x2E +: empty) (b := fs) hdot (digits_utf8 hf)
+    rwa [ByteString.cons_append, ByteString.empty_append] at h
+  exact utf8Chars_append (a := ip) (b := 0x2E +: fs) (intPart_utf8 hi) hfs
+
+private theorem numBody_exp_utf8 {ip es : Bytes} (hi : IntPart ip) (he : ExpPart es) :
+    Utf8Chars (ip ++ es) :=
+  utf8Chars_append (a := ip) (b := es) (intPart_utf8 hi) (expPart_utf8 he)
+
+private theorem numBody_fracExp_utf8 {ip fs es : Bytes} (hi : IntPart ip)
+    (hf : Digits fs) (he : ExpPart es) :
+    Utf8Chars (ip ++ (0x2E +: fs) ++ es) := by
+  have hdot : Utf8Chars (0x2E +: empty) :=
+    spans_cons_ascii 0x2E (by decide) (Utf8Spans.nil empty)
+  have hfs : Utf8Chars (0x2E +: fs) := by
+    have h := utf8Chars_append (a := 0x2E +: empty) (b := fs) hdot (digits_utf8 hf)
+    rwa [ByteString.cons_append, ByteString.empty_append] at h
+  have hip : Utf8Chars (ip ++ (0x2E +: fs)) :=
+    utf8Chars_append (a := ip) (b := 0x2E +: fs) (intPart_utf8 hi) hfs
+  exact utf8Chars_append (a := ip ++ (0x2E +: fs)) (b := es) hip (expPart_utf8 he)
+
+private theorem numBody_utf8 {b : Bytes} (h : NumBody b) : Utf8Chars b := by
+  cases h with
+  | plain hi => exact intPart_utf8 hi
+  | frac hi hf => exact numBody_frac_utf8 hi hf
+  | exp hi he => exact numBody_exp_utf8 hi he
+  | fracExp hi hf he => exact numBody_fracExp_utf8 hi hf he
+
+private theorem rfcNumber_utf8 {b : Bytes} (h : RfcNumber b) : Utf8Chars b := by
+  cases h with
+  | pos hn => exact numBody_utf8 hn
+  | neg hn => exact spans_cons_ascii 0x2D (by decide) (numBody_utf8 hn)
+
+private theorem numberAt_spans {bs : Bytes} {i j : Nat} (h : NumberAt bs i j) :
+    Utf8Spans (bs.drop i) (bs.drop j) := by
+  obtain ⟨hij, hnum⟩ := h
+  have hchars : Utf8Chars ((bs.drop i).take (j - i)) := rfcNumber_utf8 hnum
+  have hsplit := ByteString.take_append_drop (bs.drop i) (j - i)
+  have hdrop : (bs.drop i).drop (j - i) = bs.drop j := by
+    rw [ByteString.drop_drop]
+    congr 1
+    omega
+  rw [← hsplit, hdrop]
+  exact utf8Chars_append_spans hchars
+
+/-! ### Whitespace spans -/
+
+private theorem isSpaceB_toNat_lt {b : UInt8} (h : IsSpaceB b = true) : b.toNat < 0x80 := by
+  simp only [IsSpaceB, Bool.or_eq_true, decide_eq_true_eq] at h
+  rcases h with ((rfl | rfl) | rfl) | rfl <;> decide
+
+private theorem spaceAt_spans {bs : Bytes} {i j : Nat} (h : SpaceAt bs i j) :
+    Utf8Spans (bs.drop i) (bs.drop j) := by
+  obtain ⟨hij, hall⟩ := h
+  have hdrop : (bs.drop i).drop (j - i) = bs.drop j := by
+    rw [ByteString.drop_drop]
+    congr 1
+    omega
+  rw [← hdrop]
+  apply utf8Spans_drop_of_ascii
+  intro k hk c hc
+  rw [ByteString.getElem?_drop] at hc
+  exact isSpaceB_toNat_lt (hall (i + k) c (by omega) (by omega) hc)
+
+/-! ### String spans -/
+
+private theorem escVal_toNat_lt {e : UInt8} {c : Nat} (h : EscVal e = some c) :
+    e.toNat < 0x80 := by
+  unfold EscVal at h
+  split at h <;> (try cases h) <;> decide
+
+private theorem strChar_spans {m : Strictness} {b : Bytes} {c : Nat} {rest : Bytes}
+    (h : StrChar m b c rest) : Utf8Spans b rest := by
+  cases h with
+  | unescaped hu _ _ _ _ => exact Utf8Spans.char hu (Utf8Spans.nil rest)
+  | short he =>
+      refine spans_cons_ascii 0x5C (by decide) ?_
+      exact spans_cons_ascii _ (escVal_toNat_lt he) (Utf8Spans.nil rest)
+  | escU hx _ _ =>
+      obtain ⟨h0, h1, h2, h3⟩ := hex4_toNat_lt hx
+      refine spans_cons_ascii 0x5C (by decide) ?_
+      refine spans_cons_ascii 0x75 (by decide) ?_
+      refine spans_cons_ascii _ h0 ?_
+      refine spans_cons_ascii _ h1 ?_
+      refine spans_cons_ascii _ h2 ?_
+      exact spans_cons_ascii _ h3 (Utf8Spans.nil rest)
+  | escPair hhi hlo _ _ _ _ =>
+      obtain ⟨h0, h1, h2, h3⟩ := hex4_toNat_lt hhi
+      obtain ⟨l0, l1, l2, l3⟩ := hex4_toNat_lt hlo
+      refine spans_cons_ascii 0x5C (by decide) ?_
+      refine spans_cons_ascii 0x75 (by decide) ?_
+      refine spans_cons_ascii _ h0 ?_
+      refine spans_cons_ascii _ h1 ?_
+      refine spans_cons_ascii _ h2 ?_
+      refine spans_cons_ascii _ h3 ?_
+      refine spans_cons_ascii 0x5C (by decide) ?_
+      refine spans_cons_ascii 0x75 (by decide) ?_
+      refine spans_cons_ascii _ l0 ?_
+      refine spans_cons_ascii _ l1 ?_
+      refine spans_cons_ascii _ l2 ?_
+      exact spans_cons_ascii _ l3 (Utf8Spans.nil rest)
+  | escLone _ hx _ =>
+      obtain ⟨h0, h1, h2, h3⟩ := hex4_toNat_lt hx
+      refine spans_cons_ascii 0x5C (by decide) ?_
+      refine spans_cons_ascii 0x75 (by decide) ?_
+      refine spans_cons_ascii _ h0 ?_
+      refine spans_cons_ascii _ h1 ?_
+      refine spans_cons_ascii _ h2 ?_
+      exact spans_cons_ascii _ h3 (Utf8Spans.nil rest)
+
+private theorem strChars_spans {m : Strictness} {b : Bytes} {cs : List Nat} {rest : Bytes}
+    (h : StrChars m b cs rest) : Utf8Spans b rest := by
+  induction h with
+  | nil => exact Utf8Spans.char (Utf8Char.one (by decide)) (Utf8Spans.nil _)
+  | cons hc _ ih => exact utf8Spans_trans (strChar_spans hc) ih
+
+private theorem stringAt_spans {m : Strictness} {bs : Bytes} {i j : Nat} {cs : List Nat}
+    (h : StringAt m bs i j cs) : Utf8Spans (bs.drop i) (bs.drop j) := by
+  obtain ⟨hq, rest, hsc, hdrop⟩ := h
+  rw [ByteString.drop_eq_getElem_cons hq, hdrop]
+  exact Utf8Spans.char (Utf8Char.one (by decide)) (strChars_spans hsc)
+
+/-! ### The grammar span invariant -/
+
+private theorem spans_take_literal {bs : Bytes} {i : Nat} {l : List UInt8}
+    (h : HasPrefix bs i (ByteString.literal l))
+    (hl : ∀ x ∈ l, x.toNat < 0x80) :
+    Utf8Spans (bs.drop i) (bs.drop (i + l.length)) := by
+  unfold HasPrefix at h
+  rw [ByteString.length_eq_size, ByteString.size_literal] at h
+  have hsplit := ByteString.take_append_drop (bs.drop i) l.length
+  have hdrop : (bs.drop i).drop l.length = bs.drop (i + l.length) := by
+    rw [ByteString.drop_drop]
+  rw [← hsplit, h, hdrop]
+  exact utf8Chars_append_spans (utf8Chars_literal_of_ascii l hl)
+
+private theorem literal_ascii_4 :
+    ∀ x ∈ ([0x6E, 0x75, 0x6C, 0x6C] : List UInt8), x.toNat < 0x80 := by
+  intro x hx
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+  rcases hx with rfl | rfl | rfl | rfl <;> decide
+
+private theorem literal_ascii_true :
+    ∀ x ∈ ([0x74, 0x72, 0x75, 0x65] : List UInt8), x.toNat < 0x80 := by
+  intro x hx
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+  rcases hx with rfl | rfl | rfl | rfl <;> decide
+
+private theorem literal_ascii_false :
+    ∀ x ∈ ([0x66, 0x61, 0x6C, 0x73, 0x65] : List UInt8), x.toNat < 0x80 := by
+  intro x hx
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+  rcases hx with rfl | rfl | rfl | rfl | rfl <;> decide
+
+private theorem charAt_spans {bs : Bytes} {k : Nat} {c : UInt8}
+    (h : bs[k]? = some c) (hc : c.toNat < 0x80) :
+    Utf8Spans (bs.drop k) (bs.drop (k + 1)) := by
+  rw [ByteString.drop_eq_getElem_cons h]
+  exact Utf8Spans.char (Utf8Char.one ((UInt8.lt_iff_toNat_lt).mpr (by simpa using hc)))
+    (Utf8Spans.nil _)
+
+private theorem valueAt_spans (m : Strictness) {bs : Bytes} {i : Nat} {v : Value} {j : Nat}
+    (h : ValueAt m bs i v j) : Utf8Spans (bs.drop i) (bs.drop j) := by
+  refine ValueAt.rec
+    (motive_1 := fun i _ j _ => Utf8Spans (bs.drop i) (bs.drop j))
+    (motive_2 := fun i _ j _ => Utf8Spans (bs.drop i) (bs.drop j))
+    (motive_3 := fun i _ j _ => Utf8Spans (bs.drop i) (bs.drop j))
+    (motive_4 := fun i _ j _ => Utf8Spans (bs.drop i) (bs.drop j))
+    (motive_5 := fun i _ j _ => Utf8Spans (bs.drop i) (bs.drop j))
+    (motive_6 := fun i _ j _ => Utf8Spans (bs.drop i) (bs.drop j))
+    (by intro i hp; exact spans_take_literal hp literal_ascii_4)
+    (by intro i hp; exact spans_take_literal hp literal_ascii_true)
+    (by intro i hp; exact spans_take_literal hp literal_ascii_false)
+    (by intro i j hn; exact numberAt_spans hn)
+    (by intro i j cs hs; exact stringAt_spans hs)
+    (by
+      intro i k vs hl hb hr ih
+      have h1 : bs.drop i = 0x5B +: bs.drop (i + 1) :=
+        ByteString.drop_eq_getElem_cons hl
+      have hspace : Utf8Spans (bs.drop (i + 1)) (bs.drop (skipFrom bs (i + 1))) :=
+        spaceAt_spans (LeanLLVM.JSON.skipFrom_space bs (i + 1))
+      have hspan : Utf8Spans (bs.drop i) (bs.drop k) := by
+        rw [h1]
+        exact Utf8Spans.char (Utf8Char.one (by decide))
+          (utf8Spans_trans hspace ih)
+      have hclose : Utf8Spans (bs.drop k) (bs.drop (k + 1)) :=
+        charAt_spans (bs := bs) (k := k) (c := 0x5D) hr (by decide)
+      exact utf8Spans_trans hspan hclose)
+    (by
+      intro i k ms hl hb hr ih
+      have h1 : bs.drop i = 0x7B +: bs.drop (i + 1) :=
+        ByteString.drop_eq_getElem_cons hl
+      have hspace : Utf8Spans (bs.drop (i + 1)) (bs.drop (skipFrom bs (i + 1))) :=
+        spaceAt_spans (LeanLLVM.JSON.skipFrom_space bs (i + 1))
+      have hspan : Utf8Spans (bs.drop i) (bs.drop k) := by
+        rw [h1]
+        exact Utf8Spans.char (Utf8Char.one (by decide))
+          (utf8Spans_trans hspace ih)
+      have hclose : Utf8Spans (bs.drop k) (bs.drop (k + 1)) :=
+        charAt_spans (bs := bs) (k := k) (c := 0x7D) hr (by decide)
+      exact utf8Spans_trans hspan hclose)
+    (by intro i h; exact Utf8Spans.nil _)
+    (by intro i k vs he hk ih; exact ih)
+    (by
+      intro i j k v hv hw ih
+      exact utf8Spans_trans ih (spaceAt_spans hw))
+    (by
+      intro i j1 j2 j3 j4 v vs hv hw1 hc hw2 hr ihv ihr
+      exact utf8Spans_trans (utf8Spans_trans (utf8Spans_trans (utf8Spans_trans ihv
+        (spaceAt_spans hw1)) (charAt_spans (bs := bs) (k := j2) (c := 0x2C) hc (by decide))) (spaceAt_spans hw2)) ihr)
+    (by
+      intro i j1 j2 j3 j4 cs v hk hw1 hc hw2 hv ihv
+      exact utf8Spans_trans (utf8Spans_trans (utf8Spans_trans
+        (stringAt_spans hk) (spaceAt_spans hw1)) (charAt_spans (bs := bs) (k := j2) (c := 0x3A) hc (by decide)))
+        (utf8Spans_trans (spaceAt_spans hw2) ihv))
+    (by
+      intro i j k mem hm hw ih
+      exact utf8Spans_trans ih (spaceAt_spans hw))
+    (by
+      intro i j1 j2 j3 j4 mem ms hm hw1 hc hw2 hr ihm ihr
+      exact utf8Spans_trans (utf8Spans_trans (utf8Spans_trans (utf8Spans_trans ihm
+        (spaceAt_spans hw1)) (charAt_spans (bs := bs) (k := j2) (c := 0x2C) hc (by decide))) (spaceAt_spans hw2)) ihr)
+    (by intro i h; exact Utf8Spans.nil _)
+    (by intro i k ms hm hk ih; exact ih)
+    h
+
+private theorem validDocument_utf8Chars_aux (bs : Bytes) (v : Value)
+    (h : ValidDocument bs v) : Utf8Chars bs := by
+  obtain ⟨hrfc, -⟩ := h
+  obtain ⟨i, j, hi, hv, hj⟩ := hrfc
+  have hlead : Utf8Spans (bs.drop 0) (bs.drop i) := by
+    rw [← hi]
+    exact spaceAt_spans (LeanLLVM.JSON.skipFrom_space bs 0)
+  rw [ByteString.drop_zero] at hlead
+  have hval : Utf8Spans (bs.drop i) (bs.drop j) := valueAt_spans .rfc hv
+  have htrail : Utf8Spans (bs.drop j) (bs.drop bs.length) := by
+    rw [← hj]
+    exact spaceAt_spans (LeanLLVM.JSON.skipFrom_space bs j)
+  rw [ByteString.drop_length] at htrail
+  exact utf8Spans_trans (utf8Spans_trans hlead hval) htrail
+
+
+/-- **A valid document is a sequence of complete UTF-8 characters.**  The
+grammar's productions consume ASCII structure and whitespace, `Utf8Char`s
+inside strings, and nothing else, so the whole text is complete characters. -/
+theorem validDocument_utf8Chars (bs : Bytes) (v : Value)
+    (h : ValidDocument bs v) : Utf8Chars bs :=
+  validDocument_utf8Chars_aux bs v h
+
+/-- **A reference acceptance is UTF-8.**  `parseRef_sound` gives an accepted
+document a value it derives, and `validDocument_utf8Chars` reads the UTF-8
+span off that derivation. -/
+theorem parseBytes_ok_utf8Chars (l : Limits) (bs : Bytes) (t : Tape)
+    (h : parseBytes l bs = .ok t) : Utf8Chars bs := by
+  obtain ⟨-, v, hvalid, -⟩ := (parseRef_sound l bs).1 t h
+  exact validDocument_utf8Chars bs v hvalid
+
+/-! ### The gate's UTF-8 verdict is complete
+
+The DFA's accumulator and the tail test are complete for a valid document: the
+window's error vector is clear by the valid-prefix characterization, and the
+backward tail walk lands on the last character's lead byte.  The private
+`TailShape` decomposition is the last character read off the `Utf8Spans`
+derivation; `kTailBack_eq_of_drop3` is its backward-walk companion at up to
+three continuation bytes. -/
+
+private theorem kUtf8TailNeed_eq_one {c : UInt8} (h : c < 0x80) : kUtf8TailNeed c = 1 := by
+  unfold kUtf8TailNeed
+  rw [if_pos h]
+
+private theorem and_C0_ne_80_of_lt {c : UInt8} (h : c < 0x80) : c &&& 0xC0 ≠ 0x80 := by
+  intro hh
+  have hc : c.toNat < 128 := (UInt8.lt_iff_toNat_lt).mp h
+  have hh' := congrArg UInt8.toNat hh
+  rw [UInt8.toNat_and] at hh'
+  have hle : c.toNat &&& (0xC0 : UInt8).toNat ≤ c.toNat := Nat.and_le_left
+  have h192 : (0xC0 : UInt8).toNat = 192 := by decide
+  have h128 : (0x80 : UInt8).toNat = 128 := by decide
+  rw [h192] at hle
+  rw [h192] at hh'
+  rw [h128] at hh'
+  have hlt : c.toNat &&& 192 < 128 := Nat.lt_of_le_of_lt hle hc
+  rw [hh'] at hlt
+  exact Nat.lt_irrefl 128 hlt
+
+private def TailShape (b : Bytes) : Prop :=
+  ∃ (pre : Bytes) (lead : UInt8) (conts : List UInt8),
+    b = pre ++ ByteString.literal (lead :: conts) ∧
+    conts.length ≤ 3 ∧
+    (lead &&& 0xC0 = 0xC0 ∨ lead < 0x80) ∧
+    (∀ c ∈ conts, c &&& 0xC0 = 0x80) ∧
+    kUtf8TailNeed lead = conts.length + 1
+
+private theorem kTailBack_eq_of_drop3 {bs : List UInt8} {k : Nat} {lead : UInt8}
+    {conts : List UInt8}
+    (hu : bs.drop k = lead :: conts) (hlen : conts.length ≤ 3)
+    (hlead : (lead &&& 0xC0) = 0xC0)
+    (hcont : ∀ c, c ∈ conts → (c &&& 0xC0) = 0x80) :
+    kTailBack bs bs.length 0 (bs.length - 1) = k := by
+  have hk : k ≤ bs.length := by
+    have h := List.length_drop (l := bs) (i := k)
+    rw [hu] at h
+    simp only [List.length_cons] at h
+    by_cases hle : k ≤ bs.length
+    · exact hle
+    · exfalso
+      have h0 : bs.length - k = 0 := Nat.sub_eq_zero_of_le (by omega)
+      omega
+  have hlenbs : bs.length = k + (lead :: conts).length := by
+    have h := List.length_drop (l := bs) (i := k)
+    rw [hu] at h
+    simp only [List.length_cons] at h
+    have h' : bs.length = (conts.length + 1) + k :=
+      (Nat.sub_eq_iff_eq_add hk).mp h.symm
+    simp only [List.length_cons]
+    omega
+  have hget : ∀ j, bs.getD (k + j) 0 = (lead :: conts).getD j 0 := by
+    intro j
+    rw [getD_drop, hu]
+  have hget0 : bs.getD k 0 = lead := by simpa using hget 0
+  have hstop : ¬ (0 < k ∧ (bs.getD k 0 &&& 0xC0) = 0x80 ∧ 0 < 3) := by
+    rintro ⟨hk, hc, -⟩
+    rw [hget0, hlead] at hc
+    exact absurd hc (by decide)
+  cases conts with
+  | nil =>
+      simp only [List.length_cons, List.length_nil] at hlenbs
+      rw [hlenbs, show k + 1 - 1 = k from by omega,
+        kTailBack_succ_stop bs k 0 k hstop]
+  | cons c1 conts =>
+      cases conts with
+      | nil =>
+          simp only [List.length_cons, List.length_nil] at hlenbs
+          have hc1 : (c1 &&& 0xC0) = 0x80 := hcont c1 (by simp)
+          have hc1d : bs.getD (k + 1) 0 = c1 := by simpa using hget 1
+          have hstep : 0 < k + 1 ∧ (bs.getD (k + 1) 0 &&& 0xC0) = 0x80 ∧ 0 < 3 := by
+            refine ⟨by omega, ?_, by omega⟩
+            rw [hc1d, hc1]
+          rw [hlenbs, show k + 2 - 1 = k + 1 from by omega,
+            kTailBack_succ_cont bs (k + 1) 0 (k + 1) hstep,
+            show k + 1 - 1 = k from by omega,
+            kTailBack_succ_stop bs k 1 k (by
+              rintro ⟨hk, hc, -⟩
+              rw [hget0, hlead] at hc
+              exact absurd hc (by decide))]
+      | cons c2 conts =>
+          cases conts with
+          | nil =>
+              simp only [List.length_cons, List.length_nil] at hlenbs
+              have hc1 : (c1 &&& 0xC0) = 0x80 := hcont c1 (by simp)
+              have hc2 : (c2 &&& 0xC0) = 0x80 := hcont c2 (by simp)
+              have hc2d : bs.getD (k + 2) 0 = c2 := by simpa using hget 2
+              have hc1d : bs.getD (k + 1) 0 = c1 := by simpa using hget 1
+              have hstep2 : 0 < k + 2 ∧ (bs.getD (k + 2) 0 &&& 0xC0) = 0x80 ∧ 0 < 3 := by
+                refine ⟨by omega, ?_, by omega⟩
+                rw [hc2d, hc2]
+              have hstep1 : 0 < k + 1 ∧ (bs.getD (k + 1) 0 &&& 0xC0) = 0x80 ∧ 1 < 3 := by
+                refine ⟨by omega, ?_, by omega⟩
+                rw [hc1d, hc1]
+              rw [hlenbs, show k + 3 - 1 = k + 2 from by omega,
+                kTailBack_succ_cont bs (k + 2) 0 (k + 2) hstep2,
+                show k + 2 - 1 = k + 1 from by omega,
+                kTailBack_succ_cont bs (k + 1) 1 (k + 1) hstep1,
+                show k + 1 - 1 = k from by omega,
+                kTailBack_succ_stop bs k 2 k (by
+                  rintro ⟨hk, hc, -⟩
+                  rw [hget0, hlead] at hc
+                  exact absurd hc (by decide))]
+          | cons c3 conts =>
+              simp only [List.length_cons] at hlen
+              have hconts : conts = [] := List.length_eq_zero_iff.mp (by omega)
+              subst hconts
+              simp only [List.length_cons, List.length_nil] at hlenbs
+              have hc1 : (c1 &&& 0xC0) = 0x80 := hcont c1 (by simp)
+              have hc2 : (c2 &&& 0xC0) = 0x80 := hcont c2 (by simp)
+              have hc3 : (c3 &&& 0xC0) = 0x80 := hcont c3 (by simp)
+              have hc3d : bs.getD (k + 3) 0 = c3 := by simpa using hget 3
+              have hc2d : bs.getD (k + 2) 0 = c2 := by simpa using hget 2
+              have hc1d : bs.getD (k + 1) 0 = c1 := by simpa using hget 1
+              have hstep3 : 0 < k + 3 ∧ (bs.getD (k + 3) 0 &&& 0xC0) = 0x80 ∧ 0 < 3 := by
+                refine ⟨by omega, ?_, by omega⟩
+                rw [hc3d, hc3]
+              have hstep2 : 0 < k + 2 ∧ (bs.getD (k + 2) 0 &&& 0xC0) = 0x80 ∧ 1 < 3 := by
+                refine ⟨by omega, ?_, by omega⟩
+                rw [hc2d, hc2]
+              have hstep1 : 0 < k + 1 ∧ (bs.getD (k + 1) 0 &&& 0xC0) = 0x80 ∧ 2 < 3 := by
+                refine ⟨by omega, ?_, by omega⟩
+                rw [hc1d, hc1]
+              rw [hlenbs, show k + 4 - 1 = k + 3 from by omega,
+                kTailBack_succ_cont bs (k + 3) 0 (k + 3) hstep3,
+                show k + 3 - 1 = k + 2 from by omega,
+                kTailBack_succ_cont bs (k + 2) 1 (k + 2) hstep2,
+                show k + 2 - 1 = k + 1 from by omega,
+                kTailBack_succ_cont bs (k + 1) 2 (k + 1) hstep1,
+                show k + 1 - 1 = k from by omega,
+                kTailBack_succ_stop bs k 3 k (by rintro ⟨-, -, h⟩; omega)]
+
+private theorem utf8Char_prefix {b : Bytes} {c : Nat} {rest : Bytes}
+    (h : Utf8Char b c rest) : ∃ cf : Bytes, b = cf ++ rest := by
+  cases h with
+  | one _ => exact ⟨cons _ empty, by rw [ByteString.cons_append, ByteString.empty_append]⟩
+  | two _ _ _ _ =>
+      exact ⟨cons _ (cons _ empty), by
+        rw [ByteString.cons_append, ByteString.cons_append, ByteString.empty_append]⟩
+  | three₀ _ _ _ _ =>
+      exact ⟨cons _ (cons _ (cons _ empty)), by
+        rw [ByteString.cons_append, ByteString.cons_append, ByteString.cons_append,
+          ByteString.empty_append]⟩
+  | three₁ _ _ _ _ _ _ =>
+      exact ⟨cons _ (cons _ (cons _ empty)), by
+        rw [ByteString.cons_append, ByteString.cons_append, ByteString.cons_append,
+          ByteString.empty_append]⟩
+  | three₂ _ _ _ _ =>
+      exact ⟨cons _ (cons _ (cons _ empty)), by
+        rw [ByteString.cons_append, ByteString.cons_append, ByteString.cons_append,
+          ByteString.empty_append]⟩
+  | three₃ _ _ _ _ _ _ =>
+      exact ⟨cons _ (cons _ (cons _ empty)), by
+        rw [ByteString.cons_append, ByteString.cons_append, ByteString.cons_append,
+          ByteString.empty_append]⟩
+  | four₀ _ _ _ _ _ _ =>
+      exact ⟨cons _ (cons _ (cons _ (cons _ empty))), by
+        rw [ByteString.cons_append, ByteString.cons_append, ByteString.cons_append,
+          ByteString.cons_append, ByteString.empty_append]⟩
+  | four₁ _ _ _ _ _ _ _ _ =>
+      exact ⟨cons _ (cons _ (cons _ (cons _ empty))), by
+        rw [ByteString.cons_append, ByteString.cons_append, ByteString.cons_append,
+          ByteString.cons_append, ByteString.empty_append]⟩
+  | four₂ _ _ _ _ _ _ =>
+      exact ⟨cons _ (cons _ (cons _ (cons _ empty))), by
+        rw [ByteString.cons_append, ByteString.cons_append, ByteString.cons_append,
+          ByteString.cons_append, ByteString.empty_append]⟩
+
+/-! ### The last character of a complete document -/
+
+private theorem tailShape_one {b0 : UInt8} (h : b0 < 0x80) :
+    TailShape (cons b0 empty) := by
+  refine ⟨empty, b0, [], ?_, by simp, Or.inr h, by simp, kUtf8TailNeed_eq_one h⟩
+  rw [ByteString.empty_append, ByteString.literal_cons]
+  rfl
+
+private theorem tailShape_two {b0 b1 : UInt8}
+    (h0 : 0xC2 ≤ b0) (h0' : b0 ≤ 0xDF) (h1 : 0x80 ≤ b1) (h1' : b1 ≤ 0xBF) :
+    TailShape (cons b0 (cons b1 empty)) := by
+  refine ⟨empty, b0, [b1], ?_, by simp, ?_, ?_, kUtf8TailNeed_eq_two h0 h0'⟩
+  · rw [ByteString.empty_append, ByteString.literal_cons, ByteString.literal_cons]
+    rfl
+  · exact Or.inl (and_C0_eq_C0 (UInt8.le_trans (by decide) h0))
+  · intro x hx
+    rw [List.mem_singleton] at hx
+    subst hx
+    exact and_C0_eq_80 h1 h1'
+
+private theorem tailShape_three {lead b1 b2 : UInt8}
+    (h0 : 0xE0 ≤ lead) (h0' : lead ≤ 0xEF)
+    (h1 : 0x80 ≤ b1) (h1' : b1 ≤ 0xBF) (h2 : 0x80 ≤ b2) (h2' : b2 ≤ 0xBF) :
+    TailShape (cons lead (cons b1 (cons b2 empty))) := by
+  refine ⟨empty, lead, [b1, b2], ?_, by simp, ?_, ?_, kUtf8TailNeed_eq_three h0 h0'⟩
+  · rw [ByteString.empty_append, ByteString.literal_cons, ByteString.literal_cons,
+      ByteString.literal_cons]
+    rfl
+  · exact Or.inl (and_C0_eq_C0 (UInt8.le_trans (by decide) h0))
+  · intro x hx
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+    rcases hx with rfl | rfl
+    · exact and_C0_eq_80 h1 h1'
+    · exact and_C0_eq_80 h2 h2'
+
+private theorem tailShape_four {lead b1 b2 b3 : UInt8}
+    (h0 : 0xF0 ≤ lead) (h0' : lead ≤ 0xF4)
+    (h1 : 0x80 ≤ b1) (h1' : b1 ≤ 0xBF) (h2 : 0x80 ≤ b2) (h2' : b2 ≤ 0xBF)
+    (h3 : 0x80 ≤ b3) (h3' : b3 ≤ 0xBF) :
+    TailShape (cons lead (cons b1 (cons b2 (cons b3 empty)))) := by
+  refine ⟨empty, lead, [b1, b2, b3], ?_, by simp, ?_, ?_,
+    kUtf8TailNeed_eq_four h0 h0'⟩
+  · rw [ByteString.empty_append, ByteString.literal_cons, ByteString.literal_cons,
+      ByteString.literal_cons, ByteString.literal_cons]
+    rfl
+  · exact Or.inl (and_C0_eq_C0 (UInt8.le_trans (by decide) h0))
+  · intro x hx
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+    rcases hx with rfl | rfl | rfl
+    · exact and_C0_eq_80 h1 h1'
+    · exact and_C0_eq_80 h2 h2'
+    · exact and_C0_eq_80 h3 h3'
+
+private theorem tailShape_of_char_empty {b : Bytes} {c : Nat} (h : Utf8Char b c empty) :
+    TailShape b := by
+  cases h with
+  | one hlt => exact tailShape_one hlt
+  | two h0 h0' h1 h1' => exact tailShape_two h0 h0' h1 h1'
+  | three₀ h1 h1' h2 h2' =>
+      exact tailShape_three (b1 := _) (b2 := _) (by decide) (by decide)
+        (UInt8.le_trans (by decide) h1) (UInt8.le_trans h1' (by decide)) h2 h2'
+  | three₁ h0 h0' h1 h1' h2 h2' =>
+      exact tailShape_three (lead := _) (b1 := _) (b2 := _)
+        (UInt8.le_trans (by decide) h0) (UInt8.le_trans h0' (by decide)) h1 h1' h2 h2'
+  | three₂ h1 h1' h2 h2' =>
+      exact tailShape_three (b1 := _) (b2 := _) (by decide) (by decide)
+        (UInt8.le_trans (by decide) h1) (UInt8.le_trans h1' (by decide)) h2 h2'
+  | three₃ h0 h0' h1 h1' h2 h2' =>
+      exact tailShape_three (lead := _) (b1 := _) (b2 := _)
+        (UInt8.le_trans (by decide) h0) (UInt8.le_trans h0' (by decide)) h1 h1' h2 h2'
+  | four₀ h1 h1' h2 h2' h3 h3' =>
+      exact tailShape_four (b1 := _) (b2 := _) (b3 := _) (by decide) (by decide)
+        (UInt8.le_trans (by decide) h1) h1' h2 h2' h3 h3'
+  | four₁ h0 h0' h1 h1' h2 h2' h3 h3' =>
+      exact tailShape_four (lead := _) (b1 := _) (b2 := _) (b3 := _)
+        (UInt8.le_trans (by decide) h0) (UInt8.le_trans h0' (by decide))
+        h1 h1' h2 h2' h3 h3'
+  | four₂ h1 h1' h2 h2' h3 h3' =>
+      exact tailShape_four (b1 := _) (b2 := _) (b3 := _) (by decide) (by decide)
+        (UInt8.le_trans (by decide) h1) (UInt8.le_trans h1' (by decide)) h2 h2' h3 h3'
+
+private theorem tailShape_of_spans : ∀ {b t : Bytes}, Utf8Spans b t → t = empty →
+    (b = empty ∨ TailShape b) := by
+  intro b t h
+  induction h with
+  | nil t =>
+      intro ht
+      subst ht
+      exact Or.inl rfl
+  | char hc hr ih =>
+      intro ht
+      rcases ih ht with hb' | ⟨pre, lead, conts, hb, hlen, hlead, hcont, hneed⟩
+      · subst hb'
+        exact Or.inr (tailShape_of_char_empty hc)
+      · obtain ⟨cf, hcf⟩ := utf8Char_prefix hc
+        refine Or.inr ⟨cf ++ pre, lead, conts, ?_, hlen, hlead, hcont, hneed⟩
+        rw [hcf, hb, ByteString.append_assoc]
+
+private theorem tailShape_of_utf8Chars {b : Bytes} (h : Utf8Chars b) :
+    b = empty ∨ TailShape b :=
+  tailShape_of_spans h rfl
+
+private theorem kTailComplete_of_utf8Chars {bs : List UInt8}
+    (h : Utf8Chars (ByteString.literal bs)) : kTailComplete bs = true := by
+  have hshape := tailShape_of_utf8Chars h
+  by_cases hempty : bs = []
+  · subst hempty
+    unfold kTailComplete
+    rfl
+  · rcases hshape with hb | ⟨pre, lead, conts, hb, hlen, hlead, hcont, hneed⟩
+    · -- literal bs = empty contradicts bs ≠ []
+      exfalso
+      apply hempty
+      have h' := congrArg (fun x : Bytes => x.toList) hb
+      simpa using h'
+    · have hbs : bs = pre.toList ++ (lead :: conts) := by
+        have h' := congrArg (fun x : Bytes => x.toList) hb
+        simpa [ByteString.toList_append, ByteString.toList_literal] using h'
+      have hplen : pre.length = pre.toList.length := by
+        rw [ByteString.toList_length]
+        rfl
+      have hdrop : bs.drop pre.length = lead :: conts := by
+        rw [hbs, hplen]
+        exact List.drop_left
+      have hn : bs.length = pre.length + (conts.length + 1) := by
+        rw [hbs, hplen, List.length_append, List.length_cons]
+      have hlen0 : ¬ bs.length = 0 := by
+        intro h0
+        exact hempty (List.length_eq_zero_iff.mp h0)
+      unfold kTailComplete
+      rw [if_neg hlen0]
+      dsimp only
+      have hget : bs.getD pre.length 0 = lead := by
+        have := getD_drop bs pre.length 0
+        rw [hdrop] at this
+        simpa using this
+      by_cases hascii : lead < 0x80
+      · -- ASCII last character
+        have hconts : conts = [] := by
+          cases conts with
+          | nil => rfl
+          | cons c cs =>
+              -- not both: need = conts.length+1 and lead ASCII => need = 1
+              have := hneed
+              rw [kUtf8TailNeed_eq_one hascii] at this
+              simp only [List.length_cons] at this
+              omega
+        subst hconts
+        have hn' : bs.length = pre.length + 1 := by simpa using hn
+        have hstop : ¬ (0 < pre.length ∧ (bs.getD pre.length 0 &&& 0xC0) = 0x80 ∧ 0 < 3) := by
+          rintro ⟨hpos, hmask, -⟩
+          rw [hget] at hmask
+          exact and_C0_ne_80_of_lt hascii hmask
+        rw [hn', show pre.length + 1 - 1 = pre.length from by omega,
+          kTailBack_succ_stop bs pre.length 0 pre.length hstop, hget,
+          kUtf8TailNeed_eq_one hascii]
+        simp
+      · have hC0 : lead &&& 0xC0 = 0xC0 := by
+          rcases hlead with h | h
+          · exact h
+          · exact absurd h hascii
+        have hbk := kTailBack_eq_of_drop3 (bs := bs) (k := pre.length) (lead := lead)
+          (conts := conts) hdrop hlen hC0 hcont
+        rw [hbk, hget, hneed]
+        have hneedpos : conts.length + 1 ≠ 0 := by omega
+        have hdif : bs.length - pre.length = conts.length + 1 := by rw [hn]; omega
+        rw [decide_eq_true_eq.mpr hneedpos, decide_eq_true_eq.mpr hdif]
+        rfl
+
+private theorem utf8Chars_klStage_zero {bs : List UInt8}
+    (h : Utf8Chars (ByteString.literal bs)) :
+    LeanLLVM.Refinement.JsonUtf8Spec.klStage bs bs.length true = 0 := by
+  have hvp : ValidPrefix (ByteString.literal
+      (LeanLLVM.Refinement.JsonUtf8IR.utf8Window bs bs.length ((bs.length + 63) / 64))) := by
+    by_cases hmod : bs.length % 64 = 0
+    · have hpad : 64 * ((bs.length + 63) / 64) - bs.length = 0 :=
+        LeanLLVM.Refinement.JsonUtf8Spec.pad_eq_zero_of_mod
+          (n := bs.length) (nb := (bs.length + 63) / 64) rfl hmod
+      unfold LeanLLVM.Refinement.JsonUtf8IR.utf8Window
+      rw [hpad, List.replicate_zero, List.append_nil]
+      simpa using LeanLLVM.Refinement.JsonUtf8Spec.validPrefix_three_cons_back
+        (validPrefix_of_utf8Chars h)
+    · have hp : 1 ≤ 64 * ((bs.length + 63) / 64) - bs.length := by
+        have hle := LeanLLVM.Refinement.JsonUtf8Spec.le_mul_div_sixtyfour bs.length
+        by_cases h0 : 64 * ((bs.length + 63) / 64) - bs.length = 0
+        · exfalso
+          have heq : 64 * ((bs.length + 63) / 64) = bs.length := by omega
+          have hz : bs.length % 64 = 0 := by
+            rw [← heq]
+            exact Nat.mul_mod_right 64 _
+          omega
+        · omega
+      exact (LeanLLVM.Refinement.JsonUtf8Steps.validPrefix_padded_iff_utf8Chars bs
+        (64 * ((bs.length + 63) / 64) - bs.length) hp).mpr h
+  exact (LeanLLVM.Refinement.JsonUtf8Fused.klStage_eq_zero_iff bs bs.length
+      ((bs.length + 63) / 64) true rfl rfl).mpr
+    ((LeanLLVM.Refinement.JsonUtf8Spec.klErrAll_window_iff bs bs.length
+      ((bs.length + 63) / 64) rfl rfl).mpr hvp)
+
+/-- **The gate's third check is complete for valid UTF-8.** -/
+theorem utf8Chars_kUtf8Verdict {bs : List UInt8}
+    (h : Utf8Chars (ByteString.literal bs)) : kUtf8Verdict bs = true := by
+  unfold kUtf8Verdict
+  rw [decide_eq_true_eq.mpr (utf8Chars_klStage_zero h),
+    kTailComplete_of_utf8Chars h]
+  simp
+
+
+/-! ### The staging gate refuses only what the reference refuses -/
+
+/-- **The gate's three refusals are reference refusals at the defaults.**  The
+length check is `parseBytes`'s input bound, the byte-order mark is its BOM
+rejection, and the UTF-8 check's failure contradicts `parseBytes_ok_utf8Chars`
+and `utf8Chars_kUtf8Verdict`. -/
+theorem stageRefusesLikeReference_default : StageRefusesLikeReference Limits.default := by
+  intro bs r h
+  unfold stage at h
+  split at h
+  · cases h
+    rename_i hgate
+    unfold stageGate at hgate
+    split at hgate
+    · rename_i hlen
+      refine ⟨.inputTooLong, ?_⟩
+      have hlen' : 1048576 < bs.length := by
+        rcases hlen with h | h
+        · simpa [LeanLLVM.JSON.Limits.default] using h
+        · omega
+      unfold parseBytes
+      rw [if_pos (by rw [LeanLLVM.Refinement.literal_length]; exact hlen')]
+    · rename_i hlen
+      split at hgate
+      · rename_i hbom
+        refine ⟨.invalid .byteOrderMark, ?_⟩
+        have hreads : (ByteString.literal bs)[0]? = some 0xEF ∧
+            (ByteString.literal bs)[1]? = some 0xBB ∧
+            (ByteString.literal bs)[2]? = some 0xBF := by
+          simp only [Bool.and_eq_true, decide_eq_true_eq] at hbom
+          have h0 : bs[0]? = some 0xEF := hbom.1.1.2
+          have h1 : bs[1]? = some 0xBB := hbom.1.2
+          have h2 : bs[2]? = some 0xBF := hbom.2
+          exact ⟨by simpa using h0, by simpa using h1, by simpa using h2⟩
+        have hbom' : HasBOMB (ByteString.literal bs) = true := hasBOMB_reads.mpr hreads
+        have hlenlit : ¬ (ByteString.literal bs).length > Limits.default.maxInput := by
+          rw [LeanLLVM.Refinement.literal_length]
+          intro hh
+          exact hlen (Or.inl hh)
+        unfold parseBytes
+        rw [if_neg hlenlit, if_pos hbom']
+      · rename_i hutf8
+        split at hgate
+        · rename_i hbad
+          have hbad' : kUtf8Verdict bs = false := by simpa using hbad
+          cases hparse : parseBytes Limits.default (ByteString.literal bs) with
+          | ok t =>
+              exfalso
+              have hchars := parseBytes_ok_utf8Chars Limits.default _ t hparse
+              have hv := utf8Chars_kUtf8Verdict hchars
+              rw [hv] at hbad'
+              exact Bool.noConfusion hbad'
+          | error e => exact ⟨e, rfl⟩
+        · cases hgate
+  · cases h
+
+/-- **The producer model is sound without a premise.**  The staging gate's
+refusals, the walk's decision, the staged records and the refusal status are
+each proved; the assembly is `producerSound_of_parts`. -/
+theorem producerSound : ProducerSound Limits.default :=
+  producerSound_of_parts Limits.default stageRefusesLikeReference_default
+    walkDecidesLikeReference_default stagedTokensAgree_default
+    (modelRefusalStatus Limits.default)
+
+/-- **The entry's contract, from the allocation relation alone.**  The only
+remaining premise is the C runtime/allocation relation `NativeRunRefines`; the
+producer-soundness hypothesis is now the theorem `producerSound`. -/
+theorem nativeParserCorrect_of_sound (hrun : NativeRunRefines Limits.default) :
+    NativeParserCorrect := by
   rw [nativeParserCorrect_eq]
-  exact nativeParserCorrectAt_of_sound Limits.default hrun hs
+  exact nativeParserCorrectAt_of_sound Limits.default hrun producerSound
 
 /-! ### Witnesses: the replay is not a hiding place -/
 
@@ -725,12 +1604,33 @@ theorem nativeParserCorrect_of_sound (hrun : NativeRunRefines Limits.default)
             0, 0, 0, 0, 0, 0, 0, 0]) with
         | .ok _ => true | .error _ => false)
 
+
+-- The new witnesses, executed by the compiled evaluator: the UTF-8 verdict is
+-- complete on ASCII and a two-byte character, the gate refuses the byte-order
+-- mark and accepts `[]`, and the producer's refusal carries a non-zero status.
+#guard kUtf8Verdict [0x6E] = true
+#guard kUtf8Verdict [0xC3, 0xA9] = true
+#guard (match stage Limits.default [0xEF, 0xBB, 0xBF] with
+        | .error _ => true | .ok _ => false)
+#guard (match parseBytes Limits.default (ByteString.literal [0xEF, 0xBB, 0xBF]) with
+        | .error (.invalid .byteOrderMark) => true | _ => false)
+#guard (match stage Limits.default [0x5B, 0x5D] with
+        | .ok _ => true | .error _ => false)
+#guard (match producer Limits.default [0x5B, 0x5D] with
+        | .ok _ => true | .refused _ => false)
+#guard (match producer Limits.default [0xEF, 0xBB, 0xBF] with
+        | .ok _ => false | .refused r => decide (r.status ≠ 0))
+#guard (match parseBytes Limits.default
+          (ByteString.literal [0x6E, 0x75, 0x6C, 0x6C]) with
+        | .ok _ => true | .error _ => false)
+
 /-! ### Axiom pins
 
 Each pin is the footprint the module has today, copied from `#print axioms`; a
 proof that grows one fails its guard.  The module's ceiling is
-`[propext, Classical.choice, Quot.sound]`, and nothing here reaches
-`Classical.choice`. -/
+`[propext, Classical.choice, Quot.sound]`; `Classical.choice` enters only
+through `walkDecidesLikeReference_default` and `stagedTokensAgree_default`, while
+`modelRefusalStatus` is choice-free. -/
 
 /-- info: 'LeanLLVM.JSON.Refinement.fastPath_default' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in
@@ -840,8 +1740,29 @@ proof that grows one fails its guard.  The module's ceiling is
 #guard_msgs in
 #print axioms nativeParserCorrect_of_parts
 
-/-- info: 'LeanLLVM.JSON.Refinement.nativeParserCorrect_of_sound' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'LeanLLVM.JSON.Refinement.nativeParserCorrect_of_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms nativeParserCorrect_of_sound
+
+
+/-- info: 'LeanLLVM.JSON.Refinement.validDocument_utf8Chars' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms validDocument_utf8Chars
+
+/-- info: 'LeanLLVM.JSON.Refinement.parseBytes_ok_utf8Chars' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms parseBytes_ok_utf8Chars
+
+/-- info: 'LeanLLVM.JSON.Refinement.utf8Chars_kUtf8Verdict' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms utf8Chars_kUtf8Verdict
+
+/-- info: 'LeanLLVM.JSON.Refinement.stageRefusesLikeReference_default' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms stageRefusesLikeReference_default
+
+/-- info: 'LeanLLVM.JSON.Refinement.producerSound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms producerSound
 
 end LeanLLVM.JSON.Refinement

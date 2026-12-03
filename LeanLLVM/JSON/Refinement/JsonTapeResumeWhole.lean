@@ -39,7 +39,7 @@ The two exports are conditional on the universal hypothesis: they take
 hypothesis for an arbitrary document.
 
 Two limit findings are recorded by the reduction.  `WalkDecidesLikeReference l`
-as stated in `NativeEntry` is false for a limit whose token capacity is below
+as stated in `JsonTapeProducer` is false for a limit whose token capacity is below
 some staged document's token count (witnessed by `[1]` at `maxTokens = 0`),
 and for a limit above the walk's 520 clamp on a document deep enough to reach
 it (witnessed by 521 nested arrays at `maxDepth = 521`).  `ValueResume.capacity`
@@ -614,7 +614,7 @@ theorem producer_eq (l : Limits) (bs : List UInt8) :
        | .error r => .refused r
        | .ok st => walkRun l bs st) := rfl
 
-/-! ### The two premises `NativeEntry` names -/
+/-! ### The two premises `JsonTapeProducer` declares -/
 
 /-- **The acceptance equivalence**, from the value phase at every staged
 document. -/

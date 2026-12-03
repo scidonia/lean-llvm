@@ -1665,3 +1665,37 @@ theorem fixture_decoded_count : (fixtureWords.map recordToken).length = 21 := by
 #print axioms gate_order_witness_bom
 
 end LeanLLVM.Refinement
+
+namespace LeanLLVM.JSON.Refinement
+
+open LeanLLVM
+open LeanLLVM.JSON
+open LeanLLVM.Refinement
+
+/-! ### The producer's agreement with the reference
+
+The entry-side predicates that `NativeEntry` assembles: the staging gate's
+refusals, the walk's decision and the staged records.  They live below the
+producer model so that both `JsonTapeOutcome` and `NativeEntry` can name them
+without an import cycle. -/
+
+/-- The walk's decision is the reference's on every document the gate staged. -/
+def WalkDecidesLikeReference (l : Limits) : Prop :=
+  ∀ (bs : List UInt8) (st : Staged), stage l bs = .ok st →
+    ((∃ ws : List UInt64, walkRun l bs st = .ok ws) ↔
+      (∃ t : Tape, parseBytes l (ByteString.literal bs) = .ok t))
+
+/-- The staged records decode to the reference's tokens, for the words a
+successful producer outcome returned. -/
+def StagedTokensAgree (l : Limits) : Prop :=
+  ∀ (bs : List UInt8) (ws : List UInt64),
+    producer l bs = .ok ws → StagedTokensRefine l bs ws
+
+/-- Every refusal the producer model constructs carries a non-zero status, so
+`decodeNativeOut` takes its replay branch on it.  This is a property of the
+staging gate's and the walk's refusal constructors, not of the reference.
+`JsonTapeOutcome.modelRefusalStatus` proves it for every limit. -/
+def ModelRefusalStatus (l : Limits) : Prop :=
+  ∀ (bs : List UInt8) (r : PRefusal), producer l bs = .refused r → r.status ≠ 0
+
+end LeanLLVM.JSON.Refinement

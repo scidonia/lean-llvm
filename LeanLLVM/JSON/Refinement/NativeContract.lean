@@ -27,9 +27,9 @@ accepts, which `NativeParserCorrect` rules out for a producer refusal.
 
 What is not claimed unconditionally.  `NativeParserCorrect` is not inhabited
 without premises: no theorem here mentions `nativeTapeRun`; `NativeEntry`'s
-`nativeParserCorrect_of_sound` inhabits it from `NativeRunRefines` and
-`ProducerSound`.  A limit outcome is a policy verdict, not a
-validity verdict — `inputTooLong`, `depthExceeded` and `outOfCapacity` say
+`nativeParserCorrect_of_sound` inhabits it from `NativeRunRefines Limits.default`
+alone, with `ProducerSound` now the theorem `producerSound` in `NativeEntry`.  A limit outcome is a
+policy verdict, not a validity verdict — `inputTooLong`, `depthExceeded` and
 nothing about whether the bytes are valid JSON, exactly as in `parseRef_sound`,
 whose two clauses cover a successful parse and `.invalid` only.  Only `invalid`
 carries the negation of `ValidDocument`, and `nativeInvalid_no_valid` is that

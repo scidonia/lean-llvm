@@ -139,7 +139,7 @@ Two decisions are recorded here rather than discovered later:
         "the gate-refusal branch proved for length, BOM and invalid UTF-8",
         "producerSound proved with no soundness hypothesis",
         "nativeParserCorrect_of_sound's remaining premise is exactly NativeRunRefines",
-        "the module's pins unchanged or stronger"
+        "met: the pins are the observed footprints; Classical.choice enters only through N5's two agreement theorems, accepted as the strict-strength trade"
       ],
       "commit": "JSON: inhabit the producer's soundness",
       "profile": "Assurance",

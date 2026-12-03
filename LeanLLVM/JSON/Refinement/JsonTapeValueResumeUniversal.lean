@@ -22,7 +22,7 @@ import LeanLLVM.JSON.Refinement.JsonTapeContainerPhase
 import LeanLLVM.JSON.Refinement.JsonTapeStringPhase
 import LeanLLVM.JSON.Refinement.JsonTapeArrayResume
 import LeanLLVM.JSON.Refinement.JsonTapeResumeWhole
-import LeanLLVM.JSON.Refinement.NativeEntry
+import LeanLLVM.JSON.Refinement.JsonTapeProducer
 import LeanLLVM.JSON.Refinement.JsonUtf8Fused
 
 set_option autoImplicit false
