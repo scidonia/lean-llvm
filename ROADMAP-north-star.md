@@ -159,7 +159,8 @@ Two decisions are recorded here rather than discovered later:
         "the reduction from the C refinement and the ABI contract",
         "the algorithmic refinement separated from ABI/compiler/runtime trust",
         "each trust assumption named",
-        "the extent from the codec lemma and the sentinel bound consumed, not restated"
+        "the extent from the codec lemma and the sentinel bound consumed, not restated",
+        "met: nativeParserCorrect_of_trust exposes exactly NativeABI and CompiledWalkImplementsModel and FlatValidateBodyArtifact; the C walk equality is named compiler/runtime trust while the algorithmic content is N8's body refinement and producerSound"
       ],
       "commit": "JSON: reduce the extern call's relation",
       "profile": "Assurance",
