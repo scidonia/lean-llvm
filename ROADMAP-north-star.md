@@ -212,8 +212,8 @@ Two decisions are recorded here rather than discovered later:
         "docs/json-competitor-remeasure.md"
       ],
       "evidence": [
-        "the corpus is frozen and tracked before any tuning",
-        "one host and session, both comparators, matched observable work",
+        "the corpus is frozen and tracked before any tuning: gen.py/run.sh pin a FROZEN manifest (sha256 7f78a824…), six documents, 208,896 bytes, regeneration byte-identical across interpreters and environments",
+        "one host and session, both comparators, matched observable work — awaiting the repaired binary; no ratio recorded yet",
         "the ≤ 1.10 gate scored separately per comparator, with per-document losses",
         "revision, flags, object and executable hashes recorded"
       ],
