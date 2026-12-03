@@ -28,9 +28,11 @@
 // remains the parity default; the two roots are separate translation units so
 // an arm's object carries only the work that arm can perform.
 //
-// The traversal is direct recursive descent: a value dispatches on its first
-// byte, an object or array member is a loop, and nesting recurses.  There is
-// no state variable and no dispatch table, so no transition is an indirect
+// The traversal is recursive descent for objects: a value dispatches on its
+// first byte, an object member is a loop, and an object value recurses.  An
+// array does not recurse: its nested arrays are counted in `sp`, and the same
+// loop parses their members and closes back through that count, so array depth
+// costs no call.  There is no dispatch table, so no transition is an indirect
 // branch.  The transition order, `k` movement and every refusal reason and
 // offset are `tape_flat_walk.c`'s.
 //
@@ -566,7 +568,8 @@ fn objectLoop(comptime cfg: Config, comptime policy: bool, c: *Ctx, depth: u64) 
 }
 
 // `[` value* `]`: the opening record is already written and `depth` counts
-// this container.
+// this container.  A nested array is not a call: it is counted in `sp`, and
+// this loop carries its members and closes back through that count.
 fn arrayLoop(comptime cfg: Config, comptime policy: bool, c: *Ctx, depth: u64) c_int {
     var k: u64 = c.k;
     var count: u64 = c.tw.count;
@@ -575,41 +578,100 @@ fn arrayLoop(comptime cfg: Config, comptime policy: bool, c: *Ctx, depth: u64) c
     const n = c.n;
     const ep = c.ep;
 
-    // arr_first: peek the close bracket's or the value's position.
-    const p_raw: u32 = ep[@intCast(k)];
-    const pu: u64 = @as(u64, p_raw);
-    if (pu >= n) return walkInvalid(c.err, LOADS_REASON_UNEXPECTED_BYTE, pu);
-    if (b[@intCast(pu)] == ']') {
-        k += 1;
-        pushRec(rec, &count, TAG_CLOSE_ARRAY, pu, pu + 1);
-        c.k = k;
-        c.tw.count = count;
-        return LOADS_OK;
-    }
+    // The current array is at `depth + sp`: `sp` counts the nested arrays this
+    // loop has opened and not yet closed.  `at_first` is the first-member peek
+    // of the array just entered.  `go_after` is set only by an empty nested
+    // array closing at its first member, to run the parent's `after_value`
+    // without a member start or a value; every other close runs the parent's
+    // `after_value` in the inner loop.
+    var sp: u64 = 0;
+    var at_first = true;
+    var go_after = false;
 
     while (true) {
-        // value
-        {
+        if (go_after) {
+            go_after = false;
+        } else {
+            if (at_first) {
+                at_first = false;
+                // arr_first: peek the close bracket's or the value's position.
+                const p_raw: u32 = ep[@intCast(k)];
+                const pu: u64 = @as(u64, p_raw);
+                if (pu >= n) return walkInvalid(c.err, LOADS_REASON_UNEXPECTED_BYTE, pu);
+                if (b[@intCast(pu)] == ']') {
+                    k += 1;
+                    pushRec(rec, &count, TAG_CLOSE_ARRAY, pu, pu + 1);
+                    if (sp == 0) {
+                        c.k = k;
+                        c.tw.count = count;
+                        return LOADS_OK;
+                    }
+                    sp -= 1;
+                    go_after = true;
+                    continue;
+                }
+            }
+
+            // value
             const vp: u32 = ep[@intCast(k)];
             k += 1;
-            const r = valueAtToken(cfg, policy, c, vp, depth, &k, &count, rec, b, n, ep);
-            if (r != LOADS_OK) return r;
+            const vu: u64 = @as(u64, vp);
+            if (vu >= n) return walkInvalid(c.err, LOADS_REASON_UNEXPECTED_BYTE, vu);
+            const c0 = b[@intCast(vu)];
+            if (c0 == '{') {
+                if (depth + sp >= c.depth_lim)
+                    return walkLimit(c.err, LOADS_REASON_DEPTH_EXCEEDED, vu);
+                pushRec(rec, &count, TAG_OPEN_OBJECT, vu, vu + 1);
+                c.k = k;
+                c.tw.count = count;
+                const r = objectLoop(cfg, policy, c, depth + sp + 1);
+                if (r != LOADS_OK) return r;
+                k = c.k;
+                count = c.tw.count;
+            } else if (c0 == '[') {
+                if (depth + sp >= c.depth_lim)
+                    return walkLimit(c.err, LOADS_REASON_DEPTH_EXCEEDED, vu);
+                pushRec(rec, &count, TAG_OPEN_ARRAY, vu, vu + 1);
+                sp += 1;
+                at_first = true;
+                continue;
+            } else if (c0 == '"') {
+                // string_value: the closing quote, then the body.
+                const close: u32 = ep[@intCast(k)];
+                k += 1;
+                c.tw.count = count;
+                const r = stringValueAt(cfg, policy, c, vp, close, n);
+                count = c.tw.count;
+                if (r != LOADS_OK) return r;
+            } else {
+                // scalar
+                const r = scalarAt(cfg, c, vp, ep[@intCast(k)], k, &count, rec, b, n, ep);
+                if (r != LOADS_OK) return r;
+            }
         }
-        // after_value, array frame
-        const np: u32 = ep[@intCast(k)];
-        k += 1;
-        const nu: u64 = @as(u64, np);
-        if (nu >= n) return walkInvalid(c.err, LOADS_REASON_EXPECTED_COMMA, nu);
-        const c1 = b[@intCast(nu)];
-        if (c1 == ']') {
-            pushRec(rec, &count, TAG_CLOSE_ARRAY, nu, nu + 1);
-            c.k = k;
-            c.tw.count = count;
-            return LOADS_OK;
+
+        // after_value, array frame: a close stays in this loop for the parent,
+        // a comma leaves it for the next value.
+        while (true) {
+            const np: u32 = ep[@intCast(k)];
+            k += 1;
+            const nu: u64 = @as(u64, np);
+            if (nu >= n) return walkInvalid(c.err, LOADS_REASON_EXPECTED_COMMA, nu);
+            const c1 = b[@intCast(nu)];
+            if (c1 == ']') {
+                pushRec(rec, &count, TAG_CLOSE_ARRAY, nu, nu + 1);
+                if (sp == 0) {
+                    c.k = k;
+                    c.tw.count = count;
+                    return LOADS_OK;
+                }
+                sp -= 1;
+                continue;
+            }
+            if (c1 != ',') return walkInvalid(c.err, LOADS_REASON_EXPECTED_COMMA, nu);
+            pushRec(rec, &count, TAG_COMMA, nu, nu + 1);
+            break;
         }
-        if (c1 != ',') return walkInvalid(c.err, LOADS_REASON_EXPECTED_COMMA, nu);
-        pushRec(rec, &count, TAG_COMMA, nu, nu + 1);
-        // value
     }
 }
 
