@@ -2,14 +2,21 @@
 # Build the Zig stage-2 walk on the worker and compare it with the shipped C
 # walk through the same staging pass.
 #
-#   nix --option eval-cache false develop -c bash kernel/json/zig/build.sh --safe
-#   nix --option eval-cache false develop -c bash kernel/json/zig/build.sh --fast
-#   nix --option eval-cache false develop -c bash kernel/json/zig/build.sh --adapter --fast
+#   bash kernel/json/zig/build.sh --safe
+#   bash kernel/json/zig/build.sh --fast
+#   bash kernel/json/zig/build.sh --adapter --fast
+#   bash kernel/json/zig/build.sh --matched --safe
+#   bash kernel/json/zig/build.sh --matched --adapter --fast
 #
-# Each arm compiles `walk.zig` at `x86_64-linux-gnu -mcpu=x86_64_v3+pclmul`
-# (the C build's `-march=x86-64-v3 -mpclmul`), the four C objects, and the
-# differential driver.  The baseline objects and archive come from
-# `probes/bench/native-tape.sh --lib-only`, unchanged.
+# `--parity` (the default) builds the general walk (`walk_parity.zig`) with no
+# lane staging defines; `--matched` builds the validate-only pair and the empty
+# instance (`walk_matched.zig`) with the scored lane's staging defines and walk
+# names.  Each arm compiles its walk root at `x86_64-linux-gnu
+# -mcpu=x86_64_v3+pclmul` (the C build's `-march=x86-64-v3 -mpclmul`), the four
+# C objects, and the differential driver.  The baseline objects and archive
+# come from `probes/bench/native-tape.sh --lib-only` at the mode's
+# `FLAT_VALIDATE`, unchanged; each build's own harness runs pair it with the
+# same `FLAT_VALIDATE`.
 #
 # `--adapter` builds the Lean executable twice -- once against the baseline
 # archive and once against the archive whose `tape_abi.o` is replaced by
@@ -28,12 +35,15 @@ archive=$repo/.lake/build/native-tape/libnative_tape.a
 exe=$repo/.lake/build/bin/leanllvm-native-tape-check
 
 arm=
+mode=parity
 adapter=0
-usage() { printf 'usage: build.sh --safe|--fast [--adapter]\n' >&2; }
+usage() { printf 'usage: build.sh --safe|--fast [--parity|--matched] [--adapter]\n' >&2; }
 for arg in "$@"; do
   case "$arg" in
     --safe) arm=safe ;;
     --fast) arm=fast ;;
+    --parity) mode=parity ;;
+    --matched) mode=matched ;;
     --adapter) adapter=1 ;;
     *) usage; exit 2 ;;
   esac
@@ -41,6 +51,25 @@ done
 [ -n "$arm" ] || { usage; exit 2; }
 
 die() { printf 'SETUP: %s\n' "$*" >&2; exit 2; }
+
+if [ "$mode" = matched ]; then
+  walk_root=walk_matched.zig
+  lane_validate=1
+  lane_staging=(-DFLAT_INLINE_S1=1 -DFLAT_ESCLIST_GATE=1
+                -DFLAT_ASCII_UTF8_SKIP=1 -DFLAT_EMIT_AUTO=1
+                -DFLAT_EMPTY_WALK=1)
+  walk_names=(-DFLAT_WALK_NOPOL=leanllvm_json_zig_walk_val_nopol
+              -DFLAT_WALK_POL=leanllvm_json_zig_walk_val_pol
+              -DFLAT_WALK_EMPTY=leanllvm_json_zig_walk_empty)
+  walk_exports=val_nopol,val_pol,empty
+else
+  walk_root=walk_parity.zig
+  lane_validate=0
+  lane_staging=()
+  walk_names=(-DFLAT_WALK_NOPOL=leanllvm_json_zig_walk_nopol
+              -DFLAT_WALK_POL=leanllvm_json_zig_walk_pol)
+  walk_exports=nopol,pol
+fi
 
 [ -x "$zig" ] || die "missing Zig at $zig"
 command -v clang >/dev/null 2>&1 || die "no clang on PATH; run this under nix develop"
@@ -50,7 +79,7 @@ command -v ar >/dev/null 2>&1 || die "no ar on PATH"
 command -v nm >/dev/null 2>&1 || die "no nm on PATH"
 
 mkdir -p "$work" || die "cannot create $work"
-adir=$work/$arm
+adir=$work/$mode/$arm
 rm -rf "$adir"
 mkdir -p "$adir" || die "cannot create $adir"
 
@@ -70,14 +99,15 @@ fi
 } > "$work/compilers.txt"
 cat "$work/compilers.txt"
 
-# The baseline archive is the shipped C build; it is also the differential's C
-# side.  A copy survives so the adapter run can restore the path it swaps.
-printf '\n# baseline: probes/bench/native-tape.sh --lib-only\n'
-CC=leanc bash "$repo/probes/bench/native-tape.sh" --lib-only \
+# The baseline archive is the shipped C build at this mode's configuration; it
+# is also the differential's C side.  A copy survives so the adapter run can
+# restore the path it swaps.
+printf '\n# baseline: probes/bench/native-tape.sh --lib-only (FLAT_VALIDATE=%s)\n' "$lane_validate"
+CC=leanc FLAT_VALIDATE="$lane_validate" bash "$repo/probes/bench/native-tape.sh" --lib-only \
   > "$work/baseline-build.txt" 2>&1 ||
   { cat "$work/baseline-build.txt" >&2; die "baseline archive build failed"; }
 [ -f "$archive" ] || die "baseline archive missing at $archive"
-# `flat_validate=0` is the shipped configuration the Zig walk transcribes.
+# The mode's `flat_validate` is the configuration the Zig walk transcribes.
 if ! grep -q 'mode: archive only' "$work/baseline-build.txt"; then
   cat "$work/baseline-build.txt" >&2
   die "baseline build did not report archive-only mode"
@@ -127,11 +157,11 @@ printf 'c compiler: %s (%s)\n' "$cc" "$("$cc" --version | head -1)"
 # model spelling is rejected, the fallback CPU spelling this build records is
 # used and the deviation appended.
 build_walk() {
-  "$zig" build-obj "$here/walk.zig" -target x86_64-linux-gnu \
+  "$zig" build-obj "$here/$walk_root" -target x86_64-linux-gnu \
     -mcpu="$cpu" -O "$opt" -fPIC -fcompiler-rt -I "$repo/kernel/json" \
     -femit-bin="$adir/walk_$arm.o"
 }
-printf '\n# zig walk: -target x86_64-linux-gnu -mcpu=%s -O %s\n' "$cpu" "$opt"
+printf '\n# zig walk: %s -target x86_64-linux-gnu -mcpu=%s -O %s\n' "$walk_root" "$cpu" "$opt"
 if ! build_walk 2> "$adir/walk-build.err"; then
   cat "$adir/walk-build.err" >&2
   if [ "$cpu" = x86_64_v3+pclmul ]; then
@@ -154,8 +184,8 @@ printf '\n# c helpers\n'
 printf '# staging (second entry name)\n'
 "$cc" "${kflags[@]}" \
   -DFLAT_ENTRY_NAME=leanllvm_json_tape_flat_zig \
-  -DFLAT_WALK_NOPOL=leanllvm_json_zig_walk_nopol \
-  -DFLAT_WALK_POL=leanllvm_json_zig_walk_pol \
+  "${lane_staging[@]}" \
+  "${walk_names[@]}" \
   -c "$repo/kernel/json/tape_flat.c" -o "$adir/tape_flat_zig.o" ||
   die "tape_flat.c (zig entry) did not build"
 printf '# adapter (TAPE_ABI_ZIG=1)\n'
@@ -202,13 +232,22 @@ nm "$adir/libnative_tape_zig.a" | grep -F ' T leanllvm_json_tape_flat_zig' >/dev
 # The flag and object record, written before the differential and adapter so a
 # later failure still leaves an account of what was built.
 {
+  printf 'mode=%s\n' "$mode"
   printf 'arm=%s\n' "$arm"
   printf 'zig=%s\n' "$(cat "$work/zig-version.txt")"
   printf 'uname_m=%s\n' "$(uname -m)"
   printf 'target=x86_64-linux-gnu\n'
   printf 'mcpu=%s\n' "$cpu"
   printf 'opt=%s\n' "$opt"
-  printf 'walk_flags=build-obj walk.zig -target x86_64-linux-gnu -mcpu=%s -O %s -fPIC -fcompiler-rt -I kernel/json\n' "$cpu" "$opt"
+  printf 'flat_validate=%s\n' "$lane_validate"
+  if [ "${#lane_staging[@]}" -gt 0 ]; then
+    printf 'staging_flags=%s\n' "${lane_staging[*]}"
+  else
+    printf 'staging_flags=none\n'
+  fi
+  printf 'walk_root=%s\n' "$walk_root"
+  printf 'walk_exports=%s\n' "$walk_exports"
+  printf 'walk_flags=build-obj %s -target x86_64-linux-gnu -mcpu=%s -O %s -fPIC -fcompiler-rt -I kernel/json\n' "$walk_root" "$cpu" "$opt"
   printf 'c_compiler=%s\n' "$cc"
   printf 'c_flags=%s\n' "${kflags[*]}"
   printf 'adapter_flags=-O2 -march=x86-64-v3 -mpclmul -std=gnu11 %s -I kernel/json -DTAPE_ABI_ZIG=1\n' "$leanflags"
@@ -341,7 +380,8 @@ for h in kernel/json/diff/differential.sh kernel/json/bench/baseline.sh; do
     ld -r -o "$adir/zig_entry.o" "$adir/walk_$arm.o" "$adir/c_helpers.o" \
       "$adir/tape_flat_zig.o" || die "ld -r for EXTRA_OBJS failed"
     rc=0
-    EXTRA_OBJS="$adir/zig_entry.o" bash "$repo/$h" > "$log" 2>&1 || rc=$?
+    EXTRA_OBJS="$adir/zig_entry.o" FLAT_VALIDATE="$lane_validate" \
+      bash "$repo/$h" > "$log" 2>&1 || rc=$?
     printf 'harness_rc=%s\n' "$rc"
     if [ "$rc" -eq 0 ]; then
       printf 'harness: %s passed\n' "$h"
