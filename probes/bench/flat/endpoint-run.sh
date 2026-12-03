@@ -4,6 +4,11 @@
 #   CORPUS=DIR MANIFEST=FILE [WORK=DIR] [ROUNDS=6] [REPS=21] [CPU=0] \
 #       bash probes/bench/flat/endpoint-run.sh
 #
+# MANIFEST is the pair's eight-column driver manifest, not the frozen
+# three-column corpus manifest.  Derive it with `probes/bench/flat/mkdriver.py`;
+# a three-column manifest selects no heldout documents.  The run fails if the
+# heldout selection is empty or does not cover the manifest's heldout rows.
+#
 # The pair exe runs arm A (shipped fold), A-fastfold (summaryOfTapeKind) and
 # B (simdjson) in one process.  The arm order alternates by round through
 # STRUCTURAL_ORDER.  Held-out documents and the four one-MiB shapes are timed
@@ -14,7 +19,7 @@ export LC_ALL=C
 
 here=$(cd "$(dirname "$0")" && pwd)
 repo=$(cd "$here/../../.." && pwd)
-pair=$repo/.lake/build/bin/leanllvm-json-structural-pair
+pair=${PAIR:-$repo/.lake/build/bin/leanllvm-json-structural-pair}
 corpus=${CORPUS:-}
 manifest=${MANIFEST:-}
 work=${WORK:-}
@@ -74,3 +79,35 @@ for r in $(seq 1 "$rounds"); do
 done
 
 printf '\nrows: %s\n' "$rows"
+
+heldout_rows=$(awk '$1 == "ROW" && $2 == "set=heldout" { c++ } END { print c + 0 }' "$rows")
+heldout_docs=$(awk '$1 == "ROW" && $2 == "set=heldout" {
+    for (i = 3; i <= NF; i++) if ($i ~ /^doc=/) { sub(/^doc=/, "", $i); print $i }
+  }' "$rows" | sort -u | wc -l)
+if [ "$heldout_rows" -eq 0 ] || [ "$heldout_docs" -eq 0 ]; then
+  echo "endpoint-run: no heldout rows; the manifest did not select the frozen documents" >&2
+  exit 2
+fi
+
+# A TSV driver manifest states the heldout population explicitly.  Check that
+# every document appeared and that every arm/mode produced one row per round.
+if head -n1 "$manifest" | grep -q $'\t'; then
+  expected_docs=$(awk -F'\t' 'NR > 1 && $2 == "heldout" { c++ } END { print c + 0 }' "$manifest")
+  if [ "$expected_docs" -gt 0 ] && [ "$heldout_docs" -ne "$expected_docs" ]; then
+    echo "endpoint-run: heldout rows cover $heldout_docs documents, manifest names $expected_docs" >&2
+    exit 2
+  fi
+  if [ "$expected_docs" -gt 0 ]; then
+    arms=$(awk '$1 == "ROW" && $2 == "set=heldout" {
+        for (i = 3; i <= NF; i++) if ($i ~ /^arm=/) print $i
+      }' "$rows" | sort -u | wc -l)
+    modes=$(awk '$1 == "ROW" && $2 == "set=heldout" {
+        for (i = 3; i <= NF; i++) if ($i ~ /^mode=/) print $i
+      }' "$rows" | sort -u | wc -l)
+    expected_rows=$((rounds * expected_docs * arms * modes))
+    if [ "$heldout_rows" -ne "$expected_rows" ]; then
+      echo "endpoint-run: $heldout_rows heldout rows, expected $expected_rows" >&2
+      exit 2
+    fi
+  fi
+fi
