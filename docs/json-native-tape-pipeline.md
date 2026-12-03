@@ -25,9 +25,13 @@ whose derived switches `native-tape.sh` turns into the configuration named in §
 trust boundary", and which the script refuses to leave unless the caller declares the
 build a deviation.  **The body check is proved at the pinned body**
 (`flatValidateBody_refines_proof`, `docs/json-validate-only-obligation.md` §5), and the
-emitted relation is the `FlatValidateBodyArtifact` assumption.  Certification is
-withheld, per §9 of `docs/json-validate-only-obligation.md`, because the speed gate is
-missed; nothing new is certified.
+emitted relation is the `FlatValidateBodyArtifact` assumption.  Certification is at
+`649ec5b`, conditional on the three named trust assumptions (`NativeABI`,
+`CompiledWalkImplementsModel`, `FlatValidateBodyArtifact`), and the measured speed gate is met
+(simdjson 1.0556, yyjson 0.9793; worst 1.2161 and 1.1095 under 1.25), per §9 of
+`docs/json-validate-only-obligation.md`, with installation and route remaining
+`leanllvm_json_pipeline` until the lane is installed; the materialising lane this page describes
+is not thereby certified.
 
 Each measurement below names the build it was taken on.  Where a row's tree, host or
 compiler is not in the record, its section says so, and a projection is labelled as
@@ -287,12 +291,15 @@ against the build caches.  Neither carries a figure here.
 
 **The artifact premise.**  The pinned fixture is
 `probes/install/ir/json-tape-validate.ll`, from `kernel/json/tape_flat_walk.c` at
-`dcfcb07`, source sha256 `67375b89…`; the measured build's walk hashes `93bb66f3…`
-at `736fa4a3…`; the archive is `dae46dc0…`, the executable
-`leanllvm-json-structural-pair` (3,919,248 bytes, sha256 `45f91dde…`), and the corpus
+`dcfcb07`, source sha256 `67375b89…`; the guarded measured build's walk hashes `93bb66f3…`
+at `649ec5b`; the archive is `7ed80100…`, the executable
+`leanllvm-json-structural-pair` (3,919,248 bytes, sha256 `5f2d5316…`), and the corpus
 manifest `7f78a824…`.  That equation between the pinned body and the measured object
 is the `FlatValidateBodyArtifact` premise, not a theorem;
 `flatValidateBody_refines_proof` proves the body check at the pinned text.
+
+**Pre-guard build.**  The earlier build at `736fa4a3…` had archive `dae46dc0…` and executable
+`45f91dde…`; those are its values, not the measured object the certification rests on.
 
 So the accept/token claim is a **differential over 372 documents**, and on no other
 input; the refusal claim is the reference's own error by construction once the

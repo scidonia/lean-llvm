@@ -64,15 +64,20 @@ quote and leaves escape payload bytes in the masked text), so the sentence now s
 premise.
 The materialising build selects none of these macros; its 1.88 is that build's own number.  That it
 was "the certified default" is **superseded**: the certified route in `docs/contract.md` §7.15
-remains `leanllvm_json_pipeline`, and nothing about the validate-only lane is certified: the
-simdjson speed gate is missed, and the emitted relation and the model remain premises
-(`docs/json-validate-only-obligation.md` §9).
+remains `leanllvm_json_pipeline`, and the validate-only lane is certified at `649ec5b`,
+conditional on the three named trust assumptions (`NativeABI`, `CompiledWalkImplementsModel` and
+`FlatValidateBodyArtifact`), with the measured gate met (simdjson 1.0556 and yyjson 0.9793; worst
+documents 1.2161 and 1.1095 under 1.25) and installation and route remaining
+`leanllvm_json_pipeline` until the lane is installed; the emitted relation and the model remain
+premises (`docs/json-validate-only-obligation.md` §9).
 
 **So parity is measured, on a build whose escape unit and body check are proved at their pinned
 texts, with the emitted relation and the compiled walk as named assumptions.** Adopting it as the
 gate endpoint's default is recorded in `docs/json-validate-only-obligation.md`; certification is
-withheld, with the speed gate missed and the three trust assumptions named there
-(`docs/json-validate-only-obligation.md` §9), and the number does not settle it.
+at `649ec5b`, conditional on the three trust assumptions named there
+(`docs/json-validate-only-obligation.md` §9), with the measured gate met (simdjson 1.0556 and
+yyjson 0.9793; worst 1.2161 and 1.1095 under 1.25) and installation and route remaining
+`leanllvm_json_pipeline` until the lane is installed, and the number does not settle it.
 
 ## Instrument
 

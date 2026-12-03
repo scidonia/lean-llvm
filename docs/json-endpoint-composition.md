@@ -5,8 +5,11 @@ Two endpoint builds exist in the tree: the flat one-pass producer (landed, mater
 validate-only variant (measured, not adopted).
 
 **Superseded note:** the validate-only variant is now the gate endpoint's default; the release
-decision is `docs/json-validate-only-obligation.md` §9, where certification is withheld with the
-simdjson speed gate missed. The rows below stay that snapshot's measurements.
+decision is `docs/json-validate-only-obligation.md` §9, where the lane is certified at `649ec5b`,
+conditional on the three named trust assumptions (`NativeABI`, `CompiledWalkImplementsModel`,
+`FlatValidateBodyArtifact`), with the measured gate met (simdjson 1.0556, yyjson 0.9793; worst
+1.2161 and 1.1095 under 1.25) and installation and route remaining `leanllvm_json_pipeline` until
+the lane is installed. The rows below stay that snapshot's measurements.
 
 Their held-out ratios against a same-session simdjson:
 

@@ -1,8 +1,11 @@
 # Ours vs simdjson vs yyjson, on one corpus, in one session
 
 > **Superseded (same day, later):** measured before the producer bundle and the emitter; the current
-> numbers are in `docs/json-competitor-remeasure.md` — on `remeasure-2026-12` at `736fa4a`, simdjson
-> 1.162 (miss) and yyjson 1.079 (aggregate pass; `locales-24k` over the 1.25 ceiling). The held-out
+> numbers are in `docs/json-competitor-remeasure.md` — on `remeasure-2026-12` at `649ec5b`, simdjson
+> 1.0556 and yyjson 0.9793, both under the 1.10 bar and under the 1.25 per-document ceiling (worst
+> 1.2161 and 1.1095); certification is conditional on the three named trust assumptions
+> (`NativeABI`, `CompiledWalkImplementsModel`, `FlatValidateBodyArtifact`), with installation and
+> route remaining `leanllvm_json_pipeline` until the lane is installed. The held-out
 > 0.910/0.895 and shapes 0.718/0.828 pairs there are flat-corpus history at `f01a4a0`, not
 > current-tree numbers.
 
@@ -62,8 +65,10 @@ Worst workload per comparator: simdjson's worst is `unicode-32k` at **1.136**; y
   emitted relation the `FlatValidateBodyArtifact` premise.  "The certified default is 1.88" is
   **superseded**: 1.88 is the old materialising build's number, the certified route in
   `docs/contract.md` §7.15 remains `leanllvm_json_pipeline`, and this lane is the gate
-  endpoint's default; certification is withheld, with the simdjson speed gate missed and the
-  three trust assumptions named in `docs/json-validate-only-obligation.md` §9.
+  endpoint's default; certification is at `649ec5b`, conditional on the three trust assumptions
+  named in `docs/json-validate-only-obligation.md` §9, with the gate met (simdjson 1.0556 and
+  yyjson 0.9793; worst 1.2161 and 1.1095 under 1.25) and installation and route remaining
+  `leanllvm_json_pipeline` until the lane is installed.
 - **`dense-1m` is a real loss to yyjson** (1.479) and to simdjson (1.043); it is now the worst
   workload and the shape to attack, not a footnote.
 - Comparators differ in their boundaries: simdjson retains its parser and copies inside the clock;

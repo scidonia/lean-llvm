@@ -214,7 +214,7 @@ Two decisions are recorded here rather than discovered later:
       ],
       "evidence": [
         "the corpus is frozen and tracked before any tuning: gen.py/run.sh pin a FROZEN manifest (sha256 7f78a824…), six documents, 208,896 bytes, regeneration byte-identical across interpreters and environments",
-        "measured at `736fa4a` on one host in two six-round sessions: yyjson 1.079 passes the 1.10 gate; simdjson 1.162 misses it, with per-document losses recorded (locales-24k 2.085 against simdjson and 1.572 against yyjson, over the 1.25 ceiling); the speed gate is not met",
+        "measured at `649ec5b` on one host in two six-round sessions: simdjson 1.0556 and yyjson 0.9793 both pass the 1.10 gate; worst documents 1.2161 (`locales-24k`) and 1.1095 (`settings-12k`) are both under the 1.25 ceiling; the guard, host, protocol and 216 timed rows are recorded, with per-document losses listed",
         "the ≤ 1.10 gate scored separately per comparator, with per-document losses",
         "revision, flags, object and executable hashes recorded"
       ],
@@ -241,7 +241,7 @@ Two decisions are recorded here rather than discovered later:
         "the trust assumptions named individually",
         "source-to-object provenance and the benchmark manifest for the same binary",
         "the release decision cites theorem, artifact and measurement together",
-        "met: the release decision records nativeParserCorrect_of_trust and its footprint, the three trust assumptions, the one-build provenance and manifest, and the measured miss; certification is withheld on the simdjson speed gate and the named stale claims are corrected"
+        "met: the release decision records nativeParserCorrect_of_trust and its footprint, the three trust assumptions, the one-build provenance and manifest, and the measured pass; certification is at `649ec5b` conditional on the three named trust assumptions and the named stale claims are corrected"
       ],
       "commit": "JSON: assemble the release claim",
       "profile": "Assurance",

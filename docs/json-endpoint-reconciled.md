@@ -46,8 +46,11 @@ This ratio uses the **validate-only** build, which is not the default; the mater
 claim needs the validator-acceptance proof, or the number is 1.88 and the programme continues.
 
 **Superseded note:** the validate-only build is now the gate endpoint's default,
-`flatValidateBody_refines` is proved at the pinned body, and certification is withheld with the
-simdjson speed gate missed; see `docs/json-validate-only-obligation.md` §9. The 237-document
+`flatValidateBody_refines` is proved at the pinned body, and certification is at `649ec5b`,
+conditional on the three named trust assumptions (`NativeABI`, `CompiledWalkImplementsModel`,
+`FlatValidateBodyArtifact`), with the measured gate met (simdjson 1.0556, yyjson 0.9793; worst
+1.2161 and 1.1095 under 1.25) and installation and route remaining `leanllvm_json_pipeline` until
+the lane is installed; see `docs/json-validate-only-obligation.md` §9. The 237-document
 measurements above stay that build's record.
 
 **Correction (30 November, later).** The 1.88 quoted here compares *our materialising path* with

@@ -41,11 +41,16 @@ reaches it through.
 extension: the **product arm** — `leanllvm_json_tape_flat` built with `flat_validate=1`, the
 validate-only configuration — and, where a section adds it, the **delivery arm**, which
 materialises escaped bodies and carries converted numbers.  The archive the tables call
-byte-identical is the **product archive `766222930…` (validate-only arm; certification
-withheld)**: the certification decision is `docs/json-validate-only-obligation.md` §9, so
-nothing about this lane is certified here.  The body check is proved at the pinned body,
-and the producer's end-to-end contract takes the assumptions §9 lists — the three trust
-fields — rather than refusing them.
+byte-identical is the **product archive `766222930…` (validate-only arm; that earlier build's
+record)**: the certification decision is `docs/json-validate-only-obligation.md` §9, where the
+lane is certified at `649ec5b`, conditional on the three named trust assumptions (`NativeABI`,
+`CompiledWalkImplementsModel`, `FlatValidateBodyArtifact`), with the measured gate met (simdjson
+1.0556, yyjson 0.9793; worst 1.2161 and 1.1095 under 1.25) and installation and route remaining
+`leanllvm_json_pipeline` until the lane is installed.  The body
+check is proved at the pinned body, and the producer's end-to-end contract takes the
+assumptions §9 lists — the three trust fields — rather than refusing them.  The ratios below
+are measurements of earlier walk texts, awaiting the re-measurement the next paragraph
+describes.
 
 **Pending re-measurement.**  Each run's walk text has its own digest, and they differ: the
 page's base `dd15f86` carries `0fa8b34b…` for `kernel/json/tape_flat_walk.c`;

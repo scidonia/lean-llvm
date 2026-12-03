@@ -2177,8 +2177,13 @@ state](json-pipeline-performance.md#the-heterogeneous-corpus-the-c-split-the-dfa
 It is not installed and not committed; its body check is now proved at the
 pinned body (`flatValidateBody_refines`, obligation note §5), with the emitted
 relation `FlatValidateBodyArtifact` and the C walk equality as the named premises
-of the release record, and certification is withheld on the measured speed gate.
-The certified route still calls `leanllvm_json_pipeline`, and the default
+of the release record. The validate-only lane is certified at `649ec5b`, conditional on the
+three named trust assumptions — `NativeABI`, `CompiledWalkImplementsModel` and
+`FlatValidateBodyArtifact`. The measured speed gate is met at that base: simdjson 1.0556 and
+yyjson 0.9793 against the 1.10 bar, with worst documents 1.2161 (`locales-24k`) and 1.1095
+(`settings-12k`), both under the 1.25 ceiling. Installation and route remain
+`leanllvm_json_pipeline` until the lane is installed. The certified route still calls
+`leanllvm_json_pipeline`, and the default
 stage 2 is the certified `leanllvm_json_stage2`.
 
 **What the model development proved.** Four uncommitted modules in the scratch

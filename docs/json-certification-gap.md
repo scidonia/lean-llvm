@@ -63,14 +63,17 @@ is what would turn the entry's packed result into a `Tape` theorem.
 
 ## The artifact set is recorded, and its relation is a premise
 
-The benchmark record names one build at `736fa4a`: the six object hashes, the native archive, the
+The benchmark record names one build at `649ec5b`: the six object hashes, the native archive, the
 executable and the corpus manifest (`docs/json-competitor-remeasure.md`; the sign-off's table in
 `docs/json-validate-only-obligation.md` §9). What no theorem establishes is the equation between
 the pinned body and that measured object, the `FlatValidateBodyArtifact` premise; no certificate
 binds the proved IR to the objects. The trust ledger's L1/L2/L3 shape is ready for that record.
-Certification is withheld: the simdjson speed gate is missed (1.1619), and the artifact
-relation and the emitted-level model remain premises; the C refinement and the producer's
-decision are no longer among the reasons. The sign-off is `docs/json-validate-only-obligation.md` §9.
+Certification is at `649ec5b`, conditional on `NativeABI`, `CompiledWalkImplementsModel` and
+`FlatValidateBodyArtifact`; the measured gate is met (simdjson 1.0556, yyjson 0.9793 against 1.10;
+worst documents 1.2161 and 1.1095 under 1.25), with installation and route remaining
+`leanllvm_json_pipeline` until the lane is installed; the artifact relation and the emitted-level
+model remain premises; the C refinement and the producer's decision are no longer among the
+reasons. The sign-off is `docs/json-validate-only-obligation.md` §9.
 
 ## What closing this would take, in order
 
