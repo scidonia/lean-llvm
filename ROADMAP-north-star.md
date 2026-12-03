@@ -191,7 +191,8 @@ Two decisions are recorded here rather than discovered later:
         "the unicode digit chains and the dispatch block steps are proved; the control arm field is proved and pinned, so five arm fields remain",
         "the refusal-route lemmas P32–P35 and the truncated and short-`\\u` bad-escape steps are proved and pinned",
         "the surrogate high and low, unicode and noncharacter execution steps are proved and pinned; the pair trio is blocked on kernel deep recursion in its scratch kit",
-        "the pair steps, the remaining execution paths, the five arm facts, the bundle and the instantiated theorem remain; the switch-lowering tie is recorded, not kernel-checked"
+        "the unknown-escape and bad-hex steps are proved and pinned; the pair refusal, accept and noncharacter steps remain blocked on kernel deep recursion and tactic timeouts",
+        "the pair steps, the five arm facts, the bundle and the instantiated theorem remain; the switch-lowering tie is recorded, not kernel-checked"
       ],
       "commit": "JSON: connect the validate-only body",
       "profile": "Assurance",

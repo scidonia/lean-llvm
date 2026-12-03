@@ -7226,7 +7226,12 @@ private theorem n8u_sink_of_fail0
         P = "if.else17.3.i") ∧
       phiIncoming P n8uSinkReasonPhi = some (.imm (.int 32 6)) ∧
       s'.mem = s.mem ∧ s'.next = s.next ∧
-      lookupName s'.env "%inc" = some (.int 64 (BitVec.ofNat 64 (k + 1))) := by
+      lookupName s'.env "%inc" = some (.int 64 (BitVec.ofNat 64 (k + 1))) ∧
+      lookupName s'.env "%conv" = lookupName env "%conv" ∧
+      lookupName s'.env "%reason" = lookupName env "%reason" ∧
+      lookupName s'.env "%off" = lookupName env "%off" ∧
+      lookupName s'.env "%xj" = lookupName env "%xj"
+      := by
   have hx : UInt8.ofBitVec (BitVec.ofNat 8 d0.toNat) = d0 := n8u_ofBitVec_ofNat d0
   obtain ⟨hf0, hf1, hf2⟩ := n8u_hexDigit_none (BitVec.ofNat 8 d0.toNat) d0 hx hnone
   have hclass : BitVec.ult (BitVec.ofNat 8 d0.toNat + 0xd0#8) 0x0a#8 = true ∨
@@ -7276,11 +7281,26 @@ private theorem n8u_sink_of_fail0
   · exact False.elim (n8u_false_of_true_false hC2 hf2)
   · subst s'
     refine ⟨3, "if.else17.i", n8uJ e s "cleanup134.sink.split" "if.else17.i",
-      by omega, hrun, rfl, rfl, Or.inl rfl, ?_, rfl, rfl, ?_⟩
+      by omega, hrun, rfl, rfl, Or.inl rfl, ?_, rfl, rfl, ?_, ?_, ?_, ?_, ?_⟩
     · exact n8u_sink_reason (Or.inl rfl)
     · show lookupName e "%inc" = some (.int 64 (BitVec.ofNat 64 (k + 1)))
       rw [he]; n8u_lk
-
+    · show lookupName e "%conv" = lookupName env "%conv"
+      rw [he]
+      simp only [n8uCells]
+      repeat rw [lookupName_cons_ne _ _ (by decide)]
+    · show lookupName e "%reason" = lookupName env "%reason"
+      rw [he]
+      simp only [n8uCells]
+      repeat rw [lookupName_cons_ne _ _ (by decide)]
+    · show lookupName e "%off" = lookupName env "%off"
+      rw [he]
+      simp only [n8uCells]
+      repeat rw [lookupName_cons_ne _ _ (by decide)]
+    · show lookupName e "%xj" = lookupName env "%xj"
+      rw [he]
+      simp only [n8uCells]
+      repeat rw [lookupName_cons_ne _ _ (by decide)]
 private theorem n8u_sink_of_fail1
     (env : Env) (s : State) (P : String) (cx cv : BitVec 32)
     (a k q pos0 : Nat) (d1 : UInt8)
@@ -7305,7 +7325,12 @@ private theorem n8u_sink_of_fail1
         P = "if.else17.3.i") ∧
       phiIncoming P n8uSinkReasonPhi = some (.imm (.int 32 6)) ∧
       s'.mem = s.mem ∧ s'.next = s.next ∧
-      lookupName s'.env "%inc" = some (.int 64 (BitVec.ofNat 64 (k + 1))) := by
+      lookupName s'.env "%inc" = some (.int 64 (BitVec.ofNat 64 (k + 1))) ∧
+      lookupName s'.env "%conv" = lookupName env "%conv" ∧
+      lookupName s'.env "%reason" = lookupName env "%reason" ∧
+      lookupName s'.env "%off" = lookupName env "%off" ∧
+      lookupName s'.env "%xj" = lookupName env "%xj"
+      := by
   have hx : UInt8.ofBitVec (BitVec.ofNat 8 d1.toNat) = d1 := n8u_ofBitVec_ofNat d1
   obtain ⟨hf0, hf1, hf2⟩ := n8u_hexDigit_none (BitVec.ofNat 8 d1.toNat) d1 hx hnone
   have hclass : BitVec.ult (BitVec.ofNat 8 d1.toNat + 0xd0#8) 0x0a#8 = true ∨
@@ -7361,11 +7386,26 @@ private theorem n8u_sink_of_fail1
   · exact False.elim (n8u_false_of_true_false hC2 hf2)
   · subst s'
     refine ⟨3, "if.else17.1.i", n8uJ e s "cleanup134.sink.split" "if.else17.1.i",
-      by omega, hrun, rfl, rfl, Or.inr (Or.inl rfl), ?_, rfl, rfl, ?_⟩
+      by omega, hrun, rfl, rfl, Or.inr (Or.inl rfl), ?_, rfl, rfl, ?_, ?_, ?_, ?_, ?_⟩
     · exact n8u_sink_reason (Or.inr (Or.inl rfl))
     · show lookupName e "%inc" = some (.int 64 (BitVec.ofNat 64 (k + 1)))
       rw [he]; n8u_lk
-
+    · show lookupName e "%conv" = lookupName env "%conv"
+      rw [he]
+      simp only [n8uCells]
+      repeat rw [lookupName_cons_ne _ _ (by decide)]
+    · show lookupName e "%reason" = lookupName env "%reason"
+      rw [he]
+      simp only [n8uCells]
+      repeat rw [lookupName_cons_ne _ _ (by decide)]
+    · show lookupName e "%off" = lookupName env "%off"
+      rw [he]
+      simp only [n8uCells]
+      repeat rw [lookupName_cons_ne _ _ (by decide)]
+    · show lookupName e "%xj" = lookupName env "%xj"
+      rw [he]
+      simp only [n8uCells]
+      repeat rw [lookupName_cons_ne _ _ (by decide)]
 private theorem n8u_sink_of_fail2
     (env : Env) (s : State) (P : String) (cx cv : BitVec 32)
     (a k q pos0 : Nat) (d2 : UInt8)
@@ -7390,7 +7430,12 @@ private theorem n8u_sink_of_fail2
         P = "if.else17.3.i") ∧
       phiIncoming P n8uSinkReasonPhi = some (.imm (.int 32 6)) ∧
       s'.mem = s.mem ∧ s'.next = s.next ∧
-      lookupName s'.env "%inc" = some (.int 64 (BitVec.ofNat 64 (k + 1))) := by
+      lookupName s'.env "%inc" = some (.int 64 (BitVec.ofNat 64 (k + 1))) ∧
+      lookupName s'.env "%conv" = lookupName env "%conv" ∧
+      lookupName s'.env "%reason" = lookupName env "%reason" ∧
+      lookupName s'.env "%off" = lookupName env "%off" ∧
+      lookupName s'.env "%xj" = lookupName env "%xj"
+      := by
   have hx : UInt8.ofBitVec (BitVec.ofNat 8 d2.toNat) = d2 := n8u_ofBitVec_ofNat d2
   obtain ⟨hf0, hf1, hf2⟩ := n8u_hexDigit_none (BitVec.ofNat 8 d2.toNat) d2 hx hnone
   have hclass : BitVec.ult (BitVec.ofNat 8 d2.toNat + 0xd0#8) 0x0a#8 = true ∨
@@ -7446,11 +7491,26 @@ private theorem n8u_sink_of_fail2
   · exact False.elim (n8u_false_of_true_false hC2 hf2)
   · subst s'
     refine ⟨3, "if.else17.2.i", n8uJ e s "cleanup134.sink.split" "if.else17.2.i",
-      by omega, hrun, rfl, rfl, Or.inr (Or.inr (Or.inl rfl)), ?_, rfl, rfl, ?_⟩
+      by omega, hrun, rfl, rfl, Or.inr (Or.inr (Or.inl rfl)), ?_, rfl, rfl, ?_, ?_, ?_, ?_, ?_⟩
     · exact n8u_sink_reason (Or.inr (Or.inr (Or.inl rfl)))
     · show lookupName e "%inc" = some (.int 64 (BitVec.ofNat 64 (k + 1)))
       rw [he]; n8u_lk
-
+    · show lookupName e "%conv" = lookupName env "%conv"
+      rw [he]
+      simp only [n8uCells]
+      repeat rw [lookupName_cons_ne _ _ (by decide)]
+    · show lookupName e "%reason" = lookupName env "%reason"
+      rw [he]
+      simp only [n8uCells]
+      repeat rw [lookupName_cons_ne _ _ (by decide)]
+    · show lookupName e "%off" = lookupName env "%off"
+      rw [he]
+      simp only [n8uCells]
+      repeat rw [lookupName_cons_ne _ _ (by decide)]
+    · show lookupName e "%xj" = lookupName env "%xj"
+      rw [he]
+      simp only [n8uCells]
+      repeat rw [lookupName_cons_ne _ _ (by decide)]
 private theorem n8u_sink_of_fail3
     (env : Env) (s : State) (P : String) (cx : BitVec 32)
     (a k q pos0 : Nat) (d2 d3 : UInt8) (v0 v1 : Nat)
@@ -7477,7 +7537,12 @@ private theorem n8u_sink_of_fail3
         P = "if.else17.3.i") ∧
       phiIncoming P n8uSinkReasonPhi = some (.imm (.int 32 6)) ∧
       s'.mem = s.mem ∧ s'.next = s.next ∧
-      lookupName s'.env "%inc" = some (.int 64 (BitVec.ofNat 64 (k + 1))) := by
+      lookupName s'.env "%inc" = some (.int 64 (BitVec.ofNat 64 (k + 1))) ∧
+      lookupName s'.env "%conv" = lookupName env "%conv" ∧
+      lookupName s'.env "%reason" = lookupName env "%reason" ∧
+      lookupName s'.env "%off" = lookupName env "%off" ∧
+      lookupName s'.env "%xj" = lookupName env "%xj"
+      := by
   have hx : UInt8.ofBitVec (BitVec.ofNat 8 d3.toNat) = d3 := n8u_ofBitVec_ofNat d3
   obtain ⟨hf0, hf1, hf2⟩ := n8u_hexDigit_none (BitVec.ofNat 8 d3.toNat) d3 hx hnone
   have hclass : BitVec.ult (BitVec.ofNat 8 d3.toNat + 0xd0#8) 0x0a#8 = true ∨
@@ -7549,11 +7614,26 @@ private theorem n8u_sink_of_fail3
   · exact False.elim (n8u_false_of_true_false hC2 hf2)
   · subst s'
     refine ⟨3, "if.else17.3.i", n8uJ e s "cleanup134.sink.split" "if.else17.3.i",
-      by omega, hrun, rfl, rfl, Or.inr (Or.inr (Or.inr rfl)), ?_, rfl, rfl, ?_⟩
+      by omega, hrun, rfl, rfl, Or.inr (Or.inr (Or.inr rfl)), ?_, rfl, rfl, ?_, ?_, ?_, ?_, ?_⟩
     · exact n8u_sink_reason (Or.inr (Or.inr (Or.inr rfl)))
     · show lookupName e "%inc" = some (.int 64 (BitVec.ofNat 64 (k + 1)))
       rw [he]; n8u_lk
-
+    · show lookupName e "%conv" = lookupName env "%conv"
+      rw [he]
+      simp only [n8uCells]
+      repeat rw [lookupName_cons_ne _ _ (by decide)]
+    · show lookupName e "%reason" = lookupName env "%reason"
+      rw [he]
+      simp only [n8uCells]
+      repeat rw [lookupName_cons_ne _ _ (by decide)]
+    · show lookupName e "%off" = lookupName env "%off"
+      rw [he]
+      simp only [n8uCells]
+      repeat rw [lookupName_cons_ne _ _ (by decide)]
+    · show lookupName e "%xj" = lookupName env "%xj"
+      rw [he]
+      simp only [n8uCells]
+      repeat rw [lookupName_cons_ne _ _ (by decide)]
 private theorem n8u_hex4_chain_some
     (env : Env) (s : State) (a k q pos0 : Nat) (d0 d1 d2 d3 : UInt8)
     (v0 v1 v2 v3 : Nat)
@@ -7655,7 +7735,7 @@ private theorem n8u_hex4_chain_none
       lookupName s'.env "%inc" = some (.int 64 (BitVec.ofNat 64 (k + 1))) := by
   cases hd0 : hexDigit d0 with
   | none =>
-    obtain ⟨n, P, s', hn, hrun, hpc', hpre', hdisj, hreason, hmem, hnext, hinc'⟩ :=
+    obtain ⟨n, P, s', hn, hrun, hpc', hpre', hdisj, hreason, hmem, hnext, hinc', _, _, _, _⟩ :=
       n8u_sink_of_fail0 env s a k q pos0 d0 hpc harr hr0 hinc0 hconv0 hsub0 hd0
     exact ⟨n, P, s', by unfold flatValidateBodyArmBound; omega, hrun, hpc', hpre',
       hdisj, hreason, hmem, hnext, hinc'⟩
@@ -7667,7 +7747,7 @@ private theorem n8u_hex4_chain_none
     cases hd1 : hexDigit d1 with
     | none =>
       obtain ⟨n1, P1, s1, hn1, hrun1, hpc1, hpre1, hdisj, hreason, hmem1, hnext1,
-        hinc1⟩ :=
+        hinc1, _, _, _, _⟩ :=
         n8u_sink_of_fail1 s0.env s0 P0 cx0 (BitVec.ofNat 32 d0.toNat) a k q pos0 d1
           hpc0 hpre0 hinc0' hcvi0 harr0 hread1' hi0 hcv0 hsb0 hd1
       have hrun1' : ∀ j, runFuel flatValidateCalls (n1 + j) flatValidateBodyBody s0
@@ -7690,7 +7770,7 @@ private theorem n8u_hex4_chain_none
       cases hd2 : hexDigit d2 with
       | none =>
         obtain ⟨n2, P2, s2, hn2, hrun2, hpc2, hpre2, hdisj, hreason, hmem2, hnext2,
-          hinc2⟩ :=
+          hinc2, _, _, _, _⟩ :=
           n8u_sink_of_fail2 s1.env s1 P1 cx1 (BitVec.ofNat 32 d1.toNat) a k q pos0 d2
             hpc1 hpre1 hinc1' hcv1 harr1 hread2' hi1 hcv1' hsb1 hd2
         have hrun1' : ∀ j, runFuel flatValidateCalls (n1 + j) flatValidateBodyBody s0
@@ -7717,7 +7797,7 @@ private theorem n8u_hex4_chain_none
           rw [hmem2, hmem1, hmem0]; exact hr3
         have hd3none : hexDigit d3 = none := n8u_hex4_none_first hnone hd0 hd1 hd2
         obtain ⟨n3, P3, s3, hn3, hrun3, hpc3, hpre3, hdisj, hreason, hmem3, hnext3,
-          hinc3⟩ :=
+          hinc3, _, _, _, _⟩ :=
           n8u_sink_of_fail3 s2.env s2 P2 cx2 a k q pos0 d2 d3 v0 v1
             hpc2 hpre2 hinc2' hcv2 hsubi2 hsub1_2 harr2 hread3' hi2 hcv2' hsb2 hd3none
         have hrun1' : ∀ j, runFuel flatValidateCalls (n1 + j) flatValidateBodyBody s0
@@ -15974,5 +16054,1284 @@ theorem flatValidateBody_exec_noncharacter
  Quot.sound] -/
 #guard_msgs in
 #print axioms flatValidateBody_exec_noncharacter
+
+
+/-! ### The unknown-escape refusal -/
+
+private theorem n8_evalICmp_slt_zero_of {w : Nat} {x a : BitVec w}
+    (h : BitVec.slt x a = false) : evalICmp .slt x a = (0 : BitVec 1) := by
+  rw [BitVec.slt_eq_decide] at h
+  have h' : ¬ (x.toInt < a.toInt) := of_decide_eq_false h
+  have hle : a.toInt ≤ x.toInt := not_lt.mp h'
+  simp [evalICmp, BitVec.slt_eq_decide, not_lt.mpr hle]
+
+private theorem n8_evalICmp_slt_one_of {w : Nat} {x a : BitVec w}
+    (h : BitVec.slt x a = true) : evalICmp .slt x a = (1 : BitVec 1) := by
+  rw [BitVec.slt_eq_decide] at h
+  have h' : x.toInt < a.toInt := of_decide_eq_true h
+  simp [evalICmp, BitVec.slt_eq_decide, h']
+
+private theorem n8_evalICmp_eq_zero_of {w : Nat} {x a : BitVec w}
+    (h : ¬ x = a) : evalICmp .eq x a = (0 : BitVec 1) := by
+  simp [evalICmp, h]
+
+/-! ## P36 — the refusal walk to `cleanup134.sink.split` -/
+
+set_option maxRecDepth 100000 in
+private theorem n8_chain_to_sink {c1 : UInt8} (t : State)
+    (hpc : t.pc = "NodeBlock27")
+    (h3 : lookupName t.env "%3" = some (.int 8 (BitVec.ofNat 8 c1.toNat)))
+    (hsimple : simpleEscape c1 = none) (hnotu : c1 ≠ 0x75) :
+    ∃ (n : Nat) (s' : State) (L : String), n ≤ 5 ∧
+      (∀ j, runFuel flatValidateCalls (n + j) flatValidateBodyBody t
+        = runFuel flatValidateCalls j flatValidateBodyBody s') ∧
+      s'.pc = "cleanup134.sink.split" ∧ s'.pre = some L ∧
+      L ∈ ["LeafBlock", "LeafBlock1", "LeafBlock3", "LeafBlock5", "LeafBlock11",
+            "LeafBlock13", "LeafBlock17", "LeafBlock19"] ∧
+      s'.mem = t.mem ∧ s'.next = t.next ∧
+      lookupName s'.env "%inc" = lookupName t.env "%inc" ∧
+      lookupName s'.env "%conv" = lookupName t.env "%conv" ∧
+      lookupName s'.env "%sub" = lookupName t.env "%sub" ∧
+      lookupName s'.env "%arrayidx3" = lookupName t.env "%arrayidx3" ∧
+      lookupName s'.env "%xj" = lookupName t.env "%xj" ∧
+      lookupName s'.env "%reason" = lookupName t.env "%reason" ∧
+      lookupName s'.env "%off" = lookupName t.env "%off" ∧
+      lookupName s'.env "%lo" = lookupName t.env "%lo" ∧
+      lookupName s'.env "%nxp" = lookupName t.env "%nxp" ∧
+      lookupName s'.env "%p" = lookupName t.env "%p" ∧
+      lookupName s'.env "%xp" = lookupName t.env "%xp" ∧
+      lookupName s'.env "%pos0" = lookupName t.env "%pos0" ∧
+      lookupName s'.env "%add" = lookupName t.env "%add" := by
+  -- the eight simple escapes are excluded by `hsimple`
+  have hne22 : c1 ≠ 0x22 := by
+    intro hc; rw [hc] at hsimple; exact absurd hsimple (by decide)
+  have hne5c : c1 ≠ 0x5C := by
+    intro hc; rw [hc] at hsimple; exact absurd hsimple (by decide)
+  have hne2f : c1 ≠ 0x2F := by
+    intro hc; rw [hc] at hsimple; exact absurd hsimple (by decide)
+  have hne62 : c1 ≠ 0x62 := by
+    intro hc; rw [hc] at hsimple; exact absurd hsimple (by decide)
+  have hne66 : c1 ≠ 0x66 := by
+    intro hc; rw [hc] at hsimple; exact absurd hsimple (by decide)
+  have hne6e : c1 ≠ 0x6E := by
+    intro hc; rw [hc] at hsimple; exact absurd hsimple (by decide)
+  have hne72 : c1 ≠ 0x72 := by
+    intro hc; rw [hc] at hsimple; exact absurd hsimple (by decide)
+  have hne74 : c1 ≠ 0x74 := by
+    intro hc; rw [hc] at hsimple; exact absurd hsimple (by decide)
+  -- a `BitVec` equality at the switch value reads back as a byte equality
+  have hbitOf : ∀ (b : UInt8),
+      BitVec.ofNat 8 c1.toNat = BitVec.ofNat 8 b.toNat → c1 = b := by
+    intro b hb
+    apply UInt8.toNat_inj.mp
+    have h := congrArg BitVec.toNat hb
+    simp only [BitVec.toNat_ofNat] at h
+    have h1 : c1.toNat < 2 ^ 8 := by simpa using c1.toBitVec.isLt
+    have h2 : b.toNat < 2 ^ 8 := by simpa using b.toBitVec.isLt
+    rw [Nat.mod_eq_of_lt h1, Nat.mod_eq_of_lt h2] at h
+    exact h
+  -- `NodeBlock27`
+  cases hP28 : BitVec.slt (BitVec.ofNat 8 c1.toNat) 0x66#8
+  · -- false: `NodeBlock25`
+    let t1 : State := n8_jmp t "%Pivot28" 0 "NodeBlock25" "NodeBlock27"
+    have hs1 : step flatValidateCalls flatValidateBodyBody t = .jump t1 :=
+      n8_chainStep_zero (t := t) (name := "NodeBlock27") (dd := "%Pivot28") (src := "%3")
+        (tgt1 := "NodeBlock9") (tgt2 := "NodeBlock25") (w := 8) (pred := .slt)
+        (kk := 0x66#8) (v := (BitVec.ofNat 8 c1.toNat)) (hpc := hpc)
+        (hfind := JsonTapeValidateIR.flatValidateBody_findBlock_NodeBlock27)
+        (hinstrs := by rfl) (hterm := by rfl) (hval := h3)
+        (hbit := n8_evalICmp_slt_zero_of hP28)
+    have h3_1 : lookupName t1.env "%3" = some (.int 8 (BitVec.ofNat 8 c1.toNat)) := by
+      simp only [t1, n8_jmp]
+      rw [lookupName_cons_ne _ _ (by decide)]
+      exact h3
+    have hpc1 : t1.pc = "NodeBlock25" := rfl
+    cases hP26 : BitVec.slt (BitVec.ofNat 8 c1.toNat) 0x72#8
+    · -- false: `NodeBlock23`
+      let t2 : State := n8_jmp t1 "%Pivot26" 0 "NodeBlock23" "NodeBlock25"
+      have hs2 : step flatValidateCalls flatValidateBodyBody t1 = .jump t2 :=
+        n8_chainStep_zero (t := t1) (name := "NodeBlock25") (dd := "%Pivot26") (src := "%3")
+          (tgt1 := "NodeBlock15") (tgt2 := "NodeBlock23") (w := 8) (pred := .slt)
+          (kk := 0x72#8) (v := (BitVec.ofNat 8 c1.toNat)) (hpc := hpc1)
+          (hfind := JsonTapeValidateIR.flatValidateBody_findBlock_NodeBlock25)
+          (hinstrs := by rfl) (hterm := by rfl) (hval := h3_1)
+          (hbit := n8_evalICmp_slt_zero_of hP26)
+      have h3_2 : lookupName t2.env "%3" = some (.int 8 (BitVec.ofNat 8 c1.toNat)) := by
+        simp only [t2, t1, n8_jmp]
+        repeat rw [lookupName_cons_ne _ _ (by decide)]
+        exact h3
+      have hpc2 : t2.pc = "NodeBlock23" := rfl
+      cases hP24 : BitVec.slt (BitVec.ofNat 8 c1.toNat) 0x74#8
+      · -- false: `NodeBlock21`
+        let t3 : State := n8_jmp t2 "%Pivot24" 0 "NodeBlock21" "NodeBlock23"
+        have hs3 : step flatValidateCalls flatValidateBodyBody t2 = .jump t3 :=
+          n8_chainStep_zero (t := t2) (name := "NodeBlock23") (dd := "%Pivot24") (src := "%3")
+            (tgt1 := "LeafBlock17") (tgt2 := "NodeBlock21") (w := 8) (pred := .slt)
+            (kk := 0x74#8) (v := (BitVec.ofNat 8 c1.toNat)) (hpc := hpc2)
+            (hfind := JsonTapeValidateIR.flatValidateBody_findBlock_NodeBlock23)
+            (hinstrs := by rfl) (hterm := by rfl) (hval := h3_2)
+            (hbit := n8_evalICmp_slt_zero_of hP24)
+        have h3_3 : lookupName t3.env "%3" = some (.int 8 (BitVec.ofNat 8 c1.toNat)) := by
+          simp only [t3, t2, t1, n8_jmp]
+          repeat rw [lookupName_cons_ne _ _ (by decide)]
+          exact h3
+        have hpc3 : t3.pc = "NodeBlock21" := rfl
+        cases hP22 : BitVec.slt (BitVec.ofNat 8 c1.toNat) 0x75#8
+        · -- false: `LeafBlock19`, then the false equality is the sink
+          let t4 : State := n8_jmp t3 "%Pivot22" 0 "LeafBlock19" "NodeBlock21"
+          have hs4 : step flatValidateCalls flatValidateBodyBody t3 = .jump t4 :=
+            n8_chainStep_zero (t := t3) (name := "NodeBlock21") (dd := "%Pivot22") (src := "%3")
+              (tgt1 := "cleanup131") (tgt2 := "LeafBlock19") (w := 8) (pred := .slt)
+              (kk := 0x75#8) (v := (BitVec.ofNat 8 c1.toNat)) (hpc := hpc3)
+              (hfind := JsonTapeValidateIR.flatValidateBody_findBlock_NodeBlock21)
+              (hinstrs := by rfl) (hterm := by rfl) (hval := h3_3)
+              (hbit := n8_evalICmp_slt_zero_of hP22)
+          have h3_4 : lookupName t4.env "%3" = some (.int 8 (BitVec.ofNat 8 c1.toNat)) := by
+            simp only [t4, t3, t2, t1, n8_jmp]
+            repeat rw [lookupName_cons_ne _ _ (by decide)]
+            exact h3
+          have hpc4 : t4.pc = "LeafBlock19" := rfl
+          by_cases hE : BitVec.ofNat 8 c1.toNat = 0x75#8
+          · exact absurd (hbitOf 0x75 (by simpa using hE)) hnotu
+          · let t5 : State := n8_jmp t4 "%SwitchLeaf20" 0 "cleanup134.sink.split" "LeafBlock19"
+            have hs5 : step flatValidateCalls flatValidateBodyBody t4 = .jump t5 :=
+              n8_chainStep_zero (t := t4) (name := "LeafBlock19") (dd := "%SwitchLeaf20")
+                (src := "%3") (tgt1 := "lor.lhs.false47") (tgt2 := "cleanup134.sink.split")
+                (w := 8) (pred := .eq) (kk := 0x75#8) (v := (BitVec.ofNat 8 c1.toNat))
+                (hpc := hpc4)
+                (hfind := JsonTapeValidateIR.flatValidateBody_findBlock_LeafBlock19)
+                (hinstrs := by rfl) (hterm := by rfl) (hval := h3_4)
+                (hbit := n8_evalICmp_eq_zero_of hE)
+            refine ⟨5, t5, "LeafBlock19", by omega, ?_, rfl, rfl, by decide, rfl, rfl,
+              ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+            · intro j
+              rw [show 5 + j = (4 + j) + 1 from by omega, n8_runFuel_jump_succ hs1]
+              rw [show 4 + j = (3 + j) + 1 from by omega, n8_runFuel_jump_succ hs2]
+              rw [show 3 + j = (2 + j) + 1 from by omega, n8_runFuel_jump_succ hs3]
+              rw [show 2 + j = (1 + j) + 1 from by omega, n8_runFuel_jump_succ hs4]
+              rw [show 1 + j = j + 1 from by omega, n8_runFuel_jump_succ hs5]
+            all_goals
+              (simp only [t5, t4, t3, t2, t1, n8_jmp]
+               repeat rw [lookupName_cons_ne _ _ (by decide)] <;> rfl)
+        · -- true: `NodeBlock21` tests `%Pivot22`, so `c1 = 0x74`; contradiction
+          have hzero : ¬ (BitVec.ofNat 8 c1.toNat).toInt < (0x74#8 : BitVec 8).toInt := by
+            have h := hP24
+            rw [BitVec.slt_eq_decide] at h
+            exact of_decide_eq_false h
+          have hone : (BitVec.ofNat 8 c1.toNat).toInt < (0x75#8 : BitVec 8).toInt := by
+            have h := hP22
+            rw [BitVec.slt_eq_decide] at h
+            exact of_decide_eq_true h
+          have hk74 : (0x74#8 : BitVec 8).toInt = 116 := by decide
+          have hk75 : (0x75#8 : BitVec 8).toInt = 117 := by decide
+          rw [hk74] at hzero
+          rw [hk75] at hone
+          have hv : BitVec.ofNat 8 c1.toNat = 0x74#8 := by
+            apply BitVec.toInt_inj.mp
+            rw [hk74]
+            omega
+          exact absurd (hbitOf 0x74 (by simpa using hv)) hne74
+      · -- true: `LeafBlock17`
+        let t3 : State := n8_jmp t2 "%Pivot24" 1 "LeafBlock17" "NodeBlock23"
+        have hs3 : step flatValidateCalls flatValidateBodyBody t2 = .jump t3 :=
+          n8_chainStep_one (t := t2) (name := "NodeBlock23") (dd := "%Pivot24") (src := "%3")
+            (tgt1 := "LeafBlock17") (tgt2 := "NodeBlock21") (w := 8) (pred := .slt)
+            (kk := 0x74#8) (v := (BitVec.ofNat 8 c1.toNat)) (hpc := hpc2)
+            (hfind := JsonTapeValidateIR.flatValidateBody_findBlock_NodeBlock23)
+            (hinstrs := by rfl) (hterm := by rfl) (hval := h3_2)
+            (hbit := n8_evalICmp_slt_one_of hP24)
+        have h3_3 : lookupName t3.env "%3" = some (.int 8 (BitVec.ofNat 8 c1.toNat)) := by
+          simp only [t3, t2, t1, n8_jmp]
+          repeat rw [lookupName_cons_ne _ _ (by decide)]
+          exact h3
+        have hpc3 : t3.pc = "LeafBlock17" := rfl
+        by_cases hE : BitVec.ofNat 8 c1.toNat = 0x72#8
+        · exact absurd (hbitOf 0x72 (by simpa using hE)) hne72
+        · let t4 : State := n8_jmp t3 "%SwitchLeaf18" 0 "cleanup134.sink.split" "LeafBlock17"
+          have hs4 : step flatValidateCalls flatValidateBodyBody t3 = .jump t4 :=
+            n8_chainStep_zero (t := t3) (name := "LeafBlock17") (dd := "%SwitchLeaf18")
+              (src := "%3") (tgt1 := "cleanup131") (tgt2 := "cleanup134.sink.split")
+              (w := 8) (pred := .eq) (kk := 0x72#8) (v := (BitVec.ofNat 8 c1.toNat))
+              (hpc := hpc3)
+              (hfind := JsonTapeValidateIR.flatValidateBody_findBlock_LeafBlock17)
+              (hinstrs := by rfl) (hterm := by rfl) (hval := h3_3)
+              (hbit := n8_evalICmp_eq_zero_of hE)
+          refine ⟨4, t4, "LeafBlock17", by omega, ?_, rfl, rfl, by decide, rfl, rfl,
+            ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+          · intro j
+            rw [show 4 + j = (3 + j) + 1 from by omega, n8_runFuel_jump_succ hs1]
+            rw [show 3 + j = (2 + j) + 1 from by omega, n8_runFuel_jump_succ hs2]
+            rw [show 2 + j = (1 + j) + 1 from by omega, n8_runFuel_jump_succ hs3]
+            rw [show 1 + j = j + 1 from by omega, n8_runFuel_jump_succ hs4]
+          all_goals
+            (simp only [t4, t3, t2, t1, n8_jmp]
+             repeat rw [lookupName_cons_ne _ _ (by decide)] <;> rfl)
+    · -- true: `NodeBlock15`
+      let t2 : State := n8_jmp t1 "%Pivot26" 1 "NodeBlock15" "NodeBlock25"
+      have hs2 : step flatValidateCalls flatValidateBodyBody t1 = .jump t2 :=
+        n8_chainStep_one (t := t1) (name := "NodeBlock25") (dd := "%Pivot26") (src := "%3")
+          (tgt1 := "NodeBlock15") (tgt2 := "NodeBlock23") (w := 8) (pred := .slt)
+          (kk := 0x72#8) (v := (BitVec.ofNat 8 c1.toNat)) (hpc := hpc1)
+          (hfind := JsonTapeValidateIR.flatValidateBody_findBlock_NodeBlock25)
+          (hinstrs := by rfl) (hterm := by rfl) (hval := h3_1)
+          (hbit := n8_evalICmp_slt_one_of hP26)
+      have h3_2 : lookupName t2.env "%3" = some (.int 8 (BitVec.ofNat 8 c1.toNat)) := by
+        simp only [t2, t1, n8_jmp]
+        repeat rw [lookupName_cons_ne _ _ (by decide)]
+        exact h3
+      have hpc2 : t2.pc = "NodeBlock15" := rfl
+      cases hP16 : BitVec.slt (BitVec.ofNat 8 c1.toNat) 0x6E#8
+      · -- false: `LeafBlock13`
+        let t3 : State := n8_jmp t2 "%Pivot16" 0 "LeafBlock13" "NodeBlock15"
+        have hs3 : step flatValidateCalls flatValidateBodyBody t2 = .jump t3 :=
+          n8_chainStep_zero (t := t2) (name := "NodeBlock15") (dd := "%Pivot16") (src := "%3")
+            (tgt1 := "LeafBlock11") (tgt2 := "LeafBlock13") (w := 8) (pred := .slt)
+            (kk := 0x6E#8) (v := (BitVec.ofNat 8 c1.toNat)) (hpc := hpc2)
+            (hfind := JsonTapeValidateIR.flatValidateBody_findBlock_NodeBlock15)
+            (hinstrs := by rfl) (hterm := by rfl) (hval := h3_2)
+            (hbit := n8_evalICmp_slt_zero_of hP16)
+        have h3_3 : lookupName t3.env "%3" = some (.int 8 (BitVec.ofNat 8 c1.toNat)) := by
+          simp only [t3, t2, t1, n8_jmp]
+          repeat rw [lookupName_cons_ne _ _ (by decide)]
+          exact h3
+        have hpc3 : t3.pc = "LeafBlock13" := rfl
+        by_cases hE : BitVec.ofNat 8 c1.toNat = 0x6E#8
+        · exact absurd (hbitOf 0x6E (by simpa using hE)) hne6e
+        · let t4 : State := n8_jmp t3 "%SwitchLeaf14" 0 "cleanup134.sink.split" "LeafBlock13"
+          have hs4 : step flatValidateCalls flatValidateBodyBody t3 = .jump t4 :=
+            n8_chainStep_zero (t := t3) (name := "LeafBlock13") (dd := "%SwitchLeaf14")
+              (src := "%3") (tgt1 := "cleanup131") (tgt2 := "cleanup134.sink.split")
+              (w := 8) (pred := .eq) (kk := 0x6E#8) (v := (BitVec.ofNat 8 c1.toNat))
+              (hpc := hpc3)
+              (hfind := JsonTapeValidateIR.flatValidateBody_findBlock_LeafBlock13)
+              (hinstrs := by rfl) (hterm := by rfl) (hval := h3_3)
+              (hbit := n8_evalICmp_eq_zero_of hE)
+          refine ⟨4, t4, "LeafBlock13", by omega, ?_, rfl, rfl, by decide, rfl, rfl,
+            ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+          · intro j
+            rw [show 4 + j = (3 + j) + 1 from by omega, n8_runFuel_jump_succ hs1]
+            rw [show 3 + j = (2 + j) + 1 from by omega, n8_runFuel_jump_succ hs2]
+            rw [show 2 + j = (1 + j) + 1 from by omega, n8_runFuel_jump_succ hs3]
+            rw [show 1 + j = j + 1 from by omega, n8_runFuel_jump_succ hs4]
+          all_goals
+            (simp only [t4, t3, t2, t1, n8_jmp]
+             repeat rw [lookupName_cons_ne _ _ (by decide)] <;> rfl)
+      · -- true: `LeafBlock11`
+        let t3 : State := n8_jmp t2 "%Pivot16" 1 "LeafBlock11" "NodeBlock15"
+        have hs3 : step flatValidateCalls flatValidateBodyBody t2 = .jump t3 :=
+          n8_chainStep_one (t := t2) (name := "NodeBlock15") (dd := "%Pivot16") (src := "%3")
+            (tgt1 := "LeafBlock11") (tgt2 := "LeafBlock13") (w := 8) (pred := .slt)
+            (kk := 0x6E#8) (v := (BitVec.ofNat 8 c1.toNat)) (hpc := hpc2)
+            (hfind := JsonTapeValidateIR.flatValidateBody_findBlock_NodeBlock15)
+            (hinstrs := by rfl) (hterm := by rfl) (hval := h3_2)
+            (hbit := n8_evalICmp_slt_one_of hP16)
+        have h3_3 : lookupName t3.env "%3" = some (.int 8 (BitVec.ofNat 8 c1.toNat)) := by
+          simp only [t3, t2, t1, n8_jmp]
+          repeat rw [lookupName_cons_ne _ _ (by decide)]
+          exact h3
+        have hpc3 : t3.pc = "LeafBlock11" := rfl
+        by_cases hE : BitVec.ofNat 8 c1.toNat = 0x66#8
+        · exact absurd (hbitOf 0x66 (by simpa using hE)) hne66
+        · let t4 : State := n8_jmp t3 "%SwitchLeaf12" 0 "cleanup134.sink.split" "LeafBlock11"
+          have hs4 : step flatValidateCalls flatValidateBodyBody t3 = .jump t4 :=
+            n8_chainStep_zero (t := t3) (name := "LeafBlock11") (dd := "%SwitchLeaf12")
+              (src := "%3") (tgt1 := "cleanup131") (tgt2 := "cleanup134.sink.split")
+              (w := 8) (pred := .eq) (kk := 0x66#8) (v := (BitVec.ofNat 8 c1.toNat))
+              (hpc := hpc3)
+              (hfind := JsonTapeValidateIR.flatValidateBody_findBlock_LeafBlock11)
+              (hinstrs := by rfl) (hterm := by rfl) (hval := h3_3)
+              (hbit := n8_evalICmp_eq_zero_of hE)
+          refine ⟨4, t4, "LeafBlock11", by omega, ?_, rfl, rfl, by decide, rfl, rfl,
+            ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+          · intro j
+            rw [show 4 + j = (3 + j) + 1 from by omega, n8_runFuel_jump_succ hs1]
+            rw [show 3 + j = (2 + j) + 1 from by omega, n8_runFuel_jump_succ hs2]
+            rw [show 2 + j = (1 + j) + 1 from by omega, n8_runFuel_jump_succ hs3]
+            rw [show 1 + j = j + 1 from by omega, n8_runFuel_jump_succ hs4]
+          all_goals
+            (simp only [t4, t3, t2, t1, n8_jmp]
+             repeat rw [lookupName_cons_ne _ _ (by decide)] <;> rfl)
+  · -- true: `NodeBlock9`
+    let t1 : State := n8_jmp t "%Pivot28" 1 "NodeBlock9" "NodeBlock27"
+    have hs1 : step flatValidateCalls flatValidateBodyBody t = .jump t1 :=
+      n8_chainStep_one (t := t) (name := "NodeBlock27") (dd := "%Pivot28") (src := "%3")
+        (tgt1 := "NodeBlock9") (tgt2 := "NodeBlock25") (w := 8) (pred := .slt)
+        (kk := 0x66#8) (v := (BitVec.ofNat 8 c1.toNat)) (hpc := hpc)
+        (hfind := JsonTapeValidateIR.flatValidateBody_findBlock_NodeBlock27)
+        (hinstrs := by rfl) (hterm := by rfl) (hval := h3)
+        (hbit := n8_evalICmp_slt_one_of hP28)
+    have h3_1 : lookupName t1.env "%3" = some (.int 8 (BitVec.ofNat 8 c1.toNat)) := by
+      simp only [t1, n8_jmp]
+      rw [lookupName_cons_ne _ _ (by decide)]
+      exact h3
+    have hpc1 : t1.pc = "NodeBlock9" := rfl
+    cases hP10 : BitVec.slt (BitVec.ofNat 8 c1.toNat) 0x5C#8
+    · -- false: `NodeBlock7`
+      let t2 : State := n8_jmp t1 "%Pivot10" 0 "NodeBlock7" "NodeBlock9"
+      have hs2 : step flatValidateCalls flatValidateBodyBody t1 = .jump t2 :=
+        n8_chainStep_zero (t := t1) (name := "NodeBlock9") (dd := "%Pivot10") (src := "%3")
+          (tgt1 := "NodeBlock") (tgt2 := "NodeBlock7") (w := 8) (pred := .slt)
+          (kk := 0x5C#8) (v := (BitVec.ofNat 8 c1.toNat)) (hpc := hpc1)
+          (hfind := JsonTapeValidateIR.flatValidateBody_findBlock_NodeBlock9)
+          (hinstrs := by rfl) (hterm := by rfl) (hval := h3_1)
+          (hbit := n8_evalICmp_slt_zero_of hP10)
+      have h3_2 : lookupName t2.env "%3" = some (.int 8 (BitVec.ofNat 8 c1.toNat)) := by
+        simp only [t2, t1, n8_jmp]
+        repeat rw [lookupName_cons_ne _ _ (by decide)]
+        exact h3
+      have hpc2 : t2.pc = "NodeBlock7" := rfl
+      cases hP8 : BitVec.slt (BitVec.ofNat 8 c1.toNat) 0x62#8
+      · -- false: `LeafBlock5`
+        let t3 : State := n8_jmp t2 "%Pivot8" 0 "LeafBlock5" "NodeBlock7"
+        have hs3 : step flatValidateCalls flatValidateBodyBody t2 = .jump t3 :=
+          n8_chainStep_zero (t := t2) (name := "NodeBlock7") (dd := "%Pivot8") (src := "%3")
+            (tgt1 := "LeafBlock3") (tgt2 := "LeafBlock5") (w := 8) (pred := .slt)
+            (kk := 0x62#8) (v := (BitVec.ofNat 8 c1.toNat)) (hpc := hpc2)
+            (hfind := JsonTapeValidateIR.flatValidateBody_findBlock_NodeBlock7)
+            (hinstrs := by rfl) (hterm := by rfl) (hval := h3_2)
+            (hbit := n8_evalICmp_slt_zero_of hP8)
+        have h3_3 : lookupName t3.env "%3" = some (.int 8 (BitVec.ofNat 8 c1.toNat)) := by
+          simp only [t3, t2, t1, n8_jmp]
+          repeat rw [lookupName_cons_ne _ _ (by decide)]
+          exact h3
+        have hpc3 : t3.pc = "LeafBlock5" := rfl
+        by_cases hE : BitVec.ofNat 8 c1.toNat = 0x62#8
+        · exact absurd (hbitOf 0x62 (by simpa using hE)) hne62
+        · let t4 : State := n8_jmp t3 "%SwitchLeaf6" 0 "cleanup134.sink.split" "LeafBlock5"
+          have hs4 : step flatValidateCalls flatValidateBodyBody t3 = .jump t4 :=
+            n8_chainStep_zero (t := t3) (name := "LeafBlock5") (dd := "%SwitchLeaf6")
+              (src := "%3") (tgt1 := "cleanup131") (tgt2 := "cleanup134.sink.split")
+              (w := 8) (pred := .eq) (kk := 0x62#8) (v := (BitVec.ofNat 8 c1.toNat))
+              (hpc := hpc3)
+              (hfind := JsonTapeValidateIR.flatValidateBody_findBlock_LeafBlock5)
+              (hinstrs := by rfl) (hterm := by rfl) (hval := h3_3)
+              (hbit := n8_evalICmp_eq_zero_of hE)
+          refine ⟨4, t4, "LeafBlock5", by omega, ?_, rfl, rfl, by decide, rfl, rfl,
+            ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+          · intro j
+            rw [show 4 + j = (3 + j) + 1 from by omega, n8_runFuel_jump_succ hs1]
+            rw [show 3 + j = (2 + j) + 1 from by omega, n8_runFuel_jump_succ hs2]
+            rw [show 2 + j = (1 + j) + 1 from by omega, n8_runFuel_jump_succ hs3]
+            rw [show 1 + j = j + 1 from by omega, n8_runFuel_jump_succ hs4]
+          all_goals
+            (simp only [t4, t3, t2, t1, n8_jmp]
+             repeat rw [lookupName_cons_ne _ _ (by decide)] <;> rfl)
+      · -- true: `LeafBlock3`
+        let t3 : State := n8_jmp t2 "%Pivot8" 1 "LeafBlock3" "NodeBlock7"
+        have hs3 : step flatValidateCalls flatValidateBodyBody t2 = .jump t3 :=
+          n8_chainStep_one (t := t2) (name := "NodeBlock7") (dd := "%Pivot8") (src := "%3")
+            (tgt1 := "LeafBlock3") (tgt2 := "LeafBlock5") (w := 8) (pred := .slt)
+            (kk := 0x62#8) (v := (BitVec.ofNat 8 c1.toNat)) (hpc := hpc2)
+            (hfind := JsonTapeValidateIR.flatValidateBody_findBlock_NodeBlock7)
+            (hinstrs := by rfl) (hterm := by rfl) (hval := h3_2)
+            (hbit := n8_evalICmp_slt_one_of hP8)
+        have h3_3 : lookupName t3.env "%3" = some (.int 8 (BitVec.ofNat 8 c1.toNat)) := by
+          simp only [t3, t2, t1, n8_jmp]
+          repeat rw [lookupName_cons_ne _ _ (by decide)]
+          exact h3
+        have hpc3 : t3.pc = "LeafBlock3" := rfl
+        by_cases hE : BitVec.ofNat 8 c1.toNat = 0x5C#8
+        · exact absurd (hbitOf 0x5C (by simpa using hE)) hne5c
+        · let t4 : State := n8_jmp t3 "%SwitchLeaf4" 0 "cleanup134.sink.split" "LeafBlock3"
+          have hs4 : step flatValidateCalls flatValidateBodyBody t3 = .jump t4 :=
+            n8_chainStep_zero (t := t3) (name := "LeafBlock3") (dd := "%SwitchLeaf4")
+              (src := "%3") (tgt1 := "cleanup131") (tgt2 := "cleanup134.sink.split")
+              (w := 8) (pred := .eq) (kk := 0x5C#8) (v := (BitVec.ofNat 8 c1.toNat))
+              (hpc := hpc3)
+              (hfind := JsonTapeValidateIR.flatValidateBody_findBlock_LeafBlock3)
+              (hinstrs := by rfl) (hterm := by rfl) (hval := h3_3)
+              (hbit := n8_evalICmp_eq_zero_of hE)
+          refine ⟨4, t4, "LeafBlock3", by omega, ?_, rfl, rfl, by decide, rfl, rfl,
+            ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+          · intro j
+            rw [show 4 + j = (3 + j) + 1 from by omega, n8_runFuel_jump_succ hs1]
+            rw [show 3 + j = (2 + j) + 1 from by omega, n8_runFuel_jump_succ hs2]
+            rw [show 2 + j = (1 + j) + 1 from by omega, n8_runFuel_jump_succ hs3]
+            rw [show 1 + j = j + 1 from by omega, n8_runFuel_jump_succ hs4]
+          all_goals
+            (simp only [t4, t3, t2, t1, n8_jmp]
+             repeat rw [lookupName_cons_ne _ _ (by decide)] <;> rfl)
+    · -- true: `NodeBlock`
+      let t2 : State := n8_jmp t1 "%Pivot10" 1 "NodeBlock" "NodeBlock9"
+      have hs2 : step flatValidateCalls flatValidateBodyBody t1 = .jump t2 :=
+        n8_chainStep_one (t := t1) (name := "NodeBlock9") (dd := "%Pivot10") (src := "%3")
+          (tgt1 := "NodeBlock") (tgt2 := "NodeBlock7") (w := 8) (pred := .slt)
+          (kk := 0x5C#8) (v := (BitVec.ofNat 8 c1.toNat)) (hpc := hpc1)
+          (hfind := JsonTapeValidateIR.flatValidateBody_findBlock_NodeBlock9)
+          (hinstrs := by rfl) (hterm := by rfl) (hval := h3_1)
+          (hbit := n8_evalICmp_slt_one_of hP10)
+      have h3_2 : lookupName t2.env "%3" = some (.int 8 (BitVec.ofNat 8 c1.toNat)) := by
+        simp only [t2, t1, n8_jmp]
+        repeat rw [lookupName_cons_ne _ _ (by decide)]
+        exact h3
+      have hpc2 : t2.pc = "NodeBlock" := rfl
+      cases hPv : BitVec.slt (BitVec.ofNat 8 c1.toNat) 0x2F#8
+      · -- false: `LeafBlock1`
+        let t3 : State := n8_jmp t2 "%Pivot" 0 "LeafBlock1" "NodeBlock"
+        have hs3 : step flatValidateCalls flatValidateBodyBody t2 = .jump t3 :=
+          n8_chainStep_zero (t := t2) (name := "NodeBlock") (dd := "%Pivot") (src := "%3")
+            (tgt1 := "LeafBlock") (tgt2 := "LeafBlock1") (w := 8) (pred := .slt)
+            (kk := 0x2F#8) (v := (BitVec.ofNat 8 c1.toNat)) (hpc := hpc2)
+            (hfind := JsonTapeValidateIR.flatValidateBody_findBlock_NodeBlock)
+            (hinstrs := by rfl) (hterm := by rfl) (hval := h3_2)
+            (hbit := n8_evalICmp_slt_zero_of hPv)
+        have h3_3 : lookupName t3.env "%3" = some (.int 8 (BitVec.ofNat 8 c1.toNat)) := by
+          simp only [t3, t2, t1, n8_jmp]
+          repeat rw [lookupName_cons_ne _ _ (by decide)]
+          exact h3
+        have hpc3 : t3.pc = "LeafBlock1" := rfl
+        by_cases hE : BitVec.ofNat 8 c1.toNat = 0x2F#8
+        · exact absurd (hbitOf 0x2F (by simpa using hE)) hne2f
+        · let t4 : State := n8_jmp t3 "%SwitchLeaf2" 0 "cleanup134.sink.split" "LeafBlock1"
+          have hs4 : step flatValidateCalls flatValidateBodyBody t3 = .jump t4 :=
+            n8_chainStep_zero (t := t3) (name := "LeafBlock1") (dd := "%SwitchLeaf2")
+              (src := "%3") (tgt1 := "cleanup131") (tgt2 := "cleanup134.sink.split")
+              (w := 8) (pred := .eq) (kk := 0x2F#8) (v := (BitVec.ofNat 8 c1.toNat))
+              (hpc := hpc3)
+              (hfind := JsonTapeValidateIR.flatValidateBody_findBlock_LeafBlock1)
+              (hinstrs := by rfl) (hterm := by rfl) (hval := h3_3)
+              (hbit := n8_evalICmp_eq_zero_of hE)
+          refine ⟨4, t4, "LeafBlock1", by omega, ?_, rfl, rfl, by decide, rfl, rfl,
+            ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+          · intro j
+            rw [show 4 + j = (3 + j) + 1 from by omega, n8_runFuel_jump_succ hs1]
+            rw [show 3 + j = (2 + j) + 1 from by omega, n8_runFuel_jump_succ hs2]
+            rw [show 2 + j = (1 + j) + 1 from by omega, n8_runFuel_jump_succ hs3]
+            rw [show 1 + j = j + 1 from by omega, n8_runFuel_jump_succ hs4]
+          all_goals
+            (simp only [t4, t3, t2, t1, n8_jmp]
+             repeat rw [lookupName_cons_ne _ _ (by decide)] <;> rfl)
+      · -- true: `LeafBlock`
+        let t3 : State := n8_jmp t2 "%Pivot" 1 "LeafBlock" "NodeBlock"
+        have hs3 : step flatValidateCalls flatValidateBodyBody t2 = .jump t3 :=
+          n8_chainStep_one (t := t2) (name := "NodeBlock") (dd := "%Pivot") (src := "%3")
+            (tgt1 := "LeafBlock") (tgt2 := "LeafBlock1") (w := 8) (pred := .slt)
+            (kk := 0x2F#8) (v := (BitVec.ofNat 8 c1.toNat)) (hpc := hpc2)
+            (hfind := JsonTapeValidateIR.flatValidateBody_findBlock_NodeBlock)
+            (hinstrs := by rfl) (hterm := by rfl) (hval := h3_2)
+            (hbit := n8_evalICmp_slt_one_of hPv)
+        have h3_3 : lookupName t3.env "%3" = some (.int 8 (BitVec.ofNat 8 c1.toNat)) := by
+          simp only [t3, t2, t1, n8_jmp]
+          repeat rw [lookupName_cons_ne _ _ (by decide)]
+          exact h3
+        have hpc3 : t3.pc = "LeafBlock" := rfl
+        by_cases hE : BitVec.ofNat 8 c1.toNat = 0x22#8
+        · exact absurd (hbitOf 0x22 (by simpa using hE)) hne22
+        · let t4 : State := n8_jmp t3 "%SwitchLeaf" 0 "cleanup134.sink.split" "LeafBlock"
+          have hs4 : step flatValidateCalls flatValidateBodyBody t3 = .jump t4 :=
+            n8_chainStep_zero (t := t3) (name := "LeafBlock") (dd := "%SwitchLeaf")
+              (src := "%3") (tgt1 := "cleanup131") (tgt2 := "cleanup134.sink.split")
+              (w := 8) (pred := .eq) (kk := 0x22#8) (v := (BitVec.ofNat 8 c1.toNat))
+              (hpc := hpc3)
+              (hfind := JsonTapeValidateIR.flatValidateBody_findBlock_LeafBlock)
+              (hinstrs := by rfl) (hterm := by rfl) (hval := h3_3)
+              (hbit := n8_evalICmp_eq_zero_of hE)
+          refine ⟨4, t4, "LeafBlock", by omega, ?_, rfl, rfl, by decide, rfl, rfl,
+            ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+          · intro j
+            rw [show 4 + j = (3 + j) + 1 from by omega, n8_runFuel_jump_succ hs1]
+            rw [show 3 + j = (2 + j) + 1 from by omega, n8_runFuel_jump_succ hs2]
+            rw [show 2 + j = (1 + j) + 1 from by omega, n8_runFuel_jump_succ hs3]
+            rw [show 1 + j = j + 1 from by omega, n8_runFuel_jump_succ hs4]
+          all_goals
+            (simp only [t4, t3, t2, t1, n8_jmp]
+             repeat rw [lookupName_cons_ne _ _ (by decide)] <;> rfl)
+
+theorem flatValidateBody_exec_badEscape_unknown
+    {mem0 : Mem} {bs : List UInt8} {ps : List Nat}
+    {p xp xj reason off pos0 next sl k : Nat} {s : State}
+    (hhead : FlatValidateBodyHead mem0 bs ps p xp xj reason off pos0 next sl k s)
+    (hhyps : FlatValidateBodyArmHyps mem0 next bs ps p xp xj reason off pos0 k)
+    {q : Nat} {b c1 : UInt8} (hq : ps[k]? = some q) (hb : bs[q - pos0]? = some b)
+    (hctl : IsControlB b = false) (hc1 : bs[q - pos0 + 1]? = some c1)
+    (hnotu : c1 ≠ 0x75) (hsimple : simpleEscape c1 = none) :
+    ∃ (f : Nat) (M' : Mem), f ≤ 256 ∧
+      runFuel flatValidateCalls f flatValidateBodyBody s =
+        some (.ret (some (.int 32 0)) M') ∧
+      FlatValidateBodyExit mem0 next bs ps pos0 reason off xj k (.int 32 0) M' := by
+  have hhead' := hhead
+  have hhyps' := hhyps
+  obtain ⟨hpc, hmem, hnext, hpre, hadd, hxpv, hpv, hpos0v, hlenv, hnxpv, hxjv,
+    hreasonv, hoffv, hlov, hkle⟩ := hhead
+  obtain ⟨hbs0, hxp0, hpos, hlist, hwidth, hklt, hpos0lt, hpos0len, hpslt,
+    hnextlt, hxjn, hxjxp, hxjr, hxjo, hxjn2, hrep, hrexp, hreo, hren,
+    hofp, hofxp, hofn, hnp, hnxp2⟩ := hhyps
+  have hq32 : q < 2 ^ 32 := hwidth q (List.mem_of_getElem? hq)
+  have hq64 : q < 2 ^ 64 := by omega
+  have hbs64 : bs.length < 2 ^ 64 := by omega
+  have hpos0q : pos0 ≤ q := hpos q (List.mem_of_getElem? hq)
+  have hbsmem : readBytes s.mem p bs.length = some bs := by
+    rw [hmem, n8_readBytes_writeBytes_apart (m := mem0) (ws := wordBytes 4 sl)
+      (n := bs.length) (addr := p) (start := next)
+      (h := by simpa [wordBytes, natToBytes_length] using hnp)]
+    exact hbs0
+  obtain ⟨t, hrun3, htpc, htmem, htnext, ht2, hta3, htsub, htconv, htinc, htp,
+    htxp, htxj, htreason, htoff, htlo, htpos0, htlen, htadd, htnxp⟩ :=
+    n8_prefix_to_lor hhead' hhyps' hq hb hctl
+  obtain ⟨sa, hstepa, hsapc, hsapre, hsamem, hsanext, hsaenv⟩ :=
+    n8_lorLhsFalse_step (bs := bs) (pos0 := pos0) (q := q) t htpc htsub htlen
+      hq32 hbs64 hc1
+  have hp_a : lookupName sa.env "%p" = some (.ptr p) := by
+    rw [hsaenv, n8_lookupName_append_of_not_mem _ _ _ (by simp)]
+    exact htp
+  have hadd13_a : lookupName sa.env "%add13"
+      = some (.int 64 (BitVec.ofNat 64 (q - pos0 + 1))) := by
+    rw [hsaenv]
+    simp only [List.cons_append, List.nil_append]
+    rw [lookupName_cons_ne _ _ (by decide)]
+    rw [lookupName_cons_self]
+  have hbytes_a : readBytes sa.mem p bs.length = some bs := by
+    rw [hsamem, htmem]
+    exact hbsmem
+  obtain ⟨sb, hstepb, hsbpc, hsbpre, hsbmem, hsbnext, hsbenv⟩ :=
+    n8_ifEnd17_step (bs := bs) (p := p) (pos0 := pos0) (q := q) sa hsapc hp_a
+      hadd13_a hbytes_a hq32 hc1
+  have h3_b : lookupName sb.env "%3" = some (.int 8 (BitVec.ofNat 8 c1.toNat)) := by
+    rw [hsbenv]
+    simp only [List.cons_append, List.nil_append, lookupName_cons_self]
+  have hv_inc_b : lookupName sb.env "%inc"
+      = some (.int 64 (BitVec.ofNat 64 (k + 1))) := by
+    rw [hsbenv, hsaenv]
+    rw [n8_lookupName_append_of_not_mem _ _ _ (by simp)]
+    rw [n8_lookupName_append_of_not_mem _ _ _ (by simp)]
+    exact htinc
+  have hv_conv_b : lookupName sb.env "%conv" = some (.int 64 (BitVec.ofNat 64 q)) := by
+    rw [hsbenv, hsaenv]
+    rw [n8_lookupName_append_of_not_mem _ _ _ (by simp)]
+    rw [n8_lookupName_append_of_not_mem _ _ _ (by simp)]
+    exact htconv
+  have hv_sub_b : lookupName sb.env "%sub"
+      = some (.int 64 (BitVec.ofNat 64 (q - pos0))) := by
+    rw [hsbenv, hsaenv]
+    rw [n8_lookupName_append_of_not_mem _ _ _ (by simp)]
+    rw [n8_lookupName_append_of_not_mem _ _ _ (by simp)]
+    exact htsub
+  have hv_a3_b : lookupName sb.env "%arrayidx3" = some (.ptr (p + (q - pos0))) := by
+    rw [hsbenv, hsaenv]
+    rw [n8_lookupName_append_of_not_mem _ _ _ (by simp)]
+    rw [n8_lookupName_append_of_not_mem _ _ _ (by simp)]
+    exact hta3
+  have hv_xj_b : lookupName sb.env "%xj" = some (.ptr xj) := by
+    rw [hsbenv, hsaenv]
+    rw [n8_lookupName_append_of_not_mem _ _ _ (by simp)]
+    rw [n8_lookupName_append_of_not_mem _ _ _ (by simp)]
+    exact htxj
+  have hv_reason_b : lookupName sb.env "%reason" = some (.ptr reason) := by
+    rw [hsbenv, hsaenv]
+    rw [n8_lookupName_append_of_not_mem _ _ _ (by simp)]
+    rw [n8_lookupName_append_of_not_mem _ _ _ (by simp)]
+    exact htreason
+  have hv_off_b : lookupName sb.env "%off" = some (.ptr off) := by
+    rw [hsbenv, hsaenv]
+    rw [n8_lookupName_append_of_not_mem _ _ _ (by simp)]
+    rw [n8_lookupName_append_of_not_mem _ _ _ (by simp)]
+    exact htoff
+  obtain ⟨n, s3, L, hn, hrun_chain, hpc3, hpre3, hL, hmem3, hnext3,
+    hinc3eq, hconv3eq, hsub3eq, ha3_3eq, hxj3eq, hreason3eq, hoff3eq, hlo3eq,
+    hnxp3eq, hp3eq, hxp3eq, hpos03eq, hadd3eq⟩ :=
+    n8_chain_to_sink (c1 := c1) sb hsbpc h3_b hsimple hnotu
+  have hinc3 : lookupName s3.env "%inc"
+      = some (.int 64 (BitVec.ofNat 64 (k + 1))) := by
+    rw [hinc3eq]; exact hv_inc_b
+  have hconv3 : lookupName s3.env "%conv" = some (.int 64 (BitVec.ofNat 64 q)) := by
+    rw [hconv3eq]; exact hv_conv_b
+  have hreason3 : lookupName s3.env "%reason" = some (.ptr reason) := by
+    rw [hreason3eq]; exact hv_reason_b
+  have hoff3 : lookupName s3.env "%off" = some (.ptr off) := by
+    rw [hoff3eq]; exact hv_off_b
+  have hxj3 : lookupName s3.env "%xj" = some (.ptr xj) := by
+    rw [hxj3eq]; exact hv_xj_b
+  have hincR : phiIncoming L
+      [("if.end95.thread232", (Operand.imm (Const.int 32 0x00000008#32))),
+       ("if.end", (Operand.imm (Const.int 32 0x00000009#32))),
+       ("lor.lhs.false", (Operand.imm (Const.int 32 0x00000006#32))),
+       ("if.end8", (Operand.imm (Const.int 32 0x00000006#32))),
+       ("lor.lhs.false47", (Operand.imm (Const.int 32 0x00000006#32))),
+       ("if.else17.3.i", (Operand.imm (Const.int 32 0x00000006#32))),
+       ("if.else17.2.i", (Operand.imm (Const.int 32 0x00000006#32))),
+       ("if.else17.1.i", (Operand.imm (Const.int 32 0x00000006#32))),
+       ("if.else17.i", (Operand.imm (Const.int 32 0x00000006#32))),
+       ("if.then61", (Operand.imm (Const.int 32 0x00000008#32))),
+       ("land.lhs.true65", (Operand.imm (Const.int 32 0x00000008#32))),
+       ("land.lhs.true71", (Operand.imm (Const.int 32 0x00000008#32))),
+       ("LeafBlock31", (Operand.imm (Const.int 32 0x00000008#32))),
+       ("if.end106", (Operand.imm (Const.int 32 0x00000010#32))),
+       ("LeafBlock", (Operand.imm (Const.int 32 0x00000006#32))),
+       ("LeafBlock1", (Operand.imm (Const.int 32 0x00000006#32))),
+       ("LeafBlock3", (Operand.imm (Const.int 32 0x00000006#32))),
+       ("LeafBlock5", (Operand.imm (Const.int 32 0x00000006#32))),
+       ("LeafBlock11", (Operand.imm (Const.int 32 0x00000006#32))),
+       ("LeafBlock13", (Operand.imm (Const.int 32 0x00000006#32))),
+       ("LeafBlock17", (Operand.imm (Const.int 32 0x00000006#32))),
+       ("LeafBlock19", (Operand.imm (Const.int 32 0x00000006#32)))]
+      = some (.imm (.int 32 (0x00000006#32))) := by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hL
+    rcases hL with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+  have hincC : phiIncoming L
+      [("if.end95.thread232", (Operand.reg "%inc")),
+       ("if.end", (Operand.reg "%inc")),
+       ("lor.lhs.false", (Operand.reg "%inc")),
+       ("if.end8", (Operand.reg "%inc")),
+       ("lor.lhs.false47", (Operand.reg "%inc")),
+       ("if.else17.3.i", (Operand.reg "%inc")),
+       ("if.else17.2.i", (Operand.reg "%inc")),
+       ("if.else17.1.i", (Operand.reg "%inc")),
+       ("if.else17.i", (Operand.reg "%inc")),
+       ("if.then61", (Operand.reg "%inc")),
+       ("land.lhs.true65", (Operand.reg "%inc")),
+       ("land.lhs.true71", (Operand.reg "%inc")),
+       ("LeafBlock31", (Operand.reg "%inc")),
+       ("if.end106", (Operand.reg "%k.3")),
+       ("LeafBlock", (Operand.reg "%inc")),
+       ("LeafBlock1", (Operand.reg "%inc")),
+       ("LeafBlock3", (Operand.reg "%inc")),
+       ("LeafBlock5", (Operand.reg "%inc")),
+       ("LeafBlock11", (Operand.reg "%inc")),
+       ("LeafBlock13", (Operand.reg "%inc")),
+       ("LeafBlock17", (Operand.reg "%inc")),
+       ("LeafBlock19", (Operand.reg "%inc"))]
+      = some (.reg "%inc") := by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hL
+    rcases hL with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+  have hop : evalOperand (n8uStateAt s3.env s3) (.reg "%inc")
+      = some (.int 64 (BitVec.ofNat 64 (k + 1))) :=
+    n8u_evalOperand_reg_of s3.env s3 "%inc" (.int 64 (BitVec.ofNat 64 (k + 1))) hinc3
+  have hs3self : n8uStateAt s3.env s3 = s3 := n8uStateAt_self s3
+  obtain ⟨s4, hstep4', hs4pc, hs4pre, hs4mem, hs4next, hs4env⟩ :=
+    n8u_sink_split_step (env := s3.env) (s := s3) (P := L)
+      (rw := (0x00000006#32)) (op := .reg "%inc") (cur := BitVec.ofNat 64 (k + 1))
+      (q := q) (reason := reason) (off := off)
+      hpc3 hpre3 hincR hincC hop hq64 hconv3 hreason3 hoff3
+  have hstep4 : step flatValidateCalls flatValidateBodyBody s3 = .jump s4 := by
+    simpa only [hs3self] using hstep4'
+  have hxj4 : lookupName s4.env "%xj" = some (.ptr xj) := by
+    rw [hs4env]
+    simp only [List.cons_append, List.nil_append]
+    repeat rw [lookupName_cons_ne _ _ (by decide)]
+    exact hxj3
+  have hinc4 : lookupName s4.env "%inc.lcssa288.sink.ph"
+      = some (.int 64 (BitVec.ofNat 64 (k + 1))) := by
+    rw [hs4env]
+    simp only [List.cons_append, List.nil_append, lookupName_cons_self]
+  obtain ⟨s5, hstep5', hs5mem⟩ :=
+    n8u_cleanup134_step (env := s4.env) (s := s4) (j := k + 1) (xj := xj)
+      hs4pc hs4pre hinc4 hxj4 (by omega)
+  have hs4self : n8uStateAt s4.env s4 = s4 := n8uStateAt_self s4
+  have hstep5 : step flatValidateCalls flatValidateBodyBody s4 =
+      .ret (some (.int 32 0)) s5 := by
+    simpa only [hs4self] using hstep5'
+  let M' : Mem := writeBytes (writeBytes (writeBytes s.mem reason (natToBytes 6 4)) off
+    (natToBytes q 8)) xj (wordBytes 8 (k + 1))
+  have hM' : M' = writeBytes (writeBytes (writeBytes s.mem reason (natToBytes 6 4)) off
+      (natToBytes q 8)) xj (wordBytes 8 (k + 1)) := rfl
+  have hs5memM : s5.mem = M' := by
+    rw [hM']
+    rw [hs5mem, hs4mem, hmem3, hsbmem, hsamem, htmem]
+    simp only [show (0x00000006#32).toNat = 6 from by decide]
+  have h1 : ∀ j, runFuel flatValidateCalls (1 + j) flatValidateBodyBody t
+      = runFuel flatValidateCalls j flatValidateBodyBody sa := by
+    intro j
+    rw [show 1 + j = j + 1 from by omega, n8_runFuel_jump_succ hstepa j]
+  have h2 : ∀ j, runFuel flatValidateCalls (1 + j) flatValidateBodyBody sa
+      = runFuel flatValidateCalls j flatValidateBodyBody sb := by
+    intro j
+    rw [show 1 + j = j + 1 from by omega, n8_runFuel_jump_succ hstepb j]
+  have hr1 := n8u_prefix_trans hrun3 h1
+  have hr2 := n8u_prefix_trans hr1 h2
+  have hmain := n8u_prefix_trans hr2 hrun_chain
+  have hrun : runFuel flatValidateCalls (7 + n) flatValidateBodyBody s =
+      some (.ret (some (.int 32 0)) M') := by
+    rw [show 7 + n = (3 + 1 + 1 + n) + 2 from by omega]
+    rw [hmain 2]
+    rw [show 2 = 1 + 1 from by omega, n8_runFuel_jump_succ hstep4]
+    simpa only [hs5memM] using hex_runFuel_ret_one hstep5
+  have hlen : ¬ bs.length ≤ q - pos0 := by
+    have := lt_length_of_getElem?_eq_some hb
+    omega
+  have hesc : escapeAtCp bs (q - pos0) = none := by
+    simp [escapeAtCp, hc1, hsimple, hnotu]
+  have hres : validatePositions bs ((ps.drop k).map (fun q => q - pos0))
+      = .refuse (.badEscape (q - pos0)) := by
+    rw [drop_map_eq_cons hq]
+    simp [validatePositions, hlen, hb, hctl, hesc]
+  have hcurs : (validateCursor bs ((ps.drop k).map (fun q => q - pos0))).2 = 1 := by
+    rw [drop_map_eq_cons hq]
+    simp [validateCursor, hlen, hb, hctl, hesc]
+  refine ⟨7 + n, M', by omega, hrun, ?_⟩
+  refine FlatValidateBodyExit.badEscape M' (q - pos0) hres ?_ ?_ ?_ ?_
+  · rw [show (wordBytes 8
+        (k + (validateCursor bs ((ps.drop k).map (fun q => q - pos0))).2))
+        = wordBytes 8 (k + 1) from by rw [hcurs]]
+    rw [hM']
+    simpa only [wordBytes, natToBytes_length] using
+      readBytes_writeBytes_same
+        (writeBytes (writeBytes s.mem reason (natToBytes 6 4)) off (natToBytes q 8))
+        (wordBytes 8 (k + 1)) (addr := xj)
+  · rw [hM']
+    rw [n8_readBytes_writeBytes_apart
+        (m := writeBytes (writeBytes s.mem reason (natToBytes 6 4)) off (natToBytes q 8))
+        (ws := wordBytes 8 (k + 1)) (n := 4) (addr := reason) (start := xj)
+        (h := by simpa [wordBytes, natToBytes_length] using hxjr)]
+    rw [n8_readBytes_writeBytes_apart (m := writeBytes s.mem reason (natToBytes 6 4))
+        (ws := natToBytes q 8) (n := 4) (addr := reason) (start := off)
+        (h := by
+          have h' : RegionsApart off 8 reason 4 := by
+            rcases hreo with h | h
+            · exact Or.inr h
+            · exact Or.inl h
+          simpa only [natToBytes_length] using h')]
+    simpa only [natToBytes_length] using
+      readBytes_writeBytes_same s.mem (natToBytes 6 4) (addr := reason)
+  · rw [hM']
+    rw [n8_readBytes_writeBytes_apart
+        (m := writeBytes (writeBytes s.mem reason (natToBytes 6 4)) off (natToBytes q 8))
+        (ws := wordBytes 8 (k + 1)) (n := 8) (addr := off) (start := xj)
+        (h := by simpa [wordBytes, natToBytes_length] using hxjo)]
+    rw [show q - pos0 + pos0 = q from by omega]
+    simpa only [wordBytes, natToBytes_length] using
+      readBytes_writeBytes_same (writeBytes s.mem reason (natToBytes 6 4))
+        (natToBytes q 8) (addr := off)
+  · rw [hM']
+    rw [hmem]
+    exact UnchangedOutside.write_le (a := xj) (w := 8)
+      (UnchangedOutside.write_le (a := off) (w := 8)
+        (UnchangedOutside.write_le (a := reason) (w := 4)
+          (UnchangedOutside.write_le (a := next) (w := 4)
+            (UnchangedOutside.refl' mem0 _)
+            ⟨(next, 4), by simp, by omega, by omega⟩
+            (bs := wordBytes 4 sl) (by simp [wordBytes, natToBytes_length]))
+          ⟨(reason, 4), by simp, by omega, by omega⟩
+          (bs := natToBytes 6 4) (by simp [natToBytes_length]))
+        ⟨(off, 8), by simp, by omega, by omega⟩
+        (bs := natToBytes q 8) (by simp [natToBytes_length]))
+      ⟨(xj, 8), by simp, by omega, by omega⟩
+      (bs := wordBytes 8 (k + 1)) (by simp [wordBytes, natToBytes_length])
+
+/-- info: 'LeanLLVM.Refinement.JsonTapeValidateBodyIR.flatValidateBody_exec_badEscape_unknown' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms flatValidateBody_exec_badEscape_unknown
+
+/-! ### The failing `\u` digit chain -/
+
+private theorem n8v_hex4_chain_none_keep
+    (env : Env) (s : State) (a k q pos0 : Nat) (d0 d1 d2 d3 : UInt8)
+    {lx xj reason off : Nat}
+    (hpc : s.pc = "if.end52")
+    (harr : lookupName env "%arrayidx3" = some (.ptr a))
+    (hr0 : readBytes s.mem (a + 2) 1 = some [d0])
+    (hr1 : readBytes s.mem (a + 3) 1 = some [d1])
+    (hr2 : readBytes s.mem (a + 4) 1 = some [d2])
+    (hr3 : readBytes s.mem (a + 5) 1 = some [d3])
+    (hinc0 : lookupName env "%inc" = some (.int 64 (BitVec.ofNat 64 (k + 1))))
+    (hconv0 : lookupName env "%conv" = some (.int 64 (BitVec.ofNat 64 q)))
+    (hsub0 : lookupName env "%sub" = some (.int 64 (BitVec.ofNat 64 (q - pos0))))
+    (hlen0 : lookupName env "%len" = some (.int 64 (BitVec.ofNat 64 lx)))
+    (hxj0 : lookupName env "%xj" = some (.ptr xj))
+    (hreason0 : lookupName env "%reason" = some (.ptr reason))
+    (hoff0 : lookupName env "%off" = some (.ptr off))
+    (hnone : hex4 [d0, d1, d2, d3] 0 = none) :
+    ∃ (n : Nat) (P : String) (s' : State), n ≤ flatValidateBodyArmBound ∧
+      (∀ j, runFuel flatValidateCalls (n + j) flatValidateBodyBody (n8uStateAt env s)
+        = runFuel flatValidateCalls j flatValidateBodyBody s') ∧
+      s'.pc = "cleanup134.sink.split" ∧ s'.pre = some P ∧
+      (P = "if.else17.i" ∨ P = "if.else17.1.i" ∨ P = "if.else17.2.i" ∨
+        P = "if.else17.3.i") ∧
+      phiIncoming P n8uSinkReasonPhi = some (.imm (.int 32 6)) ∧
+      s'.mem = s.mem ∧ s'.next = s.next ∧
+      lookupName s'.env "%inc" = some (.int 64 (BitVec.ofNat 64 (k + 1))) ∧
+      lookupName s'.env "%conv" = some (.int 64 (BitVec.ofNat 64 q)) ∧
+      lookupName s'.env "%reason" = some (.ptr reason) ∧
+      lookupName s'.env "%off" = some (.ptr off) ∧
+      lookupName s'.env "%xj" = some (.ptr xj) := by
+  cases hd0 : hexDigit d0 with
+  | none =>
+    obtain ⟨n, P, s', hn, hrun, hpc', hpre', hdisj, hreason, hmem, hnext, hinc',
+      hconvF, hreasonF, hoffF, hxjF⟩ :=
+      n8u_sink_of_fail0 env s a k q pos0 d0 hpc harr hr0 hinc0 hconv0 hsub0 hd0
+    have hconv' : lookupName s'.env "%conv" = some (.int 64 (BitVec.ofNat 64 q)) := by
+      rw [hconvF]; exact hconv0
+    have hreason' : lookupName s'.env "%reason" = some (.ptr reason) := by
+      rw [hreasonF]; exact hreason0
+    have hoff' : lookupName s'.env "%off" = some (.ptr off) := by
+      rw [hoffF]; exact hoff0
+    have hxj' : lookupName s'.env "%xj" = some (.ptr xj) := by
+      rw [hxjF]; exact hxj0
+    exact ⟨n, P, s', by unfold flatValidateBodyArmBound; omega, hrun, hpc', hpre',
+      hdisj, hreason, hmem, hnext, hinc', hconv', hreason', hoff', hxj'⟩
+  | some v0 =>
+    obtain ⟨n0, P0, cx0, s0, hn0, hrun0, hpc0, hpre0, hinc0', hc0, hmem0, hnext0,
+      hcvi0, harr0, hi0, hcv0, hsb0, hlenS0, hxjS0, hreasonS0, hoffS0⟩ :=
+      n8u_ifEnd52_push_full env s a k q pos0 d0 v0 hpc harr hr0 hinc0 hconv0 hsub0
+        hlen0 hxj0 hreason0 hoff0 hd0
+    have hread1' : readBytes s0.mem (a + 3) 1 = some [d1] := by rw [hmem0]; exact hr1
+    cases hd1 : hexDigit d1 with
+    | none =>
+      obtain ⟨n1, P1, s1, hn1, hrun1, hpc1, hpre1, hdisj, hreason, hmem1, hnext1,
+        hinc1, hconvF, hreasonF, hoffF, hxjF⟩ :=
+        n8u_sink_of_fail1 s0.env s0 P0 cx0 (BitVec.ofNat 32 d0.toNat) a k q pos0 d1
+          hpc0 hpre0 hinc0' hcvi0 harr0 hread1' hi0 hcv0 hsb0 hd1
+      have hrun1' : ∀ j, runFuel flatValidateCalls (n1 + j) flatValidateBodyBody s0
+          = runFuel flatValidateCalls j flatValidateBodyBody s1 := by
+        intro j
+        rw [← n8uStateAt_self s0]
+        exact hrun1 j
+      have hr := n8u_prefix_trans hrun0 hrun1'
+      have hmem1s : s1.mem = s.mem := by rw [hmem1, hmem0]
+      have hnext1s : s1.next = s.next := by rw [hnext1, hnext0]
+      have hconv1 : lookupName s1.env "%conv" = some (.int 64 (BitVec.ofNat 64 q)) := by
+        rw [hconvF]; exact hcv0
+      have hreason1 : lookupName s1.env "%reason" = some (.ptr reason) := by
+        rw [hreasonF]; exact hreasonS0
+      have hoff1 : lookupName s1.env "%off" = some (.ptr off) := by
+        rw [hoffF]; exact hoffS0
+      have hxj1 : lookupName s1.env "%xj" = some (.ptr xj) := by
+        rw [hxjF]; exact hxjS0
+      exact ⟨n0 + n1, P1, s1, by unfold flatValidateBodyArmBound; omega, hr, hpc1,
+        hpre1, hdisj, hreason, hmem1s, hnext1s, hinc1, hconv1, hreason1, hoff1, hxj1⟩
+    | some v1 =>
+      obtain ⟨n1, P1, cx1, s1, hn1, hrun1, hpc1, hpre1, hinc1', hc1, hmem1, hnext1,
+        hsubi1, hcv1, h8_1, harr1, hi1, hcv1', hsb1, hlenS1, hxjS1, hreasonS1,
+        hoffS1⟩ :=
+        n8u_forIncI_push_full s0.env s0 P0 cx0 (BitVec.ofNat 32 d0.toNat) a k q pos0 d1 v0 v1
+          hc0 hpc0 hpre0 hinc0' hcvi0 harr0 hread1' hi0 hcv0 hsb0 hlenS0 hxjS0 hreasonS0
+          hoffS0 hd1
+      have hread2' : readBytes s1.mem (a + 4) 1 = some [d2] := by
+        rw [hmem1, hmem0]; exact hr2
+      cases hd2 : hexDigit d2 with
+      | none =>
+        obtain ⟨n2, P2, s2, hn2, hrun2, hpc2, hpre2, hdisj, hreason, hmem2, hnext2,
+          hinc2, hconvF, hreasonF, hoffF, hxjF⟩ :=
+          n8u_sink_of_fail2 s1.env s1 P1 cx1 (BitVec.ofNat 32 d1.toNat) a k q pos0 d2
+            hpc1 hpre1 hinc1' hcv1 harr1 hread2' hi1 hcv1' hsb1 hd2
+        have hrun1' : ∀ j, runFuel flatValidateCalls (n1 + j) flatValidateBodyBody s0
+            = runFuel flatValidateCalls j flatValidateBodyBody s1 := by
+          intro j
+          rw [← n8uStateAt_self s0]
+          exact hrun1 j
+        have hrun2' : ∀ j, runFuel flatValidateCalls (n2 + j) flatValidateBodyBody s1
+            = runFuel flatValidateCalls j flatValidateBodyBody s2 := by
+          intro j
+          rw [← n8uStateAt_self s1]
+          exact hrun2 j
+        have hr := n8u_prefix_trans (n8u_prefix_trans hrun0 hrun1') hrun2'
+        have hmem2s : s2.mem = s.mem := by rw [hmem2, hmem1, hmem0]
+        have hnext2s : s2.next = s.next := by rw [hnext2, hnext1, hnext0]
+        have hconv2 : lookupName s2.env "%conv" = some (.int 64 (BitVec.ofNat 64 q)) := by
+          rw [hconvF]; exact hcv1' 
+        have hreason2 : lookupName s2.env "%reason" = some (.ptr reason) := by
+          rw [hreasonF]; exact hreasonS1
+        have hoff2 : lookupName s2.env "%off" = some (.ptr off) := by
+          rw [hoffF]; exact hoffS1
+        have hxj2 : lookupName s2.env "%xj" = some (.ptr xj) := by
+          rw [hxjF]; exact hxjS1
+        exact ⟨n0 + n1 + n2, P2, s2, by unfold flatValidateBodyArmBound; omega, hr,
+          hpc2, hpre2, hdisj, hreason, hmem2s, hnext2s, hinc2, hconv2, hreason2, hoff2,
+          hxj2⟩
+      | some v2 =>
+        obtain ⟨n2, P2, cx2, s2, hn2, hrun2, hpc2, hpre2, hinc2', hc2, hmem2, hnext2,
+          hsub1_2, hcv2, h12_2, hsubi2, harr2, hi2, hcv2', hsb2, hlenS2, hxjS2,
+          hreasonS2, hoffS2⟩ :=
+          n8u_forInc1I_push_full s1.env s1 P1 cx1 (BitVec.ofNat 32 d1.toNat) a k q pos0 d2
+            v0 v1 v2 hc1 hpc1 hpre1 hinc1' hcv1 harr1 hread2' hsubi1 hi1 hcv1' hsb1
+            hlenS1 hxjS1 hreasonS1 hoffS1 hd2
+        have hread3' : readBytes s2.mem (a + 5) 1 = some [d3] := by
+          rw [hmem2, hmem1, hmem0]; exact hr3
+        have hd3none : hexDigit d3 = none := n8u_hex4_none_first hnone hd0 hd1 hd2
+        obtain ⟨n3, P3, s3, hn3, hrun3, hpc3, hpre3, hdisj, hreason, hmem3, hnext3,
+          hinc3, hconvF, hreasonF, hoffF, hxjF⟩ :=
+          n8u_sink_of_fail3 s2.env s2 P2 cx2 a k q pos0 d2 d3 v0 v1
+            hpc2 hpre2 hinc2' hcv2 hsubi2 hsub1_2 harr2 hread3' hi2 hcv2' hsb2 hd3none
+        have hrun1' : ∀ j, runFuel flatValidateCalls (n1 + j) flatValidateBodyBody s0
+            = runFuel flatValidateCalls j flatValidateBodyBody s1 := by
+          intro j
+          rw [← n8uStateAt_self s0]
+          exact hrun1 j
+        have hrun2' : ∀ j, runFuel flatValidateCalls (n2 + j) flatValidateBodyBody s1
+            = runFuel flatValidateCalls j flatValidateBodyBody s2 := by
+          intro j
+          rw [← n8uStateAt_self s1]
+          exact hrun2 j
+        have hrun3' : ∀ j, runFuel flatValidateCalls (n3 + j) flatValidateBodyBody s2
+            = runFuel flatValidateCalls j flatValidateBodyBody s3 := by
+          intro j
+          rw [← n8uStateAt_self s2]
+          exact hrun3 j
+        have hr := n8u_prefix_trans (n8u_prefix_trans (n8u_prefix_trans hrun0 hrun1')
+          hrun2') hrun3'
+        have hmem3s : s3.mem = s.mem := by rw [hmem3, hmem2, hmem1, hmem0]
+        have hnext3s : s3.next = s.next := by rw [hnext3, hnext2, hnext1, hnext0]
+        have hconv3 : lookupName s3.env "%conv" = some (.int 64 (BitVec.ofNat 64 q)) := by
+          rw [hconvF]; exact hcv2' 
+        have hreason3 : lookupName s3.env "%reason" = some (.ptr reason) := by
+          rw [hreasonF]; exact hreasonS2
+        have hoff3 : lookupName s3.env "%off" = some (.ptr off) := by
+          rw [hoffF]; exact hoffS2
+        have hxj3 : lookupName s3.env "%xj" = some (.ptr xj) := by
+          rw [hxjF]; exact hxjS2
+        exact ⟨n0 + n1 + n2 + n3, P3, s3, by unfold flatValidateBodyArmBound; omega, hr,
+          hpc3, hpre3, hdisj, hreason, hmem3s, hnext3s, hinc3, hconv3, hreason3, hoff3,
+          hxj3⟩
+
+theorem flatValidateBody_exec_badEscape_hex
+    {mem0 : Mem} {bs : List UInt8} {ps : List Nat}
+    {p xp xj reason off pos0 next sl k : Nat} {s : State}
+    (hhead : FlatValidateBodyHead mem0 bs ps p xp xj reason off pos0 next sl k s)
+    (hhyps : FlatValidateBodyArmHyps mem0 next bs ps p xp xj reason off pos0 k)
+    {q : Nat} {b : UInt8} (hq : ps[k]? = some q) (hb : bs[q - pos0]? = some b)
+    (hctl : IsControlB b = false) (hc1 : bs[q - pos0 + 1]? = some 0x75)
+    (hge6 : q - pos0 + 6 ≤ bs.length) (hhex : hex4 bs (q - pos0 + 2) = none) :
+    ∃ (f : Nat) (M' : Mem), f ≤ 256 ∧
+      runFuel flatValidateCalls f flatValidateBodyBody s =
+        some (.ret (some (.int 32 0)) M') ∧
+      FlatValidateBodyExit mem0 next bs ps pos0 reason off xj k (.int 32 0) M' := by
+  have hhead' := hhead
+  have hhyps' := hhyps
+  obtain ⟨hpc, hmem, hnext, hpre, hadd, hxpv, hpv, hpos0v, hlenv, hnxpv, hxjv,
+    hreasonv, hoffv, hlov, hkle⟩ := hhead
+  obtain ⟨hbs0, hxp0, hpos, hlist, hwidth, hklt, hpos0lt, hpos0len, hpslt,
+    hnextlt, hxjn, hxjxp, hxjr, hxjo, hxjn2, hrep, hrexp, hreo, hren,
+    hofp, hofxp, hofn, hnp, hnxp2⟩ := hhyps
+  have hq32 : q < 2 ^ 32 := hwidth q (List.mem_of_getElem? hq)
+  have hq64 : q < 2 ^ 64 := by omega
+  have hpos0q : pos0 ≤ q := hpos q (List.mem_of_getElem? hq)
+  have hbs64 : bs.length < 2 ^ 64 := by omega
+  have hbsmem : readBytes s.mem p bs.length = some bs := by
+    rw [hmem, n8_readBytes_writeBytes_apart (m := mem0) (ws := wordBytes 4 sl)
+      (n := bs.length) (addr := p) (start := next)
+      (h := by simpa [wordBytes, natToBytes_length] using hnp)]
+    exact hbs0
+  obtain ⟨t, hrun3, htpc, htmem, htnext, ht2, hta3, htsub, htconv, htinc, htp,
+    htxp, htxj, htreason, htoff, htlo, htpos0, htlen, htadd, htnxp⟩ :=
+    n8_prefix_to_lor hhead' hhyps' hq hb hctl
+  obtain ⟨sa, hstepa, hsapc, hsapre, hsamem, hsanext, hsaenv⟩ :=
+    n8_lorLhsFalse_step (bs := bs) (pos0 := pos0) (q := q) t htpc htsub htlen
+      hq32 hbs64 hc1
+  have hp_a : lookupName sa.env "%p" = some (.ptr p) := by
+    rw [hsaenv, n8_lookupName_append_of_not_mem _ _ _ (by simp)]
+    exact htp
+  have hadd13_a : lookupName sa.env "%add13"
+      = some (.int 64 (BitVec.ofNat 64 (q - pos0 + 1))) := by
+    rw [hsaenv]
+    simp only [List.cons_append, List.nil_append]
+    rw [lookupName_cons_ne _ _ (by decide)]
+    rw [lookupName_cons_self]
+  have hbytes_a : readBytes sa.mem p bs.length = some bs := by
+    rw [hsamem, htmem]
+    exact hbsmem
+  obtain ⟨sb, hstepb, hsbpc, hsbpre, hsbmem, hsbnext, hsbenv⟩ :=
+    n8_ifEnd17_step (bs := bs) (p := p) (pos0 := pos0) (q := q) sa hsapc hp_a
+      hadd13_a hbytes_a hq32 hc1
+  have h3_b : lookupName sb.env "%3"
+      = some (.int 8 (BitVec.ofNat 8 (0x75 : UInt8).toNat)) := by
+    rw [hsbenv]
+    simp only [List.cons_append, List.nil_append, lookupName_cons_self]
+  obtain ⟨sc, _, hrun_c, hpc_c, hpre_c, hmem_c, hnext_c, hscenv, hdsmem,
+    h3_c, hsub_c_eq, hlen_c_eq, hconv_c_eq, hinc_c_eq, ha3_c_eq, hp_c_eq,
+    hxp_c_eq, hxj_c_eq, hreason_c_eq, hoff_c_eq, hlo_c_eq, hpos0_c_eq,
+    hadd_c_eq, hnxp_c_eq⟩ :=
+    n8_chain_to_lor47 sb hsbpc h3_b
+  have hsub_b : lookupName sb.env "%sub"
+      = some (.int 64 (BitVec.ofNat 64 (q - pos0))) := by
+    rw [hsbenv, hsaenv]
+    rw [n8_lookupName_append_of_not_mem _ _ _ (by simp)]
+    rw [n8_lookupName_append_of_not_mem _ _ _ (by simp)]
+    exact htsub
+  have hlen_b : lookupName sb.env "%len"
+      = some (.int 64 (BitVec.ofNat 64 bs.length)) := by
+    rw [hsbenv, hsaenv]
+    rw [n8_lookupName_append_of_not_mem _ _ _ (by simp)]
+    rw [n8_lookupName_append_of_not_mem _ _ _ (by simp)]
+    exact htlen
+  have hconv_c : lookupName sc.env "%conv" = some (.int 64 (BitVec.ofNat 64 q)) := by
+    rw [hconv_c_eq, hsbenv, hsaenv]
+    rw [n8_lookupName_append_of_not_mem _ _ _ (by simp)]
+    rw [n8_lookupName_append_of_not_mem _ _ _ (by simp)]
+    exact htconv
+  have hinc_c : lookupName sc.env "%inc"
+      = some (.int 64 (BitVec.ofNat 64 (k + 1))) := by
+    rw [hinc_c_eq, hsbenv, hsaenv]
+    rw [n8_lookupName_append_of_not_mem _ _ _ (by simp)]
+    rw [n8_lookupName_append_of_not_mem _ _ _ (by simp)]
+    exact htinc
+  have hsub_c : lookupName sc.env "%sub"
+      = some (.int 64 (BitVec.ofNat 64 (q - pos0))) := by
+    rw [hsub_c_eq]; exact hsub_b
+  have hlen_c : lookupName sc.env "%len"
+      = some (.int 64 (BitVec.ofNat 64 bs.length)) := by
+    rw [hlen_c_eq]; exact hlen_b
+  have ha3_c : lookupName sc.env "%arrayidx3" = some (.ptr (p + (q - pos0))) := by
+    rw [ha3_c_eq, hsbenv, hsaenv]
+    rw [n8_lookupName_append_of_not_mem _ _ _ (by simp)]
+    rw [n8_lookupName_append_of_not_mem _ _ _ (by simp)]
+    exact hta3
+  have hxj_c : lookupName sc.env "%xj" = some (.ptr xj) := by
+    rw [hxj_c_eq, hsbenv, hsaenv]
+    rw [n8_lookupName_append_of_not_mem _ _ _ (by simp)]
+    rw [n8_lookupName_append_of_not_mem _ _ _ (by simp)]
+    exact htxj
+  have hreason_c : lookupName sc.env "%reason" = some (.ptr reason) := by
+    rw [hreason_c_eq, hsbenv, hsaenv]
+    rw [n8_lookupName_append_of_not_mem _ _ _ (by simp)]
+    rw [n8_lookupName_append_of_not_mem _ _ _ (by simp)]
+    exact htreason
+  have hoff_c : lookupName sc.env "%off" = some (.ptr off) := by
+    rw [hoff_c_eq, hsbenv, hsaenv]
+    rw [n8_lookupName_append_of_not_mem _ _ _ (by simp)]
+    rw [n8_lookupName_append_of_not_mem _ _ _ (by simp)]
+    exact htoff
+  obtain ⟨s4, hstep4, hs4pre, hs4mem, hs4next, hs4env, hs4disj⟩ :=
+    n8_lorLhsFalse47_step (bs := bs) (pos0 := pos0) (q := q) sc hpc_c hsub_c hlen_c
+      hq32 hbs64
+  have hs4pc : s4.pc = "if.end52" := by
+    rcases hs4disj with ⟨hlt, _⟩ | ⟨_, hpce⟩
+    · exfalso; omega
+    · exact hpce
+  have hconv4 : lookupName s4.env "%conv" = some (.int 64 (BitVec.ofNat 64 q)) := by
+    rw [hs4env, n8_lookupName_append_of_not_mem _ _ _ (by simp)]
+    exact hconv_c
+  have hreason4 : lookupName s4.env "%reason" = some (.ptr reason) := by
+    rw [hs4env, n8_lookupName_append_of_not_mem _ _ _ (by simp)]
+    exact hreason_c
+  have hoff4 : lookupName s4.env "%off" = some (.ptr off) := by
+    rw [hs4env, n8_lookupName_append_of_not_mem _ _ _ (by simp)]
+    exact hoff_c
+  have hinc4 : lookupName s4.env "%inc"
+      = some (.int 64 (BitVec.ofNat 64 (k + 1))) := by
+    rw [hs4env, n8_lookupName_append_of_not_mem _ _ _ (by simp)]
+    exact hinc_c
+  have hsub4 : lookupName s4.env "%sub"
+      = some (.int 64 (BitVec.ofNat 64 (q - pos0))) := by
+    rw [hs4env, n8_lookupName_append_of_not_mem _ _ _ (by simp)]
+    exact hsub_c
+  have hxj4 : lookupName s4.env "%xj" = some (.ptr xj) := by
+    rw [hs4env, n8_lookupName_append_of_not_mem _ _ _ (by simp)]
+    exact hxj_c
+  have ha3_4 : lookupName s4.env "%arrayidx3" = some (.ptr (p + (q - pos0))) := by
+    rw [hs4env, n8_lookupName_append_of_not_mem _ _ _ (by simp)]
+    exact ha3_c
+  have hbytes4 : readBytes s4.mem p bs.length = some bs := by
+    rw [hs4mem, hmem_c, hsbmem, hsamem, htmem]
+    exact hbsmem
+  have hi0 : q - pos0 + 2 < bs.length := by omega
+  have hi1 : q - pos0 + 3 < bs.length := by omega
+  have hi2 : q - pos0 + 4 < bs.length := by omega
+  have hi3 : q - pos0 + 5 < bs.length := by omega
+  obtain ⟨d0, hd0⟩ : ∃ d, bs[q - pos0 + 2]? = some d := by
+    rw [List.getElem?_eq_getElem hi0]; exact ⟨_, rfl⟩
+  obtain ⟨d1, hd1⟩ : ∃ d, bs[q - pos0 + 3]? = some d := by
+    rw [List.getElem?_eq_getElem hi1]; exact ⟨_, rfl⟩
+  obtain ⟨d2, hd2⟩ : ∃ d, bs[q - pos0 + 4]? = some d := by
+    rw [List.getElem?_eq_getElem hi2]; exact ⟨_, rfl⟩
+  obtain ⟨d3, hd3⟩ : ∃ d, bs[q - pos0 + 5]? = some d := by
+    rw [List.getElem?_eq_getElem hi3]; exact ⟨_, rfl⟩
+  have hhex4 : hex4 bs (q - pos0 + 2) = hex4 [d0, d1, d2, d3] 0 := by
+    simp [hex4, hd0, hd1, hd2, hd3]
+  have hnone4 : hex4 [d0, d1, d2, d3] 0 = none := by
+    rw [← hhex4]; exact hhex
+  have hr0 : readBytes s4.mem ((p + (q - pos0)) + 2) 1 = some [d0] := by
+    simpa only [Nat.add_assoc] using n8_readBytes_byte_of hbytes4 hd0
+  have hr1 : readBytes s4.mem ((p + (q - pos0)) + 3) 1 = some [d1] := by
+    simpa only [Nat.add_assoc] using n8_readBytes_byte_of hbytes4 hd1
+  have hr2 : readBytes s4.mem ((p + (q - pos0)) + 4) 1 = some [d2] := by
+    simpa only [Nat.add_assoc] using n8_readBytes_byte_of hbytes4 hd2
+  have hr3 : readBytes s4.mem ((p + (q - pos0)) + 5) 1 = some [d3] := by
+    simpa only [Nat.add_assoc] using n8_readBytes_byte_of hbytes4 hd3
+  -- NOTE: this `obtain` reads the strengthened `n8v_hex4_chain_none_keep` conclusion:
+  -- it takes `reason off xj` and, besides `%inc`, also preserves `%conv`,
+  -- `%reason`, `%off` and `%xj` in the reached sink state.
+  have hlen4 : lookupName s4.env "%len"
+      = some (.int 64 (BitVec.ofNat 64 bs.length)) := by
+    rw [hs4env, n8_lookupName_append_of_not_mem _ _ _ (by simp)]
+    exact hlen_c
+  obtain ⟨n4, P4, s5, hn4, hrun4', hpc5, hpre5, hdisj5, hreasonphi5, hmem5,
+    hnext5, hinc5, hconv5, hreason5, hoff5, hxj5⟩ :=
+    n8v_hex4_chain_none_keep (env := s4.env) (s := s4) (a := p + (q - pos0)) (k := k)
+      (q := q) (pos0 := pos0) (lx := bs.length) (xj := xj) (reason := reason) (off := off)
+      (d0 := d0) (d1 := d1) (d2 := d2) (d3 := d3)
+      hs4pc ha3_4 hr0 hr1 hr2 hr3 hinc4 hconv4 hsub4 hlen4 hxj4 hreason4 hoff4 hnone4
+  have hrun4 : ∀ j, runFuel flatValidateCalls (n4 + j) flatValidateBodyBody s4
+      = runFuel flatValidateCalls j flatValidateBodyBody s5 := by
+    intro j
+    rw [← n8uStateAt_self s4]
+    exact hrun4' j
+  have hincR : phiIncoming P4
+      [("if.end95.thread232", (Operand.imm (Const.int 32 0x00000008#32))),
+       ("if.end", (Operand.imm (Const.int 32 0x00000009#32))),
+       ("lor.lhs.false", (Operand.imm (Const.int 32 0x00000006#32))),
+       ("if.end8", (Operand.imm (Const.int 32 0x00000006#32))),
+       ("lor.lhs.false47", (Operand.imm (Const.int 32 0x00000006#32))),
+       ("if.else17.3.i", (Operand.imm (Const.int 32 0x00000006#32))),
+       ("if.else17.2.i", (Operand.imm (Const.int 32 0x00000006#32))),
+       ("if.else17.1.i", (Operand.imm (Const.int 32 0x00000006#32))),
+       ("if.else17.i", (Operand.imm (Const.int 32 0x00000006#32))),
+       ("if.then61", (Operand.imm (Const.int 32 0x00000008#32))),
+       ("land.lhs.true65", (Operand.imm (Const.int 32 0x00000008#32))),
+       ("land.lhs.true71", (Operand.imm (Const.int 32 0x00000008#32))),
+       ("LeafBlock31", (Operand.imm (Const.int 32 0x00000008#32))),
+       ("if.end106", (Operand.imm (Const.int 32 0x00000010#32))),
+       ("LeafBlock", (Operand.imm (Const.int 32 0x00000006#32))),
+       ("LeafBlock1", (Operand.imm (Const.int 32 0x00000006#32))),
+       ("LeafBlock3", (Operand.imm (Const.int 32 0x00000006#32))),
+       ("LeafBlock5", (Operand.imm (Const.int 32 0x00000006#32))),
+       ("LeafBlock11", (Operand.imm (Const.int 32 0x00000006#32))),
+       ("LeafBlock13", (Operand.imm (Const.int 32 0x00000006#32))),
+       ("LeafBlock17", (Operand.imm (Const.int 32 0x00000006#32))),
+       ("LeafBlock19", (Operand.imm (Const.int 32 0x00000006#32)))]
+      = some (.imm (.int 32 (0x00000006#32))) := by
+    rcases hdisj5 with rfl | rfl | rfl | rfl <;> decide
+  have hincC : phiIncoming P4
+      [("if.end95.thread232", (Operand.reg "%inc")),
+       ("if.end", (Operand.reg "%inc")),
+       ("lor.lhs.false", (Operand.reg "%inc")),
+       ("if.end8", (Operand.reg "%inc")),
+       ("lor.lhs.false47", (Operand.reg "%inc")),
+       ("if.else17.3.i", (Operand.reg "%inc")),
+       ("if.else17.2.i", (Operand.reg "%inc")),
+       ("if.else17.1.i", (Operand.reg "%inc")),
+       ("if.else17.i", (Operand.reg "%inc")),
+       ("if.then61", (Operand.reg "%inc")),
+       ("land.lhs.true65", (Operand.reg "%inc")),
+       ("land.lhs.true71", (Operand.reg "%inc")),
+       ("LeafBlock31", (Operand.reg "%inc")),
+       ("if.end106", (Operand.reg "%k.3")),
+       ("LeafBlock", (Operand.reg "%inc")),
+       ("LeafBlock1", (Operand.reg "%inc")),
+       ("LeafBlock3", (Operand.reg "%inc")),
+       ("LeafBlock5", (Operand.reg "%inc")),
+       ("LeafBlock11", (Operand.reg "%inc")),
+       ("LeafBlock13", (Operand.reg "%inc")),
+       ("LeafBlock17", (Operand.reg "%inc")),
+       ("LeafBlock19", (Operand.reg "%inc"))]
+      = some (.reg "%inc") := by
+    rcases hdisj5 with rfl | rfl | rfl | rfl <;> decide
+  have hop : evalOperand (n8uStateAt s5.env s5) (.reg "%inc")
+      = some (.int 64 (BitVec.ofNat 64 (k + 1))) :=
+    n8u_evalOperand_reg_of s5.env s5 "%inc" (.int 64 (BitVec.ofNat 64 (k + 1))) hinc5
+  have hs5self : n8uStateAt s5.env s5 = s5 := n8uStateAt_self s5
+  obtain ⟨s6, hstep6', hs6pc, hs6pre, hs6mem, hs6next, hs6env⟩ :=
+    n8u_sink_split_step (env := s5.env) (s := s5) (P := P4)
+      (rw := (0x00000006#32)) (op := .reg "%inc") (cur := BitVec.ofNat 64 (k + 1))
+      (q := q) (reason := reason) (off := off)
+      hpc5 hpre5 hincR hincC hop hq64 hconv5 hreason5 hoff5
+  have hstep6 : step flatValidateCalls flatValidateBodyBody s5 = .jump s6 := by
+    simpa only [hs5self] using hstep6'
+  have hxj6 : lookupName s6.env "%xj" = some (.ptr xj) := by
+    rw [hs6env]
+    simp only [List.cons_append, List.nil_append]
+    repeat rw [lookupName_cons_ne _ _ (by decide)]
+    exact hxj5
+  have hinc6 : lookupName s6.env "%inc.lcssa288.sink.ph"
+      = some (.int 64 (BitVec.ofNat 64 (k + 1))) := by
+    rw [hs6env]
+    simp only [List.cons_append, List.nil_append, lookupName_cons_self]
+  obtain ⟨s7, hstep7', hs7mem⟩ :=
+    n8u_cleanup134_step (env := s6.env) (s := s6) (j := k + 1) (xj := xj)
+      hs6pc hs6pre hinc6 hxj6 (by omega)
+  have hs6self : n8uStateAt s6.env s6 = s6 := n8uStateAt_self s6
+  have hstep7 : step flatValidateCalls flatValidateBodyBody s6 =
+      .ret (some (.int 32 0)) s7 := by
+    simpa only [hs6self] using hstep7'
+  let M' : Mem := writeBytes (writeBytes (writeBytes s.mem reason (natToBytes 6 4)) off
+    (natToBytes q 8)) xj (wordBytes 8 (k + 1))
+  have hM' : M' = writeBytes (writeBytes (writeBytes s.mem reason (natToBytes 6 4)) off
+      (natToBytes q 8)) xj (wordBytes 8 (k + 1)) := rfl
+  have hs7memM : s7.mem = M' := by
+    rw [hM']
+    rw [hs7mem, hs6mem, hmem5, hs4mem, hmem_c, hsbmem, hsamem, htmem]
+    simp only [show (0x00000006#32).toNat = 6 from by decide]
+  have h1 : ∀ j, runFuel flatValidateCalls (1 + j) flatValidateBodyBody t
+      = runFuel flatValidateCalls j flatValidateBodyBody sa := by
+    intro j
+    rw [show 1 + j = j + 1 from by omega, n8_runFuel_jump_succ hstepa j]
+  have h2 : ∀ j, runFuel flatValidateCalls (1 + j) flatValidateBodyBody sa
+      = runFuel flatValidateCalls j flatValidateBodyBody sb := by
+    intro j
+    rw [show 1 + j = j + 1 from by omega, n8_runFuel_jump_succ hstepb j]
+  have h4 : ∀ j, runFuel flatValidateCalls (1 + j) flatValidateBodyBody sc
+      = runFuel flatValidateCalls j flatValidateBodyBody s4 := by
+    intro j
+    rw [show 1 + j = j + 1 from by omega, n8_runFuel_jump_succ hstep4 j]
+  have hr1 := n8u_prefix_trans hrun3 h1
+  have hr2 := n8u_prefix_trans hr1 h2
+  have hr3 := n8u_prefix_trans hr2 hrun_c
+  have hmain := n8u_prefix_trans hr3 h4
+  have hmain4 := n8u_prefix_trans hmain hrun4
+  have hrun : runFuel flatValidateCalls (13 + n4) flatValidateBodyBody s =
+      some (.ret (some (.int 32 0)) M') := by
+    rw [show 13 + n4 = (3 + 1 + 1 + 5 + 1 + n4) + 2 from by omega]
+    rw [hmain4 2]
+    rw [show 2 = 1 + 1 from by omega, n8_runFuel_jump_succ hstep6]
+    simpa only [hs7memM] using hex_runFuel_ret_one hstep7
+  have hlen : ¬ bs.length ≤ q - pos0 := by
+    have := lt_length_of_getElem?_eq_some hb
+    omega
+  have hse75 : simpleEscape (0x75 : UInt8) = none := by simp [simpleEscape]
+  have hesc : escapeAtCp bs (q - pos0) = none := by
+    simp [escapeAtCp, hc1, hse75, hhex]
+  have hres : validatePositions bs ((ps.drop k).map (fun q => q - pos0))
+      = .refuse (.badEscape (q - pos0)) := by
+    rw [drop_map_eq_cons hq]
+    simp [validatePositions, hlen, hb, hctl, hesc]
+  have hcurs : (validateCursor bs ((ps.drop k).map (fun q => q - pos0))).2 = 1 := by
+    rw [drop_map_eq_cons hq]
+    simp [validateCursor, hlen, hb, hctl, hesc]
+  have hn4b : n4 ≤ 64 := by simpa [flatValidateBodyArmBound] using hn4
+  refine ⟨13 + n4, M', by omega, hrun, ?_⟩
+  refine FlatValidateBodyExit.badEscape M' (q - pos0) hres ?_ ?_ ?_ ?_
+  · rw [show (wordBytes 8
+        (k + (validateCursor bs ((ps.drop k).map (fun q => q - pos0))).2))
+        = wordBytes 8 (k + 1) from by rw [hcurs]]
+    rw [hM']
+    simpa only [wordBytes, natToBytes_length] using
+      readBytes_writeBytes_same
+        (writeBytes (writeBytes s.mem reason (natToBytes 6 4)) off (natToBytes q 8))
+        (wordBytes 8 (k + 1)) (addr := xj)
+  · rw [hM']
+    rw [n8_readBytes_writeBytes_apart
+        (m := writeBytes (writeBytes s.mem reason (natToBytes 6 4)) off (natToBytes q 8))
+        (ws := wordBytes 8 (k + 1)) (n := 4) (addr := reason) (start := xj)
+        (h := by simpa [wordBytes, natToBytes_length] using hxjr)]
+    rw [n8_readBytes_writeBytes_apart (m := writeBytes s.mem reason (natToBytes 6 4))
+        (ws := natToBytes q 8) (n := 4) (addr := reason) (start := off)
+        (h := by
+          have h' : RegionsApart off 8 reason 4 := by
+            rcases hreo with h | h
+            · exact Or.inr h
+            · exact Or.inl h
+          simpa only [natToBytes_length] using h')]
+    simpa only [natToBytes_length] using
+      readBytes_writeBytes_same s.mem (natToBytes 6 4) (addr := reason)
+  · rw [hM']
+    rw [n8_readBytes_writeBytes_apart
+        (m := writeBytes (writeBytes s.mem reason (natToBytes 6 4)) off (natToBytes q 8))
+        (ws := wordBytes 8 (k + 1)) (n := 8) (addr := off) (start := xj)
+        (h := by simpa [wordBytes, natToBytes_length] using hxjo)]
+    rw [show q - pos0 + pos0 = q from by omega]
+    simpa only [wordBytes, natToBytes_length] using
+      readBytes_writeBytes_same (writeBytes s.mem reason (natToBytes 6 4))
+        (natToBytes q 8) (addr := off)
+  · rw [hM']
+    rw [hmem]
+    exact UnchangedOutside.write_le (a := xj) (w := 8)
+      (UnchangedOutside.write_le (a := off) (w := 8)
+        (UnchangedOutside.write_le (a := reason) (w := 4)
+          (UnchangedOutside.write_le (a := next) (w := 4)
+            (UnchangedOutside.refl' mem0 _)
+            ⟨(next, 4), by simp, by omega, by omega⟩
+            (bs := wordBytes 4 sl) (by simp [wordBytes, natToBytes_length]))
+          ⟨(reason, 4), by simp, by omega, by omega⟩
+          (bs := natToBytes 6 4) (by simp [natToBytes_length]))
+        ⟨(off, 8), by simp, by omega, by omega⟩
+        (bs := natToBytes q 8) (by simp [natToBytes_length]))
+      ⟨(xj, 8), by simp, by omega, by omega⟩
+      (bs := wordBytes 8 (k + 1)) (by simp [wordBytes, natToBytes_length])
+
+/-- info: 'LeanLLVM.Refinement.JsonTapeValidateBodyIR.flatValidateBody_exec_badEscape_hex' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms flatValidateBody_exec_badEscape_hex
 
 end LeanLLVM.Refinement.JsonTapeValidateBodyIR
