@@ -203,7 +203,7 @@ fn neLit(q: [*]const u8, n: u64, lit: u64, ln: u32, ei: *u64) bool {
 
 // The escape list's cursor advanced to this body, then the certified expander
 // or the source span.  Mirrors `walk_body` at the shipped settings.
-fn walkBody(
+inline fn walkBody(
     comptime policy: bool,
     tw: *Writer,
     win: [*]const u8,
