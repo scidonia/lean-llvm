@@ -516,6 +516,14 @@ uint64_t FLAT_ENTRY_NAME(const uint8_t *data, uint64_t n,
 #else
     any_hi = nquote != 0 && tw_has_nonchar_byte(data, n);
 #endif
+    if (any_hi) {
+        size_t nc, sur;
+        /* 0xB7/0xBF are the prefilter, not the answer: an ordinary character
+           can hold one.  A document with no noncharacter needs no source-span
+           policy, and one scan decides that for every body. */
+        if (!(tw_body_scan(win, n, &nc, &sur) & TW_BODY_NONCHARACTER))
+            any_hi = 0;
+    }
 
 #ifdef FLAT_DUMP_IR
     leanllvm_json_tape_flat_dump_ir(data, n, ep, k, xp, nxp, any_hi,
