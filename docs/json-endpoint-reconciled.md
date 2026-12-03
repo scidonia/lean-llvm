@@ -45,6 +45,11 @@ This ratio uses the **validate-only** build, which is not the default; the mater
 237 documents and 470 delegation checks, with refusals replayed by Lean. Turning that into a
 claim needs the validator-acceptance proof, or the number is 1.88 and the programme continues.
 
+**Superseded note:** the validate-only build is now the gate endpoint's default,
+`flatValidateBody_refines` is proved at the pinned body, and certification is withheld with the
+simdjson speed gate missed; see `docs/json-validate-only-obligation.md` §9. The 237-document
+measurements above stay that build's record.
+
 **Correction (30 November, later).** The 1.88 quoted here compares *our materialising path* with
 simdjson's **parse+walk arm**, which materialises no Lean value. It is therefore not a
 delivery comparison: the like-for-like measurement - the same Lean structure built on both

@@ -56,17 +56,21 @@ refinement theorem, `PackedRefines` — stated in `docs/json-tape-contract.md` a
 The refusal half no longer rests on the differential: the entry replays `parseBytes` on
 any producer refusal, so the reason, payload, offset and syntax-versus-limit precedence
 are the reference's by construction once the producer refuses exactly what the reference
-refuses. That partition is also **not proved**; it is observed on the 372-document
-differential and on the refused-input measurement, and two release-scope bounds
-(`maxDepth ≤ 520`, input below `2^30`) are where it can fail outside `Limits.default`.
-What remains differential is the accept side — decisions, token counts and spans — and
-`PackedRefines` is what would turn it into a theorem.
+refuses. That partition is proved at `Limits.default`: `ProducerSound.decides` in `producerSound`
+(`NativeEntry.lean:1570`), with two release-scope bounds (`maxDepth ≤ 520`, input below `2^30`)
+outside it. Token counts and spans remain the 372-document differential, and `PackedRefines`
+is what would turn the entry's packed result into a `Tape` theorem.
 
-## And there is no artifact pin
+## The artifact set is recorded, and its relation is a premise
 
-The native archive and executable are reproducible by `probes/bench/native-tape.sh`, but
-no certificate binds a proved IR to them. The trust ledger's L1/L2/L3 shape is ready for
-that record; the record does not exist.
+The benchmark record names one build at `736fa4a`: the six object hashes, the native archive, the
+executable and the corpus manifest (`docs/json-competitor-remeasure.md`; the sign-off's table in
+`docs/json-validate-only-obligation.md` §9). What no theorem establishes is the equation between
+the pinned body and that measured object, the `FlatValidateBodyArtifact` premise; no certificate
+binds the proved IR to the objects. The trust ledger's L1/L2/L3 shape is ready for that record.
+Certification is withheld: the simdjson speed gate is missed (1.1619), and the artifact
+relation and the emitted-level model remain premises; the C refinement and the producer's
+decision are no longer among the reasons. The sign-off is `docs/json-validate-only-obligation.md` §9.
 
 ## What closing this would take, in order
 

@@ -1,6 +1,6 @@
 # What the fast paths do not claim: three deliberate differences
 
-**1 December 2026 · base `970acb9` · claims reached from
+**1 December 2026 · base `970acb9` · line references at `e96e8d7` · claims reached from
 `LeanLLVM/JSON/Parse.lean`, `LeanLLVM/JSON/ParseNative.lean` and
 `LeanLLVM/JSON/Refinement/JsonDelivery*.lean`.**
 
@@ -23,15 +23,16 @@ length, then byte-order mark, then syntax, then token capacity (`Parse.lean:389-
 The native entries keep the constructors: on a producer refusal `decodeNativeOut` replays
 the reference entry on the same limits and bytes and returns its `ParseError` verbatim,
 so the reason, its payload, the offset and the precedence between a syntax refusal and a
-limit outcome are the reference's by construction (`ParseNative.lean:155-172`); if the
+limit outcome are the reference's by construction (`ParseNative.lean:175`); if the
 replay accepts, the producer's own word is used, and statuses 2/3/4 decode to
-`inputTooLong`/`depthExceeded`/`outOfCapacity` (`ParseNative.lean:144-153,173-186`).
+`inputTooLong`/`depthExceeded`/`outOfCapacity` (`ParseNative.lean:149,175`).
 
 **Not claimed.** A limit outcome is not a statement that the input is or is not valid
 JSON, and nothing here proves the producer's decision under a limit. That decision is the
-producer's; it is sound under `Hpart`, which no theorem states and only the corpus
-observes (`docs/json-native-tape-pipeline.md`, §"The repair: reference replay on the
-refusal path"). Two release-scope conditions bound it: the producer refuses a container
+producer's; at `Limits.default` it is `ProducerSound.decides`, proved by `producerSound`
+(`NativeEntry.lean:1570`), its `decides` field the accept/refuse equivalence the corpus
+of `docs/json-native-tape-pipeline.md` §"The repair: reference replay on the refusal
+path" also observes. Two release-scope conditions bound it: the producer refuses a container
 beyond `min(maxDepth, 520)` nesting and an input of `2^30` bytes or more, so a
 configuration above either is outside the claim (that section); `Limits.default` is inside
 both (`Parse.lean:34-36`).
@@ -51,7 +52,7 @@ compares the reference `parseBytes` with the native entry `parseBytesNativeTape`
 cannot separate the limit constructors.
 
 **Where met.** The declaration and its contract are `decodeNativeOut`
-(`ParseNative.lean:155-186`) and `parseBytesNativeTape` (`ParseNative.lean:190-195`). The
+(`ParseNative.lean:175`) and `parseBytesNativeTape` (`ParseNative.lean:240`). The
 applied narrative is `docs/json-native-tape-pipeline.md`, §"The repair: reference replay
 on the refusal path".
 
@@ -68,8 +69,8 @@ the builder converts it with `intOfLexeme` (`JsonDeliveryBuild.lean:394`), so th
 delivered object is still an `int`, not the text.
 `decodeDelivery_pack` proves the producer's words and
 arena decode to `encTokens` of the reference token list
-(`JsonDeliveryProducer.lean:1244-1254`); `buildVal_of_decode` substitutes that stream
-into the builder (`JsonDeliveryProducer.lean:1256-1264`); and
+(`JsonDeliveryProducer.lean:1226-1235`); `buildVal_of_decode` substitutes that stream
+into the builder (`JsonDeliveryProducer.lean:1237-1246`); and
 `build_delivery_eq_reference` states the composition — on a document the reference
 accepts at `Limits.default`, the builder returns `toPy` of the value `decodeTape` reads
 (`JsonDeliveryBuild.lean:919-928`).
@@ -86,7 +87,7 @@ where the reference keeps the lexeme — an acceptance difference, stated at
 `JsonDeliveryBuild.lean:59-64`, not a value difference. The delivery entry itself carries
 no lexeme verdict: its declaration says the consumer is the check on that path, and its
 acceptance on its own is wider than the reference on malformed strings and numbers
-(`ParseNative.lean:209-219`). The shipped C is pinned at one captured stream, not proved
+(`ParseNative.lean:270`). The shipped C is pinned at one captured stream, not proved
 equal to the model (`JsonDeliveryProducer.lean:39-47`); `buildVal`'s fuel and the
 `TAPE_MAX_DEPTH` refusal are outside the model; and `SourceBodyRead`, `EscapedBodyRead`
 and `FloatFinite` are hypotheses of `build_delivery_eq_reference`, not proved.
@@ -94,13 +95,13 @@ and `FloatFinite` are hypotheses of `build_delivery_eq_reference`, not proved.
 **Supported by.** The capture: `probes/bench/python-delivery/capture-delivery.txt:57`
 renders the fixture's built object as keys, ints, strings and binary64 payloads
 (`k97:i9`, `k115:s…`, `k102:d…`), and the `#guard`s at
-`JsonDeliveryProducer.lean:1360-1392` compare the model to it. The theorems above are the
+`JsonDeliveryProducer.lean:1339-1371` compare the model to it. The theorems above are the
 specification side — `buildVal_encTokens` (`JsonDeliveryBuild.lean:655`) is the core one,
 which `build_delivery_eq_reference` composes — and the capture is the shipped builder's
 observation.
 
 **Where met.** `toPy` and `buildVal` (`JsonDeliveryBuild.lean:244-273,374-382`), the
-delivery entry's declaration (`ParseNative.lean:209-224`), and the capture output
+delivery entry's declaration (`ParseNative.lean:270`), and the capture output
 (`probes/bench/python-delivery/capture-delivery.txt`). The parse-side entry this one sits
 beside is described in `docs/json-native-tape-pipeline.md`, §"What it is".
 
@@ -108,15 +109,15 @@ beside is described in `docs/json-native-tape-pipeline.md`, §"What it is".
 
 **Claimed.** `pd_memo_key` (`probes/bench/python-delivery/pdjson.c`) gives a name one
 string object and reuses it. The model is `PdMemo`: a 64-slot linear-probe table with a
-one-character bypass in front of it (`JsonDeliveryProducer.lean:446-521`). A hit returns the stored identity and leaves the
-table unchanged (`keyTable_hit`, `JsonDeliveryProducer.lean:523-530`; `key_table_hit`,
-`:786-791`); the one-byte bypass hands out CPython's cached object, so two members of
-`"k"` share it even with the table full (`key_char_bypass`, `:766-772`; `key_char_shared`,
-`:774-778`); an inserted name is held, so the next member of the same bytes receives the
-identity the insert handed out (`key_insert_shares`, `:800-805`); and a name first met
+one-character bypass in front of it (`JsonDeliveryProducer.lean:441-509`). A hit returns the stored identity and leaves the
+table unchanged (`keyTable_hit`, `JsonDeliveryProducer.lean:501-509`; `key_table_hit`,
+`:763-771`); the one-byte bypass hands out CPython's cached object, so two members of
+`"k"` share it even with the table full (`key_char_bypass`, `:744-751`; `key_char_shared`,
+`:752-762`); an inserted name is held, so the next member of the same bytes receives the
+identity the insert handed out (`key_insert_shares`, `:777-784`); and a name first met
 after the table is full is built afresh, so it does not share (`key_full_fresh`,
-`:807-820`). A hit's entry is a member of the coarse `KeyMemo`'s recorded names
-(`probe_hit_mem`, `:822-834`).
+`:785-803`). A hit's entry is a member of the coarse `KeyMemo`'s recorded names
+(`probe_hit_mem`, `:804`).
 
 **Not claimed.** Identity is not part of the reference value: `Spec.Value.object` members
 are ordered code-point keys with no object identity (`Spec.lean:17-30`), and `==` and the
@@ -133,11 +134,11 @@ tree. The shipped builder's agreement is pinned at the capture, not proved
 shipped builder: `memo table_hit_shared: True`, `one_char_shared: True`,
 `arena_hit_shared: True`, `full_fallback_unshared: True`, `held_after_full_shared: True`
 (`probes/bench/python-delivery/capture-delivery.txt:58-62`), and the `#guard`s that
-reproduce them from the model (`JsonDeliveryProducer.lean:1464-1483`). The clauses above
+reproduce them from the model (`JsonDeliveryProducer.lean:1443-1462`). The clauses above
 are theorems; the capture is what pins the shipped builder's agreement with them.
 
 **Where met.** `PdMemo`/`PdMemo.key` and the clauses
-(`JsonDeliveryProducer.lean:446-834`); the capture and its script
+(`JsonDeliveryProducer.lean:441-834`); the capture and its script
 (`probes/bench/python-delivery/capture-delivery.sh`,
 `probes/bench/python-delivery/capture-delivery.py:27-57`).
 
@@ -158,9 +159,10 @@ and the number grammar is `numCarriedValidator_iff`; the capture pins only the d
 object, the key identities and the overflow (§2). The consumer's checks are what remove the
 malformed strings and numbers that the delivery entry would otherwise accept. The delivery
 entry on its own is wider than the reference on malformed strings and numbers because the
-consumer is absent (§2), independently of the parse entry. For the native parse entry, what
-remains is the producer's accept/refuse decision (`Hpart`, §1): where it fails, acceptance
-can diverge in either direction — the entry refuses, with the producer's own constructor (a
-limit constructor or `invalid`), a document the reference accepts, or accepts one the
-reference refuses — and `Hpart` is unproved. The third
+consumer is absent (§2), independently of the parse entry. For the native parse entry, the
+producer's accept/refuse decision is `ProducerSound.decides` at `Limits.default`, proved
+by `producerSound` (§1): outside that tuple, or where a trust field's assumption fails,
+acceptance can diverge in either direction — the entry refuses, with the producer's own
+constructor (a limit constructor or `invalid`), a document the reference accepts, or
+accepts one the reference refuses. The third
 changes neither which documents are accepted nor what value is delivered.

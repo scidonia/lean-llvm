@@ -2,8 +2,13 @@
 
 **30 November 2026 · `01bfb96` · base for the combination attempt `01bfb96`.**
 Two endpoint builds exist in the tree: the flat one-pass producer (landed, materialising) and a
-validate-only variant (measured, not adopted). Their held-out ratios against a same-session
-simdjson:
+validate-only variant (measured, not adopted).
+
+**Superseded note:** the validate-only variant is now the gate endpoint's default; the release
+decision is `docs/json-validate-only-obligation.md` §9, where certification is withheld with the
+simdjson speed gate missed. The rows below stay that snapshot's measurements.
+
+Their held-out ratios against a same-session simdjson:
 
 | build | held-out | shapes |
 |---|---:|---:|

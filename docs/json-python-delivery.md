@@ -42,17 +42,16 @@ extension: the **product arm** — `leanllvm_json_tape_flat` built with `flat_va
 validate-only configuration — and, where a section adds it, the **delivery arm**, which
 materialises escaped bodies and carries converted numbers.  The archive the tables call
 byte-identical is the **product archive `766222930…` (validate-only arm; certification
-pending)**: the certificate that label presumes is the one
-`docs/json-validate-only-obligation.md` §5 owes, the C refinement `flatValidateBody_refines`,
-so nothing about this lane is certified here. The producer's end-to-end contract
-additionally takes the premises `docs/json-validate-only-obligation.md` §6 refuses;
-the body check is the one §5 owes.
+withheld)**: the certification decision is `docs/json-validate-only-obligation.md` §9, so
+nothing about this lane is certified here.  The body check is proved at the pinned body,
+and the producer's end-to-end contract takes the assumptions §9 lists — the three trust
+fields — rather than refusing them.
 
 **Pending re-measurement.**  Each run's walk text has its own digest, and they differ: the
 page's base `dd15f86` carries `0fa8b34b…` for `kernel/json/tape_flat_walk.c`;
 `probes/bench/python-delivery/build.sh:58` pins `67375b89…`, the value the
 `merge-ae7e0d1-gates` record also carries, while `results/build-info.txt` records
-`c6064300…` for its own session; this base (`6fda4b1`) has `86a78eff…`; and the change that
+`c6064300…` for its own session; the base `6fda4b1` has `86a78eff…`; and the change that
 bounds the sentinel read produced `93bb66f3…`.  So the figures below are measurements of
 earlier walk texts, not of the bounded one.  That change rewrites the same translation unit
 and therefore the product archive, so `766222930…` is the pre-change build's, and every ratio

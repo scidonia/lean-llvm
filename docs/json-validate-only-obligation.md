@@ -1,17 +1,21 @@
-# The validate-only producer: the gate endpoint's default lane, and the one refinement still owed
+# The validate-only producer: the gate endpoint's default lane, and the release decision
 
-**1 December 2026 · base `6fda4b1` · module `LeanLLVM/JSON/Refinement/JsonTapeValidate.lean`
+**3 December 2026 · base `e96e8d7` · module `LeanLLVM/JSON/Refinement/JsonTapeValidate.lean`
 (2,091 lines, `cbf73e3e…`).**
 The validate-only producer is the gate endpoint's default lane: `FLAT_VALIDATE=1` selects the
 lane `probes/bench/flat/endpoint-build.sh` builds, and the script refuses to leave that lane
-unless the caller declares the build a deviation.  **Certification of the body check awaits the C
-refinement `flatValidateBody_refines` (§5), and the producer's end-to-end contract additionally
-takes the premises §6 refuses:** until then nothing new is certified, and the certified
-route in `docs/contract.md` §7.15 remains `leanllvm_json_pipeline`.  That lane validates a
+unless the caller declares the build a deviation.  That lane validates a
 string's escape positions instead of materialising its decoded body. That is a change to what the
 producer must know: the tape record carries the source span, so only the verdict is observed - but
 the verdict must be the certified expander's. This page states the obligation, records what is
-proved, and names the one C refinement still owed.
+proved, and ends with the release decision (§9).
+
+The model proof holds from the trust bundle: `nativeParserCorrect_of_trust` gives the
+public entry's contract at `Limits.default`, with three fields of the bundle assumed rather
+than proved.  The body check is proved at the pinned body, and its emitted form is
+conditional on `FlatValidateBodyArtifact emit`.  The measured build is one build at
+`736fa4a`.  Certification is withheld because the simdjson gate is missed, and §9 is the
+record.
 
 Nothing here changes the producer.
 
@@ -247,38 +251,40 @@ hypothesis — therefore follows for a body the UTF-8 gate admitted:
 `rawSegmentsClean_nil_of_gates` takes the source scan's noncharacter refusal as the
 verdict the kernel returns.
 
-## 5. The C refinement that is owed
+## 5. The C refinement, proved at the pinned body
 
-`flat_validate_body` is new text, not the measured escape unit, so no existing
-route covers it: the escape unit's record (`Γ_escape_expand`) is about `us_dec_x`,
-which the validate-only arm does not call.  Under the kernel pattern
-(`docs/contract.md` item 6 and the shape of `JsonStage2StringBody`), the refinement
-needs:
+`flat_validate_body` is new text, not the measured escape unit: the escape unit's record
+(`Γ_escape_expand`) is about `us_dec_x`, which the validate-only arm does not call.  Under
+the kernel pattern (`docs/contract.md` item 6 and the shape of `JsonStage2StringBody`), the
+refinement is stated and proved at the pinned body:
 
-1. **The pinned fixture, which is present.**  `probes/install/ir/json-tape-validate.ll`
+1. **The pinned fixture.**  `probes/install/ir/json-tape-validate.ll`
    holds the two definitions `@flat_validate_body` (49 blocks, 129 instructions) and
    `@flat_hex4` (14 blocks, 51), and
    `LeanLLVM/JSON/Refinement/JsonTapeValidateIR.lean` pins the parsed AST against
    literals generated from the fixture's own text (`emit-callee-pins.lean`), with
    `fixture_functions` the tie between the fixture's function list and those
-   literals.  What the fixture records is the **lowered** emission, not the emitted
-   body: the importer models no `switch`, so the simple-escape dispatch is
-   `opt -passes=lower-switch`'s chain of compares, and that the lowering preserves
-   the successor function — which `check-switch-lowering.py` checks for the stage-2
-   route — is owed for this switch, as the module itself records.  The strip,
-   rewrite and table TSVs the other units carry (`json-entry.*`, `json-escape.*`,
-   `json-s1-blocks.*`, `json-pipeline.*`) are absent for this fixture, so a deposit
-   into a steps proof has no recorded rewrite to consult.
-2. **A steps theorem, `flatValidateBody_refines`.**  From a memory holding the body
+   literals.  What the fixture records is the **lowered** emission: the importer
+   models no `switch`, so the simple-escape dispatch is
+   `opt -passes=lower-switch`'s chain of compares; the recorded lowering was
+   checked on the captured emission and the lowered module by
+   `check-switch-lowering.py` — 32 switches, 0 mismatched — and this function's
+   two switches are among them.
+2. **The steps theorem, `flatValidateBody_refines`.**  `def flatValidateBody_refines : Prop`
+   (`JsonTapeValidateBodyIR.lean:394`) is proved by `flatValidateBody_refines_proof`
+   (`JsonTapeValidateLoopRun.lean:1796`) on axioms
+   `[propext, Classical.choice, Quot.sound]`.  From a memory holding the body
    and `positionsBytes 4 ps` at the caller's cursor, with `ps` the body's escape
    positions (`escapePositionsFrom_pairwise` for sortedness, `mem_escAt` for
    in-body), the pinned body returns 1 or 0 and leaves `*xj`, `*reason` and `*off`
    at the values `validatePositions` names.  Every block is pinned and run, as in
    `JsonStage2StringBody*`; the two loops are `while` guards over `k < nxp` and the
    recursive walk is the one `escapeDecodeGo` has.  Because the pin is the lowered
-   body, the theorem carries the `switch`-lowering correspondence with it.
-3. **Three C-side facts the specification deliberately omits**, each a small lemma
-   inside that steps theorem rather than a separate obligation:
+   body, a reading of the emitted `switch` needs the recorded lowering correspondence,
+   packed separately as `flatValidateBody_switchLowering`
+   (`JsonTapeValidateLoopRun.lean:1934`); the refinement is about the pinned lowered body.
+3. **Three C-side facts the specification deliberately omits**, each a lemma
+   inside the steps theorem rather than a separate obligation:
    * `p[b] != '\\'` is dead: under the list contract a position is a control byte
      or a backslash (`isEscapeLane_eq_masks`), and the control arm is taken first;
    * `flat_hex4` is `hex4`'s rule over the four bytes at `b + 2` (both accept
@@ -286,14 +292,19 @@ needs:
    * `(cp & 0xFFFF) == 0xFFFE/FFFF` with the `FDD0..FDEF` range is
      `IsNoncharacter` (`Bytes.lean:439`).
 4. **The cursor.**  The pair's `k += 1` is `escapeDecodeGo_step_some`'s
-   `qs.drop 1`; the `*xj` the C call leaves must be the walk's `k` at exit, which
-   the existing `*xj` cursor clauses in the escape record already describe.
+   `qs.drop 1`; the `*xj` the C call leaves is the walk's `k` at exit, the
+   existing `*xj` cursor clauses of the escape record.
 
-This is the one link the whole-body verdict still owes.  The producer's entry
-conditions are otherwise the composition of this theorem with `Γ_escape_positions`
-(the list is the certified one), the document transfer of §3 and the scan of §4;
-the sink's policy scan on the source span is the same code the committed producer
-runs, and its refinement is §4's, not this arm's.
+The emitted form is the same conclusion at the emitted body:
+`flatValidateBody_refines_emitted` (`JsonTapeValidateLoopRun.lean:1856`) carries
+`flatValidateBody_refines`'s conclusion with `FlatValidateBodyArtifact emit` as its only
+extra premise.
+
+What stays an assumption is the equation between the pinned body and the measured
+object: the fixture's source is `kernel/json/tape_flat_walk.c` at `dcfcb07`, source
+sha256 `67375b89…`, while the measured build's walk hashes `93bb66f3…` at `736fa4a`.
+That equation is the `FlatValidateBodyArtifact` assumption
+(`JsonTapeValidateLoopRun.lean:1813`), not a theorem.
 
 ## 6. The default lane, and what it refuses
 
@@ -322,24 +333,27 @@ unit's equivalence (`validatePositions_ok_iff`); the body sentence at the segmen
 (`utf8Chars_of_stringAt_span`, `bodySentence_at_span`); the source scan at the
 named lane semantics (§4); the walk's rank, cursor and token view (`step_rank`,
 `step_k_le`, `NativeWords.decode`, `JsonTapeProducer.lean:1244,1270,1193`) and the
-producer theorem they feed (`producer_native_refinement`, `:1324`); the record
-identity of the validated body (`validateOnly_body_record_eq`, `walkRefinement_spec`);
-and the native entry's contract (`NativeContract.NativeParserCorrect`,
-`NativeEntry.nativeParserCorrect_of_sound`/`nativeParserCorrect_of_parts`, and
-`decodeNativeOut_hides_no_false_refusal`, `NativeEntry.lean:313`).
+producer theorem they feed (`producer_native_refinement`, `:1324`), with the token
+view `NativeWords` inhabited by `nativeWords_of_run` (`NativeEntry.lean:481`) from
+`NativeRunRefines`, which `nativeRunRefines_default` derives from the trust bundle;
+the record identity of the validated body (`validateOnly_body_record_eq`,
+`walkRefinement_spec`); and the native entry's contract
+(`NativeContract.NativeParserCorrect`, `nativeParserCorrect_of_trust`
+(`JsonTapeNativeRun.lean:303`), `decodeNativeOut_hides_no_false_refusal`,
+`NativeEntry.lean:325`), with the
+producer's agreement with the reference at `Limits.default` decided by
+`producerSound` (`ProducerSound.decides`).
 
-**What it refuses.**  The claims the units do not carry: `flatValidateBody_refines`
-(§5); the C adapter's allocation and packing (`NativeEntry.NativeRunRefines`); the
-producer's agreement with the reference (`NativeEntry.ProducerSound` and its
-premises `StageRefusesLikeReference`, `WalkDecidesLikeReference`,
-`StagedTokensAgree`, `ModelRefusalStatus`), with `producer_native_refinement`'s own
-two premises refused as well — `NativeWords`, whose only inhabitant
-(`nativeWords_of_run`, `NativeEntry.lean:469-478`) rests on the refused
-`NativeRunRefines`, and `StagedTokensRefine`, the token-by-token agreement; the fuel
-boundary `FuelSufficient`; the C walk's equality to `walkRun` and the C staging's to
-`kStage` (both models are proved, the emitted text is read through the tree's pinned
-bodies); the compiled scan's emission-to-lane reading beyond §4's; and a refusal's
-offset, which is why `decodeNativeOut` replays the reference.  Two behaviours are
+**What it refuses.**  The claims the units do not carry: the three fields of the trust
+bundle — `NativeABI`, `CompiledWalkImplementsModel` and `FlatValidateBodyArtifact`; a
+refusal's offset, which is why `decodeNativeOut` replays the reference; and the
+decision for a limit tuple other than `Limits.default`, proved for `Limits.default`
+and for no other tuple.  The C walk's equality to `walkRun` and the C staging's to
+`kStage` as algorithmic equalities are not proved; the emitted text is read through
+the tree's pinned bodies and the
+`s1_masks_refines`/`entry_*_refines`/`escape_positions_satisfies` units.  The compiled
+scan's emission-to-lane reading is the lane reading §4 names, and `@[extern]` is
+observed at build and run.  Two behaviours are
 beyond what these units prove, and no number is quoted for either here: the walk's
 sentinel read, which is now bounded — at each of its six end-of-input states
 (`value`, `obj_first`, `obj_key`, `expect_colon`, `arr_first`, `after_value`)
@@ -354,9 +368,10 @@ The tape carries source spans, so the decoded bytes the expander would have writ
 are never read.  On a refusal the entry replays the reference: `decodeNativeOut`
 returns the reference's `ParseError` where the replay also refuses, and where the
 replay accepts the producer's own constructor stands (`producerRefusal`), with
-`decodeNativeOut_hides_no_false_refusal` (`NativeEntry.lean:313`) showing the replay
-cannot pass that disagreement off as a reference error; the replay-accepts branch,
-`Hpart`, is unproved (`docs/json-proof-obligations.md` §1).  The flat producer is
+`decodeNativeOut_hides_no_false_refusal` (`NativeEntry.lean:325`) showing the replay
+cannot pass that disagreement off as a reference error; the replay-accepts branch is
+`ProducerSound.decides` at `Limits.default`, proved by `producerSound`
+(`docs/json-proof-obligations.md` §1).  The flat producer is
 reached through that same entry — at this base `leanllvm_json_tape_native` wraps
 `leanllvm_json_tape_flat` (`kernel/json/tape_abi.c:139-145`) — so its refusals are
 replayed as well.  What is measured without a replay is the C-to-C comparison below:
@@ -385,8 +400,10 @@ walk's base switch is not recorded either.  What is recorded is the compiler, cl
 21.1.8, on an EPYC 9B45.  The held-out ratio to simdjson is **1.105** at base `01bfb96`
 on `walk-fusion-01a21253` (`docs/json-endpoint-reconciled.md`) and **0.920** at base
 `f8d9098` on `string-attack-01a21253` (`docs/json-endpoint-parity.md`).  The ratio
-for the default build is therefore pending its re-measurement; until that lands,
-these two numbers are what the lane measured, not what it measures now.  The second
+for the default build is the `remeasure-2026-12` measurement recorded in
+§9 (`docs/json-competitor-remeasure.md`), taken at `736fa4a` on a C producer unchanged
+at this base; the two values above stay those older builds' record and are not extended
+to this population.  The second
 page records its own limits as well: the per-round rows are not in the tree and the
 held-out corpus is neither in the repository nor generated by a tracked script, so
 even the historical ratios are readable but not re-runnable from the checkout.
@@ -395,15 +412,80 @@ even the historical ratios are readable but not re-runnable from the checkout.
 
 **Escape unit: equivalent, proved. Whole body: proved from the two gates. Body at
 `bodyPositions`: proved from the two gates at the specification level, transferred
-to the tape's span. Source scan: reduced to the named lane semantics.**  The lane is
-the gate endpoint's default on that evidence; **certification of the body check awaits
-one C refinement**, `flatValidateBody_refines` (§5), and the producer's end-to-end
-contract additionally takes the premises §6 refuses.
+to the tape's span. Source scan: reduced to the named lane semantics. Body check:
+proved at the pinned body, conditional at the emitted body.**  The lane is the gate
+endpoint's default on that evidence.  Certification is withheld: the speed gate is
+missed, and the model proof and the artifact correspondence remain conditional on the
+premises named in §9.
 
-The exposure that refinement bounds is one direction.  A producer refusal reaches
+The exposure the artifact premise bounds is one direction.  A producer refusal reaches
 the replay, so its reason and offset are the reference's where the reference also
-refuses; the case the missing steps theorem leaves open is a body the validator
-accepts where the committed producer would refuse — a success on a document the
-reference rejects.  The flat differential above observes that over 103 documents
-and no other input, and a refusal-side divergence between the producer and the
-reference is `Hpart`'s (§7), which no theorem states.
+refuses; what the pinned-body proof does not by itself carry is the equation between
+that pinned body and the measured object, the `FlatValidateBodyArtifact` assumption,
+nor the compiled walk's implementation of the model, the `CompiledWalkImplementsModel`
+assumption — so a body the validator accepts where the committed producer would refuse
+is bounded by those two and not excluded by the steps theorem alone.  The flat
+differential above observes the accept side over 103 documents and no other input,
+with `accept_diff = 0` unchanged.
+
+## 9. The release decision
+
+**Not certified.**  The lane is not called certified: certification is withheld, and the
+model proof, the artifact correspondence and the measured speed are reported individually
+below.  The simdjson speed gate is missed, which withholds certification; the model
+proof and the artifact correspondence are conditional on the premises named below and
+do not by themselves certify the object.  The certified route in
+`docs/contract.md` §7.15 remains `leanllvm_json_pipeline`.
+
+**The model proof.**  `nativeParserCorrect_of_trust` (`JsonTapeNativeRun.lean:303`) gives
+`NativeParserCorrect` at `Limits.default` from `NativeRunTrust Limits.default emit`
+(`JsonTapeNativeRun.lean:221`), on axioms
+`[propext, Classical.choice, Quot.sound]`.  It is a model-level contract, not a statement
+about the emitted object.
+
+**The trust assumptions.**  Three fields of the bundle are assumptions, not theorems:
+`NativeABI` (`JsonTapeNativeRun.lean:173`), the adapter's packing;
+`CompiledWalkImplementsModel` (`JsonTapeNativeRun.lean:212`), the compiled walk
+implementing the model; and `FlatValidateBodyArtifact`
+(`JsonTapeValidateLoopRun.lean:1813`), the emitted body's relation to the pinned one.
+
+**The artifact correspondence.**  `flatValidateBody_refines`
+(`JsonTapeValidateBodyIR.lean:394`) is proved unconditionally by
+`flatValidateBody_refines_proof` (`JsonTapeValidateLoopRun.lean:1796`);
+`flatValidateBody_refines_emitted` (`JsonTapeValidateLoopRun.lean:1856`) carries the same
+conclusion at the emitted body with `FlatValidateBodyArtifact emit` as its only extra
+premise.  The pinned fixture is `probes/install/ir/json-tape-validate.ll`, from
+`kernel/json/tape_flat_walk.c` at `dcfcb07`, source sha256
+`67375b89f5bffb1998c8f7c3095b92b1af3a93798b493a24c4c9c1de47d58601`; the measured build's
+walk hashes `93bb66f320c71406f7cadc133c3c4fe6e5417555d931560b67ef914bd4160b72` at
+`736fa4a3006b2d83bf6e27539ef3c2f78203e792`.  That equation between the pinned body and
+the measured object is the `FlatValidateBodyArtifact` assumption, not a theorem.
+
+**The measured binary, one build.**  Corpus `remeasure-2026-12`, manifest
+`7f78a8242c8c82a5f323421e0b57604def8424639743b8734452090b45fcc9dd`; measured at
+`736fa4a3006b2d83bf6e27539ef3c2f78203e792`; `probes/bench/flat/endpoint-build.sh`
+produced the six objects for that revision: `tape_flat.o
+baffd2967b2103a992e3ce16791ca7aa32d21ce4eab45410aadedabdd45c94f5`,
+`tape_flat_walk_nopol.o
+f5572c6c7ba6b813a498e6a969895451a1cef30ce0be1060d3475c634d9fa950`,
+`tape_flat_walk_pol.o
+f215a8ebac77fe24540517a4356f5178dd72f81e589b1e28a2fc7cf3967005c9`,
+`tape_flat_walk_empty.o
+716fd03fe0092c8d00d40fc35621cf1cf089762e51a4ddc77d29fd3bd836d25a`, `tape_abi.o
+bb56cbfd3f29a44b23e8a7b6834f064a3cb9e609002ce8e578960b4ea00e61cf`, `tape_native.o
+ddc7de9cacad0c4c28d1a1d244cd1508241d3e57c1b7e5e3b5f7fe24364767a4`; archive
+`dae46dc07964891d062f6330aeb0eb360b4fe53edfba9657d7c178a348a086a0`; executable
+`leanllvm-json-structural-pair`, 3,919,248 bytes, sha256
+`45f91dde34821b7663546d3d4a47ae2055ecd0690002464e4cb74a53c5890334`; clang 21.1.8.
+`docs/json-competitor-remeasure.md` carries these rows; no re-measurement at `e96e8d7` is
+claimed.
+
+**The numbers.**  Against simdjson `1.1619` and against yyjson `1.0786`; the gate is
+`elapsed ours/comparator ≤ 1.10`, scored separately per comparator.  The simdjson
+aggregate is above the bar by 5.6%, so the release gate is missed on it; the yyjson
+aggregate is below the bar, but its 1.25 per-workload ceiling is missed (`locales-24k`
+at 1.572).  The speed component is therefore not met.
+
+**What is reported individually.**  The model proof: the trust-bundle theorem above.  The
+artifact correspondence: proved at the pinned body, conditional at the emitted body.  The
+measured speed: the two ratios above.  None of the three is a certification.

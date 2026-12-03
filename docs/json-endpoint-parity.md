@@ -58,19 +58,21 @@ proved in `JsonTapeValidate` under a **corrected premise**: the original stateme
 quote and leaves escape payload bytes in the masked text), so the sentence now stands at
 `RawSegmentsClean`.  What the proof lane has since added: `RawSegmentsClean` from the two gates
 (`rawSegmentsClean_nil_of_gates`, `segmentPremise`), the source scan at its named lane semantics
-(`kBodyScan_reported`), and `tape_flat.c`'s staging universally (`kStage_eq`).  What is still
-owed is the C refinement `flatValidateBody_refines` over the pinned body check
-(`docs/json-validate-only-obligation.md` §5).
+(`kBodyScan_reported`), and `tape_flat.c`'s staging universally (`kStage_eq`).  The C refinement
+`flatValidateBody_refines` is proved at the pinned body (`flatValidateBody_refines_proof`,
+`docs/json-validate-only-obligation.md` §5); the emitted relation is the `FlatValidateBodyArtifact`
+premise.
 The materialising build selects none of these macros; its 1.88 is that build's own number.  That it
 was "the certified default" is **superseded**: the certified route in `docs/contract.md` §7.15
-remains `leanllvm_json_pipeline`, nothing about the validate-only lane is certified, and its
-body-level assembly is still owed (`docs/json-validate-only-obligation.md` §5).
+remains `leanllvm_json_pipeline`, and nothing about the validate-only lane is certified: the
+simdjson speed gate is missed, and the emitted relation and the model remain premises
+(`docs/json-validate-only-obligation.md` §9).
 
-**So parity is measured, on a build whose escape unit is proved and whose body-level assembly is
-not.** Adopting it as the gate endpoint's default is recorded in
-`docs/json-validate-only-obligation.md`; certification of the body check waits on the C
-refinement named there, the producer's end-to-end contract additionally takes the premises that
-page's §6 refuses, and the number does not settle it.
+**So parity is measured, on a build whose escape unit and body check are proved at their pinned
+texts, with the emitted relation and the compiled walk as named assumptions.** Adopting it as the
+gate endpoint's default is recorded in `docs/json-validate-only-obligation.md`; certification is
+withheld, with the speed gate missed and the three trust assumptions named there
+(`docs/json-validate-only-obligation.md` §9), and the number does not settle it.
 
 ## Instrument
 
@@ -92,9 +94,9 @@ build recipe is `probes/bench/flat/endpoint-build.sh` and `build.sh`, and both n
 
 **Cannot check, and should know it.**
 
-- **The per-round rows of the two parity runs are not in the tree.** They lived on the worker at
-  `~/strs/endpoint-final/rows.tsv` and were not copied before the machine was released. The
-  committed run headers carry the round boundaries, not the rows.
+- **The per-round rows of the two parity runs are not in the tree.** They lived in the worker's
+  home directory under `strs/endpoint-final/rows.tsv` and were not copied before the machine was
+  released. The committed run headers carry the round boundaries, not the rows.
 - **The committed run headers state `archive_sha256=814fa940…`, which is the mislabelled value**
   from the recording defect described below; the correct anchor for those runs is
   `pair_sha256=9e917274…`.

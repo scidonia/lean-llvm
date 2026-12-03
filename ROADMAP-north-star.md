@@ -240,7 +240,8 @@ Two decisions are recorded here rather than discovered later:
         "the assembled theorem and its axiom footprint",
         "the trust assumptions named individually",
         "source-to-object provenance and the benchmark manifest for the same binary",
-        "the release decision cites theorem, artifact and measurement together"
+        "the release decision cites theorem, artifact and measurement together",
+        "met: the release decision records nativeParserCorrect_of_trust and its footprint, the three trust assumptions, the one-build provenance and manifest, and the measured miss; certification is withheld on the simdjson speed gate and the named stale claims are corrected"
       ],
       "commit": "JSON: assemble the release claim",
       "profile": "Assurance",

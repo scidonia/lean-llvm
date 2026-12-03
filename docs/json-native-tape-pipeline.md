@@ -1,6 +1,6 @@
 # The native tape pipeline behind a Lean entry: measured, and bounded
 
-**1 December 2026 · base `6fda4b1` · `LeanLLVM/JSON/ParseNative.lean`,
+**3 December 2026 · base `e96e8d7` · `LeanLLVM/JSON/ParseNative.lean`,
 `kernel/json/tape_*.c`, `probes/bench/NativeTapeCheck.lean`,
 `probes/bench/native-tape.sh`.**
 Entry renamed `parseBytesNativeTape` to avoid the mask-skip entry's `parseBytesNative`.
@@ -23,12 +23,11 @@ re-measured from here, because the entry no longer reaches that producer.
 flat producer: `FLAT_VALIDATE=1`, which `probes/bench/flat/endpoint-build.sh` builds,
 whose derived switches `native-tape.sh` turns into the configuration named in §"The
 trust boundary", and which the script refuses to leave unless the caller declares the
-build a deviation.  **Certification of the body check awaits the C refinement
-`flatValidateBody_refines`** (§"The trust boundary" refuses it, and
-`docs/json-validate-only-obligation.md` §5 states it), and the producer's end-to-end
-contract additionally takes the premises that section refuses: until then nothing new is
-certified, and the certified route in `docs/contract.md` §7.15 remains
-`leanllvm_json_pipeline`.
+build a deviation.  **The body check is proved at the pinned body**
+(`flatValidateBody_refines_proof`, `docs/json-validate-only-obligation.md` §5), and the
+emitted relation is the `FlatValidateBodyArtifact` assumption.  Certification is
+withheld, per §9 of `docs/json-validate-only-obligation.md`, because the speed gate is
+missed; nothing new is certified.
 
 Each measurement below names the build it was taken on.  Where a row's tree, host or
 compiler is not in the record, its section says so, and a projection is labelled as
@@ -176,20 +175,24 @@ and the escape rows need the scanner's construct position and its truncation pre
 The one cheap writer change — naming the expected closer instead of `expectedComma` —
 would still have left 51 rows and the same replay.
 
-Soundness rests on one hypothesis: the producer accepts exactly the documents the
-reference accepts. The entry reaches the replay only on a producer refusal, so that
-hypothesis is what makes a reference error exist to return. On the 372-document corpus,
-and on 136 refused documents in the row measurement below, the decisions agree. The
-lemma shape is
+Soundness rests on one property of the entry: the producer accepts exactly the
+documents the reference accepts. The entry reaches the replay only on a producer
+refusal, so that property is what makes a reference error exist to return. At
+`Limits.default` it is `ProducerSound`'s `decides` field, proved by `producerSound`
+(`NativeEntry.lean:1570`): the producer accepts exactly the documents the reference
+accepts,
 
-    Hpart : ∀ l bs, producerStatus l bs = 0 ↔ ∃ t, parseBytes l bs = .ok t
+    (∃ ws : List UInt64, producer Limits.default bs = .ok ws) ↔
+      (∃ t : Tape, parseBytes Limits.default (ByteString.literal bs) = .ok t)
 
-from which the entry's refusal observation follows:
-`parseBytesNativeTape l bs = .error e ↔ parseBytes l bs = .error e`. `Hpart` is not
-proved; it is the walk's acceptance, the writer's policy and the stage-1 units observed
-on the corpus. Two release-scope conditions bound it: the producer refuses a container
-beyond `min(maxDepth, 520)` nesting and an input of `2^30` bytes or more, so a
-configuration above either is outside the claim; `Limits.default` is inside both.
+from which the entry's refusal observation follows at `Limits.default`:
+`parseBytesNativeTape Limits.default bs = .error e ↔ parseBytes Limits.default bs = .error e`.
+On the
+372-document corpus and on 136 refused documents in the row measurement below, the
+decisions agree. Two release-scope conditions bound the statement: the producer refuses
+a container beyond `min(maxDepth, 520)` nesting and an input of `2^30` bytes or more,
+so a configuration above either is outside it; `Limits.default` is inside both, and
+the decision is proved for `Limits.default` and for no other limit tuple.
 
 The replay costs a reference parse on rejected inputs only. `NativeTapeCheck.lean`'s
 `--reject-cost` measures it, on the same build and host as the differential above:
@@ -252,31 +255,29 @@ On that path the units that carry the claim are:
   `step_k_le` (`:1270`) bound a run's fuel by its start's rank and keep the cursor
   inside the stream, and `NativeWords.decode` (`:1193`) carries a token view to the
   buffer's extent, its record count and its tags; `producer_native_refinement`
-  (`:1324`) is the producer theorem those feed, and it consumes `NativeWords` and
-  `StagedTokensRefine` as premises it does not supply;
+  (`:1324`) is the producer theorem those feed, and `NativeWords` is inhabited by
+  `nativeWords_of_run` (`NativeEntry.lean:481`) from `NativeRunRefines`, which
+  `nativeRunRefines_default` derives from the trust bundle;
 - **the records**: `validateOnly_body_record_eq` and `walkRefinement_spec`
   (`JsonTapeWalkRefine.lean:272`) — the validated body's record is the committed
   one, word for word;
 - **the native entry's contract**: `NativeContract.NativeParserCorrect` with
-  `NativeEntry.nativeParserCorrect_of_sound`/`nativeParserCorrect_of_parts`, and
-  `decodeNativeOut_hides_no_false_refusal` (`NativeEntry.lean:313`) — a producer
+  `nativeParserCorrect_of_trust` (`JsonTapeNativeRun.lean:303`), the
+  producer's agreement at `Limits.default` decided by `producerSound`
+  (`NativeEntry.ProducerSound.decides`), and
+  `decodeNativeOut_hides_no_false_refusal` (`NativeEntry.lean:325`) — a producer
   refusal the reference does not share surfaces as the producer's own word, never
   dressed as a reference error.
 
-**Refused.**  Everything not in that list is a claim this build does not carry:
-`flatValidateBody_refines` (the pinned body check's steps theorem and its IR
-fixture); the C adapter's allocation and packing (`NativeEntry.NativeRunRefines`);
-the producer's agreement with the reference (`NativeEntry.ProducerSound` with
-`StageRefusesLikeReference`, `WalkDecidesLikeReference`, `StagedTokensAgree`,
-`ModelRefusalStatus`), and the two premises `producer_native_refinement` takes —
-`NativeWords`, whose only inhabitant (`nativeWords_of_run`, `NativeEntry.lean:469-478`)
-rests on the refused `NativeRunRefines`, and `StagedTokensRefine`, the
-token-by-token agreement with the reference; the fuel boundary `FuelSufficient`;
-the C walk's equality to `walkRun` and the C staging's to `kStage` (both models are
-proved; the emitted text is read through the tree's pinned bodies and the
-`s1_masks_refines`/`entry_*_refines`/`escape_positions_satisfies` units); the
-`@[extern]` ABI (observed at build and run); and `Hpart`, which the replay needs and
-only the corpus observes.  Two behaviours carry no number here: the walk's sentinel
+**Refused.**  Everything not in that list is a claim this build does not carry: the
+three fields of the trust bundle — `NativeABI` (`JsonTapeNativeRun.lean:173`),
+`CompiledWalkImplementsModel` (`JsonTapeNativeRun.lean:212`) and
+`FlatValidateBodyArtifact` (`JsonTapeValidateLoopRun.lean:1813`); a refusal's offset;
+the decision for a limit tuple other than `Limits.default`; the C walk's equality to
+`walkRun` and the C staging's to `kStage` (both models are proved; the emitted text is
+read through the tree's pinned bodies and the
+`s1_masks_refines`/`entry_*_refines`/`escape_positions_satisfies` units); and the
+`@[extern]` ABI (observed at build and run).  Two behaviours carry no number here: the walk's sentinel
 read, which is bounded — at each of its six end-of-input states (`value`,
 `obj_first`, `obj_key`, `expect_colon`, `arr_first`, `after_value`)
 `kernel/json/tape_flat_walk.c` compares the sentinel position and refuses without
@@ -284,13 +285,20 @@ loading `doc[n]`, so the shipped arm reads the caller's bytes alone
 (`NativeEntry.BuildReads.shipped`) — and a record-stream codec being compared
 against the build caches.  Neither carries a figure here.
 
-**No artifact pin.**  The archive and exe are reproducible by the script but no
-certificate binds either.
+**The artifact premise.**  The pinned fixture is
+`probes/install/ir/json-tape-validate.ll`, from `kernel/json/tape_flat_walk.c` at
+`dcfcb07`, source sha256 `67375b89…`; the measured build's walk hashes `93bb66f3…`
+at `736fa4a3…`; the archive is `dae46dc0…`, the executable
+`leanllvm-json-structural-pair` (3,919,248 bytes, sha256 `45f91dde…`), and the corpus
+manifest `7f78a824…`.  That equation between the pinned body and the measured object
+is the `FlatValidateBodyArtifact` premise, not a theorem;
+`flatValidateBody_refines_proof` proves the body check at the pinned text.
 
 So the accept/token claim is a **differential over 372 documents**, and on no other
-input; the refusal claim is the reference's own error by construction once `Hpart`
-holds. "The walk is proved" is not a claim of this work; the tape's accepts and tokens
-are the walk's behaviour as observed.
+input; the refusal claim is the reference's own error by construction once the
+producer's agreement holds — `ProducerSound.decides` at `Limits.default`, proved by
+`producerSound`. "The walk is proved" is not a claim of this work; the tape's accepts
+and tokens are the walk's behaviour as observed.
 
 The three deliberate differences from a strict reference read — a limit outcome carries
 no validity claim, the Python delivery yields values rather than lexemes, and a memoised
@@ -299,7 +307,7 @@ key is a shared object — are stated with their evidence in
 replayed through the reference; where the replay also refuses, its constructor is
 returned, and where it accepts, the producer's
 `inputTooLong`/`depthExceeded`/`outOfCapacity` stands as itself, never wrapped in
-`invalid` (`ParseNative.lean:155-186`).
+`invalid` (`ParseNative.lean:175`).
 
 ## Integration notes
 
