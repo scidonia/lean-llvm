@@ -61,6 +61,12 @@ empty or incomplete heldout selection (commit `000ce76`).
 Commit `bf650914cd` adds `LeanLLVM/JSON/Refinement/JsonTapeWalkStringCut.lean`
 and the pinned fixture `probes/install/ir/tape-flat-walk-string-cut.ll`.
 
+**Superseded 3 December 2026 by `docs/json-tape-walk-ir-result.md`.**  The later
+checkpoint models the `switch` and proves the block-45 predecessor cutpoint over
+a shared relation; the boundary bullets below that call the switch unmodelled
+and next, and the decision list's first item, describe the tree at `bf65091`,
+not the current one.
+
 `stringValue_cutpoint` starts at block 160 of
 `@leanllvm_json_walk_flat_nopol` (the quote case of the value switch) and proves
 the three-block run 160 → 167 → 198:

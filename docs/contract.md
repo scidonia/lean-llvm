@@ -487,9 +487,10 @@ position.  All six theorems are at `[propext, Quot.sound]`, pinned in the model
 module beside a `Classical.choice` control.
 
 What that does **not** establish is that the emitted body computes this
-transition.  The emission is outside the modelled fragment — `switch`,
-`insertvalue`/`extractvalue` and an anonymous-struct return — so the step from
-the instructions to `policyStep`'s branch structure is unproved, and no proof in
+transition.  The emission's `switch` terminators are modelled (`Term.switch`,
+`LeanLLVM/Syntax.lean:429`); its `insertvalue`/`extractvalue` and its
+anonymous-struct return are outside the modelled fragment, so the step from the
+instructions to `policyStep`'s branch structure is unproved, and no proof in
 this fragment can close it while the fragment stays as it is.  So this row
 claims model-level agreement and says nothing about the emitted body; the
 policy clause's runtime evidence remains the route's observation (§7.1 item 5

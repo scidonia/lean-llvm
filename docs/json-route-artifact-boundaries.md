@@ -250,9 +250,9 @@ on.
 The captured stage-2 emission (`probes/install/ir/stage2.production.ll`, sha256
 `9e8975a41d466126136575102f5b5bb660eb6cf9e04427eedc612203677e51f4`, 201,868
 bytes) carries twenty `switch` instructions: seventeen in
-`leanllvm_json_stage2` and three in `num_scan`.  The parser does not model
-`switch`, so the import descent's last row replaces each one with
-`opt -passes=lower-switch` before parsing
+`leanllvm_json_stage2` and three in `num_scan`.  The reader and semantics model
+`switch` (`Term.switch`, `LeanLLVM/Syntax.lean:429`); the import descent's last
+row replaces each one with `opt -passes=lower-switch` before parsing
 (`probes/install/ir/stage2.production.import.tsv`).  That row is a
 transformation, not a parse, so it is only as strong as the pass's per-switch
 correspondence.
