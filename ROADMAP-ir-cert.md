@@ -118,9 +118,9 @@ the extern.
     {
       "id": "STAGEREL",
       "name": "staging IR relation",
-      "owner": "S1",
+      "owner": "S1B",
       "surface": [
-        "LeanLLVM/JSON/Refinement/JsonTapeStagingIR.lean"
+        "LeanLLVM/JSON/Refinement/JsonTapeStaging/Base.lean"
       ]
     },
     {
@@ -208,19 +208,209 @@ the extern.
       "commit": "JSON: compose the optimized walk cutpoints"
     },
     {
-      "id": "S1",
-      "title": "Prove the staging IR",
-      "outcome": "The reachable staging IR implements stage/kStage, including the block loop, dispatch, tail handling and refusal paths, and supplies the walk's staged inputs.",
+      "id": "S1B",
+      "title": "Split the staging scaffold into a statement base",
+      "outcome": "The staging definitions, frozen statements, fixture and the closed C5/support proofs live in JsonTapeStaging/Base.lean; the base builds green and the seven remaining ledger rows are separate modules.",
       "dependsOn": [
         "F1"
+      ],
+      "consumes": [
+        "IRFRAG"
+      ],
+      "ownedPaths": [
+        "LeanLLVM/JSON/Refinement/JsonTapeStaging/Base.lean",
+        "probes/install/ir/tape-flat-staging.ll"
+      ],
+      "profile": "Assurance",
+      "workflow": "lean-proof",
+      "evidence": [
+        "Base.lean builds green with the C5/support proofs",
+        "the frozen statements and fixture are byte-identical to the canonical scaffold",
+        "no sorry for a closed base row; axiom pins within propext, Classical.choice, Quot.sound"
+      ],
+      "commit": "JSON: split the staging scaffold into a statement base"
+    },
+    {
+      "id": "S1C3",
+      "title": "Prove the staging gate refusals",
+      "outcome": "staging_gate_refusals (C3) is proved in Refusals.lean against the frozen base, with its axiom pin.",
+      "dependsOn": [
+        "S1B"
+      ],
+      "consumes": [
+        "STAGEREL"
+      ],
+      "ownedPaths": [
+        "LeanLLVM/JSON/Refinement/JsonTapeStaging/Refusals.lean"
+      ],
+      "profile": "Assurance",
+      "workflow": "lean-proof",
+      "evidence": [
+        "staging_gate_refusals (C3) is proved in Refusals.lean against the frozen base, with its axiom pin.",
+        "its module builds against Base.lean with no sorry",
+        "axiom pin within propext, Classical.choice, Quot.sound"
+      ],
+      "commit": "JSON: prove the staging gate refusals"
+    },
+    {
+      "id": "S1C12",
+      "title": "Prove the staging loop entry",
+      "outcome": "stageLoop_entry (C12) is proved in LoopEntry.lean against the frozen base, with its axiom pin.",
+      "dependsOn": [
+        "S1B"
+      ],
+      "consumes": [
+        "STAGEREL"
+      ],
+      "ownedPaths": [
+        "LeanLLVM/JSON/Refinement/JsonTapeStaging/LoopEntry.lean"
+      ],
+      "profile": "Assurance",
+      "workflow": "lean-proof",
+      "evidence": [
+        "stageLoop_entry (C12) is proved in LoopEntry.lean against the frozen base, with its axiom pin.",
+        "its module builds against Base.lean with no sorry",
+        "axiom pin within propext, Classical.choice, Quot.sound"
+      ],
+      "commit": "JSON: prove the staging loop entry"
+    },
+    {
+      "id": "S1C7",
+      "title": "Prove the staging loop exit",
+      "outcome": "stageLoop_exit (C7) is proved in LoopExit.lean against the frozen base, with its axiom pin.",
+      "dependsOn": [
+        "S1B"
+      ],
+      "consumes": [
+        "STAGEREL"
+      ],
+      "ownedPaths": [
+        "LeanLLVM/JSON/Refinement/JsonTapeStaging/LoopExit.lean"
+      ],
+      "profile": "Assurance",
+      "workflow": "lean-proof",
+      "evidence": [
+        "stageLoop_exit (C7) is proved in LoopExit.lean against the frozen base, with its axiom pin.",
+        "its module builds against Base.lean with no sorry",
+        "axiom pin within propext, Classical.choice, Quot.sound"
+      ],
+      "commit": "JSON: prove the staging loop exit"
+    },
+    {
+      "id": "S1C11",
+      "title": "Prove the staging loop empty case",
+      "outcome": "stageLoop_empty (C11) is proved in LoopEmpty.lean against the frozen base, with its axiom pin.",
+      "dependsOn": [
+        "S1B",
+        "S1C3"
+      ],
+      "consumes": [
+        "STAGEREL"
+      ],
+      "ownedPaths": [
+        "LeanLLVM/JSON/Refinement/JsonTapeStaging/LoopEmpty.lean"
+      ],
+      "profile": "Assurance",
+      "workflow": "lean-proof",
+      "evidence": [
+        "stageLoop_empty (C11) is proved in LoopEmpty.lean against the frozen base, with its axiom pin.",
+        "its module builds against Base.lean with no sorry",
+        "axiom pin within propext, Classical.choice, Quot.sound"
+      ],
+      "commit": "JSON: prove the staging loop empty case"
+    },
+    {
+      "id": "S1C6",
+      "title": "Prove the staging loop step",
+      "outcome": "stageLoop_step (C6) is proved in LoopStep.lean against the frozen base, with its axiom pin.",
+      "dependsOn": [
+        "S1B",
+        "S1C12",
+        "S1C7"
+      ],
+      "consumes": [
+        "STAGEREL"
+      ],
+      "ownedPaths": [
+        "LeanLLVM/JSON/Refinement/JsonTapeStaging/LoopStep.lean"
+      ],
+      "profile": "Assurance",
+      "workflow": "lean-proof",
+      "evidence": [
+        "stageLoop_step (C6) is proved in LoopStep.lean against the frozen base, with its axiom pin.",
+        "its module builds against Base.lean with no sorry",
+        "axiom pin within propext, Classical.choice, Quot.sound"
+      ],
+      "commit": "JSON: prove the staging loop step"
+    },
+    {
+      "id": "S1C8",
+      "title": "Prove the staging loop run",
+      "outcome": "stageLoop_run (C8) is proved in LoopRun.lean against the frozen base, with its axiom pin.",
+      "dependsOn": [
+        "S1B",
+        "S1C12",
+        "S1C7"
+      ],
+      "consumes": [
+        "STAGEREL"
+      ],
+      "ownedPaths": [
+        "LeanLLVM/JSON/Refinement/JsonTapeStaging/LoopRun.lean"
+      ],
+      "profile": "Assurance",
+      "workflow": "lean-proof",
+      "evidence": [
+        "stageLoop_run (C8) is proved in LoopRun.lean against the frozen base, with its axiom pin.",
+        "its module builds against Base.lean with no sorry",
+        "axiom pin within propext, Classical.choice, Quot.sound"
+      ],
+      "commit": "JSON: prove the staging loop run"
+    },
+    {
+      "id": "S1C9",
+      "title": "Prove the staging walk supply",
+      "outcome": "staging_walk_supply (C9) is proved in WalkSupply.lean against the frozen base, with its axiom pin.",
+      "dependsOn": [
+        "S1B",
+        "S1C12",
+        "S1C7"
+      ],
+      "consumes": [
+        "STAGEREL"
+      ],
+      "ownedPaths": [
+        "LeanLLVM/JSON/Refinement/JsonTapeStaging/WalkSupply.lean"
+      ],
+      "profile": "Assurance",
+      "workflow": "lean-proof",
+      "evidence": [
+        "staging_walk_supply (C9) is proved in WalkSupply.lean against the frozen base, with its axiom pin.",
+        "its module builds against Base.lean with no sorry",
+        "axiom pin within propext, Classical.choice, Quot.sound"
+      ],
+      "commit": "JSON: prove the staging walk supply"
+    },
+    {
+      "id": "S1",
+      "title": "Certify the staging IR",
+      "outcome": "The reachable staging IR implements stage/kStage, including the block loop, dispatch, tail handling and refusal paths, and supplies the walk's staged inputs.",
+      "dependsOn": [
+        "S1B",
+        "S1C3",
+        "S1C6",
+        "S1C7",
+        "S1C8",
+        "S1C9",
+        "S1C11",
+        "S1C12"
       ],
       "consumes": [
         "IRFRAG",
         "STAGEREL"
       ],
       "ownedPaths": [
-        "LeanLLVM/JSON/Refinement/JsonTapeStagingIR.lean",
-        "probes/install/ir/tape-flat-staging.ll"
+        "LeanLLVM/JSON/Refinement/JsonTapeStagingIR.lean"
       ],
       "profile": "Assurance",
       "workflow": "lean-proof",
@@ -228,7 +418,9 @@ the extern.
         "a loop invariant over the 64-byte block walk",
         "dispatch and refusal paths related to the model",
         "the staged entry/escape arrays are the walk's preconditions",
-        "axiom pins within propext, Classical.choice, Quot.sound"
+        "axiom pins within propext, Classical.choice, Quot.sound",
+        "the front-end imports Base and every row; the staging module builds with no sorry",
+        "both final reviews accept the delivered bytes"
       ],
       "commit": "JSON: prove the staging IR implements its model"
     },
