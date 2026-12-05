@@ -22,6 +22,16 @@ The model side is settled: `producerSound` and `NativeParserCorrect` exist, and
 to inhabit that premise, prove termination, and bind the proof-visible entry to
 the extern.
 
+The staging gate refusal is split into one item per refusal arm and one
+assembly item. Proving the whole statement in one module reached an elaboration
+wall inside each arm separately; the input-bound arm now closes green and
+pinned, and the wall's cause is known — a definitional equality stated across
+hoisted state definitions must be discharged by naming that chain, not by
+`rfl`. A per-arm item owns its arm's module and restates the frozen conjunct it
+proves; the assembly item proves `staging_gate_refusals` from the three arm
+theorems, keeping the public theorem's signature byte-identical to the frozen
+record. No arm may edit the base, the fixture, or another arm's module.
+
 ```json
 {
   "version": 2,
@@ -232,10 +242,13 @@ the extern.
     },
     {
       "id": "S1C3",
-      "title": "Prove the staging gate refusals",
-      "outcome": "staging_gate_refusals (C3) is proved in Refusals.lean against the frozen base, with its axiom pin.",
+      "title": "Assemble the staging gate refusals",
+      "outcome": "staging_gate_refusals (C3) is proved in Refusals.lean from the three per-arm modules, with its axiom pin.",
       "dependsOn": [
-        "S1B"
+        "S1B",
+        "S1C3A",
+        "S1C3B",
+        "S1C3C"
       ],
       "consumes": [
         "STAGEREL"
@@ -246,11 +259,77 @@ the extern.
       "profile": "Assurance",
       "workflow": "lean-proof",
       "evidence": [
-        "staging_gate_refusals (C3) is proved in Refusals.lean against the frozen base, with its axiom pin.",
+        "staging_gate_refusals (C3) is proved in Refusals.lean from the three per-arm theorems, with its axiom pin",
+        "its module imports only Base.lean and the three per-arm modules, and builds with no sorry",
+        "axiom pin within propext, Classical.choice, Quot.sound"
+      ],
+      "commit": "JSON: assemble the staging gate refusals"
+    },
+    {
+      "id": "S1C3A",
+      "title": "Prove the staging gate input-bound refusal",
+      "outcome": "The input-bound arm of staging_gate_refusals is proved in RefusalsArm1.lean against the frozen base, with its axiom pin.",
+      "dependsOn": [
+        "S1B"
+      ],
+      "consumes": [
+        "STAGEREL"
+      ],
+      "ownedPaths": [
+        "LeanLLVM/JSON/Refinement/JsonTapeStaging/RefusalsArm1.lean"
+      ],
+      "profile": "Assurance",
+      "workflow": "lean-proof",
+      "evidence": [
+        "the input-bound arm theorem is proved in RefusalsArm1.lean against the frozen base, with its axiom pin",
         "its module builds against Base.lean with no sorry",
         "axiom pin within propext, Classical.choice, Quot.sound"
       ],
-      "commit": "JSON: prove the staging gate refusals"
+      "commit": "JSON: prove the staging gate input-bound refusal"
+    },
+    {
+      "id": "S1C3B",
+      "title": "Prove the staging gate byte-order-mark refusal",
+      "outcome": "The byte-order-mark arm of staging_gate_refusals is proved in RefusalsArm2.lean against the frozen base, with its axiom pin.",
+      "dependsOn": [
+        "S1B"
+      ],
+      "consumes": [
+        "STAGEREL"
+      ],
+      "ownedPaths": [
+        "LeanLLVM/JSON/Refinement/JsonTapeStaging/RefusalsArm2.lean"
+      ],
+      "profile": "Assurance",
+      "workflow": "lean-proof",
+      "evidence": [
+        "the byte-order-mark arm theorem is proved in RefusalsArm2.lean against the frozen base, with its axiom pin",
+        "its module builds against Base.lean with no sorry",
+        "axiom pin within propext, Classical.choice, Quot.sound"
+      ],
+      "commit": "JSON: prove the staging gate byte-order-mark refusal"
+    },
+    {
+      "id": "S1C3C",
+      "title": "Prove the staging gate allocation-failure refusal",
+      "outcome": "The malloc-failure arm of staging_gate_refusals is proved in RefusalsArm3.lean against the frozen base, with its axiom pin.",
+      "dependsOn": [
+        "S1B"
+      ],
+      "consumes": [
+        "STAGEREL"
+      ],
+      "ownedPaths": [
+        "LeanLLVM/JSON/Refinement/JsonTapeStaging/RefusalsArm3.lean"
+      ],
+      "profile": "Assurance",
+      "workflow": "lean-proof",
+      "evidence": [
+        "the malloc-failure arm theorem is proved in RefusalsArm3.lean against the frozen base, with its axiom pin",
+        "its module builds against Base.lean with no sorry",
+        "axiom pin within propext, Classical.choice, Quot.sound"
+      ],
+      "commit": "JSON: prove the staging gate allocation-failure refusal"
     },
     {
       "id": "S1C12",
