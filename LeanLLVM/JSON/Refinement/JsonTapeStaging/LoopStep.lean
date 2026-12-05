@@ -463,7 +463,7 @@ private theorem stage80_split :
 
 /-- Close a segment chain: the register reads, the semantic facts, then the
 statement's own equation. -/
-macro "stage80_finish" : tactic => `(tactic|
+macro "stage80_step_finish" : tactic => `(tactic|
   (all_goals (try (first
      | (simp only [cells]
         repeat rw [lookupName_cons_ne _ _ (by decide)]
@@ -481,7 +481,7 @@ macro "stage80_finish" : tactic => `(tactic|
    all_goals (try (simp only [cells, State.bindAll] <;> rfl))))
 
 /-- Resolve a register read against the composition's own builders. -/
-macro "stage80_lk" : tactic => `(tactic|
+macro "stage80_step_lk" : tactic => `(tactic|
   (simp only [cells, stage80PhiCells, stage80GeoCells,
       stage80ArithCells, stage80Call2Cells, stage80Tail2Cells]
    repeat rw [lookupName_cons_ne _ _ (by decide)]
@@ -511,7 +511,7 @@ private theorem stage80_geo (calls : Calls) (bs : List UInt8) {base : Nat}
     (c := BitVec.ofInt 64 6) ?_ _]
   rw [denoteCode_gep8_reg _ _ _ "%86" "%70" "%85" (a := ar.win)
     (idx := BitVec.ofNat 64 i <<< (BitVec.ofInt 64 6).toNat) ?_ ?_ hgep _]
-  stage80_finish
+  stage80_step_finish
 
 private theorem stage80_calls1 (calls : Calls) (bs : List UInt8) {base : Nat}
     (ar : StageArena bs base) (env : Env) (s : State) (i : Nat)
@@ -534,7 +534,7 @@ private theorem stage80_calls1 (calls : Calls) (bs : List UInt8) {base : Nat}
     (.imm (.int 64 (BitVec.ofInt 64 8))) (.reg "%16") ?_ ?_ ?_ _]
   rw [denoteCode_callVoid3 _ _ _ "leanllvm_json_s1_masks"
     (.reg "%86") (.reg "%13") (.reg "%14") ?_ ?_ ?_ ?_ _]
-  stage80_finish
+  stage80_step_finish
 
 private theorem stage80_arith (calls : Calls) (bs : List UInt8) (env : Env) (s : State)
     (i masks : Nat) (q d im w : BitVec 64) (prevS : Bool) (quote : BitVec 64)
@@ -578,7 +578,7 @@ private theorem stage80_arith (calls : Calls) (bs : List UInt8) (env : Env) (s :
   rw [denoteCode_select_bit_imm _ _ _ "%109" "%106" "%108"
     (y := (BitVec.ofInt 64 (-1))) ?_ ?_ _]
   rw [denoteCode_and_reg _ _ _ "%110" "%103" "%109" ?_ ?_ _]
-  stage80_finish
+  stage80_step_finish
 
 private theorem stage80_store (calls : Calls) (bs : List UInt8) (env : Env) (s : State)
     (entw i : Nat) (q d im w : BitVec 64) (prevS : Bool)
@@ -591,7 +591,7 @@ private theorem stage80_store (calls : Calls) (bs : List UInt8) (env : Env) (s :
   unfold stage80StoreSeg
   rw [denoteCode_store64 _ _ _ "%110" "%16"
     (x := stage80Raw bs.length i q d im w prevS) ?_ ?_ _]
-  stage80_finish
+  stage80_step_finish
 
 private theorem stage80_call2 (calls : Calls) (bs : List UInt8) (env : Env) (s : State)
     (m3 : Mem) (i k k' : Nat) (bsw ctl im : BitVec 64) (entw masks : Nat)
@@ -621,7 +621,7 @@ private theorem stage80_call2 (calls : Calls) (bs : List UInt8) (env : Env) (s :
   rw [denoteCode_load64 _ _ _ (d := "%112") (p := "%77") (a := masks + 32) (v := bsw) ?_ ?_ _]
   rw [denoteCode_load64 _ _ _ (d := "%113") (p := "%78") (a := masks + 40) (v := ctl) ?_ ?_ _]
   rw [denoteCode_load64 _ _ _ (d := "%114") (p := "%75") (a := masks + 16) (v := im) ?_ ?_ _]
-  stage80_finish
+  stage80_step_finish
 
 private theorem stage80_esc (calls : Calls) (env : Env) (s : State) (m4 : Mem)
     (bsw ctl im : BitVec 64) (i : Nat) (xp xcount xcarry : Nat)
@@ -653,7 +653,7 @@ private theorem stage80_lifetime_end (calls : Calls) (env : Env) (s : State)
   unfold stage80LifetimeEndSeg
   rw [denoteCode_callVoid2 _ _ _ "llvm.lifetime.end.p0"
     (.imm (.int 64 (BitVec.ofInt 64 8))) (.reg "%16") ?_ ?_ ?_ _]
-  stage80_finish
+  stage80_step_finish
 
 private theorem stage80_tail2 (calls : Calls) (bs : List UInt8) {base : Nat}
     (ar : StageArena bs base) (env : Env) (s : State) (i : Nat)
@@ -665,7 +665,7 @@ private theorem stage80_tail2 (calls : Calls) (bs : List UInt8) {base : Nat}
   unfold stage80Tail2 stage80Tail2Cells
   rw [denoteCode_add_imm _ _ _ "%115" "%81" (c := (BitVec.ofInt 64 1)) ?_ _]
   rw [denoteCode_icmp_eq_reg _ _ _ "%116" "%115" "%79" ?_ ?_ _]
-  stage80_finish
+  stage80_step_finish
 
 /-! ### The block's denotation -/
 
@@ -737,43 +737,43 @@ private theorem stage80_denote (bs : List UInt8) {base : Nat} (ar : StageArena b
   have henv4 : env4 = cells (stage80Call2Cells k' bsw ctl im) env3 := rfl
   have h81_1 : lookupName env1 "%81" = some (.int 64 (BitVec.ofNat 64 i)) := by
     simp only [henv1]
-    stage80_lk
-  have h70_1 : lookupName env1 "%70" = some (.ptr ar.win) := by simp only [henv4, henv3, henv2, henv1]; stage80_lk
+    stage80_step_lk
+  have h70_1 : lookupName env1 "%70" = some (.ptr ar.win) := by simp only [henv4, henv3, henv2, henv1]; stage80_step_lk
   have h86_2 : lookupName env2 "%86" = some (.ptr (ar.win +
-      (BitVec.signExtend 64 (sh6 (BitVec.ofNat 64 i))).toNat)) := by simp only [henv4, henv3, henv2, henv1]; stage80_lk
-  have h16_2 : lookupName env2 "%16" = some (.ptr entw) := by simp only [henv4, henv3, henv2, henv1]; stage80_lk
-  have h13_2 : lookupName env2 "%13" = some (.ptr carry) := by simp only [henv4, henv3, henv2, henv1]; stage80_lk
-  have h14_2 : lookupName env2 "%14" = some (.ptr masks) := by simp only [henv4, henv3, henv2, henv1]; stage80_lk
-  have h83_2 : lookupName env2 "%83" = some (.int 64 (prev01 prevS)) := by simp only [henv4, henv3, henv2, henv1]; stage80_lk
-  have h84_2 : lookupName env2 "%84" = some (.int 64 quote) := by simp only [henv4, henv3, henv2, henv1]; stage80_lk
-  have h74_2 : lookupName env2 "%74" = some (.ptr (masks + 8)) := by simp only [henv4, henv3, henv2, henv1]; stage80_lk
-  have h75_2 : lookupName env2 "%75" = some (.ptr (masks + 16)) := by simp only [henv4, henv3, henv2, henv1]; stage80_lk
-  have h76_2 : lookupName env2 "%76" = some (.ptr (masks + 24)) := by simp only [henv4, henv3, henv2, henv1]; stage80_lk
+      (BitVec.signExtend 64 (sh6 (BitVec.ofNat 64 i))).toNat)) := by simp only [henv4, henv3, henv2, henv1]; stage80_step_lk
+  have h16_2 : lookupName env2 "%16" = some (.ptr entw) := by simp only [henv4, henv3, henv2, henv1]; stage80_step_lk
+  have h13_2 : lookupName env2 "%13" = some (.ptr carry) := by simp only [henv4, henv3, henv2, henv1]; stage80_step_lk
+  have h14_2 : lookupName env2 "%14" = some (.ptr masks) := by simp only [henv4, henv3, henv2, henv1]; stage80_step_lk
+  have h83_2 : lookupName env2 "%83" = some (.int 64 (prev01 prevS)) := by simp only [henv4, henv3, henv2, henv1]; stage80_step_lk
+  have h84_2 : lookupName env2 "%84" = some (.int 64 quote) := by simp only [henv4, henv3, henv2, henv1]; stage80_step_lk
+  have h74_2 : lookupName env2 "%74" = some (.ptr (masks + 8)) := by simp only [henv4, henv3, henv2, henv1]; stage80_step_lk
+  have h75_2 : lookupName env2 "%75" = some (.ptr (masks + 16)) := by simp only [henv4, henv3, henv2, henv1]; stage80_step_lk
+  have h76_2 : lookupName env2 "%76" = some (.ptr (masks + 24)) := by simp only [henv4, henv3, henv2, henv1]; stage80_step_lk
   have h1_2 : lookupName env2 "%1" = some (.int 64 (BitVec.ofNat 64 bs.length)) := by
     simp only [henv4, henv3, henv2, henv1]
-    stage80_lk
+    stage80_step_lk
   have h85_2 : lookupName env2 "%85" = some (.int 64 (sh6 (BitVec.ofNat 64 i))) := by
     simp only [henv4, henv3, henv2, henv1]
-    stage80_lk
-  have h16_3 : lookupName env3 "%16" = some (.ptr entw) := by simp only [henv4, henv3, henv2, henv1]; stage80_lk
+    stage80_step_lk
+  have h16_3 : lookupName env3 "%16" = some (.ptr entw) := by simp only [henv4, henv3, henv2, henv1]; stage80_step_lk
   have h110_3 : lookupName env3 "%110" =
-      some (.int 64 (stage80Raw bs.length i q d im w prevS)) := by simp only [henv4, henv3, henv2, henv1]; stage80_lk
-  have h81_3 : lookupName env3 "%81" = some (.int 64 (BitVec.ofNat 64 i)) := by simp only [henv4, henv3, henv2, henv1]; stage80_lk
-  have h82_3 : lookupName env3 "%82" = some (.int 64 (BitVec.ofNat 64 k)) := by simp only [henv4, henv3, henv2, henv1]; stage80_lk
-  have h60_3 : lookupName env3 "%60" = some (.ptr ar.ep) := by simp only [henv4, henv3, henv2, henv1]; stage80_lk
-  have h77_3 : lookupName env3 "%77" = some (.ptr (masks + 32)) := by simp only [henv4, henv3, henv2, henv1]; stage80_lk
-  have h78_3 : lookupName env3 "%78" = some (.ptr (masks + 40)) := by simp only [henv4, henv3, henv2, henv1]; stage80_lk
-  have h75_3 : lookupName env3 "%75" = some (.ptr (masks + 16)) := by simp only [henv4, henv3, henv2, henv1]; stage80_lk
-  have h112_4 : lookupName env4 "%112" = some (.int 64 bsw) := by simp only [henv4, henv3, henv2, henv1]; stage80_lk
-  have h113_4 : lookupName env4 "%113" = some (.int 64 ctl) := by simp only [henv4, henv3, henv2, henv1]; stage80_lk
-  have h114_4 : lookupName env4 "%114" = some (.int 64 im) := by simp only [henv4, henv3, henv2, henv1]; stage80_lk
-  have h81_4 : lookupName env4 "%81" = some (.int 64 (BitVec.ofNat 64 i)) := by simp only [henv4, henv3, henv2, henv1]; stage80_lk
-  have h64_4 : lookupName env4 "%64" = some (.ptr ar.xp) := by simp only [henv4, henv3, henv2, henv1]; stage80_lk
-  have h9_4 : lookupName env4 "%9" = some (.ptr xcount) := by simp only [henv4, henv3, henv2, henv1]; stage80_lk
-  have h15_4 : lookupName env4 "%15" = some (.ptr xcarry) := by simp only [henv4, henv3, henv2, henv1]; stage80_lk
-  have h16_4 : lookupName env4 "%16" = some (.ptr entw) := by simp only [henv4, henv3, henv2, henv1]; stage80_lk
+      some (.int 64 (stage80Raw bs.length i q d im w prevS)) := by simp only [henv4, henv3, henv2, henv1]; stage80_step_lk
+  have h81_3 : lookupName env3 "%81" = some (.int 64 (BitVec.ofNat 64 i)) := by simp only [henv4, henv3, henv2, henv1]; stage80_step_lk
+  have h82_3 : lookupName env3 "%82" = some (.int 64 (BitVec.ofNat 64 k)) := by simp only [henv4, henv3, henv2, henv1]; stage80_step_lk
+  have h60_3 : lookupName env3 "%60" = some (.ptr ar.ep) := by simp only [henv4, henv3, henv2, henv1]; stage80_step_lk
+  have h77_3 : lookupName env3 "%77" = some (.ptr (masks + 32)) := by simp only [henv4, henv3, henv2, henv1]; stage80_step_lk
+  have h78_3 : lookupName env3 "%78" = some (.ptr (masks + 40)) := by simp only [henv4, henv3, henv2, henv1]; stage80_step_lk
+  have h75_3 : lookupName env3 "%75" = some (.ptr (masks + 16)) := by simp only [henv4, henv3, henv2, henv1]; stage80_step_lk
+  have h112_4 : lookupName env4 "%112" = some (.int 64 bsw) := by simp only [henv4, henv3, henv2, henv1]; stage80_step_lk
+  have h113_4 : lookupName env4 "%113" = some (.int 64 ctl) := by simp only [henv4, henv3, henv2, henv1]; stage80_step_lk
+  have h114_4 : lookupName env4 "%114" = some (.int 64 im) := by simp only [henv4, henv3, henv2, henv1]; stage80_step_lk
+  have h81_4 : lookupName env4 "%81" = some (.int 64 (BitVec.ofNat 64 i)) := by simp only [henv4, henv3, henv2, henv1]; stage80_step_lk
+  have h64_4 : lookupName env4 "%64" = some (.ptr ar.xp) := by simp only [henv4, henv3, henv2, henv1]; stage80_step_lk
+  have h9_4 : lookupName env4 "%9" = some (.ptr xcount) := by simp only [henv4, henv3, henv2, henv1]; stage80_step_lk
+  have h15_4 : lookupName env4 "%15" = some (.ptr xcarry) := by simp only [henv4, henv3, henv2, henv1]; stage80_step_lk
+  have h16_4 : lookupName env4 "%16" = some (.ptr entw) := by simp only [henv4, henv3, henv2, henv1]; stage80_step_lk
   have h79_4 : lookupName env4 "%79" =
-      some (.int 64 (BitVec.ofNat 64 (blocksOf bs.length))) := by simp only [henv4, henv3, henv2, henv1]; stage80_lk
+      some (.int 64 (BitVec.ofNat 64 (blocksOf bs.length))) := by simp only [henv4, henv3, henv2, henv1]; stage80_step_lk
   have hseg1 := stage80_phis calls env s i k quote prevS hpre h115 h111 h104 h88
   have hseg2 := stage80_geo calls bs ar env1 s i h81_1 h70_1 hposGep
   have hseg3 := stage80_calls1 calls bs ar env2 s i entw carry masks m1
