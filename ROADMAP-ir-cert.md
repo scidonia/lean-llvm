@@ -452,6 +452,7 @@ record. No arm may edit the base, the fixture, or another arm's module.
       "outcome": "staging_walk_supply (C9) is proved in WalkSupply.lean against the frozen base, with its axiom pin.",
       "dependsOn": [
         "S1B",
+        "S1C6",
         "S1C12",
         "S1C7"
       ],
