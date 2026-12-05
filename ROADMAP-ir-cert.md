@@ -32,6 +32,15 @@ proves; the assembly item proves `staging_gate_refusals` from the three arm
 theorems, keeping the public theorem's signature byte-identical to the frozen
 record. No arm may edit the base, the fixture, or another arm's module.
 
+The staging walk and loop rows share one gate invocation proof — the path from
+the entry state to pc "80" with its denotations, prefix arms, shared tail and
+`StageGateHead` — and that is the section that failed to elaborate in both
+assembled modules. It is its own item (`S1G`, `GateRun.lean`), and both the loop
+run and the walk side consume its public statement rather than a vendored copy.
+The walk side is split again: the loop, exit and single-block assembly
+(`S1C9A`, `LoopWalk.lean`) and the final `staging_walk_supply` assembly
+(`S1C9`).
+
 ```json
 {
   "version": 2,
@@ -429,7 +438,8 @@ record. No arm may edit the base, the fixture, or another arm's module.
       "dependsOn": [
         "S1B",
         "S1C12",
-        "S1C7"
+        "S1C7",
+        "S1G"
       ],
       "consumes": [
         "STAGEREL"
@@ -441,20 +451,42 @@ record. No arm may edit the base, the fixture, or another arm's module.
       "workflow": "lean-proof",
       "evidence": [
         "stageLoop_run (C8) is proved in LoopRun.lean against the frozen base, with its axiom pin.",
-        "its module builds against Base.lean with no sorry",
+        "its module builds against Base.lean and GateRun.lean with no sorry",
+        "it uses the public stageGate_run from GateRun.lean rather than a vendored gate proof",
         "axiom pin within propext, Classical.choice, Quot.sound"
       ],
       "commit": "JSON: prove the staging loop run"
     },
     {
+      "id": "S1G",
+      "title": "Prove the staging gate invocation",
+      "outcome": "stageGate_run is proved in GateRun.lean against the frozen base: the gate path from EntryState to pc \"80\" with its denotations, prefix arms, shared tail and StageGateHead, with its axiom pin.",
+      "dependsOn": [
+        "S1B"
+      ],
+      "consumes": [
+        "STAGEREL"
+      ],
+      "ownedPaths": [
+        "LeanLLVM/JSON/Refinement/JsonTapeStaging/GateRun.lean"
+      ],
+      "profile": "Assurance",
+      "workflow": "lean-proof",
+      "evidence": [
+        "stageGate_run is proved in GateRun.lean against the frozen base with its axiom pin",
+        "the gate denotations, prefix arms, shared tail and StageGateHead elaborate from Base alone with no sorry",
+        "axiom pin within propext, Classical.choice, Quot.sound"
+      ],
+      "commit": "JSON: prove the staging gate invocation"
+    },
+    {
       "id": "S1C9",
-      "title": "Prove the staging walk supply",
-      "outcome": "staging_walk_supply (C9) is proved in WalkSupply.lean against the frozen base, with its axiom pin.",
+      "title": "Assemble the staging walk supply",
+      "outcome": "staging_walk_supply (C9) is proved in WalkSupply.lean from the gate invocation and the walk assembly, with its axiom pin.",
       "dependsOn": [
         "S1B",
-        "S1C6",
-        "S1C12",
-        "S1C7"
+        "S1G",
+        "S1C9A"
       ],
       "consumes": [
         "STAGEREL"
@@ -465,11 +497,37 @@ record. No arm may edit the base, the fixture, or another arm's module.
       "profile": "Assurance",
       "workflow": "lean-proof",
       "evidence": [
-        "staging_walk_supply (C9) is proved in WalkSupply.lean against the frozen base, with its axiom pin.",
-        "its module builds against Base.lean with no sorry",
+        "staging_walk_supply (C9) is proved in WalkSupply.lean from the public stageGate_run (S1G) and the walk assembly (S1C9A), with its axiom pin",
+        "its module builds against Base.lean, GateRun.lean and LoopWalk.lean with no sorry",
         "axiom pin within propext, Classical.choice, Quot.sound"
       ],
-      "commit": "JSON: prove the staging walk supply"
+      "commit": "JSON: assemble the staging walk supply"
+    },
+    {
+      "id": "S1C9A",
+      "title": "Prove the staging walk assembly",
+      "outcome": "The loop, exit and single-block assembly needed by staging_walk_supply is proved in LoopWalk.lean against the frozen base, with its axiom pin.",
+      "dependsOn": [
+        "S1B",
+        "S1C6",
+        "S1C12",
+        "S1C7",
+        "S1G"
+      ],
+      "consumes": [
+        "STAGEREL"
+      ],
+      "ownedPaths": [
+        "LeanLLVM/JSON/Refinement/JsonTapeStaging/LoopWalk.lean"
+      ],
+      "profile": "Assurance",
+      "workflow": "lean-proof",
+      "evidence": [
+        "the walk assembly is proved in LoopWalk.lean against the frozen base with its axiom pin",
+        "its module builds against Base.lean and GateRun.lean with no sorry",
+        "axiom pin within propext, Classical.choice, Quot.sound"
+      ],
+      "commit": "JSON: prove the staging walk assembly"
     },
     {
       "id": "S1",
