@@ -172,8 +172,8 @@ not promised without their own invariant.
     },
     {
       "id": "N6b",
-      "title": "Prove the real-entry prologue and validator phase composition",
-      "outcome": "From the exported entry through the 38-instruction prologue to the walk guard entries (pc 39/43), and through the validator calls on every reachable variant, the phase lemmas compose to a returning walk summary, with the fuel correspondence stated on actual IR steps.",
+      "title": "Prove the walk entry prologue and the entry-to-dispatch phase",
+      "outcome": "From the walk entry label 581 of the flattened walk function, through the 38-instruction prologue to the guard entries (pc 39/43), and through the entry and guard steps to a two-block WalkPhase at dispatch, the fuel bound is stated on actual IR steps with each validator call counted atomically; the returning tail summary is supplied as a premise and owned by N6c.",
       "dependsOn": [
         "N6"
       ],
@@ -189,7 +189,7 @@ not promised without their own invariant.
         "a negative control rejects a wrong cutpoint or a skipped validator call",
         "axiom pins within propext, Classical.choice, Quot.sound"
       ],
-      "commit": "JSON: prove the walk's real-entry simulation and phase composition"
+      "commit": "JSON: establish the walk prologue and the entry-to-dispatch phase"
     },
     {
       "id": "N6c",
