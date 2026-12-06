@@ -183,13 +183,34 @@ not promised without their own invariant.
       "profile": "Assurance",
       "workflow": "lean-proof",
       "evidence": [
-        "blockEntry_run from the exported entry to pc 39/43 with the prologue simulated, not supplied",
-        "phase composition through the actual validator calls on each reachable variant",
-        "the fuel bound lifts to actual IR steps including internal loops and calls",
+        "blockEntry_run from the exported entry to pc 43 and the guard states with the prologue simulated, not supplied",
+        "the entry-to-dispatch phase composition, with the returning walk summary supplied under a stated contract",
+        "the fuel correspondence on the prologue's IR steps, with Calls applications atomic",
         "a negative control rejects a wrong cutpoint or a skipped validator call",
         "axiom pins within propext, Classical.choice, Quot.sound"
       ],
       "commit": "JSON: prove the walk's real-entry simulation and phase composition"
+    },
+    {
+      "id": "N6c",
+      "title": "Prove the dispatch-to-close cutpoint chain and a concrete returning walk summary",
+      "outcome": "From the dispatch exit, the phase lemmas compose through the validator calls to the walk summary's producer and yield a concrete returning WalkSummary, so no tail is supplied.",
+      "dependsOn": [
+        "N6b"
+      ],
+      "ownedPaths": [
+        "LeanLLVM/JSON/Refinement/JsonTapeEntryClose.lean"
+      ],
+      "profile": "Assurance",
+      "workflow": "lean-proof",
+      "evidence": [
+        "the phase chain from pc 45/193/196 to pc 280 proved at its cutpoints",
+        "a concrete returning WalkSummary produced, not supplied",
+        "the fuel bound covers the validator body's internal loops as Calls applications",
+        "a negative control rejects a skipped validator call",
+        "axiom pins within propext, Classical.choice, Quot.sound"
+      ],
+      "commit": "JSON: close the walk from dispatch to its summary"
     },
     {
       "id": "N5",
@@ -225,7 +246,8 @@ not promised without their own invariant.
         "N4",
         "N5",
         "N6",
-        "N6b"
+        "N6b",
+        "N6c"
       ],
       "consumes": [
         "ENTRY",
