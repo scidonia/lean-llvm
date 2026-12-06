@@ -28,6 +28,12 @@ The capture route is `probes/bench/native-tape-ir.sh`; it runs the scored lane
 for every compile with the recipe's own flags and macros. The build mode refuses
 C compilation and maps each object to its pinned module.
 
+The script also carries the downstream `client` route used by
+`tests/native-client/check.sh`: a clean external Lean client built through the
+package path dependency, an archive-change relink, and one success and one
+refusal through `parseBytesNativeTape`, with the link map asserted to name
+`libnative_tape.a(tape_abi.o)`. The scored rows above are unchanged.
+
 | item | value |
 |---|---|
 | capture | `20261203T123738Z-ZCCDL3` on the measurement host |

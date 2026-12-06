@@ -547,6 +547,13 @@ re-elaborating the delta.
   `nix develop -c bash kernel/json/identity/source-identity.sh --unit noevent --arms-only`,
   `nix develop -c bash kernel/json/identity/source-identity.sh --unit pipeline-noevent --arms-only`
   and `nix develop -c bash kernel/json/identity/ir-identity.sh --unit noevent`.
+  `probes/bench/native-tape-ir.sh` is the IR-only capture/build route for the
+  native tape lane (no C compile in the build mode), and
+  `tests/native-client/check.sh` is its downstream route: a clean external Lean
+  client built through the package path dependency, an archive-change relink, and
+  one success and one refusal through `parseBytesNativeTape`, asserting the link
+  map names `libnative_tape.a(tape_abi.o)`.  Run it with
+  `nix develop -c bash tests/native-client/check.sh`.
   `probes/install/ir/capture-json.sh` regenerates the classifier fixture and
   records its invocation and stripped items, and `lake exe leanllvm-json-emit`
   prints the caller fixture.  Each route carries a
