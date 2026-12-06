@@ -1,12 +1,16 @@
 #!/usr/bin/env bash
-# native-tape-ir.sh -- capture the scored native lane as LLVM IR, then build
-# the archive from the pinned IR without compiling any C.
+# native-tape-ir.sh -- capture the scored native lane as LLVM IR, build the
+# archive from the pinned IR without compiling any C, and link an external
+# Lean client against the built archive.
 #
 #   nix develop -c bash probes/bench/native-tape-ir.sh capture
 #   nix develop -c bash probes/bench/native-tape-ir.sh build            # latest capture
 #   nix develop -c bash probes/bench/native-tape-ir.sh build --capture <dir>
+#   nix develop -c bash probes/bench/native-tape-ir.sh client [<dir>] \
+#       [--capture <dir>] [--archive <path>] [--client <dir>] \
+#       [--success <path>] [--refusal <path>]
 #
-# Both modes run the scored lane exactly as `probes/bench/native-tape.sh`
+# `capture` and `build` run the scored lane exactly as `probes/bench/native-tape.sh`
 # derives it -- `FLAT_VALIDATE=1 TAPE_BATCH=0` with `CC=clang` -- by setting
 # `CC` to `native-tape-ir-wrap.sh`.  The recipe is not duplicated: the wrapper
 # sees the same argv the recipe would have handed clang, so the flags and the
@@ -33,6 +37,38 @@
 # the archive exports `leanllvm_json_tape_native`, and it writes the member,
 # symbol, reachability and external-call inventory beside the build.
 #
+# `client` links the external package at `<dir>` (default `tests/native-client`;
+# `--client` names the same directory) against the IR-built archive.  It
+# resolves the capture -- `--capture`, else the newest capture that has
+# `ir-build/libnative_tape.a`, else it runs `capture` and `build` itself --
+# and takes `--archive` or that build's `libnative_tape.a`.  The archive is
+# copied to the client's stable link path `<client>/.lake/link/libnative_tape.a`
+# and its sha256 is recorded in `<client>/.lake/link/archive.sha256`.  That
+# hash is the tracked link input: a matching stamp over an existing link
+# archive and executable is the unchanged case -- nothing is removed or copied
+# -- while any other state removes the executable and link map, copies the
+# archive and writes the stamp.  The build `CC=leanc lake build native_client`
+# from the client directory is always invoked; Lake's own inputs decide what is
+# rebuilt, and when the archive and the client are unchanged its build is a
+# no-op so the link artifacts stay untouched.  `decision` reports the archive,
+# not the client.
+#
+# It then requires the link map's included-member block to bind
+# `libnative_tape.a(tape_abi.o)` to `ParseNative.c.o.export
+# (leanllvm_json_tape_native)`, requires the stable link archive's `tape_abi.o`
+# to define `leanllvm_json_tape_native` as global text and the executable to
+# contain a defined symbol of that name (local text under the archive member's
+# hidden visibility), and runs the executable on the success and refusal
+# documents (`--success`/`--refusal`, defaulting to `inputs/success.json` and
+# `inputs/refusal.json` under the client).  Its report is one `key=value` line
+# per promise: `revision` (the repository HEAD, or `NATIVE_TAPE_IR_REVISION`),
+# `manifest`, `manifest_sha256`, `archive`, `archive_sha256`,
+# `link_archive_sha256`, `exe`, `exe_sha256`, `link_map`, `decision`
+# (`relinked` or `unchanged`), `archive_member`, `archive_member_binding`,
+# `archive_member_visibility`, `exe_symbol_type` and `exe_binding`.  Exit 0
+# when every promise holds, 1 when one fails (a `FAIL:` line names it), 2 when
+# setup or an expected artefact is absent (a `SETUP:` line names it).
+#
 # Generated files live under `.lake/`, which is ignored; nothing is written to
 # tracked source.
 set -euo pipefail
@@ -44,29 +80,57 @@ base=$repo/.lake/build/native-tape-ir
 wrap=$here/native-tape-ir-wrap.sh
 real_cc=${NATIVE_TAPE_IR_REAL_CC:-clang}
 
-usage() { sed -n '2,36p' "$0"; }
+usage() { sed -n '2,/^set -euo pipefail$/{/^set -euo pipefail$/d;p;}' "$0"; }
 
 mode=${1:-}
 case "$mode" in
-  capture|build) shift ;;
+  capture|build|client) shift ;;
   -h|--help|"") usage; exit 0 ;;
   *) printf 'SETUP: unknown mode %s\n' "$mode" >&2; exit 2 ;;
 esac
 
 capture_dir=""
-while [ $# -gt 0 ]; do
-  case "$1" in
-    --capture) capture_dir=${2:-}; shift 2 ;;
-    --capture=*) capture_dir=${1#*=}; shift ;;
-    *) printf 'SETUP: unknown argument %s\n' "$1" >&2; exit 2 ;;
-  esac
-done
+client_dir=""
+archive_path=""
+success_path=""
+refusal_path=""
+if [ "$mode" = client ]; then
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --capture) capture_dir=${2:-}; shift 2 ;;
+      --capture=*) capture_dir=${1#*=}; shift ;;
+      --archive) archive_path=${2:-}; shift 2 ;;
+      --archive=*) archive_path=${1#*=}; shift ;;
+      --client) client_dir=${2:-}; shift 2 ;;
+      --client=*) client_dir=${1#*=}; shift ;;
+      --success) success_path=${2:-}; shift 2 ;;
+      --success=*) success_path=${1#*=}; shift ;;
+      --refusal) refusal_path=${2:-}; shift 2 ;;
+      --refusal=*) refusal_path=${1#*=}; shift ;;
+      -*) printf 'SETUP: unknown argument %s\n' "$1" >&2; exit 2 ;;
+      *)
+        [ -z "$client_dir" ] ||
+          { printf 'SETUP: more than one client directory\n' >&2; exit 2; }
+        client_dir=$1; shift ;;
+    esac
+  done
+else
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --capture) capture_dir=${2:-}; shift 2 ;;
+      --capture=*) capture_dir=${1#*=}; shift ;;
+      *) printf 'SETUP: unknown argument %s\n' "$1" >&2; exit 2 ;;
+    esac
+  done
+fi
 
-command -v "$real_cc" >/dev/null 2>&1 ||
-  { printf 'SETUP: no %s on PATH; run this under nix develop\n' "$real_cc" >&2; exit 2; }
-[ -x "$wrap" ] || { printf 'SETUP: absent wrapper: %s\n' "$wrap" >&2; exit 2; }
+if [ "$mode" != client ]; then
+  command -v "$real_cc" >/dev/null 2>&1 ||
+    { printf 'SETUP: no %s on PATH; run this under nix develop\n' "$real_cc" >&2; exit 2; }
+  [ -x "$wrap" ] || { printf 'SETUP: absent wrapper: %s\n' "$wrap" >&2; exit 2; }
 
-ccver=$("$real_cc" --version | head -1)
+  ccver=$("$real_cc" --version | head -1)
+fi
 
 # Run the scored lane with the wrapper as the compiler.  `native-tape.sh`
 # derives its own flags from FLAT_VALIDATE and passes them through unchanged.
@@ -380,5 +444,177 @@ build)
     awk -F'\t' '{ printf "  %s\t%s\t%s\t%s\n", $1, $2, $3, $4 }' "$out/symbols.tsv"
     printf '\ndetail files: %s/{inventory.defined.tsv,inventory.undefined.tsv,reachability.tsv,members.tsv,symbols.tsv,intrinsics.txt,entry-calls.txt}\n' "$out"
   } | tee "$out/report.txt"
+  ;;
+
+client)
+  command -v lake >/dev/null 2>&1 && command -v leanc >/dev/null 2>&1 ||
+    { printf 'SETUP: no lake/leanc on PATH; run this under nix develop\n' >&2; exit 2; }
+
+  [ -n "$client_dir" ] || client_dir=$repo/tests/native-client
+  [ -d "$client_dir" ] ||
+    { printf 'SETUP: absent client directory: %s\n' "$client_dir" >&2; exit 2; }
+  client=$(cd "$client_dir" && pwd)
+  [ -f "$client/lakefile.toml" ] ||
+    { printf 'SETUP: absent client lakefile: %s/lakefile.toml\n' "$client" >&2; exit 2; }
+  [ -n "$success_path" ] || success_path=$client/inputs/success.json
+  [ -n "$refusal_path" ] || refusal_path=$client/inputs/refusal.json
+
+  # The capture: explicit, else the newest one that carries a build, else one
+  # built here.  `--archive` can name a different archive over the same pins.
+  capdir=""
+  if [ -n "$capture_dir" ]; then
+    capdir=$(cd "$capture_dir" 2>/dev/null && pwd) ||
+      { printf 'SETUP: absent capture directory: %s\n' "$capture_dir" >&2; exit 2; }
+  elif [ -d "$base" ]; then
+    while IFS= read -r d; do
+      if [ -f "$d/ir-build/libnative_tape.a" ]; then capdir=$d; fi
+    done < <(find "$base" -mindepth 1 -maxdepth 1 -type d | sort)
+  fi
+
+  if [ -z "$capdir" ]; then
+    caplog=$(mktemp)
+    if ! bash "$0" capture 2>&1 | tee "$caplog"; then
+      rm -f "$caplog"
+      printf 'SETUP: the capture failed\n' >&2
+      exit 2
+    fi
+    capdir=$(sed -n 's/^capture: //p' "$caplog" | tail -1)
+    rm -f "$caplog"
+    [ -n "$capdir" ] || { printf 'SETUP: the capture reported no directory\n' >&2; exit 2; }
+  fi
+
+  if [ -n "$archive_path" ]; then
+    [ -f "$archive_path" ] ||
+      { printf 'SETUP: absent archive: %s\n' "$archive_path" >&2; exit 2; }
+    archive=$(cd "$(dirname "$archive_path")" && pwd)/$(basename "$archive_path")
+  else
+    archive=$capdir/ir-build/libnative_tape.a
+    if [ ! -f "$archive" ]; then
+      bash "$0" build --capture "$capdir" ||
+        { printf 'SETUP: the IR build failed\n' >&2; exit 2; }
+    fi
+  fi
+  manifest=$capdir/manifest.tsv
+  [ -f "$manifest" ] || { printf 'SETUP: absent manifest: %s\n' "$manifest" >&2; exit 2; }
+  [ -f "$archive" ] || { printf 'SETUP: absent archive: %s\n' "$archive" >&2; exit 2; }
+
+  linkdir=$client/.lake/link
+  link_arch=$linkdir/libnative_tape.a
+  link_map=$linkdir/link.map
+  stamp=$linkdir/archive.sha256
+  exe=$client/.lake/build/bin/native_client
+  mkdir -p "$linkdir"
+
+  src_sha=$(sha "$archive")
+  decision=relinked
+  if [ -f "$stamp" ] && [ "$(cat "$stamp")" = "$src_sha" ] &&
+     [ -f "$link_arch" ] && [ -x "$exe" ]; then
+    decision=unchanged
+  else
+    rm -f "$exe" "$link_map"
+    cp "$archive" "$link_arch"
+    printf '%s\n' "$src_sha" >"$stamp"
+  fi
+  ( cd "$client" && CC=leanc lake build native_client ) ||
+    { printf 'FAIL: the client did not link\n' >&2; exit 1; }
+
+  [ -f "$link_map" ] ||
+    { printf 'SETUP: absent link map: %s\n' "$link_map" >&2; exit 2; }
+  [ -x "$exe" ] || { printf 'SETUP: absent executable: %s\n' "$exe" >&2; exit 2; }
+
+  revision=${NATIVE_TAPE_IR_REVISION:-}
+  if [ -z "$revision" ]; then
+    revision=$(git -C "$repo" rev-parse HEAD 2>/dev/null) || revision=unknown
+    [ -n "$revision" ] || revision=unknown
+  fi
+
+  rc=0
+  succ_out=""
+  ref_out=""
+
+  map_row=$(awk '
+    /^[^[:space:]].*libnative_tape\.a\(tape_abi\.o\)$/ {
+      line = $0; getline nxt; print line " <- " nxt; exit
+    }' "$link_map")
+
+  if ! awk '
+    /^[^[:space:]].*libnative_tape\.a\(tape_abi\.o\)$/ {
+      getline nxt
+      if (nxt ~ /ParseNative\.c\.o\.export/ && nxt ~ /\(leanllvm_json_tape_native\)/) ok = 1
+      exit
+    }
+    END { exit !ok }' "$link_map"; then
+    printf 'FAIL: the link map does not bind libnative_tape.a(tape_abi.o) to ParseNative.c.o.export (leanllvm_json_tape_native)\n' >&2
+    rc=1
+  fi
+
+  archive_member_line=$("${LLVM_NM:-llvm-nm}" -A "$link_arch" |
+    awk '$NF == "leanllvm_json_tape_native" && $(NF-1) == "T" && !found { print; found = 1 }')
+  if [ -z "$archive_member_line" ]; then
+    printf 'FAIL: %s does not define leanllvm_json_tape_native as global text (T)\n' "$link_arch" >&2
+    rc=1
+  fi
+
+  exe_symbol_line=$("${LLVM_NM:-llvm-nm}" "$exe" |
+    awk '$NF == "leanllvm_json_tape_native" && $(NF-1) ~ /^[Tt]$/ && !found { print; found = 1 }')
+  if [ -z "$exe_symbol_line" ]; then
+    printf 'FAIL: %s does not contain a defined leanllvm_json_tape_native symbol (T or t)\n' "$exe" >&2
+    rc=1
+  fi
+
+  tmpobj=$(mktemp)
+  if ar p "$link_arch" tape_abi.o >"$tmpobj" 2>/dev/null; then
+    member_binding=$("${LLVM_READELF:-readelf}" -sW "$tmpobj" 2>/dev/null |
+      awk '$NF == "leanllvm_json_tape_native" && $4 == "FUNC" && !found { print $5; found = 1 }') || true
+    member_visibility=$("${LLVM_READELF:-readelf}" -sW "$tmpobj" 2>/dev/null |
+      awk '$NF == "leanllvm_json_tape_native" && $4 == "FUNC" && !found { print $6; found = 1 }') || true
+  else
+    member_binding=""
+    member_visibility=""
+  fi
+  rm -f "$tmpobj"
+  [ -n "${member_binding:-}" ] || member_binding=unknown
+  [ -n "${member_visibility:-}" ] || member_visibility=unknown
+  exe_binding=$("${LLVM_READELF:-readelf}" -sW "$exe" 2>/dev/null |
+    awk '$NF == "leanllvm_json_tape_native" && !found { print $5; found = 1 }') || true
+  [ -n "${exe_binding:-}" ] || exe_binding=unknown
+  exe_symbol_type=$(printf '%s\n' "$exe_symbol_line" | awk '{ print $(NF-1) }')
+  [ -n "$exe_symbol_type" ] || exe_symbol_type=unknown
+
+  if ! succ_out=$("$exe" "$success_path"); then
+    printf 'FAIL: the client rejected the success fixture %s\n' "$success_path" >&2
+    rc=1
+  fi
+  if ! ref_out=$("$exe" "$refusal_path"); then
+    printf 'FAIL: the client did not refuse the refusal fixture %s\n' "$refusal_path" >&2
+    rc=1
+  fi
+
+  [ -z "$map_row" ] || printf '# link map row: %s\n' "$map_row"
+  if [ -n "$succ_out" ]; then
+    printf '# success fixture %s:\n' "$success_path"
+    printf '%s\n' "$succ_out" | sed 's/^/#   /'
+  fi
+  if [ -n "$ref_out" ]; then
+    printf '# refusal fixture %s:\n' "$refusal_path"
+    printf '%s\n' "$ref_out" | sed 's/^/#   /'
+  fi
+
+  printf 'revision=%s\n' "$revision"
+  printf 'manifest=%s\n' "$manifest"
+  printf 'manifest_sha256=%s\n' "$(sha "$manifest")"
+  printf 'archive=%s\n' "$archive"
+  printf 'archive_sha256=%s\n' "$src_sha"
+  printf 'link_archive_sha256=%s\n' "$(sha "$link_arch")"
+  printf 'exe=%s\n' "$exe"
+  printf 'exe_sha256=%s\n' "$(sha "$exe")"
+  printf 'link_map=%s\n' "$link_map"
+  printf 'decision=%s\n' "$decision"
+  printf 'archive_member=%s\n' 'libnative_tape.a(tape_abi.o)'
+  printf 'archive_member_binding=%s\n' "$member_binding"
+  printf 'archive_member_visibility=%s\n' "$member_visibility"
+  printf 'exe_symbol_type=%s\n' "$exe_symbol_type"
+  printf 'exe_binding=%s\n' "$exe_binding"
+  exit "$rc"
   ;;
 esac

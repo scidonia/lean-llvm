@@ -1,0 +1,19 @@
+name = "native_client"
+version = "0.1.0"
+
+# The public parser is the package at the repository root; this client reaches
+# it by path, so it exercises the same build and link a downstream consumer
+# does.
+[[require]]
+name = "LeanLLVM"
+path = "../.."
+
+# Lake does not treat `moreLinkArgs` as an input, so
+# `probes/bench/native-tape-ir.sh client` owns the tracking: it removes the
+# executable and the map when the archive's sha256 changes, and only then.
+# Both paths are relative to this package's directory, which is Lake's link
+# working directory.
+[[lean_exe]]
+name = "native_client"
+root = "NativeClient"
+moreLinkArgs = ["-Wl,-Map=.lake/link/link.map", ".lake/link/libnative_tape.a"]
