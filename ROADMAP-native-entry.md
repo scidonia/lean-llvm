@@ -239,8 +239,8 @@ not promised without their own invariant.
     },
     {
       "id": "N7",
-      "title": "Assemble the universal entry theorem",
-      "outcome": "The public contract and termination at default limits are established from the parsed release entry: on accept, native status is zero, the extent is correct and the decoded records are the reference tokens; on refuse, the wrapper replay gives the public error; allocator success is stated where the runtime can panic, and the bridge assumption is replaced by execution of the pinned code.",
+      "title": "Prove the native entry's guard and its accepting and refusing arms",
+      "outcome": "The exported entry's accepting and refusing arms are proved with the guard, the executed documents' chains and the status-zero/status-one returns, each arm stated at the called block over the caller state and an AbiProducer; the composed public-outcome theorem against the reference is owed by N7b.",
       "dependsOn": [
         "N2",
         "N4",
@@ -261,13 +261,33 @@ not promised without their own invariant.
       "profile": "Assurance",
       "workflow": "lean-proof",
       "evidence": [
-        "one theorem from the parsed entry to the public observations, with the bridge discharged by execution",
-        "accept and refuse branches both covered, every allowed execution and progress stated",
-        "the trust ledger names only backend, linker/loader, FFI, runtime/allocation and intrinsic or semantics assumptions actually used",
-        "a negative control rejects wrong token or status agreement",
-        "axiom pins within propext, Classical.choice, Quot.sound"
+        "the accepting and refusing arm theorems on the executed documents, with the guard",
+        "the executed chains return status 0 and status 1 at the reported fuel bound",
+        "the axiom pins name the module and chain and fall inside {propext, Classical.choice, Quot.sound}",
+        "a negative control distinguishes the accepting and refusing returns"
       ],
       "commit": "JSON: assemble the universal entry theorem"
+    },
+    {
+      "id": "N7b",
+      "title": "Prove the composed native-entry outcome theorem against the reference",
+      "outcome": "For every input within the model's limits, the exported entry's public outcome is the reference outcome: a valid document returns the reference's tape value and the memory at the pointer; an over-limit or refused input returns the reference's public error; every other input is `ub`.",
+      "dependsOn": [
+        "N7"
+      ],
+      "ownedPaths": [
+        "LeanLLVM/JSON/Refinement/JsonTapeEntryOutcome.lean"
+      ],
+      "profile": "Assurance",
+      "workflow": "lean-proof",
+      "evidence": [
+        "the composed public-outcome theorem (`entry_contract`) assembled from the landed chains",
+        "the reference object rows (`entryDocSummary`, `entryDoc_object`) relate the returned object to the reference's value",
+        "the universal walk refinement or an explicitly accepted narrowing, stated where the theorem lives",
+        "a divergent input produces the refusal, not a hang",
+        "axiom pins inside propext, Classical.choice, Quot.sound"
+      ],
+      "commit": "JSON: compose the native entry's outcome against the reference"
     },
     {
       "id": "N8",
@@ -275,7 +295,8 @@ not promised without their own invariant.
       "outcome": "The installed kernel behind the public Lean API is scored against both comparators on the frozen six documents with the digest oracle before timing, and one release record joins the theorem, IR modules, archive, installed route and benchmark with hashes.",
       "dependsOn": [
         "N3",
-        "N7"
+        "N7",
+        "N7b"
       ],
       "consumes": [
         "PACKAGE",
