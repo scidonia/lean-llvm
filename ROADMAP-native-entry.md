@@ -183,7 +183,7 @@ not promised without their own invariant.
       "profile": "Assurance",
       "workflow": "lean-proof",
       "evidence": [
-        "blockEntry_run from the exported entry to pc 43 and the guard states with the prologue simulated, not supplied",
+        "the prologue is simulated block-locally by `blockEntry_run` (EntryRun at the entry label), and `blockEntry_step_guarded`/`_unguarded` reach pc 39 and pc 43, not supplied",
         "the entry-to-dispatch phase composition, with the returning walk summary supplied under a stated contract",
         "the fuel correspondence on the prologue's IR steps, with Calls applications atomic",
         "a negative control rejects a wrong cutpoint or a skipped validator call",
@@ -206,7 +206,7 @@ not promised without their own invariant.
       "evidence": [
         "the phase chain from pc 45/193/196 to pc 280 proved at its cutpoints",
         "a concrete returning WalkSummary produced, not supplied",
-        "the fuel bound covers the validator body's internal loops as Calls applications",
+        "the fuel bound counts each validator call once, so the body's internal loops are not separately budgeted",
         "a negative control rejects a skipped validator call",
         "axiom pins within propext, Classical.choice, Quot.sound"
       ],
