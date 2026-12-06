@@ -10,14 +10,23 @@ producer must know: the tape record carries the source span, so only the verdict
 the verdict must be the certified expander's. This page states the obligation, records what is
 proved, and ends with the release decision (§9).
 
-The model proof holds from the trust bundle: `nativeParserCorrect_of_trust` gives the
-public entry's contract at `Limits.default`, with three fields of the bundle assumed rather
-than proved.  The body check is proved at the pinned body, and its emitted form is
-conditional on `FlatValidateBodyArtifact emit`.  The measured build is one build at `649ec5b`; the measured gate is met (simdjson 1.0556 and
-yyjson 0.9793 against 1.10, worst documents 1.2161 and 1.1095 under 1.25), and certification is
-conditional on the three named assumptions of the trust bundle (`NativeABI`,
-`CompiledWalkImplementsModel`, `FlatValidateBodyArtifact`), with installation and route remaining
-`leanllvm_json_pipeline` until the lane is installed; §9 is the record.
+The model proof is the IR route: `nativeParserCorrect_IR` gives the public entry's
+contract at `Limits.default` from `nativeRunObservableIR` under the single premise
+`nativeTapeRunBridge`, with the producer's agreement supplied by the proved
+`producerSound`.  The bridge is a `Prop` definition with no inhabitant, and
+`NativeRunObservable Limits.default` is itself uninhabited in the tree.  The body check
+is proved at the pinned body; its emitted form is stated separately as a conditional
+result, not as the release's premise.  The release artifact and its gate rows are
+recorded in `docs/json-competitor-remeasure.md`'s top section; §9 is the release
+decision and names the theorem, the bridge and the remaining assumptions, with
+installation and route remaining `leanllvm_json_pipeline` until the lane is installed.
+
+The old bundle is retired from the certified path: `NativeRunTrust` and its fields
+`NativeABI`, `CompiledWalkImplementsModel` and `FlatValidateBodyArtifact`, with the
+residual C equalities `flatStageC_eq_kStage`, `flatWalkC_eq_walkRun` and
+`nativeTapeRun_packs_producer`, are the superseded C-built route at `649ec5b`.  A page
+that still presents them as the certified path's premises is stale until restated for
+the IR route.
 
 Nothing here changes the producer.
 
@@ -300,13 +309,15 @@ refinement is stated and proved at the pinned body:
 The emitted form is the same conclusion at the emitted body:
 `flatValidateBody_refines_emitted` (`JsonTapeValidateLoopRun.lean:1856`) carries
 `flatValidateBody_refines`'s conclusion with `FlatValidateBodyArtifact emit` as its only
-extra premise.
+extra premise.  That is a conditional result about an emitted body; it is not a premise
+of the release.
 
-What stays an assumption is the equation between the pinned body and the measured
-object: the fixture's source is `kernel/json/tape_flat_walk.c` at `dcfcb07`, source
-sha256 `67375b89…`, while the measured build's walk hashes `93bb66f3…` at `649ec5b`.
-That equation is the `FlatValidateBodyArtifact` assumption
-(`JsonTapeValidateLoopRun.lean:1813`), not a theorem.
+The equation between the pinned body and any emitted or measured object is not proved by
+this theorem: the fixture's source is `kernel/json/tape_flat_walk.c` at `dcfcb07`, source
+sha256 `67375b89…`, while the measured C-built build's walk hashed `93bb66f3…` at
+`649ec5b`.  That equation is the retired C-built route's `FlatValidateBodyArtifact`
+assumption (`JsonTapeValidateLoopRun.lean:1813`), not a theorem and not part of the IR
+route's certified path.
 
 ## 6. The default lane, and what it refuses
 
@@ -337,25 +348,24 @@ named lane semantics (§4); the walk's rank, cursor and token view (`step_rank`,
 `step_k_le`, `NativeWords.decode`, `JsonTapeProducer.lean:1244,1270,1193`) and the
 producer theorem they feed (`producer_native_refinement`, `:1324`), with the token
 view `NativeWords` inhabited by `nativeWords_of_run` (`NativeEntry.lean:481`) from
-`NativeRunRefines`, which `nativeRunRefines_default` derives from the trust bundle;
+`NativeRunRefines`;
 the record identity of the validated body (`validateOnly_body_record_eq`,
 `walkRefinement_spec`); and the native entry's contract
-(`NativeContract.NativeParserCorrect`, `nativeParserCorrect_of_trust`
-(`JsonTapeNativeRun.lean:303`), `decodeNativeOut_hides_no_false_refusal`,
-`NativeEntry.lean:325`), with the
+(`NativeContract.NativeParserCorrect`, `nativeParserCorrect_IR`
+(`JsonTapeNativeIR.lean:317`) from `nativeRunObservableIR` under `nativeTapeRunBridge`,
+`decodeNativeOut_hides_no_false_refusal`, `NativeEntry.lean:325`), with the
 producer's agreement with the reference at `Limits.default` decided by
 `producerSound` (`ProducerSound.decides`).
 
-**What it refuses.**  The claims the units do not carry: the three fields of the trust
-bundle — `NativeABI`, `CompiledWalkImplementsModel` and `FlatValidateBodyArtifact`; a
+**What it refuses.**  The claims the units do not carry: `nativeTapeRunBridge`, which
+has no inhabitant and which carries the compiled code's fidelity to the model rather
+than proving it; `NativeRunObservable` at `nativeTapeRun`, which has none either; a
 refusal's offset, which is why `decodeNativeOut` replays the reference; and the
 decision for a limit tuple other than `Limits.default`, proved for `Limits.default`
-and for no other tuple.  The C walk's equality to `walkRun` and the C staging's to
-`kStage` as algorithmic equalities are not proved; the emitted text is read through
-the tree's pinned bodies and the
-`s1_masks_refines`/`entry_*_refines`/`escape_positions_satisfies` units.  The compiled
-scan's emission-to-lane reading is the lane reading §4 names, and `@[extern]` is
-observed at build and run.  Two behaviours are
+and for no other tuple.  The emitted text is read through the tree's pinned bodies and
+the `s1_masks_refines`/`entry_*_refines`/`escape_positions_satisfies` units.  The
+compiled scan's emission-to-lane reading is the lane reading §4 names, and `@[extern]`
+is observed at build and run.  Two behaviours are
 beyond what these units prove, and no number is quoted for either here: the walk's
 sentinel read, which is now bounded — at each of its six end-of-input states
 (`value`, `obj_first`, `obj_key`, `expect_colon`, `arr_first`, `after_value`)
@@ -402,9 +412,10 @@ walk's base switch is not recorded either.  What is recorded is the compiler, cl
 21.1.8, on an EPYC 9B45.  The held-out ratio to simdjson is **1.105** at base `01bfb96`
 on `walk-fusion-01a21253` (`docs/json-endpoint-reconciled.md`) and **0.920** at base
 `f8d9098` on `string-attack-01a21253` (`docs/json-endpoint-parity.md`).  The ratio
-for the default build is the `remeasure-2026-12` measurement recorded in
-§9 (`docs/json-competitor-remeasure.md`), taken at `649ec5b` under the noncharacter guard; the
-two values above stay those older builds' record and are not extended to this population.  The second
+for the release build is the measurement recorded in §9 and
+`docs/json-competitor-remeasure.md`; the `649ec5b` C-built row there belongs to the
+superseded route.  The two values above stay those older builds' record and are not
+extended to this population.  The second
 page records its own limits as well: the per-round rows are not in the tree and the
 held-out corpus is neither in the repository nor generated by a tracked script, so
 even the historical ratios are readable but not re-runnable from the checkout.
@@ -415,67 +426,115 @@ even the historical ratios are readable but not re-runnable from the checkout.
 `bodyPositions`: proved from the two gates at the specification level, transferred
 to the tape's span. Source scan: reduced to the named lane semantics. Body check:
 proved at the pinned body, conditional at the emitted body.**  The lane is the gate
-endpoint's default on that evidence.  Certification is at `649ec5b`, conditional on the three
-named trust assumptions; the measured gate is met (simdjson 1.0556 and yyjson 0.9793; worst
-1.2161 and 1.1095 under 1.25), and installation and route remain `leanllvm_json_pipeline` until
-the lane is installed; the model proof and the artifact correspondence remain conditional on the
-premises named in §9.
+endpoint's default on that evidence.  Certification is the IR route: the
+`nativeParserCorrect_IR` contract under `nativeTapeRunBridge`, with the bridge and
+`NativeRunObservable Limits.default` uninhabited, as §9 states; installation and route
+remain `leanllvm_json_pipeline` until the lane is installed.
 
-The exposure the artifact premise bounds is one direction.  A producer refusal reaches
-the replay, so its reason and offset are the reference's where the reference also
-refuses; what the pinned-body proof does not by itself carry is the equation between
-that pinned body and the measured object, the `FlatValidateBodyArtifact` assumption,
-nor the compiled walk's implementation of the model, the `CompiledWalkImplementsModel`
-assumption — so a body the validator accepts where the committed producer would refuse
-is bounded by those two and not excluded by the steps theorem alone.  The flat
-differential above observes the accept side over 103 documents and no other input,
-with `accept_diff = 0` unchanged.
+The exposure the bridge bounds is one direction.  A producer refusal reaches the
+replay, so its reason and offset are the reference's where the reference also refuses;
+what the pinned-body proof does not by itself carry is the equation between that pinned
+body and the compiled object, nor the compiled code's implementation of the model — the
+model-fidelity content of `nativeTapeRunBridge` — so a body the validator accepts where
+the committed producer would refuse is bounded by the bridge and not excluded by the
+steps theorem alone.  The flat differential above observes the accept side over 103
+documents and no other input, with `accept_diff = 0` unchanged.
 
 ## 9. The release decision
 
-**Certified at `649ec5b`, conditional on the trust bundle.**  The validate-only lane is
-certified at `649ec5b`, conditional on the three named trust assumptions — `NativeABI`,
-`CompiledWalkImplementsModel` and `FlatValidateBodyArtifact`. The measured speed gate is met
-at that base: simdjson 1.0556 and yyjson 0.9793 against the 1.10 bar, with worst documents
-1.2161 (`locales-24k`) and 1.1095 (`settings-12k`), both under the 1.25 ceiling. Installation
-and route remain `leanllvm_json_pipeline` until the lane is installed.  The model proof, the
-artifact correspondence and the measured speed are reported individually below.
+**Certified by the IR route.**  The public entry's contract is
+`NativeContract.NativeParserCorrect`, reached as `nativeParserCorrect_IR`
+(`JsonTapeNativeIR.lean:317`) from `nativeRunObservableIR` (`:271`) under the single
+premise `nativeTapeRunBridge` (`:65`).  `nativeRunObservable_default_of_bridge` yields
+`NativeRunObservable Limits.default`, which `nativeParserCorrect_of_observable` consumes
+together with the proved `producerSound`.  The contract's axiom pin is
+`[propext, Classical.choice, Quot.sound]`; the bridge's is `[propext, Quot.sound]`.
+`nativeTapeRunBridge` is a `Prop` definition with no inhabitant, and
+`NativeRunObservable Limits.default` is itself uninhabited in the tree. The bridge is the
+only certified-path route to it; the retired `NativeRunTrust` bundle also implies it through
+`nativeRunObservable_of_trust` (`JsonTapeNativeObservable.lean:124`), but neither premise is
+inhabited.
 
-**The model proof.**  `nativeParserCorrect_of_trust` (`JsonTapeNativeRun.lean:303`) gives
-`NativeParserCorrect` at `Limits.default` from `NativeRunTrust Limits.default emit`
-(`JsonTapeNativeRun.lean:221`), on axioms
+**The remaining assumptions.**  The one premise carries four things: the pinned `.ll`'s
+translation to machine code, the FFI binding of `leanllvm_json_tape_native` and the
+Lean↔C ABI, the runtime's allocation, libc and intrinsic semantics, and the
+model-fidelity equation that the linked entry computes `nativeTapeRunIR` (the producer's
+outcome packed by `packedObject`).  None is proved here.  The measured gate is
+behavioural evidence about the IR-built artifact over the frozen corpus and shapes; it is
+not a proof of the bridge and does not stand in for it.
+
+**The body check.**  `flatValidateBody_refines` (`JsonTapeValidateBodyIR.lean:394`) is
+proved unconditionally by `flatValidateBody_refines_proof`
+(`JsonTapeValidateLoopRun.lean:1796`); `flatValidateBody_refines_emitted`
+(`JsonTapeValidateLoopRun.lean:1856`) carries the same conclusion at the emitted body with
+`FlatValidateBodyArtifact emit` as its only extra premise.  That emitted form is a
+conditional result about an emitted body, not a premise of the release.
+
+**The artifact and the gate.**  The release artifact is capture `20261206T061544Z-PUeeyL` on
+worker `lean-prover-01a2475b`, sources at `248b8d4`; its capture manifest is
+`e93b7e582df4db922d45d6a5dce7bd0742303ae04a83f71b5f8caac541350e33`, the 13 pinned IR modules
+verify against `SHA256SUMS`
+(`db75ecbba0122e8381da04c580c687992b9e242f065c551f304a6816028cff3d`), the IR-only build compiles
+13 IR modules and 0 C translation units, and the IR-built archive is
+`17988660b1215bd86d4aa6c58d812f5da429e43bb7617e7bc7a4c0029c8f2562`, 235,632 bytes.  The
+measured executable `leanllvm-json-structural-pair` is
+`0c7258e82b39c2f6d16dd71040dd259ed325748e18eb883a0587383dfadab93b`, 3,915,056 bytes, linked
+with `rm -f .lake/build/bin/leanllvm-json-structural-pair && lake build
+leanllvm-json-structural-pair` after the IR archive replaced the C-built one in
+`.lake/build/native-tape/libnative_tape.a` (Lake does not treat `moreLinkArgs` as an input).  On
+the frozen corpus `remeasure-2026-12` (manifest `7f78a824…`, driver `73a25a05…`) the heldout gate
+scored simdjson 5.0.5 at a geomean of **1.0509** with a worst document of **1.1905**
+(`locales-24k`), passing the 1.10 aggregate bar and the 1.25 ceiling; its 216 heldout rows
+carried 0 mismatches.  yyjson was not re-run on this artifact — its pinned source tarball was
+absent from the tree and the store, and the measuring worker could not resolve the fetch host — so
+no fresh yyjson pass is claimed; the `0.9793` at `649ec5b` remains that predecessor's historical
+value.  The per-document rows and the full artifact table are in
+`docs/json-competitor-remeasure.md`'s top section, which is the artifact identity this release
+cites and where the gate verdict is scored.  Installation and route remain
+`leanllvm_json_pipeline` until the lane is installed.
+
+**The superseded C-built certification (`649ec5b`), kept as history.**  Before the IR
+route, the certification recorded here was conditional on the trust bundle:
+`NativeRunTrust Limits.default emit` (`JsonTapeNativeRun.lean:221`) and its three fields
+— `NativeABI` (`JsonTapeNativeRun.lean:173`), the adapter's packing;
+`CompiledWalkImplementsModel` (`JsonTapeNativeRun.lean:212`), the compiled walk
+implementing the model; and `FlatValidateBodyArtifact`
+(`JsonTapeValidateLoopRun.lean:1813`), the emitted body's relation to the pinned one —
+with the residual C equalities `flatStageC_eq_kStage`, `flatWalkC_eq_walkRun` and
+`nativeTapeRun_packs_producer` open.  That route is retired from the certified path; a
+page that still presents these names as the certified path's premises is stale until
+restated for the IR route.  Its record follows as history.
+
+**The model proof (superseded route).**  `nativeParserCorrect_of_trust`
+(`JsonTapeNativeRun.lean:303`) gives `NativeParserCorrect` at `Limits.default` from
+`NativeRunTrust Limits.default emit` (`JsonTapeNativeRun.lean:221`), on axioms
 `[propext, Classical.choice, Quot.sound]`.  It is a model-level contract, not a statement
 about the emitted object.
 
-**The trust assumptions.**  Three fields of the bundle are assumptions, not theorems:
-`NativeABI` (`JsonTapeNativeRun.lean:173`), the adapter's packing;
-`CompiledWalkImplementsModel` (`JsonTapeNativeRun.lean:212`), the compiled walk
-implementing the model; and `FlatValidateBodyArtifact`
-(`JsonTapeValidateLoopRun.lean:1813`), the emitted body's relation to the pinned one.
+**The finer premise (superseded route).**  `JsonTapeNativeObservable.lean` separates the
+observations the contract actually reads: `nativeParserCorrect_of_observable` proves
+`NativeParserCorrect` at `Limits.default` from `NativeRunObservable` plus the proved
+`producerSound`.  `NativeRunTrust` implies that premise
+(`nativeRunObservable_of_trust`), so the then-certified statement was unchanged; the
+reduction drops exact record-word equality, accept-side header zeroing and the refusal
+classification/allocation shape from the entry's hypotheses.  The premise is not inhabited
+in the tree, and the residual C equalities (`flatStageC_eq_kStage`,
+`flatWalkC_eq_walkRun`, `nativeTapeRun_packs_producer`) remain open.
 
-**The finer premise.**  `JsonTapeNativeObservable.lean` separates the observations the
-contract actually reads: `nativeParserCorrect_of_observable` proves `NativeParserCorrect`
-at `Limits.default` from `NativeRunObservable` plus the proved `producerSound`.
-`NativeRunTrust` implies that premise (`nativeRunObservable_of_trust`), so the certified
-statement is unchanged; the reduction drops exact record-word equality, accept-side
-header zeroing and the refusal classification/allocation shape from the entry's
-hypotheses.  The premise is not inhabited in the tree, and the residual C equalities
-(`flatStageC_eq_kStage`, `flatWalkC_eq_walkRun`, `nativeTapeRun_packs_producer`) remain
-open.
-
-**The artifact correspondence.**  `flatValidateBody_refines`
+**The artifact correspondence (superseded route).**  `flatValidateBody_refines`
 (`JsonTapeValidateBodyIR.lean:394`) is proved unconditionally by
 `flatValidateBody_refines_proof` (`JsonTapeValidateLoopRun.lean:1796`);
 `flatValidateBody_refines_emitted` (`JsonTapeValidateLoopRun.lean:1856`) carries the same
 conclusion at the emitted body with `FlatValidateBodyArtifact emit` as its only extra
-premise.  The pinned fixture is `probes/install/ir/json-tape-validate.ll`, from
+premise; that emitted form is the superseded route's own conditional premise,
+not a premise of the release.  The pinned fixture is `probes/install/ir/json-tape-validate.ll`, from
 `kernel/json/tape_flat_walk.c` at `dcfcb07`, source sha256
 `67375b89f5bffb1998c8f7c3095b92b1af3a93798b493a24c4c9c1de47d58601`; the measured build's
 walk hashes `93bb66f320c71406f7cadc133c3c4fe6e5417555d931560b67ef914bd4160b72` at
 `649ec5b3c1e7a2072c5c17715ed41ffda6a07e2a`.  That equation between the pinned body and
-the measured object is the `FlatValidateBodyArtifact` assumption, not a theorem.
+the measured object was the `FlatValidateBodyArtifact` assumption, not a theorem.
 
-**The measured binary, one build.**  Corpus `remeasure-2026-12`, manifest
+**The measured binary, one build (superseded route).**  Corpus `remeasure-2026-12`, manifest
 `7f78a8242c8c82a5f323421e0b57604def8424639743b8734452090b45fcc9dd`; measured at
 `649ec5b3c1e7a2072c5c17715ed41ffda6a07e2a`; `probes/bench/flat/endpoint-build.sh`
 produced the six objects for that revision: `tape_flat.o
@@ -494,11 +553,17 @@ ddc7de9cacad0c4c28d1a1d244cd1508241d3e57c1b7e5e3b5f7fe24364767a4`; native archiv
 `docs/json-competitor-remeasure.md` carries these rows; no re-measurement at `e96e8d7` is
 claimed.
 
-**The numbers.**  Against simdjson `1.0556` and against yyjson `0.9793`; the gate is
-`elapsed ours/comparator ≤ 1.10`, scored separately per comparator.  Both aggregates are
-under the bar — 1.0556 by 0.0444 and 0.9793 by 0.1207 — and the 1.25 per-document ceiling
-is met at `locales-24k` 1.2161 against simdjson and `settings-12k` 1.1095 against yyjson.
-The speed component is therefore met.
+**The numbers (superseded route).**  Against simdjson `1.0556` and against yyjson
+`0.9793`; the gate is `elapsed ours/comparator ≤ 1.10`, scored separately per comparator.
+Both aggregates are under the bar — 1.0556 by 0.0444 and 0.9793 by 0.1207 — and the 1.25
+per-document ceiling is met at `locales-24k` 1.2161 against simdjson and `settings-12k`
+1.1095 against yyjson.  The speed component was therefore met on that route.
+
+**What is reported individually (superseded route).**  The model proof: the trust-bundle
+theorem above.  The artifact correspondence: proved at the pinned body, conditional at the
+emitted body.  The measured speed: 1.0556 and 0.9793 above, both under the gate.  The
+certification was conditional on the three named assumptions; the measured gate was met
+and none of the assumptions was proved.
 
 **Pre-guard history (`736fa4a`), not the guarded lane and not current.**  The earlier
 build's rows and numbers, kept verbatim as that run's record:
@@ -527,9 +592,3 @@ claimed.
 aggregate is above the bar by 5.6%, so the release gate is missed on it; the yyjson
 aggregate is below the bar, but its 1.25 per-workload ceiling is missed (`locales-24k`
 at 1.572).  The speed component is therefore not met.
-
-**What is reported individually.**  The model proof: the trust-bundle theorem above.  The
-artifact correspondence: proved at the pinned body, conditional at the emitted body.  The
-measured speed: 1.0556 and 0.9793 above, both under the gate.  The certification is conditional
-on the three named assumptions; the measured gate is met and none of the assumptions is
-proved.

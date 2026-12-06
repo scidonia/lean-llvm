@@ -5,6 +5,22 @@ walk checkpoint.** The IR-only build and the first optimized-walk cutpoint both
 pass. The decision below is to continue on the pinned IR, not to switch to a
 proof-friendly rewrite.
 
+The re-certified release artifact is recorded in `docs/json-competitor-remeasure.md`
+(new top section) and `docs/json-validate-only-obligation.md` §9. Its contract is
+`nativeParserCorrect_IR` from `nativeRunObservableIR` under `nativeTapeRunBridge`; the
+bridge and `NativeRunObservable` have no inhabitant, and the bridge carries the backend,
+FFI, runtime and model-fidelity assumptions. The old C-built bundle at `649ec5b`
+(`NativeRunTrust`, `NativeABI`, `CompiledWalkImplementsModel`,
+`FlatValidateBodyArtifact`) and the residual C equalities are retired from the certified
+path; a page that still presents them as its premises is stale until restated for the IR
+route. This page is the first slice's
+build-and-score record, not the release record: the archive and executable rows below
+are that slice's values. The pinned-IR rebuild at sources `248b8d4` — capture
+`20261206T061544Z-PUeeyL`, manifest `e93b7e58…` — reproduces this page's IR-built archive
+`17988660…`, and the release executable linked from that archive is `0c7258e8…`; its
+heldout gate scored simdjson at geomean 1.0509 with worst document 1.1905, recorded with
+the artifact in `docs/json-competitor-remeasure.md`.
+
 ## IR-only build
 
 The capture route is `probes/bench/native-tape-ir.sh`; it runs the scored lane

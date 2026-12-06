@@ -24,14 +24,31 @@ flat producer: `FLAT_VALIDATE=1`, which `probes/bench/flat/endpoint-build.sh` bu
 whose derived switches `native-tape.sh` turns into the configuration named in §"The
 trust boundary", and which the script refuses to leave unless the caller declares the
 build a deviation.  **The body check is proved at the pinned body**
-(`flatValidateBody_refines_proof`, `docs/json-validate-only-obligation.md` §5), and the
-emitted relation is the `FlatValidateBodyArtifact` assumption.  Certification is at
-`649ec5b`, conditional on the three named trust assumptions (`NativeABI`,
-`CompiledWalkImplementsModel`, `FlatValidateBodyArtifact`), and the measured speed gate is met
-(simdjson 1.0556, yyjson 0.9793; worst 1.2161 and 1.1095 under 1.25), per §9 of
-`docs/json-validate-only-obligation.md`, with installation and route remaining
-`leanllvm_json_pipeline` until the lane is installed; the materialising lane this page describes
-is not thereby certified.
+(`flatValidateBody_refines_proof`, `docs/json-validate-only-obligation.md` §5).  The
+release's entry contract is `NativeContract.NativeParserCorrect` along the IR route:
+`nativeParserCorrect_IR` (`JsonTapeNativeIR.lean:317`) from `nativeRunObservableIR`
+(`:271`) under the single premise `nativeTapeRunBridge` (`:65`).  The bridge is a `Prop`
+definition with no inhabitant; it equates the extern `leanllvm_json_tape_native` run
+through `nativeTapeRun` with the Lean composition `nativeTapeRunIR`, the producer's
+outcome packed by `packedObject`, and so carries the pinned `.ll`'s translation to
+machine code, the FFI binding and Lean↔C ABI, the runtime's allocation, libc and
+intrinsic semantics, and the linked entry's fidelity to the composition.
+`NativeRunObservable Limits.default` is itself uninhabited in the tree.  The release artifact is
+capture `20261206T061544Z-PUeeyL` (manifest `e93b7e58…`), IR-built archive `17988660…` and
+executable `0c7258e8…` at sources `248b8d4`; on the frozen corpus `remeasure-2026-12` (manifest
+`7f78a824…`, driver `73a25a05…`) it scores simdjson at geomean 1.0509 with worst document
+1.1905, both inside the gate, and yyjson was not re-run on this artifact (the `0.9793` at
+`649ec5b` is its predecessor's historical value).  Its identifiers and gate rows are recorded in
+`docs/json-competitor-remeasure.md`'s top section and `docs/json-validate-only-obligation.md` §9,
+with installation and route remaining `leanllvm_json_pipeline` until the lane is installed; the
+materialising lane this page describes is not thereby certified.
+
+The old bundle is retired from the certified path: `NativeRunTrust` and its fields
+`NativeABI`, `CompiledWalkImplementsModel` and `FlatValidateBodyArtifact`, with the
+residual C equalities `flatStageC_eq_kStage`, `flatWalkC_eq_walkRun` and
+`nativeTapeRun_packs_producer`, are the superseded C-built route at `649ec5b`.  A page
+that still presents them as the certified path's premises is stale until restated for
+the IR route.
 
 Each measurement below names the build it was taken on.  Where a row's tree, host or
 compiler is not in the record, its section says so, and a projection is labelled as
@@ -260,40 +277,40 @@ On that path the units that carry the claim are:
   inside the stream, and `NativeWords.decode` (`:1193`) carries a token view to the
   buffer's extent, its record count and its tags; `producer_native_refinement`
   (`:1324`) is the producer theorem those feed, and `NativeWords` is inhabited by
-  `nativeWords_of_run` (`NativeEntry.lean:481`) from `NativeRunRefines`, which
-  `nativeRunRefines_default` derives from the trust bundle;
+  `nativeWords_of_run` (`NativeEntry.lean:481`) from `NativeRunRefines`;
 - **the records**: `validateOnly_body_record_eq` and `walkRefinement_spec`
   (`JsonTapeWalkRefine.lean:272`) — the validated body's record is the committed
   one, word for word;
 - **the native entry's contract**: `NativeContract.NativeParserCorrect` with
-  `nativeParserCorrect_of_trust` (`JsonTapeNativeRun.lean:303`), the
-  producer's agreement at `Limits.default` decided by `producerSound`
-  (`NativeEntry.ProducerSound.decides`), and
+  `nativeParserCorrect_IR` (`JsonTapeNativeIR.lean:317`) from `nativeRunObservableIR`
+  (`:271`) under `nativeTapeRunBridge`, the producer's agreement at `Limits.default`
+  decided by `producerSound` (`NativeEntry.ProducerSound.decides`), and
   `decodeNativeOut_hides_no_false_refusal` (`NativeEntry.lean:325`) — a producer
   refusal the reference does not share surfaces as the producer's own word, never
   dressed as a reference error.
 
-**The reduced surface.**  The entry's trust surface has a finer form in
-`JsonTapeNativeObservable.lean`: `nativeParserCorrect_of_observable` reaches the same
-`NativeParserCorrect` from `NativeRunObservable` — an acceptance's zero status,
-header-plus-records extent and record-tail token view, and a refusal's non-zero status —
-together with `producerSound`.  `NativeRunTrust` implies it
-(`nativeRunObservable_of_trust`), so the certified statement above is unchanged; the
-reduction genuinely drops exact record-word equality, the accept header's zeroing, and
-the refusal classification/allocation shape from the entry's hypotheses.  The residual C
-equalities — `flatStageC_eq_kStage`, `flatWalkC_eq_walkRun`,
-`nativeTapeRun_packs_producer` — are named as unproved, not assumed, and
-`NativeRunObservable` has no in-tree inhabitant.
+**The reduced surface, now the entry's route.**  `NativeRunObservable` is the bundle the
+entry contract consumes: an acceptance's zero status, header-plus-records extent and
+record-tail token view, and a refusal's non-zero status.
+`nativeParserCorrect_of_observable` reaches `NativeParserCorrect` from it together with
+`producerSound`; `nativeRunObservableIR` proves it at the IR composition, and
+`nativeRunObservable_default_of_bridge` yields it at `nativeTapeRun` under the bridge.
+The reduction drops exact record-word equality, the accept header's zeroing, and the
+refusal classification/allocation shape from the entry's hypotheses.  The bundle has no
+in-tree inhabitant at `nativeTapeRun`: the bridge is the only certified-path route to it
+there, while the retired C-built route at `649ec5b` reached the same bundle from
+`NativeRunTrust` through `nativeRunObservable_of_trust`
+(`JsonTapeNativeObservable.lean:124`); neither premise is inhabited.  That route is retired
+from the certified path, as are the residual C equalities `flatStageC_eq_kStage`,
+`flatWalkC_eq_walkRun` and `nativeTapeRun_packs_producer`.
 
 **Refused.**  Everything not in that list is a claim this build does not carry: the
-three fields of the trust bundle — `NativeABI` (`JsonTapeNativeRun.lean:173`),
-`CompiledWalkImplementsModel` (`JsonTapeNativeRun.lean:212`) and
-`FlatValidateBodyArtifact` (`JsonTapeValidateLoopRun.lean:1813`); a refusal's offset;
-the decision for a limit tuple other than `Limits.default`; the C walk's equality to
-`walkRun` and the C staging's to `kStage` (both models are proved; the emitted text is
-read through the tree's pinned bodies and the
-`s1_masks_refines`/`entry_*_refines`/`escape_positions_satisfies` units); and the
-`@[extern]` ABI (observed at build and run).  Two behaviours carry no number here: the walk's sentinel
+single premise `nativeTapeRunBridge`, which has no inhabitant and which carries the
+compiled code's fidelity to the model rather than proving it; `NativeRunObservable` at
+`nativeTapeRun`, which has none either; a refusal's offset; the decision for a limit
+tuple other than `Limits.default`; and the `@[extern]` ABI (observed at build and run).
+The emitted text is read through the tree's pinned bodies and the
+`s1_masks_refines`/`entry_*_refines`/`escape_positions_satisfies` units.  Two behaviours carry no number here: the walk's sentinel
 read, which is bounded — at each of its six end-of-input states (`value`,
 `obj_first`, `obj_key`, `expect_colon`, `arr_first`, `after_value`)
 `kernel/json/tape_flat_walk.c` compares the sentinel position and refuses without
@@ -301,17 +318,22 @@ loading `doc[n]`, so the shipped arm reads the caller's bytes alone
 (`NativeEntry.BuildReads.shipped`) — and a record-stream codec being compared
 against the build caches.  Neither carries a figure here.
 
-**The artifact premise.**  The pinned fixture is
-`probes/install/ir/json-tape-validate.ll`, from `kernel/json/tape_flat_walk.c` at
-`dcfcb07`, source sha256 `67375b89…`; the guarded measured build's walk hashes `93bb66f3…`
-at `649ec5b`; the archive is `7ed80100…`, the executable
+**The artifact premise.**  The superseded C-built route's artifact record is the pinned
+fixture `probes/install/ir/json-tape-validate.ll`, from `kernel/json/tape_flat_walk.c`
+at `dcfcb07`, source sha256 `67375b89…`; the guarded measured build's walk hashed
+`93bb66f3…` at `649ec5b`; the archive was `7ed80100…`, the executable
 `leanllvm-json-structural-pair` (3,919,248 bytes, sha256 `5f2d5316…`), and the corpus
-manifest `7f78a824…`.  That equation between the pinned body and the measured object
-is the `FlatValidateBodyArtifact` premise, not a theorem;
-`flatValidateBody_refines_proof` proves the body check at the pinned text.
+manifest `7f78a824…`.  That record is the C-built route's, labelled superseded, and is not the
+release artifact.  The release artifact is the IR-built archive `17988660…` (235,632 bytes) and
+executable `0c7258e8…` (3,915,056 bytes) from capture `20261206T061544Z-PUeeyL` at sources
+`248b8d4`; its heldout gate scored simdjson at geomean 1.0509 with worst document 1.1905, and
+yyjson was not re-run on it.  The archive, executable, link command and per-document rows are
+recorded in `docs/json-competitor-remeasure.md`'s top section; the equation between the linked entry
+built from the pinned IR and the Lean composition is `nativeTapeRunBridge`, not a
+theorem.  `flatValidateBody_refines_proof` proves the body check at the pinned text.
 
 **Pre-guard build.**  The earlier build at `736fa4a3…` had archive `dae46dc0…` and executable
-`45f91dde…`; those are its values, not the measured object the certification rests on.
+`45f91dde…`; those are its values, not the release artifact.
 
 So the accept/token claim is a **differential over 372 documents**, and on no other
 input; the refusal claim is the reference's own error by construction once the

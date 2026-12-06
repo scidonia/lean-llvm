@@ -1,8 +1,9 @@
 # What stands between the fast entry and a certified one
 
-**29 November 2026 · `origin/main` `6cef723`.** Sources: the `Rows` re-check at `51be2fd`
-(the walk modules did not move again after it), `docs/contract.md` §7.6, and the native
-pipeline's own boundary statement.
+**29 November 2026 · `origin/main` `6cef723`; the certification section restated at
+sources `248b8d4`.** Sources: the `Rows` re-check at `51be2fd` (the walk modules did not
+move again after it), `docs/contract.md` §7.6, and the native pipeline's own boundary
+statement.
 
 Two things are easy to confuse because both are called "the proof": **the entry's
 equality** (proved, and unchanged by today's work) and **the native object's refinement**
@@ -61,30 +62,56 @@ refuses. That partition is proved at `Limits.default`: `ProducerSound.decides` i
 outside it. Token counts and spans remain the 372-document differential, and `PackedRefines`
 is what would turn the entry's packed result into a `Tape` theorem.
 
-## The artifact set is recorded, and its relation is a premise
+## The entry contract, and its one premise
 
-The benchmark record names one build at `649ec5b`: the six object hashes, the native archive, the
-executable and the corpus manifest (`docs/json-competitor-remeasure.md`; the sign-off's table in
-`docs/json-validate-only-obligation.md` §9). What no theorem establishes is the equation between
-the pinned body and that measured object, the `FlatValidateBodyArtifact` premise; no certificate
-binds the proved IR to the objects. The trust ledger's L1/L2/L3 shape is ready for that record.
-Certification is at `649ec5b`, conditional on `NativeABI`, `CompiledWalkImplementsModel` and
-`FlatValidateBodyArtifact`; the measured gate is met (simdjson 1.0556, yyjson 0.9793 against 1.10;
-worst documents 1.2161 and 1.1095 under 1.25), with installation and route remaining
-`leanllvm_json_pipeline` until the lane is installed; the artifact relation and the emitted-level
-model remain premises; the C refinement and the producer's decision are no longer among the
-reasons.  A finer premise is recorded in `JsonTapeNativeObservable.lean`: the entry contract
-follows from `NativeRunObservable` plus `producerSound`, which drops exact record-word equality,
-accept header zeroing and the refusal classification/allocation shape from the hypotheses; the
-premise is not inhabited, and the residual C equalities (`flatStageC_eq_kStage`,
-`flatWalkC_eq_walkRun`, `nativeTapeRun_packs_producer`) remain unproved. The sign-off is
-`docs/json-validate-only-obligation.md` §9.
+The certified path is the IR route. The public entry's contract is
+`NativeContract.NativeParserCorrect`, reached as `nativeParserCorrect_IR`
+(`JsonTapeNativeIR.lean:317`) from `nativeRunObservableIR` (`:271`) under the single
+premise `nativeTapeRunBridge` (`:65`). `nativeRunObservable_default_of_bridge` turns the
+bridge into `NativeRunObservable Limits.default`, and
+`nativeParserCorrect_of_observable` consumes that with the proved producer agreement
+`producerSound`. The contract's axiom pin is `[propext, Classical.choice, Quot.sound]`;
+the bridge's own pin is `[propext, Quot.sound]`.
+
+`nativeTapeRunBridge` is a `Prop` definition with no inhabitant in the tree. It states
+that the extern `leanllvm_json_tape_native`, as `nativeTapeRun` runs it, equals
+`nativeTapeRunIR` at every input and limit word triple, where `nativeTapeRunIR` is the
+Lean composition
+`packedObject (producerOfOutcome (producer (limitsOfWord …) input.data.toList))`.
+The one premise therefore carries four things at once: the pinned `.ll`'s translation to
+machine code, the FFI binding of `leanllvm_json_tape_native` and the Lean↔C ABI, the
+runtime's allocation, libc and intrinsic semantics, and the model-fidelity equation that
+the linked entry computes the composition. `NativeRunObservable Limits.default` is itself
+uninhabited in the tree. The bridge is the only certified-path route to it; the retired
+`NativeRunTrust` bundle also implies it through `nativeRunObservable_of_trust`
+(`JsonTapeNativeObservable.lean:124`), but neither premise is inhabited.
+
+What that leaves unproved is exact: the bridge, and so the equation between the proved
+composition and the compiled object. The measured gate is behavioural evidence about the
+IR-built artifact over the frozen corpus and shapes; it is not evidence for the bridge and
+does not stand in for it. The artifact's identifiers and gate rows are recorded in
+`docs/json-competitor-remeasure.md`'s top section and
+`docs/json-validate-only-obligation.md` §9. The release artifact is capture
+`20261206T061544Z-PUeeyL` (manifest `e93b7e58…`), IR-built archive `17988660…` and executable
+`0c7258e8…` at sources `248b8d4`; on the frozen corpus `remeasure-2026-12` (manifest
+`7f78a824…`, driver `73a25a05…`) its heldout gate scores simdjson at geomean 1.0509 with worst
+document 1.1905, and yyjson was not re-run on it.
+
+The old bundle is retired from the certified path: `NativeRunTrust` and its fields
+`NativeABI`, `CompiledWalkImplementsModel` and `FlatValidateBodyArtifact`, together with
+the residual C equalities `flatStageC_eq_kStage`, `flatWalkC_eq_walkRun` and
+`nativeTapeRun_packs_producer`, belong to the C-built route at `649ec5b`, which is
+superseded. A page that still presents them as the certified path's premises is stale
+until restated for the IR route.
+The emitted-body theorem keeps `FlatValidateBodyArtifact emit` as its own conditional
+premise where that theorem is stated; that condition is not a premise of the release.
 
 ## What closing this would take, in order
 
 1. size the general bracket descend (the only unsized item);
 2. discharge the eight supplies, largest first;
 3. prove `PackedRefines` and admit `parseBytesNativeTape` as `Tape.ofPacked`;
-4. pin the artifact: IR, object, linked symbol, compiler flags;
-5. state the release evidence as the handoff requires — generic proof, paired speed, and
-   the artifact record — on **one** release candidate.
+4. establish the bridge: the pinned IR's translation to machine code, the extern binding
+   and ABI, the runtime semantics, and the linked entry's fidelity to the composition;
+5. state the release evidence as generic proof, paired speed, and the artifact record, on
+   **one** release candidate.

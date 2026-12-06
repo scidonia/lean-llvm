@@ -1,4 +1,124 @@
-# The competitor numbers on the current tree, and what actually moved them
+# The IR-built release on the frozen corpus: artifact, theorem and gate
+
+**6 December 2026 · sources at `248b8d4` · capture `20261206T061544Z-PUeeyL` · corpus
+`remeasure-2026-12`, manifest `7f78a824…` · INTEL XEON PLATINUM 8581C, 8 vCPU (2 threads/core,
+4 cores/socket, KVM), 62 GB.**
+
+This page's primary record is the IR-built release at sources `248b8d4`: an archive built from the
+pinned IR, an executable linked from that archive, and the frozen six-document gate re-run on it.
+The C-built measurement at `649ec5b` is kept below as the labelled predecessor; its rows and
+numbers are that revision's record and are not extended to the release. The frozen population is
+`remeasure-2026-12`, not the historical ten, and its corpus section follows the history.
+
+## The IR-built release (sources at 248b8d4)
+
+### Artifact and build
+
+| item | value |
+|---|---|
+| revision | sources at `248b8d4`; the capture records its own revision |
+| capture | `20261206T061544Z-PUeeyL`, worker `lean-prover-01a2475b` |
+| capture manifest | `e93b7e582df4db922d45d6a5dce7bd0742303ae04a83f71b5f8caac541350e33` |
+| `SHA256SUMS` | `db75ecbba0122e8381da04c580c687992b9e242f065c551f304a6816028cff3d`, 15 entries, `sha256sum -c` OK |
+| pinned modules | 13 |
+| IR compiles / C compiles | 13 / 0 |
+| IR-built archive | `17988660b1215bd86d4aa6c58d812f5da429e43bb7617e7bc7a4c0029c8f2562`, 235,632 bytes, 13 objects |
+| C-built archive, for contrast | `7ed801002e252d0d248001b6da6fde996b57a67d9ed8cb2333ec9ebbc48e747d`, 232,456 bytes |
+| executable | `leanllvm-json-structural-pair`, 3,915,056 bytes, `0c7258e82b39c2f6d16dd71040dd259ed325748e18eb883a0587383dfadab93b` |
+| link command | `rm -f .lake/build/bin/leanllvm-json-structural-pair && lake build leanllvm-json-structural-pair`, with the IR archive in `.lake/build/native-tape/libnative_tape.a`; Lake does not treat `moreLinkArgs` as an input, so the stale binary is removed first and the link re-run |
+| fold / entry | `foldWordLoop` at `0x24020`; entry symbol at `0x6d720` |
+| adapter archive | `libll_simdjson_lean.a` `88e89139caa9ca3c3f006dba41f182fd0ecf7e05a1a2eddc3505435cfd2d11bc` |
+| `structural_ptr.o` | `ea8b4463083d995ff4b92df35198d5480d6cc988a318befe46c488a6c6951c69` |
+| corpus manifest | `7f78a8242c8c82a5f323421e0b57604def8424639743b8734452090b45fcc9dd`, six documents, 208,896 bytes |
+| driver manifest | `73a25a05014d60829b2085266b5ec7721f7ed8801d9e7987ad3af6613b305f9a` |
+| compiler | clang 21.1.8; Lean 4.35.0 |
+| host | INTEL XEON PLATINUM 8581C, 8 vCPU, 62 GB, KVM; one process per trial, `taskset -c 0` |
+| pre-timing check | `CHECKSUM mode=check docs=6 agree=36 mismatch=0` |
+
+The IR-only build compiled 13 IR modules and 0 C translation units in build mode. The entry
+`leanllvm_json_tape_native` sits in `tape_abi.o`, and all 13 archive members are reachable. The
+external undefined symbols are `__memcpy_chk __stack_chk_fail free lean_alloc_object
+lean_dec_ref_cold lean_internal_panic_out_of_memory lean_notify_assert malloc memcpy memset`, and
+the pinned IR names the intrinsics `ctlz.i64`, `ctpop.i32`/`ctpop.i64`, `cttz.i16`/`cttz.i32`/
+`cttz.i64`, lifetime start/end, `memcpy`/`memset`, `trap`, `umax.i64`, `umin.i32`/`umin.i64`,
+`usub.sat.v32i8`, `avx.ptestz.256`, `avx2.pshuf.b`, `bmi.pdep.64`, `pclmulqdq`, `sse2.pmadd.wd`
+and `ssse3.pmadd.ub.sw.128`.
+
+The IR-built archive is not byte-identical to the C-built one: 11 of 13 member hashes differ,
+`s1_block.o` and `tape_abi.o` are byte-identical, the global and undefined symbol sets are
+identical for every member, and the local-symbol sets differ in `escape.o`, `tape_native.o`,
+`tape_flat_walk_nopol.o` and `tape_flat_walk_pol.o`. The IR-built archive hash `17988660…` equals
+the 3 December first-slice value in `docs/json-tape-ir-g1-result.md`, so the pinned-IR rebuild
+reproduces that archive. The measured claim is about this archive, not object equality.
+
+### The theorem and the remaining premise
+
+The release's entry contract is `NativeContract.NativeParserCorrect`, reached as
+`nativeParserCorrect_IR` from `nativeRunObservableIR` under the single premise
+`nativeTapeRunBridge`. `nativeTapeRunBridge` is a `Prop` definition with no inhabitant in the
+tree, and `NativeRunObservable Limits.default` is itself uninhabited in this checkout. The bridge
+is the only certified-path route to it; the retired `NativeRunTrust` bundle also implies it through
+`nativeRunObservable_of_trust` (`JsonTapeNativeObservable.lean:124`), but neither premise is
+inhabited. The one premise carries the pinned `.ll`'s translation to machine code, the
+FFI binding of `leanllvm_json_tape_native` and the Lean↔C ABI, the runtime's allocation, libc and
+intrinsic semantics, and the model-fidelity equation that the linked entry computes
+`nativeTapeRunIR`. None of it is proved here. The contract's axiom pin is
+`[propext, Classical.choice, Quot.sound]` and the bridge's is `[propext, Quot.sound]`. The measured
+gate is behavioural evidence about the IR-built artifact over the frozen corpus and shapes; it is
+not a proof of `nativeTapeRunBridge` and does not stand in for it.
+
+### The heldout gate
+
+Unit: nanoseconds per call. Per document, the columns are the median over the six round medians for
+the A-native-tape arm (parse plus fold) and the B-simdjson arm (parse plus fold); the ratio column
+is the median of the six round ratios, so it is not exactly the quotient of the medians beside it.
+
+| document | A-native-tape ns | B-simdjson ns | A/B |
+|---|---:|---:|---:|
+| catalog-48k | 56,496 | 53,247 | 1.0691 |
+| settings-12k | 15,981 | 15,284 | 1.0406 |
+| escapes-24k | 19,427 | 17,682 | 1.1061 |
+| coords-48k | 92,654 | 104,732 | 0.8863 |
+| sessions-48k | 53,238 | 50,850 | 1.0370 |
+| locales-24k | 24,010 | 20,439 | **1.1905** |
+
+Heldout geomean **1.0509**; worst document `locales-24k` **1.1905**. The aggregate passes the
+1.10 bar and the worst document passes the 1.25 per-workload ceiling.
+
+| comparator | aggregate ours/comparator | worst document | verdict |
+|---|---:|---:|---|
+| simdjson 5.0.5 (pair arm B) | **1.0509** | `locales-24k` 1.1905 | **pass** ≤1.10 / ≤1.25 |
+| yyjson 0.13.0 (digest) | not re-run on this artifact | — | no fresh pass claimed |
+
+yyjson was not re-run on this artifact: its pinned source tarball is absent from the tree and the
+store, and the measuring worker could not resolve the fetch host. The `0.9793` recorded at
+`649ec5b` remains that predecessor's historical value and is labelled as such; no fresh yyjson
+pass is claimed.
+
+Outside the six-document gate, the same run recorded four one-MiB shapes (ours/comparator ns and
+ratio): `dense-1m` 2,135,455/1,984,214, 1.0824; `escaped-1m` 1,505,505/1,667,030, 0.9024;
+`nested-1m` 3,805,248/12,866,182, 0.2979; `numeric-1m` 1,063,818/4,357,674, 0.2433. Shape geomean
+0.5158. These are not part of the six-document gate.
+
+### Protocol and harness
+
+Six rounds, each pairing the arms in alternating `STRUCTURAL_ORDER` ab/ba order, one process per
+trial pinned with `taskset -c 0`, 21 timed repetitions per row, six documents and three arms by two
+modes per document-round: 216 heldout rows (6 rounds × 6 documents × 3 arms × 2 modes) with 0
+mismatches; across the run, 180 rows carry `agree=true` — the parse-plus-fold rows of the three
+arms for six heldout and four shape documents over six rounds (108 heldout + 72 shape) — and no
+row carries `false`. Steal was 0 on both the whole CPU
+and CPU 0 in every round.
+
+Harness note: `probes/bench/flat/endpoint-run.sh` aborted after the six rounds with "no heldout
+rows", because its post-run selector reads field 2 as `set=heldout` while the pair's rows lead with
+`run=r1`. The 216 heldout rows had been produced and were scored directly from the run output; the
+script was not changed here.
+
+## The C-built predecessor (`649ec5b`)
+
+The material below is the C-built measurement at `649ec5b`; it is the predecessor of the IR-built
+release above, not the release record.
 
 **3 December 2026 · base `649ec5b` · worker `ns-utf8-01a21253` · corpus `remeasure-2026-12`,
 manifest `7f78a824…` · INTEL XEON PLATINUM 8581C, 8 vCPU (2 threads/core, 4 cores/socket, KVM),
@@ -15,7 +135,7 @@ to `tape_flat.c` only; the walk, body scan and body check are unchanged. The gua
 decision, not a tuning change; the measured movement between the pre-guard and guarded rows is
 reported as observed.
 
-## Verdict, scored separately per comparator
+### Verdict, scored separately per comparator
 
 The bar is elapsed ours/comparator ≤ 1.10 on the geometric mean over the six documents. The gate
 protocol's 1.25 per-workload ceiling is reported beside it: the protocol defines it over its
@@ -32,7 +152,7 @@ per-document ceiling is met too, at `locales-24k` 1.2161 against simdjson and `s
 against yyjson, both under 1.25. Removing the worst document would leave 1.0262 on simdjson and
 0.9551 on yyjson, but the gate counts every document.
 
-## Per document
+### Per document
 
 Unit: nanoseconds per call, the median of 21 timed repetitions on CPU 0. The rows are the pair's
 `A-native-tape` arm (shipped `summaryOfTape`, reuse none) for ours, simdjson's
@@ -70,7 +190,7 @@ are simdjson 1.026–1.156 and yyjson 1.018–1.191. Across the twelve round rat
 against simdjson ranges 1.167–1.305 (one round above 1.25; the gate statistic is the combined
 1.2161), and `escapes-24k` against simdjson 1.041–1.144.
 
-## Artifacts and build
+### Artifacts and build
 
 | item | value |
 |---|---|
@@ -102,7 +222,7 @@ nix develop -c bash probes/bench/heldout/run.sh --out CORPUS      # verify then 
 The pair executable is the measured object; its `A-native-tape` arm is
 `leanllvm_json_tape_flat` with the shipped `summaryOfTape`, reuse none.
 
-## The gate, before any timing
+### The gate, before any timing
 
 The corpus was generated twice by `run.sh` and compared byte for byte, then verified against the
 frozen table: `manifest_sha256=7f78a8242c8c82a5f323421e0b57604def8424639743b8734452090b45fcc9dd`,
@@ -137,14 +257,20 @@ to 0 under the guard while `status=0 count=4591 digest=757ab66618aa929b` is unch
 45×0xB7 and 56×0xBF bytes, 7,017 non-ASCII bytes and no noncharacter; the other five documents
 have no 0xB7/0xBF and no noncharacter.
 
-## What this does not claim
+### What this does not claim
 
 - It is not the historical population: the six `heldout/` documents and four one-MiB shapes are
   not regenerated or timed here, and no ratio is built for them.
-- It does not claim an unconditional certification: the lane is certified at `649ec5b`,
-  conditional on `NativeABI`, `CompiledWalkImplementsModel` and `FlatValidateBodyArtifact`; the
-  gate is met (simdjson 1.0556 and yyjson 0.9793; worst 1.2161 and 1.1095 under 1.25), and
-  installation and route remain `leanllvm_json_pipeline` until the lane is installed.
+- It does not claim an unconditional certification. The `649ec5b` certification recorded
+  here was conditional on `NativeABI`, `CompiledWalkImplementsModel` and
+  `FlatValidateBodyArtifact`; that C-built route is superseded, and those names are retired
+  from the certified path. The release is the IR-built artifact, certified by
+  `nativeParserCorrect_IR` under `nativeTapeRunBridge` (the bridge and `NativeRunObservable`
+  are uninhabited, and the bridge carries the backend, FFI, runtime and model-fidelity
+  assumptions), recorded at the top of this page and in
+  `docs/json-validate-only-obligation.md` §9. A page that still presents the old bundle or
+  the residual C equalities as the certified path's premises is stale until restated for
+  the IR route.
 
 ## Pre-guard history (`736fa4a`)
 
@@ -242,8 +368,9 @@ the same pinned derivation, which is why the table records that path's hash.
 - It is not the historical population: the six `heldout/` documents and four one-MiB shapes are
   not regenerated or timed here, and no ratio is built for them.
 - It does not certify the lane. The body check's C refinement is proved at this revision, but the
-  emitted-level relation (`FlatValidateBodyArtifact`) is established outside Lean, and the
-  certified route in `docs/contract.md` §7.15 remains `leanllvm_json_pipeline`; see
+  emitted-level relation (`FlatValidateBodyArtifact`) was established outside Lean; that premise
+  belongs to the superseded C-built route and is retired from the certified path. The certified
+  route in `docs/contract.md` §7.15 remains `leanllvm_json_pipeline`; see
   `docs/json-validate-only-obligation.md`.
 - A pass against one comparator is not "competitive" against both: the simdjson bar is missed,
   and `locales-24k` misses the 1.25 per-workload ceiling against both comparators.
@@ -311,14 +438,15 @@ current tree. Its attribution sections remain valid for the tree they measured.
 
 ## The population: corpus `remeasure-2026-12`, frozen and measured
 
-**3 December 2026 · frozen at base `212ecb4` · measured at `649ec5b` · corpus `remeasure-2026-12`.**
+**3 December 2026 · frozen at base `212ecb4` · first measured at `649ec5b` · corpus `remeasure-2026-12`.**
 
 The two sections above are **history**: the `f01a4a0` section measured the tree over the committed
 flat corpus (`890bda80…`), and the `736fa4a` section is the earlier run's record. Their ratios stay
 those of the tree and corpus each names; none of them is extended to the population measured at the
 top of this page.
 
-The population measured at the top of this page is frozen. It is named `remeasure-2026-12` and
+The population measured at the top of this page — by the IR-built release, and earlier by its
+C-built predecessor — is frozen. It is named `remeasure-2026-12` and
 generated
 by `probes/bench/heldout/gen.py`. It reproduces neither historical set — not the six `heldout/`
 documents and four one-MiB shapes of the first competitive gate, and not the flat corpus the numbers
@@ -415,8 +543,9 @@ extra document or a changed manifest fails `--verify` and names the file.
 
 ## Re-running the measurement
 
-The rows for this population are in the section at the top of this page, taken at `649ec5b` with
-the artifacts and hashes recorded there, under the gate protocol in
+The rows for this population are in the section at the top of this page, taken by the IR-built
+release at sources `248b8d4` (and earlier at `649ec5b` for its C-built predecessor) with the
+artifacts and hashes recorded there, under the gate protocol in
 `docs/json-competitive-gate.md`. The corpus bytes are not tracked: materialise them with
 `probes/bench/heldout/run.sh --out DIR`, the committed script described above (`aa7293f`). The
 acceptance check for a materialised directory is `gen.py --verify DIR` naming the frozen manifest
