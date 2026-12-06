@@ -13,6 +13,11 @@ return and wrapper replay without the walk. In parallel the first success path c
 real dispatch through one record emission to the next reachable state. The universal
 theorem across both branches closes the release.
 
+The walk item is split: **N6** delivers the conditional `WalkSim` interface at the walk guard
+entries (pc 39/43) with the phase and fuel premises explicit, and **N6b** proves the real-entry
+prologue, the phase composition through the actual validator calls, and the universal fuel
+correspondence. N7 consumes both.
+
 Packaging and benchmarking are separate from the proof work: a clean downstream Lean
 client must resolve the public call to the intended kernel, and the installed kernel
 must be scored against both comparators on the frozen six documents. The
@@ -33,19 +38,26 @@ not promised without their own invariant.
       "id": "ENTRY",
       "name": "release entry and reachable-call inventory",
       "owner": "N1",
-      "surface": ["LeanLLVM/JSON/Refinement/JsonTapeEntryIR.lean"]
+      "surface": [
+        "LeanLLVM/JSON/Refinement/JsonTapeEntryIR.lean"
+      ]
     },
     {
       "id": "PACKAGE",
       "name": "packaged kernel and downstream link input",
       "owner": "N3",
-      "surface": ["probes/bench/native-tape-ir.sh", "tests/native-client/"]
+      "surface": [
+        "probes/bench/native-tape-ir.sh",
+        "tests/native-client/"
+      ]
     },
     {
       "id": "WALKENTRY",
       "name": "WalkSim at each reachable walk entry",
       "owner": "N6",
-      "surface": ["LeanLLVM/JSON/Refinement/JsonTapeWalkEntrySim.lean"]
+      "surface": [
+        "LeanLLVM/JSON/Refinement/JsonTapeWalkEntrySim.lean"
+      ]
     }
   ],
   "settlements": [],
@@ -92,9 +104,15 @@ not promised without their own invariant.
       "id": "N2",
       "title": "Prove the over-limit exit from the exported entry",
       "outcome": "For arbitrary input lengths triggering the over-limit guard, execution from the real exported entry reaches a completed return whose status and extent match the reference refusal, with the returned object owned and the caller frame intact.",
-      "dependsOn": ["N1"],
-      "consumes": ["ENTRY"],
-      "ownedPaths": ["LeanLLVM/JSON/Refinement/JsonTapeEntryOverLimit.lean"],
+      "dependsOn": [
+        "N1"
+      ],
+      "consumes": [
+        "ENTRY"
+      ],
+      "ownedPaths": [
+        "LeanLLVM/JSON/Refinement/JsonTapeEntryOverLimit.lean"
+      ],
       "profile": "Assurance",
       "workflow": "lean-proof",
       "evidence": [
@@ -109,9 +127,15 @@ not promised without their own invariant.
       "id": "N4",
       "title": "Join the fast entry to the staging block-loop invariant",
       "outcome": "The real inline fast entry reaches the staged block-loop invariant for empty, single-block, multiblock and tail inputs, covering the UTF-8 refusal and the any_hi dispatch store, and supplies the initialized walk state and the memory frame the callee requires.",
-      "dependsOn": ["N1"],
-      "consumes": ["ENTRY"],
-      "ownedPaths": ["LeanLLVM/JSON/Refinement/JsonTapeEntryStaging.lean"],
+      "dependsOn": [
+        "N1"
+      ],
+      "consumes": [
+        "ENTRY"
+      ],
+      "ownedPaths": [
+        "LeanLLVM/JSON/Refinement/JsonTapeEntryStaging.lean"
+      ],
       "profile": "Assurance",
       "workflow": "lean-proof",
       "evidence": [
@@ -126,27 +150,62 @@ not promised without their own invariant.
       "id": "N6",
       "title": "Establish WalkSim at the real walk entries",
       "outcome": "WalkSim holds at each reachable walk variant's real entry; the phase lemmas compose through validator calls, guarded and unguarded paths, sentinel states, refusals and return, and the model fuel lifts to a bound on actual IR steps including internal loops and calls.",
-      "dependsOn": ["N1"],
-      "consumes": ["ENTRY"],
-      "ownedPaths": ["LeanLLVM/JSON/Refinement/JsonTapeWalkEntrySim.lean"],
+      "dependsOn": [
+        "N1"
+      ],
+      "consumes": [
+        "ENTRY"
+      ],
+      "ownedPaths": [
+        "LeanLLVM/JSON/Refinement/JsonTapeWalkEntrySim.lean"
+      ],
       "profile": "Assurance",
       "workflow": "lean-proof",
       "evidence": [
-        "WalkSim at every reachable variant's real entry, not a synthetic one",
-        "phase lemmas compose to a returning walk summary with status, records and frame",
-        "the fuel bound covers internal loops and calls",
+        "the conditional WalkSim interface at the walk guard entries (pc 39/43), with the prologue and phase premises explicit",
+        "phase lemmas compose to a returning walk summary at supplied phase values",
+        "the fuel bound is the conditional ep-form over a supplied summary",
         "a negative control rejects a wrong cutpoint",
         "axiom pins within propext, Classical.choice, Quot.sound"
       ],
-      "commit": "JSON: establish WalkSim at the real walk entries"
+      "commit": "JSON: establish WalkSim at the walk guard entries"
+    },
+    {
+      "id": "N6b",
+      "title": "Prove the real-entry prologue and validator phase composition",
+      "outcome": "From the exported entry through the 38-instruction prologue to the walk guard entries (pc 39/43), and through the validator calls on every reachable variant, the phase lemmas compose to a returning walk summary, with the fuel correspondence stated on actual IR steps.",
+      "dependsOn": [
+        "N6"
+      ],
+      "ownedPaths": [
+        "LeanLLVM/JSON/Refinement/JsonTapeEntrySim.lean"
+      ],
+      "profile": "Assurance",
+      "workflow": "lean-proof",
+      "evidence": [
+        "blockEntry_run from the exported entry to pc 39/43 with the prologue simulated, not supplied",
+        "phase composition through the actual validator calls on each reachable variant",
+        "the fuel bound lifts to actual IR steps including internal loops and calls",
+        "a negative control rejects a wrong cutpoint or a skipped validator call",
+        "axiom pins within propext, Classical.choice, Quot.sound"
+      ],
+      "commit": "JSON: prove the walk's real-entry simulation and phase composition"
     },
     {
       "id": "N5",
       "title": "Carry the first success path from dispatch to the next record",
       "outcome": "From a real dispatch under the walk invariant, the walk emits one record and reaches the next reachable state with the frame preserved, as the first composable success cutpoint.",
-      "dependsOn": ["N4", "N6"],
-      "consumes": ["ENTRY", "WALKENTRY"],
-      "ownedPaths": ["LeanLLVM/JSON/Refinement/JsonTapeEntrySuccess.lean"],
+      "dependsOn": [
+        "N4",
+        "N6"
+      ],
+      "consumes": [
+        "ENTRY",
+        "WALKENTRY"
+      ],
+      "ownedPaths": [
+        "LeanLLVM/JSON/Refinement/JsonTapeEntrySuccess.lean"
+      ],
       "profile": "Assurance",
       "workflow": "lean-proof",
       "evidence": [
@@ -161,8 +220,17 @@ not promised without their own invariant.
       "id": "N7",
       "title": "Assemble the universal entry theorem",
       "outcome": "The public contract and termination at default limits are established from the parsed release entry: on accept, native status is zero, the extent is correct and the decoded records are the reference tokens; on refuse, the wrapper replay gives the public error; allocator success is stated where the runtime can panic, and the bridge assumption is replaced by execution of the pinned code.",
-      "dependsOn": ["N2", "N4", "N5", "N6"],
-      "consumes": ["ENTRY", "WALKENTRY"],
+      "dependsOn": [
+        "N2",
+        "N4",
+        "N5",
+        "N6",
+        "N6b"
+      ],
+      "consumes": [
+        "ENTRY",
+        "WALKENTRY"
+      ],
       "ownedPaths": [
         "LeanLLVM/JSON/Refinement/JsonTapeEntryTheorem.lean",
         "docs/json-validate-only-obligation.md",
@@ -183,8 +251,14 @@ not promised without their own invariant.
       "id": "N8",
       "title": "Score and publish the installed release",
       "outcome": "The installed kernel behind the public Lean API is scored against both comparators on the frozen six documents with the digest oracle before timing, and one release record joins the theorem, IR modules, archive, installed route and benchmark with hashes.",
-      "dependsOn": ["N3", "N7"],
-      "consumes": ["PACKAGE", "ENTRY"],
+      "dependsOn": [
+        "N3",
+        "N7"
+      ],
+      "consumes": [
+        "PACKAGE",
+        "ENTRY"
+      ],
       "ownedPaths": [
         "docs/json-competitor-remeasure.md",
         "docs/json-certification-gap.md",
