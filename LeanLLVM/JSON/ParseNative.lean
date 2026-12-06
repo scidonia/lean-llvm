@@ -5,8 +5,11 @@ The native tape entry: one `@[extern]` call, and the packed result it returns.
 native producer for the same observation in packed form and never builds the
 list.  The producer is `kernel/json/tape_native.c`: the proved stage-1 units,
 the sink-driven no-event walk, and a sink that writes `TapePacked`'s 64-bit
-records.  Nothing in this module is a theorem about that object; the entry is the
-call, and the differential (`probes/bench/NativeTapeCheck.lean`) is the evidence.
+records.  Nothing in this module is a theorem about that object: the extern is
+`nativeTapeRunNative`, and `nativeTapeRun` is a definition delegating to it.  The
+proof-visible packing composition, its observable theorem and the single bridge
+premise relating the two live in `JsonTapeNativeIR.lean`; the differential
+(`probes/bench/NativeTapeCheck.lean`) remains the runtime evidence.
 
 ## The record
 
@@ -113,11 +116,19 @@ def NativeTape.tokens (t : NativeTape) : List Token :=
 
 /-! ### The call -/
 
-/-- The native producer.  Declared `opaque`: no Lean term is this function, and
-the adapter in `kernel/json/tape_abi.c` is its body. -/
+/-- The native producer's extern.  Declared `opaque`: no Lean term is this function;
+the adapter in `kernel/json/tape_abi.c` is its body, and its source-to-object link is
+documented at the entry below. -/
 @[extern "leanllvm_json_tape_native"]
-opaque nativeTapeRun (input : ByteArray) (maxInput maxDepth maxTokens : UInt64) :
+opaque nativeTapeRunNative (input : ByteArray) (maxInput maxDepth maxTokens : UInt64) :
     ByteArray
+
+/-- **The native entry.**  One call to the native producer.  This is a definition, not
+the extern: `JsonTapeNativeIR.nativeTapeRunIR` is the proof-visible packing composition
+and `JsonTapeNativeIR.nativeTapeRunBridge` is the single named premise relating this
+entry to it. -/
+def nativeTapeRun (input : ByteArray) (maxInput maxDepth maxTokens : UInt64) : ByteArray :=
+  nativeTapeRunNative input maxInput maxDepth maxTokens
 
 /-- The reason word as `Reject`, with the payload the constructor carries. -/
 def rejectOfWord (reason : Nat) (offset : UInt64) (found : UInt8) (lit : Nat) :

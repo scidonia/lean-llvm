@@ -10,7 +10,10 @@ status word is zero, the extent is the header plus one word per record, and the
 record tail's token view is the producer's records; on a refusal, the status
 word is non-zero, and `decodeNativeOut` replays the reference for the error.
 
-`NativeRunObservable` names exactly those observations.  It mentions neither
+`NativeRunObservable` names exactly those observations at the entry's run
+function, and the bundle `NativeRunObservableFor` states them of any run function
+of the entry's type, so the IR run is checked against the same contract.  It
+mentions neither
 `emit`, nor `NativeWords`, nor `PackedResult`, nor any header byte other than
 status, nor the refusal's allocation shape.  The old bundle implies it
 (`nativeRunObservable_of_trust`), and it implies the entry's contract
@@ -51,32 +54,31 @@ open LeanLLVM.Refinement
 
 /-! ### The reduced bundle -/
 
-/-- The observation-reduced native trust bundle: what the entry observes of the
-packed object.  On a producer acceptance the object's status word is zero, its
+/-- The observation-reduced bundle of one run function: what the entry observes of
+the packed object.  On a producer acceptance the object's status word is zero, its
 extent is the header plus one word per record, and the record tail's token view
 is the producer's records; on a producer refusal only the status word's
 non-zero-ness is observed, because `decodeNativeOut` replays the reference and
-returns the reference's error. -/
-structure NativeRunObservable (l : Limits) : Prop where
-  /-- An acceptance: status zero, the header-plus-records extent, and the token
-  view of the record tail. -/
+returns the reference's error.  The run function is a parameter so the same
+observations are stated of the native entry and of the packing composition. -/
+structure NativeRunObservableFor
+    (run : ByteArray → UInt64 → UInt64 → UInt64 → ByteArray) (l : Limits) : Prop where
   ok : ∀ (input : ByteArray) (ws : List UInt64),
     producer l input.data.toList = .ok ws →
-    statusOf (nativeTapeRun input l.maxInput.toUInt64 l.maxDepth.toUInt64
-        l.maxTokens.toUInt64) = 0 ∧
-      (nativeTapeRun input l.maxInput.toUInt64 l.maxDepth.toUInt64
-        l.maxTokens.toUInt64).size =
+    statusOf (run input l.maxInput.toUInt64 l.maxDepth.toUInt64 l.maxTokens.toUInt64) = 0 ∧
+      (run input l.maxInput.toUInt64 l.maxDepth.toUInt64 l.maxTokens.toUInt64).size =
         tapeHeaderBytes + tapeRecordBytes * ws.length ∧
       NativeTape.tokens
         ⟨input,
-          nativeTapeRun input l.maxInput.toUInt64 l.maxDepth.toUInt64
-            l.maxTokens.toUInt64,
+          run input l.maxInput.toUInt64 l.maxDepth.toUInt64 l.maxTokens.toUInt64,
           ws.length⟩ = ws.map recordToken
-  /-- A refusal: the status word is non-zero, which is all the replay reads. -/
   refused : ∀ (input : ByteArray) (r : PRefusal),
     producer l input.data.toList = .refused r →
-    statusOf (nativeTapeRun input l.maxInput.toUInt64 l.maxDepth.toUInt64
-        l.maxTokens.toUInt64) ≠ 0
+    statusOf (run input l.maxInput.toUInt64 l.maxDepth.toUInt64 l.maxTokens.toUInt64) ≠ 0
+
+/-- The entry's instance of the bundle: the observations at the native entry's own
+run function. -/
+abbrev NativeRunObservable (l : Limits) : Prop := NativeRunObservableFor nativeTapeRun l
 
 /-! ### The packed outcome's status word -/
 
