@@ -4,12 +4,15 @@
 Two endpoint builds exist in the tree: the flat one-pass producer (landed, materialising) and a
 validate-only variant (measured, not adopted).
 
-**Superseded note:** the validate-only variant is now the gate endpoint's default; the release
-decision is `docs/json-validate-only-obligation.md` §9, where the lane is certified at `649ec5b`,
-conditional on the three named trust assumptions (`NativeABI`, `CompiledWalkImplementsModel`,
-`FlatValidateBodyArtifact`), with the measured gate met (simdjson 1.0556, yyjson 0.9793; worst
-1.2161 and 1.1095 under 1.25) and installation and route remaining `leanllvm_json_pipeline` until
-the lane is installed. The rows below stay that snapshot's measurements.
+**Superseded note:** the validate-only variant is now the gate endpoint's default; the current
+release decision is `docs/json-validate-only-obligation.md` (`6c4d68f`), where certification is
+`nativeParserCorrect_IR` from `nativeRunObservableIR` under the single uninhabited premise
+`nativeTapeRunBridge`; `NativeABI`, `CompiledWalkImplementsModel` and
+`FlatValidateBodyArtifact` are retired from the certified path. The IR-built six-document gate
+is green (simdjson held-out geomean 1.0509, worst `locales-24k` 1.1905); the `649ec5b` pair
+(1.0556/0.9793, worst 1.2161/1.1095) and its rows below stay that snapshot's historical
+measurements, and yyjson was not re-run on the IR build. Installation and route remain
+`leanllvm_json_pipeline` until the lane is installed.
 
 Their held-out ratios against a same-session simdjson:
 

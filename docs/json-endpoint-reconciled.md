@@ -46,12 +46,14 @@ This ratio uses the **validate-only** build, which is not the default; the mater
 claim needs the validator-acceptance proof, or the number is 1.88 and the programme continues.
 
 **Superseded note:** the validate-only build is now the gate endpoint's default,
-`flatValidateBody_refines` is proved at the pinned body, and certification is at `649ec5b`,
-conditional on the three named trust assumptions (`NativeABI`, `CompiledWalkImplementsModel`,
-`FlatValidateBodyArtifact`), with the measured gate met (simdjson 1.0556, yyjson 0.9793; worst
-1.2161 and 1.1095 under 1.25) and installation and route remaining `leanllvm_json_pipeline` until
-the lane is installed; see `docs/json-validate-only-obligation.md` §9. The 237-document
-measurements above stay that build's record.
+`flatValidateBody_refines` is proved at the pinned body, and the current certification is the
+pinned-IR record in `docs/json-validate-only-obligation.md` (`6c4d68f`): `nativeParserCorrect_IR`
+from `nativeRunObservableIR` under the single uninhabited premise `nativeTapeRunBridge`, with
+`NativeABI`, `CompiledWalkImplementsModel` and `FlatValidateBodyArtifact` retired from the
+certified path. The IR-built six-document gate is green (simdjson held-out geomean 1.0509, worst
+`locales-24k` 1.1905); the `649ec5b` numbers and the 237-document measurements above stay that
+build's historical record, and yyjson was not re-run on the IR build. Installation and route
+remain `leanllvm_json_pipeline` until the lane is installed.
 
 **Correction (30 November, later).** The 1.88 quoted here compares *our materialising path* with
 simdjson's **parse+walk arm**, which materialises no Lean value. It is therefore not a

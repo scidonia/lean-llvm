@@ -12,10 +12,11 @@ the bytes the fixture carries.
 **What is proved, and what is not.**  Closed: the fixture pin and body census
 (elaboration), `entryWord_at_block` (a rewrite identity on the literal formula, not a
 derivation of it from the instructions), `masks_at_block` and the escape call
-(`escape_at_block`, stated at the document-relative `kEscapeBlockAt`).  Open, and
-therefore not claimed: the gate's refusal arms (`staging_gate_refusals`), the block
-loop's rows (`stageLoop_step`, `stageLoop_entry`, `stageLoop_exit`, `stageLoop_run`,
-`stageLoop_empty`) and the walk's supply (`staging_walk_supply`).
+(`escape_at_block`, stated at the document-relative `kEscapeBlockAt`).  Proved in their
+own modules, not here: the gate's refusal arms (`staging_gate_refusals`, `Refusals.lean`),
+the block loop's rows (`stageLoop_step`, `stageLoop_entry`, `stageLoop_exit`,
+`stageLoop_run`, `stageLoop_empty` in the `Loop*.lean` siblings) and the walk's supply
+(`staging_walk_supply`, `WalkSupply.lean`).
 `tapeStaging_refines` is a `def : Prop` target, not a theorem: nothing here
 inhabits it.
 
@@ -42,9 +43,9 @@ runtime premises, not claims about the real allocator, libc or intrinsics.
 
 **Axiom expectations.**  Each ledger theorem is pinned at the end of the module;
 the expected line is `[propext, Classical.choice, Quot.sound]`, and a narrower
-observed footprint is reported as observed.  The seven open rows are `def … : Prop`
-statement records, so no pin is taken on them here; the pins below cover every
-theorem the base proves.
+observed footprint is reported as observed.  The seven row statements are `def … : Prop`
+records, so no pin is taken on them here; their theorems and pins live in the
+sibling modules, and the pins below cover every theorem the base proves.
 -/
 import LeanLLVM.JSON.Refinement.JsonTapeProducer
 import LeanLLVM.JSON.Refinement.JsonUnitContracts

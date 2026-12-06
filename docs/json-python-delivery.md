@@ -42,13 +42,17 @@ extension: the **product arm** — `leanllvm_json_tape_flat` built with `flat_va
 validate-only configuration — and, where a section adds it, the **delivery arm**, which
 materialises escaped bodies and carries converted numbers.  The archive the tables call
 byte-identical is the **product archive `766222930…` (validate-only arm; that earlier build's
-record)**: the certification decision is `docs/json-validate-only-obligation.md` §9, where the
-lane is certified at `649ec5b`, conditional on the three named trust assumptions (`NativeABI`,
-`CompiledWalkImplementsModel`, `FlatValidateBodyArtifact`), with the measured gate met (simdjson
-1.0556, yyjson 0.9793; worst 1.2161 and 1.1095 under 1.25) and installation and route remaining
-`leanllvm_json_pipeline` until the lane is installed.  The body
-check is proved at the pinned body, and the producer's end-to-end contract takes the
-assumptions §9 lists — the three trust fields — rather than refusing them.  The ratios below
+record)**: the current certification is the pinned-IR record in
+`docs/json-validate-only-obligation.md` (`6c4d68f`): `nativeParserCorrect_IR` from
+`nativeRunObservableIR` under the single uninhabited premise `nativeTapeRunBridge`, with
+`NativeABI`, `CompiledWalkImplementsModel` and `FlatValidateBodyArtifact` retired from the
+certified path. The IR-built six-document gate is green (simdjson held-out geomean 1.0509, worst
+`locales-24k` 1.1905); the `649ec5b` pair (1.0556/0.9793, worst 1.2161/1.1095) is historical,
+yyjson was not re-run, and installation and route remain `leanllvm_json_pipeline` until the lane
+is installed.  The body
+check is proved at the pinned body, and the producer's end-to-end contract now rests on the
+single `nativeTapeRunBridge` premise §9 names, the three former trust fields having been retired
+from the certified path.  The ratios below
 are measurements of earlier walk texts, awaiting the re-measurement the next paragraph
 describes.
 

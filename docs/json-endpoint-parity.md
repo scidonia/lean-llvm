@@ -64,20 +64,23 @@ quote and leaves escape payload bytes in the masked text), so the sentence now s
 premise.
 The materialising build selects none of these macros; its 1.88 is that build's own number.  That it
 was "the certified default" is **superseded**: the certified route in `docs/contract.md` §7.15
-remains `leanllvm_json_pipeline`, and the validate-only lane is certified at `649ec5b`,
-conditional on the three named trust assumptions (`NativeABI`, `CompiledWalkImplementsModel` and
-`FlatValidateBodyArtifact`), with the measured gate met (simdjson 1.0556 and yyjson 0.9793; worst
-documents 1.2161 and 1.1095 under 1.25) and installation and route remaining
-`leanllvm_json_pipeline` until the lane is installed; the emitted relation and the model remain
-premises (`docs/json-validate-only-obligation.md` §9).
+remains `leanllvm_json_pipeline`, and the current certification is the pinned-IR record in
+`docs/json-validate-only-obligation.md` (`6c4d68f`): `nativeParserCorrect_IR` from
+`nativeRunObservableIR` under the single uninhabited premise `nativeTapeRunBridge`, with
+`NativeABI`, `CompiledWalkImplementsModel` and `FlatValidateBodyArtifact` retired from the
+certified path. The IR-built six-document gate is green (simdjson held-out geomean 1.0509, worst
+`locales-24k` 1.1905); the `649ec5b` pair (1.0556/0.9793, worst 1.2161/1.1095) is that build's
+historical measurement, and yyjson was not re-run on the IR build. Installation and route remain
+`leanllvm_json_pipeline` until the lane is installed.
 
 **So parity is measured, on a build whose escape unit and body check are proved at their pinned
-texts, with the emitted relation and the compiled walk as named assumptions.** Adopting it as the
-gate endpoint's default is recorded in `docs/json-validate-only-obligation.md`; certification is
-at `649ec5b`, conditional on the three trust assumptions named there
-(`docs/json-validate-only-obligation.md` §9), with the measured gate met (simdjson 1.0556 and
-yyjson 0.9793; worst 1.2161 and 1.1095 under 1.25) and installation and route remaining
-`leanllvm_json_pipeline` until the lane is installed, and the number does not settle it.
+texts.** Adopting it as the gate endpoint's default is recorded in
+`docs/json-validate-only-obligation.md`; the current certification is the pinned-IR record
+(`6c4d68f`) — `nativeParserCorrect_IR` from `nativeRunObservableIR` under the single uninhabited
+premise `nativeTapeRunBridge`, with the three former assumptions retired — and the IR-built
+six-document gate is green (simdjson held-out geomean 1.0509, worst `locales-24k` 1.1905).
+Installation and route remain `leanllvm_json_pipeline` until the lane is installed, and the
+number does not settle it.
 
 ## Instrument
 

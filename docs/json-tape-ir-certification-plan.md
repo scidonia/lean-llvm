@@ -33,18 +33,23 @@ Proved and in the tree:
   `utf8_stage_refines`) and the validate-only body
   (`flatValidateBody_refines_proof`).
 
-Not proved, not defined as Lean declarations:
+Not proved as model equations, and retired from the certified path:
 
 - `flatStageC_eq_kStage`
 - `flatWalkC_eq_walkRun`
 - `nativeTapeRun_packs_producer`
-- an inhabitant of `NativeRunObservable`
-- termination of the linked call
-- that the linked object is the object built from the certified IR
 
-`nativeTapeRun` is `@[extern "leanllvm_json_tape_native"] opaque`
-(`LeanLLVM/JSON/ParseNative.lean:119`), so no theorem can mention its body until
-the entry is made proof-visible.
+Still open: an inhabitant of `NativeRunObservable Limits.default`, because
+`nativeTapeRunBridge` has no Lean inhabitant. `NativeRunObservableFor nativeTapeRunIR`
+is inhabited and `NativeParserCorrect` follows conditionally on the bridge;
+termination is proved by `JsonTapeIRTermination.lean`. The linked object's identity
+is recorded by the C1 build and fixture hashes, not proved from a source-identity
+theorem.
+
+The extern symbol is `@[extern "leanllvm_json_tape_native"] opaque nativeTapeRunNative`
+and `nativeTapeRun` is a definition built on the proof-visible `nativeTapeRunIR`
+(`LeanLLVM/JSON/ParseNative.lean`); the extern link is the single `nativeTapeRunBridge`
+premise.
 
 ## 3. Scope
 

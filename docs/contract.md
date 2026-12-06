@@ -2177,13 +2177,17 @@ heterogeneous corpus and the certification
 state](json-pipeline-performance.md#the-heterogeneous-corpus-the-c-split-the-dfa-and-the-c-consumer-measured-2026-11-22).
 It is not installed and not committed; its body check is now proved at the
 pinned body (`flatValidateBody_refines`, obligation note §5), with the emitted
-relation `FlatValidateBodyArtifact` and the C walk equality as the named premises
-of the release record. The validate-only lane is certified at `649ec5b`, conditional on the
-three named trust assumptions — `NativeABI`, `CompiledWalkImplementsModel` and
-`FlatValidateBodyArtifact`. The measured speed gate is met at that base: simdjson 1.0556 and
-yyjson 0.9793 against the 1.10 bar, with worst documents 1.2161 (`locales-24k`) and 1.1095
-(`settings-12k`), both under the 1.25 ceiling. Installation and route remain
-`leanllvm_json_pipeline` until the lane is installed. The certified route still calls
+relation `FlatValidateBodyArtifact` and the C walk equality as superseded premises. The
+current certification is the pinned-IR record in `docs/json-validate-only-obligation.md`
+(`6c4d68f`): `nativeParserCorrect_IR` from `nativeRunObservableIR` under the single
+uninhabited premise `nativeTapeRunBridge`, with `NativeABI`, `CompiledWalkImplementsModel`,
+`FlatValidateBodyArtifact` and `NativeRunTrust` retired from the certified path.
+`NativeRunObservable Limits.default` itself remains uninhabited because the bridge has no
+Lean inhabitant. The IR-built executable's six-document gate is green (simdjson held-out
+geomean 1.0509, worst `locales-24k` 1.1905); the earlier 1.0556/0.9793 pair and its
+1.2161/1.1095 worst documents belong to the `649ec5b` C build, and yyjson's 0.9793 is
+historical, not a fresh measurement. Installation and route remain `leanllvm_json_pipeline`
+until the lane is installed. The certified route still calls
 `leanllvm_json_pipeline`, and the default
 stage 2 is the certified `leanllvm_json_stage2`.
 
