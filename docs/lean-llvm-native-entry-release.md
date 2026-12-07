@@ -494,6 +494,18 @@ stage 6: restoring the pinned archive
 PASS: revision=4269e61 manifest_sha256=e197dad85a73dfa1fc9e3afda278ec7cf438e1b08e31a3770d3d56816968b7ff archive_sha256=17988660b1215bd86d4aa6c58d812f5da429e43bb7617e7bc7a4c0029c8f2562 baseline_exe_sha256=6bddf4c31840b5e1f4359616643cf5328e4cc9552427880e6cbac9ee1836d6f2 relink_exe_sha256=ee26e7d4dd84373147bc49580c838fac62a9645a30ecc9c8f6ad755d5f0e0c30 restored_exe_sha256=6bddf4c31840b5e1f4359616643cf5328e4cc9552427880e6cbac9ee1836d6f2 map_row=.lake/link/libnative_tape.a(tape_abi.o) <-                               /home/sa_109093299163291667573/lanes/n6/.lake/build/ir/LeanLLVM/JSON/ParseNative.c.o.export (leanllvm_json_tape_native)
 ```
 
+On 7 December the same focused command was re-driven on `main` at `794e816` (this record's
+own commit). It exited 0 with all six stages and reported
+
+```
+PASS: revision=794e81641c732f34528e90fe348ed09d01d39516 manifest_sha256=f950064a966a3c4ff51630817b9d3ee25f90a57d6b9465c1589e50f74bab260a archive_sha256=17988660b1215bd86d4aa6c58d812f5da429e43bb7617e7bc7a4c0029c8f2562 baseline_exe_sha256=82a02f27e3d060edddc7d02e30ab3ed6a243864cc85d46f313b8a1ec51d718b8 relink_exe_sha256=6c0a62eaea912513919b58c84e2402ebddfbe6915d578776d29304eed7bc8ab2 restored_exe_sha256=82a02f27e3d060edddc7d02e30ab3ed6a243864cc85d46f313b8a1ec51d718b8 map_row=.lake/link/libnative_tape.a(tape_abi.o) <- …/ParseNative.c.o.export (leanllvm_json_tape_native)
+```
+
+The manifest differs from the 6 December run because a fresh capture was taken there
+(`20261207T200542Z-Q6Q5CC`); the pinned archives are unchanged (`17988660…` and the C-built
+`7ed80100…`). The executable hashes are that host's links, and the map row's elided prefix
+is the local client's `.lake/build/ir`. The two fixture rows below printed identically.
+
 The route invokes the installed executable directly on the tracked fixtures and observes:
 
 - `{"a":1}` → `status=ok count=5 extent=56 tokens=5` and `kinds=2,10,5,9,3`, exit 0.
