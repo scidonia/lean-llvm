@@ -117,8 +117,8 @@ script was not changed here.
 
 ## The C-built predecessor (`649ec5b`)
 
-The material below is the C-built measurement at `649ec5b`; it is the predecessor of the IR-built
-release above, not the release record.
+The material below is the C-built measurement at `649ec5b`; it is the predecessor of [the IR-built
+release](lean-llvm-native-entry-release.md), not the release record.
 
 **3 December 2026 · base `649ec5b` · worker `ns-utf8-01a21253` · corpus `remeasure-2026-12`,
 manifest `7f78a824…` · INTEL XEON PLATINUM 8581C, 8 vCPU (2 threads/core, 4 cores/socket, KVM),
