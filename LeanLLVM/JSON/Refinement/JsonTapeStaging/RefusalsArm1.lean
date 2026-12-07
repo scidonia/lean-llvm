@@ -488,7 +488,7 @@ private def blk55 : Block :=
 private def blk245 : Block :=
     { name := "245"
       instrs := [.phi "%246" (.int 64)
-        [("26", lit 64 2), ("40", lit 64 1), ("55", lit 64 5)]]
+        [("26", lit 64 2), ("40", lit 64 1), ("55", lit 64 5), ("167", lit 64 1)]]
       term := .ret (.int 64) (some (.reg "%246")) }
 private def c63 : BitVec 64 :=
 BitVec.ofInt 64 63
@@ -932,14 +932,14 @@ private theorem arm1_h245run {l : Limits} {bs : List UInt8} (fr : StageFrame l b
     ∀ (calls : Calls) (env0 : Env) (st : State) (p : String)
       (v : BitVec 64) (op : Operand),
       st.pre = some p →
-      phiIncoming p [("26", lit 64 2), ("40", lit 64 1), ("55", lit 64 5)] = some op →
+      phiIncoming p [("26", lit 64 2), ("40", lit 64 1), ("55", lit 64 5), ("167", lit 64 1)] = some op →
       evalOperand (stateAt env0 st) op = some (.int 64 v) →
       denoteCode calls blk245.instrs (stateAt env0 st) = some (stateAt ((env246Of) v env0) st) := by
   intro calls env0 st p v op hpre hinc hop
   dsimp only [blk245]
   rw [denoteCode_phi (calls := calls) (env := env0) (s := st) (d := "%246")
     (ty := .int 64)
-    (inc := [("26", lit 64 2), ("40", lit 64 1), ("55", lit 64 5)])
+    (inc := [("26", lit 64 2), ("40", lit 64 1), ("55", lit 64 5), ("167", lit 64 1)])
     (p := p) (op := op) (v := .int 64 v) hpre hinc hop [] (by rfl)]
   simp only [denoteCode_nil, State.bindAll, env246Of, cells]
 private theorem arm1_entryStepTrue {l : Limits} {bs : List UInt8} (fr : StageFrame l bs) (mem : Mem)

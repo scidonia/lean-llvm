@@ -473,7 +473,7 @@ private def blk55 : Block :=
 private def blk245 : Block :=
     { name := "245"
       instrs := [.phi "%246" (.int 64)
-        [("26", lit 64 2), ("40", lit 64 1), ("55", lit 64 5)]]
+        [("26", lit 64 2), ("40", lit 64 1), ("55", lit 64 5), ("167", lit 64 1)]]
       term := .ret (.int 64) (some (.reg "%246")) }
 private def c63 : BitVec 64 :=
 BitVec.ofInt 64 63
@@ -816,13 +816,13 @@ private theorem h41run (bs : List UInt8) (calls : Calls) (env0 : Env) (st : Stat
 private theorem h245run (calls : Calls) (env0 : Env) (st : State) (p : String)
     (v : BitVec 64) (op : Operand)
     (hpre : st.pre = some p)
-    (hinc : phiIncoming p [("26", lit 64 2), ("40", lit 64 1), ("55", lit 64 5)] = some op)
+    (hinc : phiIncoming p [("26", lit 64 2), ("40", lit 64 1), ("55", lit 64 5), ("167", lit 64 1)] = some op)
     (hop : evalOperand (stateAt env0 st) op = some (.int 64 v)) :
     denoteCode calls blk245.instrs (stateAt env0 st) = some (stateAt (env246Of v env0) st) := by
   dsimp only [blk245]
   rw [denoteCode_phi (calls := calls) (env := env0) (s := st) (d := "%246")
     (ty := .int 64)
-    (inc := [("26", lit 64 2), ("40", lit 64 1), ("55", lit 64 5)])
+    (inc := [("26", lit 64 2), ("40", lit 64 1), ("55", lit 64 5), ("167", lit 64 1)])
     (p := p) (op := op) (v := .int 64 v) hpre hinc hop [] (by rfl)]
   simp only [denoteCode_nil, State.bindAll, env246Of, cells]
 
@@ -1138,7 +1138,7 @@ private theorem step55 (calls : Calls) (e : Env) (st : State) {o : Nat}
 private theorem step245 (calls : Calls) (e : Env) (st : State) (p : String)
     (v : BitVec 64) (op : Operand)
     (hpc : st.pc = "245") (hpre : st.pre = some p)
-    (hinc : phiIncoming p [("26", lit 64 2), ("40", lit 64 1), ("55", lit 64 5)] = some op)
+    (hinc : phiIncoming p [("26", lit 64 2), ("40", lit 64 1), ("55", lit 64 5), ("167", lit 64 1)] = some op)
     (hop : evalOperand (stateAt e st) op = some (.int 64 v)) :
     LeanLLVM.step calls tapeStagingFunction (stateAt e st) =
       .ret (some (.int 64 v)) (stateAt (env246Of v e) st) := by

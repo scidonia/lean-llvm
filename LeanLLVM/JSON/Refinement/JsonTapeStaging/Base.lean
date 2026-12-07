@@ -2,12 +2,15 @@
 The staging slice of `@leanllvm_json_tape` against the producer's staging model.
 
 `probes/install/ir/tape-flat-staging.ll` is the pinned capture
-(`20261203T165115Z-SbMK7m`, `ir/tape_native.ll:4621`) restricted to the document
-gate and the sixty-four-byte block loop: the function's entry block, the gate's
-length, byte-order-mark and arena blocks, the `malloc` failure branch, the loop
-head and body, and synthetic exits for the code the slice does not follow.  The
-parsed body is pinned against the text below, so every statement here is about
-the bytes the fixture carries.
+(`20261207T200542Z-Q6Q5CC`, `ir/tape_native.ll:4621`) restricted to the document
+gate, the sixty-four-byte block loop, and the real post-loop through the walk
+call: the function's entry block; the gate's length, byte-order-mark and arena
+blocks; the `malloc` failure branch; the loop head and body; the two
+`leanllvm_json_utf8` callers and the tail-completeness walk; the refusal arm; the
+writer stores; the `any_hi` prefilter and its store; the sink and the
+`leanllvm_json_walk` call.  The `switch` after the walk call and its arms are not
+carried, and the epilogue is the gate's.  The parsed body is pinned against the
+text below, so every statement here is about the bytes the fixture carries.
 
 **What is proved, and what is not.**  Closed: the fixture pin and body census
 (elaboration), `entryWord_at_block` (a rewrite identity on the literal formula, not a
@@ -20,17 +23,18 @@ the block loop's rows (`stageLoop_step`, `stageLoop_entry`, `stageLoop_exit`,
 `tapeStaging_refines` is a `def : Prop` target, not a theorem: nothing here
 inhabits it.
 
-* the document's UTF-8 verdict.  The emitted body calls `leanllvm_json_utf8`
-  after the loop (blocks 120-168), which this fixture does not carry, so the
-  staging theorem takes `kUtf8Verdict bs = true` as a premise rather than
-  deriving it.  A document that passes the length and byte-order-mark tests and
-  fails UTF-8 is refused by `stage` and not by the slice's synthetic exit; the
-  `staged` arm below carries the same premise.
-* the `any_hi` dispatch (blocks 180-202).  The word is written by block 202's `store i32
-  %203`, which the slice does not contain; `WalkStaged` makes no claim about it and the
-  dispatch remains unproved.
-* the walk and the post-walk status packing (blocks 202-245).  `WalkStaged` is
-  the walk's pre-state, and nothing here says what the walk returns.
+* the document's UTF-8 verdict.  The fixture carries the emitted callers (blocks
+  117 and 120 through 167), but no theorem here derives the verdict from them:
+  the staging theorem takes `kUtf8Verdict bs = true` as a premise rather than
+  deriving it, and the callers' branches are left to the post-loop rows, which
+  are not stated here.
+* the `any_hi` dispatch (blocks 180-202).  The fixture carries block 202's
+  `store i32 %203` and the prefilter that computes it, but no theorem here
+  derives the word; `WalkStaged` makes no claim about it, and the store is left
+  to a dispatch row.
+* the walk and the post-walk status packing (blocks 207-245).  The slice ends at
+  the `leanllvm_json_walk` call (block 202); `WalkStaged` is the walk's
+  pre-state, and nothing here says what the walk returns.
 * the inline fast lane, `@leanllvm_json_tape_flat`.
 
 `stage`, `kStage`, `kStage_eq`, the unit records and their `Satisfies`
@@ -39,7 +43,9 @@ instances are consumed; the model is not restated.
 **Modelling premises.**  `stageCalls` resolves `malloc` to a chosen base without
 moving the allocator, `free` to a no-op, `memset`/`memcpy` to exact byte
 functions and `llvm.umax.i64` to the unsigned maximum.  Those are modelled
-runtime premises, not claims about the real allocator, libc or intrinsics.
+runtime premises, not claims about the real allocator, libc or intrinsics.  The
+environment does not answer the post-loop's `leanllvm_json_utf8` or
+`leanllvm_json_walk`; the post-loop rows are to supply those selections.
 
 **Axiom expectations.**  Each ledger theorem is pinned at the end of the module;
 the expected line is `[propext, Classical.choice, Quot.sound]`, and a narrower
@@ -415,196 +421,484 @@ absence.  No opcode or operand of the pinned blocks is edited. -/
 def tapeStagingSrc : String :=
   include_str "../../../../probes/install/ir/tape-flat-staging.ll"
 
-/-- The parsed fixture's body: fifteen blocks, the gate, the loop and three
-synthetic exits. -/
+/-- The parsed fixture's body: thirty-six blocks — the gate, the block loop, the
+post-loop's two UTF-8 callers, the tail check, the refusal arm, the writer
+stores, the `any_hi` prefilter and the walk call. -/
 def tapeStagingFunction : Function :=
-{ name := "leanllvm_json_tape"
-  retTy := .int 64
-  params := [("%0", .ptr), ("%1", .int 64), ("%2", .int 64), ("%3", .int 64),
-             ("%4", .int 64), ("%5", .ptr), ("%6", .int 64), ("%7", .ptr)]
+{
+  name := "leanllvm_json_tape",
+  retTy := .int 64,
+  params := [("%0", .ptr), ("%1", .int 64), ("%2", .int 64), ("%3", .int 64), ("%4", .int 64), ("%5", .ptr), ("%6", .int 64), ("%7", .ptr)],
   blocks :=
-  [{ name := "entry",
+  [
+   {
+     name := "entry",
      instrs :=
-       [.alloca "%9" (.int 64) 8,
-        .alloca "%10" (.struct "TapeWriter" 72) 8,
-        .alloca "%11" (.struct "loads_limits" 24) 8,
-        .alloca "%12" (.struct "loads_error" 16) 8,
-        .alloca "%13" (.struct "s1_carry" 24) 8,
-        .alloca "%14" (.struct "s1_masks" 48) 8,
-        .alloca "%15" (.array 2 (.int 64)) 16,
-        .alloca "%16" (.int 64) 8,
-        .alloca "%17" (.struct "loads_sink" 80) 8,
-        .callVoid "llvm.lifetime.start.p0" [(.int 64, lit 64 8), (.ptr, .reg "%9")],
-        .store (.int 64) (lit 64 0) (.reg "%9"),
-        .callVoid "llvm.lifetime.start.p0" [(.int 64, lit 64 72), (.ptr, .reg "%10")],
-        .callVoid "llvm.lifetime.start.p0" [(.int 64, lit 64 24), (.ptr, .reg "%11")],
-        .callVoid "llvm.lifetime.start.p0" [(.int 64, lit 64 16), (.ptr, .reg "%12")],
-        .gep "%18" (.int 8) (.reg "%7") (lit 64 8),
-        .gep "%19" (.int 8) (.reg "%7") (lit 64 16),
-        .gep "%20" (.int 8) (.reg "%7") (lit 64 24),
-        .gep "%21" (.int 8) (.reg "%7") (lit 64 32),
-        .gep "%22" (.int 8) (.reg "%7") (lit 64 40),
-        .icmp "%23" .ugt 64 (.reg "%1") (.reg "%2"),
-        .icmp "%24" .ugt 64 (.reg "%1") (lit 64 1073741823),
-        .binop "%25" .or 1 (.reg "%24") (.reg "%23"),
-        .callVoid "llvm.memset.p0.i64"
-          [(.ptr, .reg "%7"), (.int 8, lit 8 0), (.int 64, lit 64 48), (.int 1, lit 1 0)]],
-     term := .condbr (.reg "%25") "26" "27" },
-   { name := "26",
+       [
+       .alloca "%9" (.int 64) 8,
+       .alloca "%10" (.struct "TapeWriter" 72) 8,
+       .alloca "%11" (.struct "loads_limits" 24) 8,
+       .alloca "%12" (.struct "loads_error" 16) 8,
+       .alloca "%13" (.struct "s1_carry" 24) 8,
+       .alloca "%14" (.struct "s1_masks" 48) 8,
+       .alloca "%15" (.array 2 (.int 64)) 16,
+       .alloca "%16" (.int 64) 8,
+       .alloca "%17" (.struct "loads_sink" 80) 8,
+       .callVoid "llvm.lifetime.start.p0" [(.int 64, lit 64 8), (.ptr, .reg "%9")],
+       .store (.int 64) (lit 64 0) (.reg "%9"),
+       .callVoid "llvm.lifetime.start.p0" [(.int 64, lit 64 72), (.ptr, .reg "%10")],
+       .callVoid "llvm.lifetime.start.p0" [(.int 64, lit 64 24), (.ptr, .reg "%11")],
+       .callVoid "llvm.lifetime.start.p0" [(.int 64, lit 64 16), (.ptr, .reg "%12")],
+       .gep "%18" (.int 8) (.reg "%7") (lit 64 8),
+       .gep "%19" (.int 8) (.reg "%7") (lit 64 16),
+       .gep "%20" (.int 8) (.reg "%7") (lit 64 24),
+       .gep "%21" (.int 8) (.reg "%7") (lit 64 32),
+       .gep "%22" (.int 8) (.reg "%7") (lit 64 40),
+       .icmp "%23" .ugt 64 (.reg "%1") (.reg "%2"),
+       .icmp "%24" .ugt 64 (.reg "%1") (lit 64 1073741823),
+       .binop "%25" .or 1 (.reg "%24") (.reg "%23"),
+       .callVoid "llvm.memset.p0.i64" [(.ptr, .reg "%7"), (.int 8, lit 8 0), (.int 64, lit 64 48), (.int 1, lit 1 0)],
+       ],
+     term := .condbr (.reg "%25") "26" "27" }
+  ,
+   {
+     name := "26",
      instrs :=
-       [.store (.int 64) (lit 64 2) (.reg "%7"),
-        .store (.int 64) (.reg "%1") (.reg "%21")],
-     term := .br "245" },
-   { name := "27",
-     instrs := [.icmp "%28" .ugt 64 (.reg "%1") (lit 64 2)],
-     term := .condbr (.reg "%28") "29" "41" },
-   { name := "29",
+       [
+       .store (.int 64) (lit 64 2) (.reg "%7"),
+       .store (.int 64) (.reg "%1") (.reg "%21"),
+       ],
+     term := .br "245" }
+  ,
+   {
+     name := "27",
      instrs :=
-       [.load "%30" (.int 8) (.reg "%0"),
-        .icmp "%31" .eq 8 (.reg "%30") (lit 8 (-17))],
-     term := .condbr (.reg "%31") "32" "41" },
-   { name := "32",
+       [
+       .icmp "%28" .ugt 64 (.reg "%1") (lit 64 2),
+       ],
+     term := .condbr (.reg "%28") "29" "41" }
+  ,
+   {
+     name := "29",
      instrs :=
-       [.gep "%33" (.int 8) (.reg "%0") (lit 64 1),
-        .load "%34" (.int 8) (.reg "%33"),
-        .icmp "%35" .eq 8 (.reg "%34") (lit 8 (-69))],
-     term := .condbr (.reg "%35") "36" "41" },
-   { name := "36",
+       [
+       .load "%30" (.int 8) (.reg "%0"),
+       .icmp "%31" .eq 8 (.reg "%30") (lit 8 (-17)),
+       ],
+     term := .condbr (.reg "%31") "32" "41" }
+  ,
+   {
+     name := "32",
      instrs :=
-       [.gep "%37" (.int 8) (.reg "%0") (lit 64 2),
-        .load "%38" (.int 8) (.reg "%37"),
-        .icmp "%39" .eq 8 (.reg "%38") (lit 8 (-65))],
-     term := .condbr (.reg "%39") "40" "41" },
-   { name := "40",
+       [
+       .gep "%33" (.int 8) (.reg "%0") (lit 64 1),
+       .load "%34" (.int 8) (.reg "%33"),
+       .icmp "%35" .eq 8 (.reg "%34") (lit 8 (-69)),
+       ],
+     term := .condbr (.reg "%35") "36" "41" }
+  ,
+   {
+     name := "36",
      instrs :=
-       [.store (.int 64) (lit 64 1) (.reg "%7"),
-        .store (.int 64) (lit 64 16) (.reg "%18")],
-     term := .br "245" },
-   { name := "41",
+       [
+       .gep "%37" (.int 8) (.reg "%0") (lit 64 2),
+       .load "%38" (.int 8) (.reg "%37"),
+       .icmp "%39" .eq 8 (.reg "%38") (lit 8 (-65)),
+       ],
+     term := .condbr (.reg "%39") "40" "41" }
+  ,
+   {
+     name := "40",
      instrs :=
-       [.binop "%42" .add 64 (.reg "%1") (lit 64 63),
-        .binop "%43" .lshr 64 (.reg "%42") (lit 64 6),
-        .binop "%44" .and 64 (.reg "%42") (lit 64 2147483584),
-        .binop "%45" .or 64 (.reg "%44") (lit 64 8),
-        .binop "%46" .add 64 (.reg "%44") (lit 64 72),
-        .binop "%47" .add 64 (.reg "%1") (lit 64 64),
-        .binop "%48" .add 64 (.reg "%45") (.reg "%46"),
-        .binop "%49" .shl 64 (.reg "%48") (lit 64 2),
-        .binop "%50" .add 64 (.reg "%1") (lit 64 163),
-        .binop "%51" .add 64 (.reg "%50") (.reg "%47"),
-        .binop "%52" .add 64 (.reg "%51") (.reg "%49"),
-        .call "%53" (.ptr) "malloc" [(.int 64, .reg "%52")],
-        .icmpPtr "%54" .eq (.reg "%53") (.imm .null)],
-     term := .condbr (.reg "%54") "55" "56" },
-   { name := "55",
-     instrs := [.store (.int 64) (lit 64 5) (.reg "%7")],
-     term := .br "245" },
-   { name := "56",
+       [
+       .store (.int 64) (lit 64 1) (.reg "%7"),
+       .store (.int 64) (lit 64 16) (.reg "%18"),
+       ],
+     term := .br "245" }
+  ,
+   {
+     name := "41",
      instrs :=
-       [.ptrtoint "%57" (.reg "%53"),
-        .binop "%58" .add 64 (.reg "%57") (lit 64 15),
-        .binop "%59" .and 64 (.reg "%58") (lit 64 (-16)),
-        .inttoptr "%60" (.reg "%59"),
-        .binop "%61" .shl 64 (.reg "%45") (lit 64 2),
-        .binop "%62" .add 64 (.reg "%58") (.reg "%61"),
-        .binop "%63" .and 64 (.reg "%62") (lit 64 (-16)),
-        .inttoptr "%64" (.reg "%63"),
-        .binop "%65" .shl 64 (.reg "%46") (lit 64 2),
-        .binop "%66" .add 64 (.reg "%63") (.reg "%65"),
-        .inttoptr "%67" (.reg "%66"),
-        .binop "%68" .add 64 (.reg "%66") (.reg "%47"),
-        .inttoptr "%69" (.reg "%68"),
-        .gep "%70" (.int 8) (.reg "%69") (lit 64 3),
-        .callVoid "llvm.memset.p0.i64"
-          [(.ptr, .reg "%69"), (.int 8, lit 8 0), (.int 64, lit 64 3), (.int 1, lit 1 0)],
-        .gep "%71" (.int 8) (.reg "%70") (.reg "%1"),
-        .callVoid "llvm.memset.p0.i64"
-          [(.ptr, .reg "%71"), (.int 8, lit 8 0), (.int 64, lit 64 128), (.int 1, lit 1 0)],
-        .callVoid "llvm.memcpy.p0.p0.i64"
-          [(.ptr, .reg "%70"), (.ptr, .reg "%0"), (.int 64, .reg "%1"), (.int 1, lit 1 0)],
-        .callVoid "llvm.lifetime.start.p0" [(.int 64, lit 64 24), (.ptr, .reg "%13")],
-        .callVoid "llvm.lifetime.start.p0" [(.int 64, lit 64 48), (.ptr, .reg "%14")],
-        .callVoid "llvm.lifetime.start.p0" [(.int 64, lit 64 16), (.ptr, .reg "%15")],
-        .callVoid "llvm.memset.p0.i64"
-          [(.ptr, .reg "%15"), (.int 8, lit 8 0), (.int 64, lit 64 16), (.int 1, lit 1 0)],
-        .callVoid "llvm.memset.p0.i64"
-          [(.ptr, .reg "%13"), (.int 8, lit 8 0), (.int 64, lit 64 24), (.int 1, lit 1 0)],
-        .icmp "%72" .eq 64 (.reg "%1") (lit 64 0)],
-     term := .condbr (.reg "%72") "117" "73" },
-   { name := "73",
+       [
+       .binop "%42" .add 64 (.reg "%1") (lit 64 63),
+       .binop "%43" .lshr 64 (.reg "%42") (lit 64 6),
+       .binop "%44" .and 64 (.reg "%42") (lit 64 2147483584),
+       .binop "%45" .or 64 (.reg "%44") (lit 64 8),
+       .binop "%46" .add 64 (.reg "%44") (lit 64 72),
+       .binop "%47" .add 64 (.reg "%1") (lit 64 64),
+       .binop "%48" .add 64 (.reg "%45") (.reg "%46"),
+       .binop "%49" .shl 64 (.reg "%48") (lit 64 2),
+       .binop "%50" .add 64 (.reg "%1") (lit 64 163),
+       .binop "%51" .add 64 (.reg "%50") (.reg "%47"),
+       .binop "%52" .add 64 (.reg "%51") (.reg "%49"),
+       .call "%53" (.ptr) "malloc" [(.int 64, .reg "%52")],
+       .icmpPtr "%54" .eq (.reg "%53") (.imm .null),
+       ],
+     term := .condbr (.reg "%54") "55" "56" }
+  ,
+   {
+     name := "55",
      instrs :=
-       [.gep "%74" (.int 8) (.reg "%14") (lit 64 8),
-        .gep "%75" (.int 8) (.reg "%14") (lit 64 16),
-        .gep "%76" (.int 8) (.reg "%14") (lit 64 24),
-        .gep "%77" (.int 8) (.reg "%14") (lit 64 32),
-        .gep "%78" (.int 8) (.reg "%14") (lit 64 40),
-        .call "%79" (.int 64) "llvm.umax.i64"
-          [(.int 64, .reg "%43"), (.int 64, lit 64 1)]],
-     term := .br "80" },
-   { name := "80",
+       [
+       .store (.int 64) (lit 64 5) (.reg "%7"),
+       ],
+     term := .br "245" }
+  ,
+   {
+     name := "56",
      instrs :=
-       [.phi "%81" (.int 64) [("73", lit 64 0), ("80", .reg "%115")],
-        .phi "%82" (.int 64) [("73", lit 64 0), ("80", .reg "%111")],
-        .phi "%83" (.int 64) [("73", lit 64 0), ("80", .reg "%104")],
-        .phi "%84" (.int 64) [("73", lit 64 0), ("80", .reg "%88")],
-        .binop "%85" .shl 64 (.reg "%81") (lit 64 6),
-        .gep "%86" (.int 8) (.reg "%70") (.reg "%85"),
-        .callVoid "llvm.lifetime.start.p0" [(.int 64, lit 64 8), (.ptr, .reg "%16")],
-        .callVoid "leanllvm_json_s1_masks"
-          [(.ptr, .reg "%86"), (.ptr, .reg "%13"), (.ptr, .reg "%14")],
-        .load "%87" (.int 64) (.reg "%14"),
-        .binop "%88" .or 64 (.reg "%87") (.reg "%84"),
-        .load "%89" (.int 64) (.reg "%74"),
-        .load "%90" (.int 64) (.reg "%75"),
-        .load "%91" (.int 64) (.reg "%76"),
-        .binop "%92" .or 64 (.reg "%87") (.reg "%91"),
-        .binop "%93" .or 64 (.reg "%92") (.reg "%89"),
-        .binop "%94" .or 64 (.reg "%93") (.reg "%90"),
-        .binop "%95" .xor 64 (.reg "%94") (lit 64 (-1)),
-        .binop "%96" .xor 64 (.reg "%90") (lit 64 (-1)),
-        .binop "%97" .and 64 (.reg "%89") (.reg "%96"),
-        .binop "%98" .shl 64 (.reg "%95") (lit 64 1),
-        .binop "%99" .or 64 (.reg "%98") (.reg "%83"),
-        .binop "%100" .xor 64 (.reg "%99") (lit 64 (-1)),
-        .binop "%101" .and 64 (.reg "%100") (.reg "%95"),
-        .binop "%102" .or 64 (.reg "%97") (.reg "%101"),
-        .binop "%103" .or 64 (.reg "%102") (.reg "%87"),
-        .binop "%104" .lshr 64 (.reg "%95") (lit 64 63),
-        .binop "%105" .sub 64 (.reg "%1") (.reg "%85"),
-        .icmp "%106" .ult 64 (.reg "%105") (lit 64 64),
-        .binop "%107" .shl 64 (lit 64 (-1)) (.reg "%105"),
-        .binop "%108" .xor 64 (.reg "%107") (lit 64 (-1)),
-        .select "%109" (.int 64) (.reg "%106") (.reg "%108") (lit 64 (-1)),
-        .binop "%110" .and 64 (.reg "%103") (.reg "%109"),
-        .store (.int 64) (.reg "%110") (.reg "%16"),
-        .call "%111" (.int 64) "leanllvm_json_entry_b8"
-          [(.ptr, .reg "%16"), (.int 64, .reg "%81"), (.int 64, lit 64 1),
-           (.ptr, .reg "%60"), (.int 64, .reg "%82")],
-        .load "%112" (.int 64) (.reg "%77"),
-        .load "%113" (.int 64) (.reg "%78"),
-        .load "%114" (.int 64) (.reg "%75"),
-        .callVoid "leanllvm_json_escape_list"
-          [(.int 64, .reg "%112"), (.int 64, .reg "%113"), (.int 64, .reg "%114"),
-           (.int 64, .reg "%81"), (.ptr, .reg "%64"), (.ptr, .reg "%9"),
-           (.ptr, .reg "%15")],
-        .callVoid "llvm.lifetime.end.p0" [(.int 64, lit 64 8), (.ptr, .reg "%16")],
-        .binop "%115" .add 64 (.reg "%81") (lit 64 1),
-        .icmp "%116" .eq 64 (.reg "%115") (.reg "%79")],
-     term := .condbr (.reg "%116") "120" "80" },
-   { name := "117",
-     instrs := [],
-     term := .ret (.int 64) (some (lit 64 0)) },
-   { name := "120",
-     instrs := [],
-     term := .ret (.int 64) (some (lit 64 0)) },
-   { name := "245",
+       [
+       .ptrtoint "%57" (.reg "%53"),
+       .binop "%58" .add 64 (.reg "%57") (lit 64 15),
+       .binop "%59" .and 64 (.reg "%58") (lit 64 (-16)),
+       .inttoptr "%60" (.reg "%59"),
+       .binop "%61" .shl 64 (.reg "%45") (lit 64 2),
+       .binop "%62" .add 64 (.reg "%58") (.reg "%61"),
+       .binop "%63" .and 64 (.reg "%62") (lit 64 (-16)),
+       .inttoptr "%64" (.reg "%63"),
+       .binop "%65" .shl 64 (.reg "%46") (lit 64 2),
+       .binop "%66" .add 64 (.reg "%63") (.reg "%65"),
+       .inttoptr "%67" (.reg "%66"),
+       .binop "%68" .add 64 (.reg "%66") (.reg "%47"),
+       .inttoptr "%69" (.reg "%68"),
+       .gep "%70" (.int 8) (.reg "%69") (lit 64 3),
+       .callVoid "llvm.memset.p0.i64" [(.ptr, .reg "%69"), (.int 8, lit 8 0), (.int 64, lit 64 3), (.int 1, lit 1 0)],
+       .gep "%71" (.int 8) (.reg "%70") (.reg "%1"),
+       .callVoid "llvm.memset.p0.i64" [(.ptr, .reg "%71"), (.int 8, lit 8 0), (.int 64, lit 64 128), (.int 1, lit 1 0)],
+       .callVoid "llvm.memcpy.p0.p0.i64" [(.ptr, .reg "%70"), (.ptr, .reg "%0"), (.int 64, .reg "%1"), (.int 1, lit 1 0)],
+       .callVoid "llvm.lifetime.start.p0" [(.int 64, lit 64 24), (.ptr, .reg "%13")],
+       .callVoid "llvm.lifetime.start.p0" [(.int 64, lit 64 48), (.ptr, .reg "%14")],
+       .callVoid "llvm.lifetime.start.p0" [(.int 64, lit 64 16), (.ptr, .reg "%15")],
+       .callVoid "llvm.memset.p0.i64" [(.ptr, .reg "%15"), (.int 8, lit 8 0), (.int 64, lit 64 16), (.int 1, lit 1 0)],
+       .callVoid "llvm.memset.p0.i64" [(.ptr, .reg "%13"), (.int 8, lit 8 0), (.int 64, lit 64 24), (.int 1, lit 1 0)],
+       .icmp "%72" .eq 64 (.reg "%1") (lit 64 0),
+       ],
+     term := .condbr (.reg "%72") "117" "73" }
+  ,
+   {
+     name := "73",
      instrs :=
-       [.phi "%246" (.int 64) [("26", lit 64 2), ("40", lit 64 1), ("55", lit 64 5)]],
-     term := .ret (.int 64) (some (.reg "%246")) }] }
+       [
+       .gep "%74" (.int 8) (.reg "%14") (lit 64 8),
+       .gep "%75" (.int 8) (.reg "%14") (lit 64 16),
+       .gep "%76" (.int 8) (.reg "%14") (lit 64 24),
+       .gep "%77" (.int 8) (.reg "%14") (lit 64 32),
+       .gep "%78" (.int 8) (.reg "%14") (lit 64 40),
+       .call "%79" (.int 64) "llvm.umax.i64" [(.int 64, .reg "%43"), (.int 64, lit 64 1)],
+       ],
+     term := .br "80" }
+  ,
+   {
+     name := "80",
+     instrs :=
+       [
+       .phi "%81" (.int 64) [("73", lit 64 0), ("80", .reg "%115")],
+       .phi "%82" (.int 64) [("73", lit 64 0), ("80", .reg "%111")],
+       .phi "%83" (.int 64) [("73", lit 64 0), ("80", .reg "%104")],
+       .phi "%84" (.int 64) [("73", lit 64 0), ("80", .reg "%88")],
+       .binop "%85" .shl 64 (.reg "%81") (lit 64 6),
+       .gep "%86" (.int 8) (.reg "%70") (.reg "%85"),
+       .callVoid "llvm.lifetime.start.p0" [(.int 64, lit 64 8), (.ptr, .reg "%16")],
+       .callVoid "leanllvm_json_s1_masks" [(.ptr, .reg "%86"), (.ptr, .reg "%13"), (.ptr, .reg "%14")],
+       .load "%87" (.int 64) (.reg "%14"),
+       .binop "%88" .or 64 (.reg "%87") (.reg "%84"),
+       .load "%89" (.int 64) (.reg "%74"),
+       .load "%90" (.int 64) (.reg "%75"),
+       .load "%91" (.int 64) (.reg "%76"),
+       .binop "%92" .or 64 (.reg "%87") (.reg "%91"),
+       .binop "%93" .or 64 (.reg "%92") (.reg "%89"),
+       .binop "%94" .or 64 (.reg "%93") (.reg "%90"),
+       .binop "%95" .xor 64 (.reg "%94") (lit 64 (-1)),
+       .binop "%96" .xor 64 (.reg "%90") (lit 64 (-1)),
+       .binop "%97" .and 64 (.reg "%89") (.reg "%96"),
+       .binop "%98" .shl 64 (.reg "%95") (lit 64 1),
+       .binop "%99" .or 64 (.reg "%98") (.reg "%83"),
+       .binop "%100" .xor 64 (.reg "%99") (lit 64 (-1)),
+       .binop "%101" .and 64 (.reg "%100") (.reg "%95"),
+       .binop "%102" .or 64 (.reg "%97") (.reg "%101"),
+       .binop "%103" .or 64 (.reg "%102") (.reg "%87"),
+       .binop "%104" .lshr 64 (.reg "%95") (lit 64 63),
+       .binop "%105" .sub 64 (.reg "%1") (.reg "%85"),
+       .icmp "%106" .ult 64 (.reg "%105") (lit 64 64),
+       .binop "%107" .shl 64 (lit 64 (-1)) (.reg "%105"),
+       .binop "%108" .xor 64 (.reg "%107") (lit 64 (-1)),
+       .select "%109" (.int 64) (.reg "%106") (.reg "%108") (lit 64 (-1)),
+       .binop "%110" .and 64 (.reg "%103") (.reg "%109"),
+       .store (.int 64) (.reg "%110") (.reg "%16"),
+       .call "%111" (.int 64) "leanllvm_json_entry_b8" [(.ptr, .reg "%16"), (.int 64, .reg "%81"), (.int 64, lit 64 1), (.ptr, .reg "%60"), (.int 64, .reg "%82")],
+       .load "%112" (.int 64) (.reg "%77"),
+       .load "%113" (.int 64) (.reg "%78"),
+       .load "%114" (.int 64) (.reg "%75"),
+       .callVoid "leanllvm_json_escape_list" [(.int 64, .reg "%112"), (.int 64, .reg "%113"), (.int 64, .reg "%114"), (.int 64, .reg "%81"), (.ptr, .reg "%64"), (.ptr, .reg "%9"), (.ptr, .reg "%15")],
+       .callVoid "llvm.lifetime.end.p0" [(.int 64, lit 64 8), (.ptr, .reg "%16")],
+       .binop "%115" .add 64 (.reg "%81") (lit 64 1),
+       .icmp "%116" .eq 64 (.reg "%115") (.reg "%79"),
+       ],
+     term := .condbr (.reg "%116") "120" "80" }
+  ,
+   {
+     name := "117",
+     instrs :=
+       [
+       .call "%118" (.int 64) "leanllvm_json_utf8" [(.ptr, .reg "%70"), (.int 64, .reg "%1"), (.int 32, lit 32 0)],
+       .icmp "%119" .eq 64 (.reg "%118") (lit 64 0),
+       ],
+     term := .condbr (.reg "%119") "168" "167" }
+  ,
+   {
+     name := "120",
+     instrs :=
+       [
+       .icmp "%121" .eq 64 (.reg "%88") (lit 64 0),
+       .call "%122" (.int 64) "leanllvm_json_utf8" [(.ptr, .reg "%70"), (.int 64, .reg "%1"), (.int 32, lit 32 0)],
+       .icmp "%123" .eq 64 (.reg "%122") (lit 64 0),
+       ],
+     term := .condbr (.reg "%123") "124" "167" }
+  ,
+   {
+     name := "124",
+     instrs :=
+       [
+       .binop "%125" .add 64 (.reg "%1") (lit 64 (-1)),
+       .icmp "%126" .eq 64 (.reg "%125") (lit 64 0),
+       ],
+     term := .condbr (.reg "%126") "149" "145" }
+  ,
+   {
+     name := "127",
+     instrs :=
+       [
+       .binop "%128" .add 64 (.reg "%1") (lit 64 (-2)),
+       .icmp "%129" .eq 64 (.reg "%128") (lit 64 0),
+       ],
+     term := .condbr (.reg "%129") "149" "130" }
+  ,
+   {
+     name := "130",
+     instrs :=
+       [
+       .gep "%131" (.int 8) (.reg "%70") (.reg "%128"),
+       .load "%132" (.int 8) (.reg "%131"),
+       .icmp "%133" .slt 8 (.reg "%132") (lit 8 (-64)),
+       ],
+     term := .condbr (.reg "%133") "134" "149" }
+  ,
+   {
+     name := "134",
+     instrs :=
+       [
+       .binop "%135" .add 64 (.reg "%1") (lit 64 (-3)),
+       .icmp "%136" .eq 64 (.reg "%135") (lit 64 0),
+       ],
+     term := .condbr (.reg "%136") "149" "137" }
+  ,
+   {
+     name := "137",
+     instrs :=
+       [
+       .gep "%138" (.int 8) (.reg "%69") (.reg "%1"),
+       .load "%139" (.int 8) (.reg "%138"),
+       .icmp "%140" .slt 8 (.reg "%139") (lit 8 (-64)),
+       ],
+     term := .condbr (.reg "%140") "141" "149" }
+  ,
+   {
+     name := "141",
+     instrs :=
+       [
+       .binop "%142" .add 64 (.reg "%1") (lit 64 (-4)),
+       .icmp "%143" .eq 64 (.reg "%142") (lit 64 0),
+       .select "%144" (.int 64) (.reg "%143") (lit 64 0) (.reg "%142"),
+       ],
+     term := .br "149" }
+  ,
+   {
+     name := "145",
+     instrs :=
+       [
+       .gep "%146" (.int 8) (.reg "%70") (.reg "%125"),
+       .load "%147" (.int 8) (.reg "%146"),
+       .icmp "%148" .slt 8 (.reg "%147") (lit 8 (-64)),
+       ],
+     term := .condbr (.reg "%148") "127" "149" }
+  ,
+   {
+     name := "149",
+     instrs :=
+       [
+       .phi "%150" (.int 64) [("124", lit 64 0), ("127", lit 64 0), ("145", .reg "%125"), ("130", .reg "%128"), ("134", lit 64 0), ("137", .reg "%135"), ("141", .reg "%144")],
+       .gep "%151" (.int 8) (.reg "%70") (.reg "%150"),
+       .load "%152" (.int 8) (.reg "%151"),
+       .icmp "%153" .sgt 8 (.reg "%152") (lit 8 (-1)),
+       ],
+     term := .condbr (.reg "%153") "163" "154" }
+  ,
+   {
+     name := "154",
+     instrs :=
+       [
+       .binop "%155" .add 8 (.reg "%152") (lit 8 62),
+       .icmp "%156" .ult 8 (.reg "%155") (lit 8 30),
+       ],
+     term := .condbr (.reg "%156") "163" "157" }
+  ,
+   {
+     name := "157",
+     instrs :=
+       [
+       .binop "%158" .and 8 (.reg "%152") (lit 8 (-16)),
+       .icmp "%159" .eq 8 (.reg "%158") (lit 8 (-32)),
+       ],
+     term := .condbr (.reg "%159") "163" "160" }
+  ,
+   {
+     name := "160",
+     instrs :=
+       [
+       .binop "%161" .add 8 (.reg "%152") (lit 8 16),
+       .icmp "%162" .ult 8 (.reg "%161") (lit 8 5),
+       ],
+     term := .condbr (.reg "%162") "163" "167" }
+  ,
+   {
+     name := "163",
+     instrs :=
+       [
+       .phi "%164" (.int 64) [("149", lit 64 1), ("154", lit 64 2), ("157", lit 64 3), ("160", lit 64 4)],
+       .binop "%165" .sub 64 (.reg "%1") (.reg "%150"),
+       .icmp "%166" .eq 64 (.reg "%165") (.reg "%164"),
+       ],
+     term := .condbr (.reg "%166") "168" "167" }
+  ,
+   {
+     name := "167",
+     instrs :=
+       [
+       .callVoid "free" [(.ptr, .reg "%53")],
+       .store (.int 64) (lit 64 1) (.reg "%7"),
+       .store (.int 64) (lit 64 7) (.reg "%18"),
+       .store (.int 64) (.reg "%1") (.reg "%21"),
+       .callVoid "llvm.lifetime.end.p0" [(.int 64, lit 64 16), (.ptr, .reg "%15")],
+       .callVoid "llvm.lifetime.end.p0" [(.int 64, lit 64 48), (.ptr, .reg "%14")],
+       .callVoid "llvm.lifetime.end.p0" [(.int 64, lit 64 24), (.ptr, .reg "%13")],
+       ],
+     term := .br "245" }
+  ,
+   {
+     name := "168",
+     instrs :=
+       [
+       .phi "%169" (.int 1) [("163", .reg "%121"), ("117", lit 1 (-1))],
+       .phi "%170" (.int 64) [("163", .reg "%111"), ("117", lit 64 0)],
+       .callVoid "llvm.lifetime.end.p0" [(.int 64, lit 64 16), (.ptr, .reg "%15")],
+       .callVoid "llvm.lifetime.end.p0" [(.int 64, lit 64 48), (.ptr, .reg "%14")],
+       .callVoid "llvm.lifetime.end.p0" [(.int 64, lit 64 24), (.ptr, .reg "%13")],
+       .store (.int 64) (.reg "%2") (.reg "%11"),
+       .gep "%171" (.int 8) (.reg "%11") (lit 64 8),
+       .store (.int 64) (.reg "%3") (.reg "%171"),
+       .gep "%172" (.int 8) (.reg "%11") (lit 64 16),
+       .store (.int 64) (.reg "%4") (.reg "%172"),
+       .store (.ptr) (.reg "%5") (.reg "%10"),
+       .gep "%173" (.int 8) (.reg "%10") (lit 64 8),
+       .store (.int 64) (.reg "%6") (.reg "%173"),
+       .gep "%174" (.int 8) (.reg "%10") (lit 64 16),
+       .store (.int 64) (lit 64 0) (.reg "%174"),
+       .gep "%175" (.int 8) (.reg "%10") (lit 64 24),
+       .store (.ptr) (.reg "%0") (.reg "%175"),
+       .gep "%176" (.int 8) (.reg "%10") (lit 64 32),
+       .store (.int 64) (.reg "%1") (.reg "%176"),
+       .gep "%177" (.int 8) (.reg "%10") (lit 64 40),
+       .gep "%178" (.int 8) (.reg "%10") (lit 64 48),
+       .gep "%179" (.int 8) (.reg "%10") (lit 64 56),
+       .callVoid "llvm.memset.p0.i64" [(.ptr, .reg "%177"), (.int 8, lit 8 0), (.int 64, lit 64 24), (.int 1, lit 1 0)],
+       ],
+     term := .condbr (.reg "%169") "202" "180" }
+  ,
+   {
+     name := "180",
+     instrs :=
+       [
+       .binop "%181" .and 64 (.reg "%1") (lit 64 1073741792),
+       ],
+     term := .br "182" }
+  ,
+   {
+     name := "182",
+     instrs :=
+       [
+       .phi "%183" (.int 64) [("180", lit 64 0), ("188", .reg "%184")],
+       .binop "%184" .add 64 (.reg "%183") (lit 64 32),
+       .icmp "%185" .ugt 64 (.reg "%184") (.reg "%1"),
+       ],
+     term := .condbr (.reg "%185") "186" "188" }
+  ,
+   {
+     name := "186",
+     instrs :=
+       [
+       .icmp "%187" .eq 64 (.reg "%181") (.reg "%1"),
+       ],
+     term := .condbr (.reg "%187") "202" "195" }
+  ,
+   {
+     name := "188",
+     instrs :=
+       [
+       .gep "%189" (.int 8) (.reg "%0") (.reg "%183"),
+       .load "%190" (.vec 32 (.int 8)) (.reg "%189"),
+       .binopVec "%191" .and 32 8 (.reg "%190") (.imm (.splat 32 8 (BitVec.ofInt 8 (-9)))),
+       .icmpVec "%192" .eq 32 8 (.reg "%191") (.imm (.splat 32 8 (BitVec.ofInt 8 (-73)))),
+       .bitcastMask "%193" 32 (.reg "%192"),
+       .icmp "%194" .eq 32 (.reg "%193") (lit 32 0),
+       ],
+     term := .condbr (.reg "%194") "182" "202" }
+  ,
+   {
+     name := "195",
+     instrs :=
+       [
+       .phi "%196" (.int 64) [("199", .reg "%200"), ("186", .reg "%181")],
+       .gep "%197" (.int 8) (.reg "%0") (.reg "%196"),
+       .load "%198" (.int 8) (.reg "%197"),
+       ],
+     term := .switch (.int 8) (.reg "%198") "199" [(.int 8 (BitVec.ofInt 8 (-73)), "202"), (.int 8 (BitVec.ofInt 8 (-65)), "202")] }
+  ,
+   {
+     name := "199",
+     instrs :=
+       [
+       .binop "%200" .add 64 (.reg "%196") (lit 64 1),
+       .icmp "%201" .eq 64 (.reg "%200") (.reg "%1"),
+       ],
+     term := .condbr (.reg "%201") "202" "195" }
+  ,
+   {
+     name := "202",
+     instrs :=
+       [
+       .phi "%203" (.int 32) [("168", lit 32 0), ("186", lit 32 0), ("199", lit 32 0), ("195", lit 32 1), ("195", lit 32 1), ("188", lit 32 1)],
+       .gep "%204" (.int 8) (.reg "%10") (lit 64 64),
+       .store (.int 32) (.reg "%203") (.reg "%204"),
+       .callVoid "llvm.lifetime.start.p0" [(.int 64, lit 64 80), (.ptr, .reg "%17")],
+       .callVoid "llvm.memcpy.p0.p0.i64" [(.ptr, .reg "%17"), (.ptr, .global "@__const.leanllvm_json_tape.sink"), (.int 64, lit 64 80), (.int 1, lit 1 0)],
+       .store (.ptr) (.reg "%10") (.reg "%17"),
+       .load "%205" (.int 64) (.reg "%9"),
+       .call "%206" (.int 32) "leanllvm_json_walk" [(.ptr, .reg "%0"), (.ptr, .reg "%70"), (.int 64, .reg "%1"), (.ptr, .reg "%60"), (.int 64, .reg "%170"), (.ptr, .reg "%64"), (.int 64, .reg "%205"), (.ptr, .reg "%67"), (.int 64, .reg "%47"), (.ptr, .reg "%11"), (.ptr, .reg "%17"), (.ptr, .reg "%12")],
+       ],
+     term := .ret (.int 64) (some (lit 64 0)) }
+  ,
+   {
+     name := "245",
+     instrs :=
+       [
+       .phi "%246" (.int 64) [("26", lit 64 2), ("40", lit 64 1), ("55", lit 64 5), ("167", lit 64 1)],
+       ],
+     term := .ret (.int 64) (some (.reg "%246")) }
+  ] }
 
 -- The literal above is the parsed fixture, and the fixture is the parsed literal.
 #guard decide (JsonPipelineIR.firstFunction tapeStagingSrc = some tapeStagingFunction)
-#guard decide (JsonPipelineIR.parsedDeclCount tapeStagingSrc = some 10)
+#guard decide (JsonPipelineIR.parsedDeclCount tapeStagingSrc = some 12)
 
 /-- The body's call targets, in text order (read off the parsed AST). -/
 def tapeStagingCallTargets : List String :=
@@ -614,7 +908,11 @@ def tapeStagingCallTargets : List String :=
    "llvm.lifetime.start.p0", "llvm.lifetime.start.p0", "llvm.lifetime.start.p0",
    "llvm.memset.p0.i64", "llvm.memset.p0.i64", "llvm.umax.i64",
    "llvm.lifetime.start.p0", "leanllvm_json_s1_masks", "leanllvm_json_entry_b8",
-   "leanllvm_json_escape_list", "llvm.lifetime.end.p0"]
+   "leanllvm_json_escape_list", "llvm.lifetime.end.p0", "leanllvm_json_utf8",
+   "leanllvm_json_utf8", "free", "llvm.lifetime.end.p0", "llvm.lifetime.end.p0",
+   "llvm.lifetime.end.p0", "llvm.lifetime.end.p0", "llvm.lifetime.end.p0",
+   "llvm.lifetime.end.p0", "llvm.memset.p0.i64", "llvm.lifetime.start.p0",
+   "llvm.memcpy.p0.p0.i64", "leanllvm_json_walk"]
 
 /-- The body's allocation types, in text order: the entry block's nine slots. -/
 def tapeStagingAllocaTypes : List Ty :=
@@ -623,6 +921,7 @@ def tapeStagingAllocaTypes : List Ty :=
    .array 2 (.int 64), .int 64, .struct "loads_sink" 80]
 
 -- The census, enumerated from the pinned AST.
+#guard decide (tapeStagingFunction.blocks.length = 36)
 #guard decide (JsonPipelineIR.callTargets tapeStagingFunction = tapeStagingCallTargets)
 #guard decide (JsonPipelineIR.allocaTypes tapeStagingFunction = tapeStagingAllocaTypes)
 #guard retsValued tapeStagingFunction

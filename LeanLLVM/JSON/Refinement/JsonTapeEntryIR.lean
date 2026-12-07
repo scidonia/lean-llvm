@@ -17,7 +17,7 @@ part of this manifest.
 
 This module pins the release: three parsed modules (the entry, the flat
 staging body and the nopol walk body), the exported symbol, the target triple
-and data layout, the eighteen live call symbols reachable from the export, and
+and data layout, the twenty-one live call symbols reachable from the export, and
 the resolution of each — a parsed definition in one of the three modules, a
 named external contract, or a modelled intrinsic.  It records the entry edge
 (`leanllvm_json_tape_native` -> `run_tape_entry`) and the call substitution the
@@ -46,9 +46,10 @@ census and call set are pinned here; only the contracts the entry module
 declares carry a checked ABI; the pol and empty walk variants
 `leanllvm_json_tape_flat` dispatches to are outside the release pin (this pin is
 the nopol lane, `-DFLAT_POLICY=0`); and `leanllvm_json_utf8` is a declared flat
-target although no pinned staging call site names it, so it is a contract and
-not an inventory key.  `free` is declared in the staging fixture and called
-nowhere, so it is neither.  A contract that records an ABI must be declared by
+target that the pinned staging callers also name, so it is an inventory key
+resolved to its contract.  `free` is called by the staging fixture's refusal arm
+and `leanllvm_json_walk` by its walk call; neither has a pinned body in this
+tree, so both are contracts.  A contract that records an ABI must be declared by
 the entry module with a matching signature; the check rejects one that is not,
 and every other contract records no ABI (its call-site types remain visible in
 the parsed bodies).  An intrinsic resolution requires both a modelled intrinsic
@@ -234,18 +235,18 @@ def abiSrc : String := include_str "../../../probes/install/ir/tape-abi.ll"
 /-- The release-record sha256 values; each whole-file `sha256sum` is recorded
 beside the pins and verified outside Lean against its file. -/
 def entrySha256 : String := "ba4da639481760424f9c88b88d18070396fda25a352751d02d07f44d6060ed02"
-def stagingSha256 : String := "d022a64d78ef634ac6660f2cf7db71b92a9cb5e2987fc645f4b87afe87455abb"
+def stagingSha256 : String := "92b81b17f378a3465b4677f61ddd23eaaae99e08595b038f5ccdee4a30b705a8"
 def walkSha256 : String := "136bcda5aef64421d3a76405e4c85f29b40b1b453364a941037b9e2c38d4a874"
 
 /-- FNV-1a64 over each fixture's bytes; measured once, never written as the
 call, or the pin's clause would be vacuous. -/
 def entryDigest : UInt64 := 0x108fc0e9833c1f20
-def stagingDigest : UInt64 := 0x8a5aa06efd1e17b4
+def stagingDigest : UInt64 := 0xe8035fc9d9fa5788
 def walkDigest : UInt64 := 0x0f34292ebd5e5da4
 
 /-- Byte lengths, measured once. -/
 def entryLength : Nat := 8377
-def stagingLength : Nat := 11269
+def stagingLength : Nat := 21427
 def walkLength : Nat := 55919
 
 /-- The entry pin's exported body, as parsed. -/
@@ -276,10 +277,10 @@ def entryCallSet : List String :=
    "llvm.lifetime.end.p0", "llvm.lifetime.start.p0", "run_tape_entry"]
 
 def stagingCallSet : List String :=
-  ["leanllvm_json_entry_b8", "leanllvm_json_escape_list",
-   "leanllvm_json_s1_masks", "llvm.lifetime.end.p0",
-   "llvm.lifetime.start.p0", "llvm.memcpy.p0.p0.i64", "llvm.memset.p0.i64",
-   "llvm.umax.i64", "malloc"]
+  ["free", "leanllvm_json_entry_b8", "leanllvm_json_escape_list",
+   "leanllvm_json_s1_masks", "leanllvm_json_utf8", "leanllvm_json_walk",
+   "llvm.lifetime.end.p0", "llvm.lifetime.start.p0", "llvm.memcpy.p0.p0.i64",
+   "llvm.memset.p0.i64", "llvm.umax.i64", "malloc"]
 
 def walkCallSet : List String :=
   ["flat_validate_body", "llvm.cttz.i64", "llvm.lifetime.end.p0",
@@ -375,6 +376,7 @@ def flatEdges : List EntryResolution :=
 
 def releaseContracts : List EntryContract :=
   [ { name := "flat_validate_body" },
+    { name := "free" },
     { name := "lean_alloc_object",
       abi := some { retTy := .ptr, params := [.int 64] } },
     { name := "lean_dec_ref_cold",
@@ -386,6 +388,7 @@ def releaseContracts : List EntryContract :=
     { name := "leanllvm_json_entry_b8" },
     { name := "leanllvm_json_escape_list" },
     { name := "leanllvm_json_s1_masks" },
+    { name := "leanllvm_json_walk" },
     { name := "leanllvm_json_tape_flat",
       abi := some { retTy := .int 64,
                     params := [.ptr, .int 64, .int 64, .int 64, .int 64,
@@ -414,6 +417,9 @@ def releaseCalls : List (String × EntryResolution) :=
     ("leanllvm_json_entry_b8", .contract "leanllvm_json_entry_b8"),
     ("leanllvm_json_escape_list", .contract "leanllvm_json_escape_list"),
     ("leanllvm_json_s1_masks", .contract "leanllvm_json_s1_masks"),
+    ("leanllvm_json_utf8", .contract "leanllvm_json_utf8"),
+    ("leanllvm_json_walk", .contract "leanllvm_json_walk"),
+    ("free", .contract "free"),
     ("leanllvm_json_tape_flat", .contract "leanllvm_json_tape_flat"),
     ("malloc", .contract "malloc"),
     ("od_gap_recover", .contract "od_gap_recover"),
@@ -441,7 +447,7 @@ def releaseManifest : ReleaseManifest :=
           source := stagingSrc, function := "leanllvm_json_tape",
           sha256 := stagingSha256, digest := stagingDigest,
           length := stagingLength,
-          functions := [("leanllvm_json_tape", 15)],
+          functions := [("leanllvm_json_tape", 36)],
           calls := stagingCallSet },
         { key := "walk", path := "probes/install/ir/tape-flat-walk.ll",
           source := walkSrc, function := "leanllvm_json_walk_flat_nopol",
@@ -830,7 +836,8 @@ theorem release_inventory_symbols :
       ["flat_validate_body", "lean_alloc_object", "lean_dec_ref_cold",
        "lean_internal_panic_out_of_memory", "lean_notify_assert",
        "leanllvm_json_entry_b8", "leanllvm_json_escape_list",
-       "leanllvm_json_s1_masks", "leanllvm_json_tape_flat", "malloc",
+       "leanllvm_json_s1_masks", "leanllvm_json_utf8", "leanllvm_json_walk",
+       "free", "leanllvm_json_tape_flat", "malloc",
        "od_gap_recover", "llvm.cttz.i64", "llvm.lifetime.end.p0",
        "llvm.lifetime.start.p0", "llvm.memcpy.p0.p0.i64",
        "llvm.memset.p0.i64", "llvm.umax.i64", "run_tape_entry"] := by decide
