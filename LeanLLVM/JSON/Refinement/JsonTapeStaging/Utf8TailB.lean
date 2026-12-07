@@ -14,10 +14,17 @@ hypothesis, and the walk's `2 ^ 64`/`2 ^ 63` bounds are derived from it.
 UTF-8 caller's, not the walk's; the writer and `any_hi` blocks `168`-`202` are
 their own rows; the walk's continuation past `168`/`167` is not restated.
 
-**Axiom expectations.**  Four declarations are pinned at the end of the module —
-`staging_tail_branch`, `tail_class_path`, `kTailComplete_eq` and
-`if_kTailComplete_eq_if_cond`; the observed lines are at or below
-`[propext, Classical.choice, Quot.sound]`.
+**Axiom expectations.**  Five declarations are pinned at the end of the module —
+`staging_tail_branch`, `staging_tail_branch_to_prefilter`, `tail_class_path`,
+`kTailComplete_eq` and `if_kTailComplete_eq_if_cond`; the observed lines are at
+or below `[propext, Classical.choice, Quot.sound]`.
+
+**Endpoint row.**  `staging_tail_branch` states the frozen F2 row;
+`staging_tail_branch_to_prefilter` is the same row strengthened with the
+endpoint the writer block reads — the state landed at `"168"` is entered from
+`"163"` (`((st.pc = "168" ∧ st.pre = some "163") ∨ st.pc = "167")`), and the
+quote accumulator `%121` and entry count `%111` are the ones the walk was given.
+`tail_class_path` carries the same endpoint facts for each lead-class leaf.
 -/
 import LeanLLVM.JSON.Refinement.JsonTapeStaging.Utf8Post
 
@@ -1038,7 +1045,10 @@ theorem tail_class_path (bs : List UInt8) (calls : Calls) (env : Env) (mem : Mem
       p.length ≤ 8 ∧
       st.pc = (if (kUtf8TailNeed u ≠ 0 ∧ bs.length - kk = kUtf8TailNeed u)
         then "168" else "167") ∧
-      st.mem = mem := by
+      st.mem = mem ∧
+      ((st.pc = "168" ∧ st.pre = some "163") ∨ st.pc = "167") ∧
+      lookupName st.env "%121" = lookupName env "%121" ∧
+      lookupName st.env "%111" = lookupName env "%111" := by
   let nw : BitVec 64 := BitVec.ofNat 64 bs.length
   let S0 : State := ⟨env, mem, nxt, "149", some p0⟩
   let E1 : Env := env149 env win kw lead
@@ -1090,7 +1100,7 @@ theorem tail_class_path (bs : List UInt8) (calls : Calls) (env : Env) (mem : Mem
           .jump ⟨env163 E1 nw kw (tlitv 64 1), mem, nxt, "168", some "163"⟩ := by
         rw [hs163, if_pos hbit]
       refine ⟨_, Path.step trivial hs149 (Path.step trivial hs163' (Path.nil _)),
-        by simp [Path.length], ?_, rfl⟩
+        by simp [Path.length], ?_, rfl, ?_, ?_, ?_⟩ <;> try (first | (exact Or.inl ⟨rfl, rfl⟩) | (exact Or.inr rfl) | (simp only [S0, E1, E2, E3, E4, env124, env145, env127, env130, env134, env137, env141, env149, env154, env157, env160, env163, cells, lookupName]; repeat' rw [if_neg (by decide)]; rfl))
       rw [if_pos (show kUtf8TailNeed u ≠ 0 ∧ bs.length - kk = kUtf8TailNeed u from
         ⟨by rw [hneed1]; decide, by rw [hneed1]; exact hlen⟩)]
     · have hbit : evalICmp .eq (nw - kw) (tlitv 64 1) = 0 := by
@@ -1105,7 +1115,7 @@ theorem tail_class_path (bs : List UInt8) (calls : Calls) (env : Env) (mem : Mem
           .jump ⟨env163 E1 nw kw (tlitv 64 1), mem, nxt, "167", some "163"⟩ := by
         rw [hs163, if_neg (by rw [hbit]; decide)]
       refine ⟨_, Path.step trivial hs149 (Path.step trivial hs163' (Path.nil _)),
-        by simp [Path.length], ?_, rfl⟩
+        by simp [Path.length], ?_, rfl, ?_, ?_, ?_⟩ <;> try (first | (exact Or.inl ⟨rfl, rfl⟩) | (exact Or.inr rfl) | (simp only [S0, E1, E2, E3, E4, env124, env145, env127, env130, env134, env137, env141, env149, env154, env157, env160, env163, cells, lookupName]; repeat' rw [if_neg (by decide)]; rfl))
       rw [if_neg]
       intro hc
       exact hlen (by rw [hneed1] at hc; exact hc.2)
@@ -1140,7 +1150,7 @@ theorem tail_class_path (bs : List UInt8) (calls : Calls) (env : Env) (mem : Mem
             .jump ⟨env163 E2 nw kw (tlitv 64 2), mem, nxt, "168", some "163"⟩ := by
           rw [hs163, if_pos hbit]
         refine ⟨_, Path.step trivial hs149 (Path.step trivial hs154
-          (Path.step trivial hs163' (Path.nil _))), by simp [Path.length], ?_, rfl⟩
+          (Path.step trivial hs163' (Path.nil _))), by simp [Path.length], ?_, rfl, ?_, ?_, ?_⟩ <;> try (first | (exact Or.inl ⟨rfl, rfl⟩) | (exact Or.inr rfl) | (simp only [S0, E1, E2, E3, E4, env124, env145, env127, env130, env134, env137, env141, env149, env154, env157, env160, env163, cells, lookupName]; repeat' rw [if_neg (by decide)]; rfl))
         rw [if_pos (show kUtf8TailNeed u ≠ 0 ∧ bs.length - kk = kUtf8TailNeed u from
           ⟨by rw [hneed2]; decide, by rw [hneed2]; exact hlen⟩)]
       · have hbit : evalICmp .eq (nw - kw) (tlitv 64 2) = 0 := by
@@ -1155,7 +1165,7 @@ theorem tail_class_path (bs : List UInt8) (calls : Calls) (env : Env) (mem : Mem
             .jump ⟨env163 E2 nw kw (tlitv 64 2), mem, nxt, "167", some "163"⟩ := by
           rw [hs163, if_neg (by rw [hbit]; decide)]
         refine ⟨_, Path.step trivial hs149 (Path.step trivial hs154
-          (Path.step trivial hs163' (Path.nil _))), by simp [Path.length], ?_, rfl⟩
+          (Path.step trivial hs163' (Path.nil _))), by simp [Path.length], ?_, rfl, ?_, ?_, ?_⟩ <;> try (first | (exact Or.inl ⟨rfl, rfl⟩) | (exact Or.inr rfl) | (simp only [S0, E1, E2, E3, E4, env124, env145, env127, env130, env134, env137, env141, env149, env154, env157, env160, env163, cells, lookupName]; repeat' rw [if_neg (by decide)]; rfl))
         rw [if_neg]
         intro hc
         exact hlen (by rw [hneed2] at hc; exact hc.2)
@@ -1192,7 +1202,7 @@ theorem tail_class_path (bs : List UInt8) (calls : Calls) (env : Env) (mem : Mem
             rw [hs163, if_pos hbit]
           refine ⟨_, Path.step trivial hs149 (Path.step trivial hs154
             (Path.step trivial hs157 (Path.step trivial hs163' (Path.nil _)))),
-            by simp [Path.length], ?_, rfl⟩
+            by simp [Path.length], ?_, rfl, ?_, ?_, ?_⟩ <;> try (first | (exact Or.inl ⟨rfl, rfl⟩) | (exact Or.inr rfl) | (simp only [S0, E1, E2, E3, E4, env124, env145, env127, env130, env134, env137, env141, env149, env154, env157, env160, env163, cells, lookupName]; repeat' rw [if_neg (by decide)]; rfl))
           rw [if_pos (show kUtf8TailNeed u ≠ 0 ∧ bs.length - kk = kUtf8TailNeed u from
             ⟨by rw [hneed3]; decide, by rw [hneed3]; exact hlen⟩)]
         · have hbit : evalICmp .eq (nw - kw) (tlitv 64 3) = 0 := by
@@ -1208,7 +1218,7 @@ theorem tail_class_path (bs : List UInt8) (calls : Calls) (env : Env) (mem : Mem
             rw [hs163, if_neg (by rw [hbit]; decide)]
           refine ⟨_, Path.step trivial hs149 (Path.step trivial hs154
             (Path.step trivial hs157 (Path.step trivial hs163' (Path.nil _)))),
-            by simp [Path.length], ?_, rfl⟩
+            by simp [Path.length], ?_, rfl, ?_, ?_, ?_⟩ <;> try (first | (exact Or.inl ⟨rfl, rfl⟩) | (exact Or.inr rfl) | (simp only [S0, E1, E2, E3, E4, env124, env145, env127, env130, env134, env137, env141, env149, env154, env157, env160, env163, cells, lookupName]; repeat' rw [if_neg (by decide)]; rfl))
           rw [if_neg]
           intro hc
           exact hlen (by rw [hneed3] at hc; exact hc.2)
@@ -1246,7 +1256,7 @@ theorem tail_class_path (bs : List UInt8) (calls : Calls) (env : Env) (mem : Mem
               rw [hs163, if_pos hbit]
             refine ⟨_, Path.step trivial hs149 (Path.step trivial hs154
               (Path.step trivial hs157 (Path.step trivial hs160
-                (Path.step trivial hs163' (Path.nil _))))), by simp [Path.length], ?_, rfl⟩
+                (Path.step trivial hs163' (Path.nil _))))), by simp [Path.length], ?_, rfl, ?_, ?_, ?_⟩ <;> try (first | (exact Or.inl ⟨rfl, rfl⟩) | (exact Or.inr rfl) | (simp only [S0, E1, E2, E3, E4, env124, env145, env127, env130, env134, env137, env141, env149, env154, env157, env160, env163, cells, lookupName]; repeat' rw [if_neg (by decide)]; rfl))
             rw [if_pos (show kUtf8TailNeed u ≠ 0 ∧ bs.length - kk = kUtf8TailNeed u from
               ⟨by rw [hneed4]; decide, by rw [hneed4]; exact hlen⟩)]
           · have hbit : evalICmp .eq (nw - kw) (tlitv 64 4) = 0 := by
@@ -1262,7 +1272,7 @@ theorem tail_class_path (bs : List UInt8) (calls : Calls) (env : Env) (mem : Mem
               rw [hs163, if_neg (by rw [hbit]; decide)]
             refine ⟨_, Path.step trivial hs149 (Path.step trivial hs154
               (Path.step trivial hs157 (Path.step trivial hs160
-                (Path.step trivial hs163' (Path.nil _))))), by simp [Path.length], ?_, rfl⟩
+                (Path.step trivial hs163' (Path.nil _))))), by simp [Path.length], ?_, rfl, ?_, ?_, ?_⟩ <;> try (first | (exact Or.inl ⟨rfl, rfl⟩) | (exact Or.inr rfl) | (simp only [S0, E1, E2, E3, E4, env124, env145, env127, env130, env134, env137, env141, env149, env154, env157, env160, env163, cells, lookupName]; repeat' rw [if_neg (by decide)]; rfl))
             rw [if_neg]
             intro hc
             exact hlen (by rw [hneed4] at hc; exact hc.2)
@@ -1277,7 +1287,7 @@ theorem tail_class_path (bs : List UInt8) (calls : Calls) (env : Env) (mem : Mem
             rw [step160 calls env mem nxt, if_neg hD]
           refine ⟨_, Path.step trivial hs149 (Path.step trivial hs154
             (Path.step trivial hs157 (Path.step trivial hs160 (Path.nil _)))),
-            by simp [Path.length], ?_, rfl⟩
+            by simp [Path.length], ?_, rfl, ?_, ?_, ?_⟩ <;> try (first | (exact Or.inl ⟨rfl, rfl⟩) | (exact Or.inr rfl) | (simp only [S0, E1, E2, E3, E4, env124, env145, env127, env130, env134, env137, env141, env149, env154, env157, env160, env163, cells, lookupName]; repeat' rw [if_neg (by decide)]; rfl))
           rw [if_neg]
           intro hc
           rw [hneed0] at hc
@@ -1779,7 +1789,7 @@ theorem eq_zero_of_toNat {x : BitVec 64} {m k : Nat} (hx : x.toNat = k) (hne : k
 the backward walk, the lead byte's class tests and the length test reach `168`
 exactly when `kTailComplete bs` holds, and `167` otherwise.  The landing index
 is the model's `kTailBack`; the class word is `kUtf8TailNeed` at the lead. -/
-theorem staging_tail_branch (l : Limits) (bs : List UInt8)
+theorem staging_tail_branch_to_prefilter (l : Limits) (bs : List UInt8)
     {fr : StageFrame l bs} {mem : Mem} (env : Env) (nxt : Nat)
     (hwin : readBytes mem fr.arena.win (64 * blocksOf bs.length) = some (padded bs))
     (hpos : 0 < bs.length)
@@ -1791,7 +1801,10 @@ theorem staging_tail_branch (l : Limits) (bs : List UInt8)
       (p : Path (stageCallsUtf8 fr.base fr.arena.win) tapeStagingFunction (fun _ => True)
         ⟨env, mem, nxt, "124", some "120"⟩ st),
       b = kTailComplete bs ∧ p.length ≤ tailBudgetB bs.length ∧
-      st.pc = (if b then "168" else "167") ∧ st.mem = mem := by
+      st.pc = (if b then "168" else "167") ∧ st.mem = mem ∧
+      ((st.pc = "168" ∧ st.pre = some "163") ∨ st.pc = "167") ∧
+      lookupName st.env "%121" = lookupName env "%121" ∧
+      lookupName st.env "%111" = lookupName env "%111" := by
   have hbslt : bs.length < 2 ^ 64 := by
     have := hlimit; omega
   have hwin3 : fr.arena.win = fr.arena.window + 3 := fr.arena.hWin
@@ -1842,11 +1855,11 @@ theorem staging_tail_branch (l : Limits) (bs : List UInt8)
       rw [BitVec.signExtend_eq, hzero, Nat.add_zero]; exact hbyte
     have hposk : ((0 : BitVec 64).signExtend 64).toNat < 2 ^ 63 := by
       rw [BitVec.signExtend_eq, hzero]; decide
-    obtain ⟨st, q, hlen, hpc, hmem⟩ :=
+    obtain ⟨st, q, hlen, hpc, hmem, hpreq, h121q, h111q⟩ :=
       tail_class_path bs calls (env124 env nw) mem nxt win 0 0 u lead rfl hinc hop
         h70' hposk hld h1' hpos hsub
     refine ⟨kTailComplete bs, st, Path.append (Path.step trivial hstep (Path.nil _)) q,
-      rfl, ?_, ?_, ?_⟩
+      rfl, ?_, ?_, ?_, hpreq, h121q, h111q⟩
     · rw [Path.length_append]
       simp only [Path.length, tailBudgetB]
       omega
@@ -1917,12 +1930,12 @@ theorem staging_tail_branch (l : Limits) (bs : List UInt8)
           rw [BitVec.signExtend_eq, hzero, Nat.add_zero]; exact hbyte
         have hposk : ((0 : BitVec 64).signExtend 64).toNat < 2 ^ 63 := by
           rw [BitVec.signExtend_eq, hzero]; decide
-        obtain ⟨st, q, hlen, hpc, hmem⟩ :=
+        obtain ⟨st, q, hlen, hpc, hmem, hpreq, h121q, h111q⟩ :=
           tail_class_path bs calls (env127 env nw win lead1) mem nxt win 0 0 u lead
             rfl hinc hop h70' hposk hld h1' hpos hsub
         refine ⟨kTailComplete bs, st, Path.append (Path.step trivial hstep124
           (Path.step trivial hstep145 (Path.step trivial hstep127 (Path.nil _)))) q,
-          rfl, ?_, ?_, ?_⟩
+          rfl, ?_, ?_, ?_, hpreq, h121q, h111q⟩
         · rw [Path.length_append]
           simp only [Path.length, tailBudgetB]
           omega
@@ -1995,14 +2008,14 @@ theorem staging_tail_branch (l : Limits) (bs : List UInt8)
               rw [BitVec.signExtend_eq, hzero, Nat.add_zero]; exact hbyte
             have hposk : ((0 : BitVec 64).signExtend 64).toNat < 2 ^ 63 := by
               rw [BitVec.signExtend_eq, hzero]; decide
-            obtain ⟨st, q, hlen, hpc, hmem⟩ :=
+            obtain ⟨st, q, hlen, hpc, hmem, hpreq, h121q, h111q⟩ :=
               tail_class_path bs calls (env134 env nw win lead1 lead2) mem nxt win 0 0 u lead
                 rfl hinc hop h70' hposk hld h1' hpos hsub
             refine ⟨kTailComplete bs, st, Path.append (Path.step trivial hstep124
               (Path.step trivial hstep145 (Path.step trivial hstep127
                 (Path.step trivial hstep130
                   (Path.step trivial hstep134 (Path.nil _)))))) q,
-              rfl, ?_, ?_, ?_⟩
+              rfl, ?_, ?_, ?_, hpreq, h121q, h111q⟩
             · rw [Path.length_append]
               simp only [Path.length, tailBudgetB]
               omega
@@ -2123,7 +2136,7 @@ theorem staging_tail_branch (l : Limits) (bs : List UInt8)
                   = some [u] := by
                 rw [BitVec.signExtend_eq, hkw]
                 exact hbyte
-              obtain ⟨st, q, hlen, hpc, hmem⟩ :=
+              obtain ⟨st, q, hlen, hpc, hmem, hpreq, h121q, h111q⟩ :=
                 tail_class_path bs calls (env141 env nw win window lead1 lead2 lead3) mem nxt win
                   (bs.length - 4)
                   (if evalICmp .eq (nw4 nw) (tlitv 64 0) = 1
@@ -2134,7 +2147,7 @@ theorem staging_tail_branch (l : Limits) (bs : List UInt8)
                   (Path.step trivial hstep130 (Path.step trivial hstep134
                     (Path.step trivial hstep137
                       (Path.step trivial hstep141 (Path.nil _)))))))) q,
-                rfl, ?_, ?_, ?_⟩
+                rfl, ?_, ?_, ?_, hpreq, h121q, h111q⟩
               · rw [Path.length_append]
                 simp only [Path.length, tailBudgetB]
                 omega
@@ -2213,7 +2226,7 @@ theorem staging_tail_branch (l : Limits) (bs : List UInt8)
                   = some [u3] := by
                 rw [BitVec.signExtend_eq, hkw]
                 exact hbyte3
-              obtain ⟨st, q, hlen, hpc, hmem⟩ :=
+              obtain ⟨st, q, hlen, hpc, hmem, hpreq, h121q, h111q⟩ :=
                 tail_class_path bs calls (env137 env nw win window lead1 lead2 lead3) mem nxt win
                   (bs.length - 3) (nw3 nw) u3 lead3 rfl hinc hop h70' hposk hld h1'
                   (by omega) hsub
@@ -2221,7 +2234,7 @@ theorem staging_tail_branch (l : Limits) (bs : List UInt8)
                 (Path.step trivial hstep145 (Path.step trivial hstep127
                   (Path.step trivial hstep130 (Path.step trivial hstep134
                     (Path.step trivial hstep137 (Path.nil _))))))) q,
-                rfl, ?_, ?_, ?_⟩
+                rfl, ?_, ?_, ?_, hpreq, h121q, h111q⟩
               · rw [Path.length_append]
                 simp only [Path.length, tailBudgetB]
                 omega
@@ -2291,13 +2304,13 @@ theorem staging_tail_branch (l : Limits) (bs : List UInt8)
           have hld : readBytes mem (win + ((nw2 nw).signExtend 64).toNat) 1
               = some [u2] := by
             rw [BitVec.signExtend_eq, hkw]; exact hbyte2
-          obtain ⟨st, q, hlen, hpc, hmem⟩ :=
+          obtain ⟨st, q, hlen, hpc, hmem, hpreq, h121q, h111q⟩ :=
             tail_class_path bs calls (env130 env nw win lead1 lead2) mem nxt win
               (bs.length - 2) (nw2 nw) u2 lead2 rfl hinc hop h70' hposk hld h1'
               (by omega) hsub
           refine ⟨kTailComplete bs, st, Path.append (Path.step trivial hstep124
             (Path.step trivial hstep145 (Path.step trivial hstep127
-              (Path.step trivial hstep130 (Path.nil _))))) q, rfl, ?_, ?_, ?_⟩
+              (Path.step trivial hstep130 (Path.nil _))))) q, rfl, ?_, ?_, ?_, hpreq, h121q, h111q⟩
           · rw [Path.length_append]
             simp only [Path.length, tailBudgetB]
             omega
@@ -2365,18 +2378,37 @@ theorem staging_tail_branch (l : Limits) (bs : List UInt8)
       have hld : readBytes mem (win + ((nw1 nw).signExtend 64).toNat) 1
           = some [u1] := by
         rw [BitVec.signExtend_eq, hkw]; exact hbyte1
-      obtain ⟨st, q, hlen, hpc, hmem⟩ :=
+      obtain ⟨st, q, hlen, hpc, hmem, hpreq, h121q, h111q⟩ :=
         tail_class_path bs calls (env145 env nw win lead1) mem nxt win
           (bs.length - 1) (nw1 nw) u1 lead1 rfl hinc hop h70' hposk hld h1'
           (by omega) hsub
       refine ⟨kTailComplete bs, st, Path.append (Path.step trivial hstep124
-        (Path.step trivial hstep145 (Path.nil _))) q, rfl, ?_, ?_, ?_⟩
+        (Path.step trivial hstep145 (Path.nil _))) q, rfl, ?_, ?_, ?_, hpreq, h121q, h111q⟩
       · rw [Path.length_append]
         simp only [Path.length, tailBudgetB]
         omega
       · rw [if_kTailComplete_eq_if_cond bs hpos (k := bs.length - 1) (u := u1) hk rfl]
         exact hpc
       · exact hmem
+
+/-- **The tail row** (the frozen statement): the tail check reaches `168`/`167`
+as `kTailComplete` says, memory unchanged. -/
+theorem staging_tail_branch (l : Limits) (bs : List UInt8)
+    {fr : StageFrame l bs} {mem : Mem} (env : Env) (nxt : Nat)
+    (hwin : readBytes mem fr.arena.win (64 * blocksOf bs.length) = some (padded bs))
+    (hpos : 0 < bs.length)
+    (hlimit : ¬ (bs.length > l.maxInput ∨ bs.length > 2 ^ 30 - 1))
+    (h1 : lookupName env "%1" = some (.int 64 (BitVec.ofNat 64 bs.length)))
+    (h70 : lookupName env "%70" = some (.ptr fr.arena.win))
+    (h69 : lookupName env "%69" = some (.ptr fr.arena.window)) :
+    ∃ (b : Bool) (st : State)
+      (p : Path (stageCallsUtf8 fr.base fr.arena.win) tapeStagingFunction (fun _ => True)
+        ⟨env, mem, nxt, "124", some "120"⟩ st),
+      b = kTailComplete bs ∧ p.length ≤ tailBudgetB bs.length ∧
+      st.pc = (if b then "168" else "167") ∧ st.mem = mem := by
+  obtain ⟨b, st, p, hb, hlen, hpc, hmem, -, -, -⟩ :=
+    staging_tail_branch_to_prefilter l bs env nxt hwin hpos hlimit h1 h70 h69
+  exact ⟨b, st, p, hb, hlen, hpc, hmem⟩
 
 /-! ### The witnesses
 
@@ -2505,8 +2537,9 @@ example :
 
 /-! ### Axiom pins -/
 
-#print axioms staging_tail_branch
-#print axioms tail_class_path
+#print axioms staging_tail_branch -- expected: [propext, Classical.choice, Quot.sound]
+#print axioms staging_tail_branch_to_prefilter -- expected: [propext, Classical.choice, Quot.sound]
+#print axioms tail_class_path -- expected: [propext, Classical.choice, Quot.sound]
 #print axioms kTailComplete_eq
 #print axioms if_kTailComplete_eq_if_cond
 
