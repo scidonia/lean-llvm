@@ -389,9 +389,10 @@ intrinsic semantics, and the model-fidelity equation that the linked entry compu
 ## 13. The measured comparators
 
 The measurement is the recording page's (`docs/json-competitor-remeasure.md`), sources at
-`248b8d4`, on the frozen `remeasure-2026-12` corpus and the same host session. Neither
-comparator was re-run on this release tree: simdjson's rows below are that record's, and
-yyjson has no fresh row at all.
+`248b8d4`, on the frozen `remeasure-2026-12` corpus and the same host session. The
+simdjson rows below are that record's. On 7 December both comparators were re-run on this
+release tree at `70e5cde` in a single session on the same CPU model; that session's rows
+are in the subsection below, and the yyjson row this record previously lacked is present.
 
 ### simdjson 5.0.5 (pair arm B)
 
@@ -410,12 +411,32 @@ not exactly the quotient of the medians beside it.
 Geomean **1.0509**; worst document `locales-24k` **1.1905**; the aggregate passes the 1.10
 bar and the worst document passes the 1.25 per-workload ceiling.
 
-### yyjson 0.13.0
+### 7 December: both comparators on this release tree
 
-yyjson was **not re-run on this artifact**: its pinned source tarball is absent from the tree
-and the store, and the measuring worker could not resolve the fetch host. The `0.9793`
-geomean (worst document `settings-12k` 1.1095) recorded at `649ec5b` is that predecessor's
-historical value and is labelled as such; no fresh yyjson pass is claimed.
+A single session at `70e5cde` re-ran the frozen six documents through all three actors on
+one host (INTEL XEON PLATINUM 8581C, 8 vCPU, Linux 6.18.64): the pair executable
+`390a8fcd…` linked against the IR-built archive `17988660…` (byte-identical to §11's) and
+the adapter `88e89139…`; simdjson 5.0.5 as pair arm B; yyjson 0.13.0 built from the pinned
+tarball (`34e0f62a…`) with clang 21.1.8 (`8e19b82b…`). Six rounds alternated the arms in
+`ab`/`ba` order, one process per trial pinned to CPU 0, 21 timed repetitions per row. The
+pair's 216 rows all report `agree=true`; the pre-timing check reported
+`CHECKSUM mode=check docs=6 agree=36 mismatch=0` and the self-check 59/0. Ratios are the
+per-round paired ratios' medians over the six rounds.
+
+| document | A-native ns | B-simdjson ns | A/B | yyjson ns | A/yy |
+|---|---:|---:|---:|---:|---:|
+| catalog-48k | 55,912 | 53,704 | 1.0451 | 59,164 | 0.9506 |
+| coords-48k | 92,718 | 104,017 | 0.8965 | 91,258 | 1.0343 |
+| escapes-24k | 19,252 | 17,166 | 1.1273 | 18,686 | 1.0315 |
+| locales-24k | 23,979 | 20,440 | **1.1778** | 26,769 | 0.8911 |
+| sessions-48k | 52,360 | 50,214 | 1.0361 | 56,819 | 0.9150 |
+| settings-12k | 15,572 | 15,230 | 1.0194 | 13,833 | **1.1279** |
+
+Against simdjson: geomean **1.0465**, worst document `locales-24k` **1.1778** — pass.
+Against yyjson: geomean **0.9885**, worst document `settings-12k` **1.1279** — pass. The
+session's executable hash `390a8fcd…` is this host's relink of the same archive and adapter,
+both identical to §11; the executable hash in §11 remains the 6 December session's artifact.
+The `0.9793` geomean recorded at `649ec5b` is that predecessor's value and is not used here.
 
 ### Oracle, control and session
 
@@ -525,7 +546,9 @@ nondeterminism.
 - No proof that the walk's guard-false class is confined to the executed inputs; the `ub`
   statement is conditional on its call environment, register file and entry state, and no
   claim is made that every remaining input is `ub`.
-- No fresh yyjson pass on this artifact; its `649ec5b` rows are that revision's.
+- The yyjson and simdjson rows in §13's 7 December subsection are that session's; the
+  recording page's rows remain its own sources, and the `649ec5b` yyjson row is the
+  predecessor's and is not used.
 - No claim that `entry_contract` covers the delivery entry `parseBytesNativeTapeDelivery`;
   it is about `parseBytesNativeTape`.
 - No claim that the measured comparator rows were re-observed here: they are the recording
