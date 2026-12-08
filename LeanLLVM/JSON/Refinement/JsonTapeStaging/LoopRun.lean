@@ -1561,6 +1561,23 @@ private theorem b_restOut_1 {env : Env} {win ep xp carry xcount entw xcarry mask
   simp only [stage80RestOut, cells]
   repeat rw [lookupName_cons_ne _ _ (by decide)]
   exact h
+
+/-- The regions one block-80 body writes: the two staged streams at their full
+extents, the entry word slot, the two carry slots, the escape count and the
+48-byte mask record. -/
+private def loopWriteRegions {bs : List UInt8} {base : Nat} (ar : StageArena bs base)
+    (carry xcarry entw xcount masks : Nat) : List (Nat × Nat) :=
+  [(ar.ep, 4 * ar.epWords), (ar.xp, 4 * ar.xpWords), (entw, 8), (xcarry, 16),
+   (xcount, 8), (carry, 24), (masks, 48)]
+
+/-- The regions the block loop's iterations write: the two staged streams at
+their full extents, the entry word slot, the two carry slots, the escape count
+and the 48-byte mask record. -/
+def stageLoopWrites {l : Limits} (bs : List UInt8) (fr : StageFrame l bs) :
+    List (Nat × Nat) :=
+  [(fr.arena.ep, 4 * fr.arena.epWords), (fr.arena.xp, 4 * fr.arena.xpWords),
+   (fr.entw, 8), (fr.xcarry, 16), (fr.xcount, 8), (fr.carry, 24), (fr.masks, 48)]
+
 /-- One block-80 body after its phis: the mask call, the word, the entry emitter,
 the escape call and the two counters.  It runs `stage80Rest` at the caller's
 state, so both heads share it; the terminator is the caller's. -/
@@ -1574,7 +1591,11 @@ private theorem stageLoop_step_post (bs : List UInt8) {base : Nat} (ar : StageAr
     (h81 : lookupName env "%81" = some (.int 64 (BitVec.ofNat 64 i)))
     (h82 : lookupName env "%82" = some (.int 64 (BitVec.ofNat 64 k)))
     (h83 : lookupName env "%83" = some (.int 64 (prev01 prevS)))
-    (h84 : lookupName env "%84" = some (.int 64 quote)) :
+    (h84 : lookupName env "%84" = some (.int 64 quote))
+    (mem0 : Mem)
+    (hlframe : UnchangedOutside mem0 mem
+      (loopWriteRegions ar carry xcarry entw xcount masks))
+    (h69 : lookupName env "%69" = some (.ptr ar.window)) :
     ∃ (q d im w bsw ctl : BitVec 64) (k' nxp' : Nat) (m1 m3 m4 : Mem) (env' : Env),
       k' = k + (kEntryBlock bs i).length ∧
       nxp' = nxp + (kEscapeBlockAt bs i).length ∧
@@ -1589,7 +1610,9 @@ private theorem stageLoop_step_post (bs : List UInt8) {base : Nat} (ar : StageAr
       lookupName env' "%104" = some (.int 64 (BitVec.ofNat 64
         (if stage1PrevS bs (i + 1) then 1 else 0))) ∧
       lookupName env' "%116" = some (.int 1 (evalICmp .eq (BitVec.ofNat 64 (i + 1))
-        (BitVec.ofNat 64 (blocksOf bs.length)))) := by
+        (BitVec.ofNat 64 (blocksOf bs.length)))) ∧
+      UnchangedOutside mem0 m4 (loopWriteRegions ar carry xcarry entw xcount masks) ∧
+      lookupName env' "%69" = some (.ptr ar.window) := by
   obtain ⟨-, hwin, hep, hxp, hcnt, hhas, hcarry, hpair, hquote, hprevS, h79, h70,
     h60, h64, h9, h13, h14, h15, h74, h75, h76, h77, h78, h16, h1⟩ := hhead
   -- block arithmetic
@@ -1974,10 +1997,33 @@ private theorem stageLoop_step_post (bs : List UInt8) {base : Nat} (ar : StageAr
       ([(masks, 48), (carry, 24), (entw, 8), (ar.ep + 4 * k, 4 * (k' + 7) - 4 * k)] ++
         escapeCallWriteRegions entw 1 ar.xp xcount xcarry (nxp + ps.length)) :=
     unchanged_append hR3 hframeEsc
+  -- the loop's own write regions, from the head memory
+  have hloopFrame : UnchangedOutside mem0 m4
+      (loopWriteRegions ar carry xcarry entw xcount masks) :=
+    hlframe.trans' (UnchangedOutside.of_subset hR4 (fun q hq => by
+      simp only [List.mem_append] at hq
+      rcases hq with hq | hq
+      · simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
+        rcases hq with rfl | rfl | rfl | rfl
+        · exact ⟨(masks, 48), by simp [loopWriteRegions], le_rfl, le_rfl⟩
+        · exact ⟨(carry, 24), by simp [loopWriteRegions], le_rfl, le_rfl⟩
+        · exact ⟨(entw, 8), by simp [loopWriteRegions], le_rfl, le_rfl⟩
+        · refine ⟨(ar.ep, 4 * ar.epWords), by simp [loopWriteRegions], by omega, ?_⟩
+          have h : ar.epWords = 64 * blocksOf bs.length + 8 := rfl
+          omega
+      · simp only [escapeCallWriteRegions, escapeCallRegions, List.mem_cons,
+          List.not_mem_nil, or_false] at hq
+        rcases hq with rfl | rfl | rfl | rfl
+        · exact ⟨(entw, 8), by simp [loopWriteRegions], le_rfl, le_rfl⟩
+        · refine ⟨(ar.xp, 4 * ar.xpWords), by simp [loopWriteRegions], by omega, ?_⟩
+          have h : ar.xpWords = 64 * blocksOf bs.length + 72 := rfl
+          omega
+        · exact ⟨(xcount, 8), by simp [loopWriteRegions], le_rfl, le_rfl⟩
+        · exact ⟨(xcarry, 16), by simp [loopWriteRegions], le_rfl, le_rfl⟩))
   refine ⟨q, d, im, w, bsw, ctl, k', nxp + ps.length, m1, m3, m4,
     stage80RestOut env ar.win ar.ep ar.xp carry xcount entw xcarry masks bs i k quote prevS
       q d im w bsw ctl k',
-    ?_, ?_, hden, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    ?_, ?_, hden, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · -- the entry count
     have hc : BitLanes.ctpop (stage80Raw bs.length i q d im w prevS) =
         (kEntryBlock bs i).length := by
@@ -2101,6 +2147,11 @@ private theorem stageLoop_step_post (bs : List UInt8) {base : Nat} (ar : StageAr
   · -- `%116`
     rw [stage80RestOut_116]
     rw [b_ofNat_add_one (by omega)]
+  · exact hloopFrame
+  · simp only [stage80RestOut, cells]
+    repeat rw [lookupName_cons_ne _ _ (by decide)]
+    exact h69
+
 /-! ### The four body cases -/
 
 private theorem stageLoop_body (bs : List UInt8) {base : Nat} (ar : StageArena bs base)
@@ -2109,13 +2160,19 @@ private theorem stageLoop_body (bs : List UInt8) {base : Nat} (ar : StageArena b
     (hinv : StageLoopInv bs ar carry xcarry entw xcount masks i k nxp quote prevS mem env)
     (hi : i + 1 < blocksOf bs.length)
     (hn : bs.length ≤ 2 ^ 30 - 1)
-    (hsep : StageLoopSeparated bs ar carry xcarry entw xcount masks) :
+    (hsep : StageLoopSeparated bs ar carry xcarry entw xcount masks)
+    (mem0 : Mem)
+    (hlframe : UnchangedOutside mem0 mem
+      (loopWriteRegions ar carry xcarry entw xcount masks))
+    (h69 : lookupName env "%69" = some (.ptr ar.window)) :
     ∃ (k' nxp' : Nat) (quote' : BitVec 64) (prevS' : Bool) (mem' : Mem) (env' : Env)
       (p : Path (stageCalls base ar.win) tapeStagingFunction (fun _ => True)
         { env := env, mem := mem, next := next, pc := "80", pre := some "80" }
         { env := env', mem := mem', next := next, pc := "80", pre := some "80" }),
       StageLoopInv bs ar carry xcarry entw xcount masks (i + 1) k' nxp' quote' prevS' mem' env' ∧
-      p.length = 1 := by
+      p.length = 1 ∧
+      UnchangedOutside mem0 mem' (loopWriteRegions ar carry xcarry entw xcount masks) ∧
+      lookupName env' "%69" = some (.ptr ar.window) := by
   obtain ⟨hhead, h115, h111, h104, h88⟩ := hinv
   have hphis := stage80_phis_80 (stageCalls base ar.win) env
     { env := env, mem := mem, next := next, pc := "80", pre := some "80" }
@@ -2127,10 +2184,10 @@ private theorem stageLoop_body (bs : List UInt8) {base : Nat} (ar : StageArena b
   have hheadP := b_head_phi bs ar carry xcarry entw xcount masks i k nxp quote prevS mem env
     hhead
   obtain ⟨q, d, im, w, bsw, ctl, k', nxp', m1, m3, m4, env', hk', hnxp', hrest, hhead',
-    h115', h111', h88', h104', h116'⟩ :=
+    h115', h111', h88', h104', h116', hframe', h69'⟩ :=
     stageLoop_step_post bs ar carry xcarry entw xcount masks i k nxp quote prevS mem
       (cells (stage80PhiCells i k quote prevS) env) next "80" (some "80")
-      hheadP (by omega) hn hsep h81 h82 h83 h84
+      hheadP (by omega) hn hsep h81 h82 h83 h84 mem0 hlframe h69
   have hden : denoteCode (stageCalls base ar.win) stageBlock80.instrs
       { env := env, mem := mem, next := next, pc := "80", pre := some "80" } =
       some { env := env', mem := m4, next := next, pc := "80", pre := some "80" } := by
@@ -2157,7 +2214,7 @@ private theorem stageLoop_body (bs : List UInt8) {base : Nat} (ar : StageArena b
     exact PipelineBodyFacts.execTerm_condbr_zero hbit
   exact ⟨k', nxp', kQuotePrefix bs (i + 1), stage1PrevS bs (i + 1), m4, env',
     Path.single (ok := fun _ => True) trivial hstep,
-    ⟨hhead', h115', h111', h104', h88'⟩, rfl⟩
+    ⟨hhead', h115', h111', h104', h88'⟩, rfl, hframe', h69'⟩
 
 private theorem stageLoop_last (bs : List UInt8) {base : Nat} (ar : StageArena bs base)
     (carry xcarry entw xcount masks : Nat) (i k nxp : Nat) (quote : BitVec 64)
@@ -2165,7 +2222,11 @@ private theorem stageLoop_last (bs : List UInt8) {base : Nat} (ar : StageArena b
     (hinv : StageLoopInv bs ar carry xcarry entw xcount masks i k nxp quote prevS mem env)
     (hi : i = blocksOf bs.length - 1) (hpos : 0 < blocksOf bs.length)
     (hn : bs.length ≤ 2 ^ 30 - 1)
-    (hsep : StageLoopSeparated bs ar carry xcarry entw xcount masks) :
+    (hsep : StageLoopSeparated bs ar carry xcarry entw xcount masks)
+    (mem0 : Mem)
+    (hlframe : UnchangedOutside mem0 mem
+      (loopWriteRegions ar carry xcarry entw xcount masks))
+    (h69 : lookupName env "%69" = some (.ptr ar.window)) :
     ∃ (mem' : Mem) (env' : Env)
       (p : Path (stageCalls base ar.win) tapeStagingFunction (fun _ => True)
         { env := env, mem := mem, next := next, pc := "80", pre := some "80" }
@@ -2175,7 +2236,9 @@ private theorem stageLoop_last (bs : List UInt8) {base : Nat} (ar : StageArena b
       readLanes32 mem' ar.xp (kEscapePositions bs).length = some (kEscapePositions bs) ∧
       readBytes mem' xcount 8 = some (wordBytes 8 (kEscapePositions bs).length) ∧
       lookupName env' "%88" = some (.int 64 (kQuotePrefix bs (blocksOf bs.length))) ∧
-      lookupName env' "%111" = some (.int 64 (BitVec.ofNat 64 (kEntryPositions bs).length)) := by
+      lookupName env' "%111" = some (.int 64 (BitVec.ofNat 64 (kEntryPositions bs).length)) ∧
+      UnchangedOutside mem0 mem' (loopWriteRegions ar carry xcarry entw xcount masks) ∧
+      lookupName env' "%69" = some (.ptr ar.window) := by
   obtain ⟨hhead, h115, h111, h104, h88⟩ := hinv
   have hiLt : i < blocksOf bs.length := by omega
   have hsucc : i + 1 = blocksOf bs.length := by omega
@@ -2189,10 +2252,10 @@ private theorem stageLoop_last (bs : List UInt8) {base : Nat} (ar : StageArena b
   have hheadP := b_head_phi bs ar carry xcarry entw xcount masks i k nxp quote prevS mem env
     hhead
   obtain ⟨q, d, im, w, bsw, ctl, k', nxp', m1, m3, m4, env', hk', hnxp', hrest, hhead',
-    h115', h111', h88', h104', h116'⟩ :=
+    h115', h111', h88', h104', h116', hframe', h69'⟩ :=
     stageLoop_step_post bs ar carry xcarry entw xcount masks i k nxp quote prevS mem
       (cells (stage80PhiCells i k quote prevS) env) next "80" (some "80")
-      hheadP hiLt hn hsep h81 h82 h83 h84
+      hheadP hiLt hn hsep h81 h82 h83 h84 mem0 hlframe h69
   have hden : denoteCode (stageCalls base ar.win) stageBlock80.instrs
       { env := env, mem := mem, next := next, pc := "80", pre := some "80" } =
       some { env := env', mem := m4, next := next, pc := "80", pre := some "80" } := by
@@ -2244,20 +2307,26 @@ private theorem stageLoop_last (bs : List UInt8) {base : Nat} (ar : StageArena b
     rw [← hkl]
     exact h111'
   exact ⟨m4, env', Path.single (ok := fun _ => True) trivial hstep, rfl, hepPos, hxpPos,
-    hcntPos, h88Pos, h111Pos⟩
+    hcntPos, h88Pos, h111Pos, hframe', h69'⟩
 
 private theorem stageLoop_first_inv (bs : List UInt8) {base : Nat} (ar : StageArena bs base)
     (carry xcarry entw xcount masks : Nat) (mem : Mem) (env : Env) (next : Nat)
     (hone : 1 < blocksOf bs.length)
     (hhead : StageLoopHead bs ar carry xcarry entw xcount masks 0 0 0 0 false mem env)
     (hn : bs.length ≤ 2 ^ 30 - 1)
-    (hsep : StageLoopSeparated bs ar carry xcarry entw xcount masks) :
+    (hsep : StageLoopSeparated bs ar carry xcarry entw xcount masks)
+    (mem0 : Mem)
+    (hlframe : UnchangedOutside mem0 mem
+      (loopWriteRegions ar carry xcarry entw xcount masks))
+    (h69 : lookupName env "%69" = some (.ptr ar.window)) :
     ∃ (k' nxp' : Nat) (quote' : BitVec 64) (prevS' : Bool) (mem' : Mem) (env' : Env)
       (p : Path (stageCalls base ar.win) tapeStagingFunction (fun _ => True)
         { env := env, mem := mem, next := next, pc := "80", pre := some "73" }
         { env := env', mem := mem', next := next, pc := "80", pre := some "80" }),
       StageLoopInv bs ar carry xcarry entw xcount masks 1 k' nxp' quote' prevS' mem' env' ∧
-      p.length = 1 := by
+      p.length = 1 ∧
+      UnchangedOutside mem0 mem' (loopWriteRegions ar carry xcarry entw xcount masks) ∧
+      lookupName env' "%69" = some (.ptr ar.window) := by
   have hphis := stage80_phis_73 (stageCalls base ar.win) env
     { env := env, mem := mem, next := next, pc := "80", pre := some "73" } rfl
   have h81 := b_phiCell81 env 0 0 (litv 64 0) false
@@ -2267,10 +2336,10 @@ private theorem stageLoop_first_inv (bs : List UInt8) {base : Nat} (ar : StageAr
   have hheadP := b_head_phi bs ar carry xcarry entw xcount masks 0 0 0 (litv 64 0) false
     mem env hhead
   obtain ⟨q, d, im, w, bsw, ctl, k', nxp', m1, m3, m4, env', hk', hnxp', hrest, hhead',
-    h115', h111', h88', h104', h116'⟩ :=
+    h115', h111', h88', h104', h116', hframe', h69'⟩ :=
     stageLoop_step_post bs ar carry xcarry entw xcount masks 0 0 0 (litv 64 0) false mem
       (cells (stage80PhiCells 0 0 (litv 64 0) false) env) next "80" (some "73")
-      hheadP (by omega) hn hsep h81 h82 h83 h84
+      hheadP (by omega) hn hsep h81 h82 h83 h84 mem0 hlframe h69
   have hden : denoteCode (stageCalls base ar.win) stageBlock80.instrs
       { env := env, mem := mem, next := next, pc := "80", pre := some "73" } =
       some { env := env', mem := m4, next := next, pc := "80", pre := some "73" } := by
@@ -2297,14 +2366,18 @@ private theorem stageLoop_first_inv (bs : List UInt8) {base : Nat} (ar : StageAr
     exact PipelineBodyFacts.execTerm_condbr_zero hbit
   exact ⟨k', nxp', kQuotePrefix bs 1, stage1PrevS bs 1, m4, env',
     Path.single (ok := fun _ => True) trivial hstep,
-    ⟨hhead', h115', h111', h104', h88'⟩, rfl⟩
+    ⟨hhead', h115', h111', h104', h88'⟩, rfl, hframe', h69'⟩
 
 private theorem stageLoop_first_exit (bs : List UInt8) {base : Nat} (ar : StageArena bs base)
     (carry xcarry entw xcount masks : Nat) (mem : Mem) (env : Env) (next : Nat)
     (hone : blocksOf bs.length = 1)
     (hhead : StageLoopHead bs ar carry xcarry entw xcount masks 0 0 0 0 false mem env)
     (hn : bs.length ≤ 2 ^ 30 - 1)
-    (hsep : StageLoopSeparated bs ar carry xcarry entw xcount masks) :
+    (hsep : StageLoopSeparated bs ar carry xcarry entw xcount masks)
+    (mem0 : Mem)
+    (hlframe : UnchangedOutside mem0 mem
+      (loopWriteRegions ar carry xcarry entw xcount masks))
+    (h69 : lookupName env "%69" = some (.ptr ar.window)) :
     ∃ (mem' : Mem) (env' : Env)
       (p : Path (stageCalls base ar.win) tapeStagingFunction (fun _ => True)
         { env := env, mem := mem, next := next, pc := "80", pre := some "73" }
@@ -2313,7 +2386,9 @@ private theorem stageLoop_first_exit (bs : List UInt8) {base : Nat} (ar : StageA
       readLanes32 mem' ar.ep (kEntryPositions bs).length = some (kEntryPositions bs) ∧
       readLanes32 mem' ar.xp (kEscapePositions bs).length = some (kEscapePositions bs) ∧
       readBytes mem' xcount 8 = some (wordBytes 8 (kEscapePositions bs).length) ∧
-      lookupName env' "%88" = some (.int 64 (kQuotePrefix bs (blocksOf bs.length))) := by
+      lookupName env' "%88" = some (.int 64 (kQuotePrefix bs (blocksOf bs.length))) ∧
+      UnchangedOutside mem0 mem' (loopWriteRegions ar carry xcarry entw xcount masks) ∧
+      lookupName env' "%69" = some (.ptr ar.window) := by
   have hphis := stage80_phis_73 (stageCalls base ar.win) env
     { env := env, mem := mem, next := next, pc := "80", pre := some "73" } rfl
   have h81 := b_phiCell81 env 0 0 (litv 64 0) false
@@ -2323,10 +2398,10 @@ private theorem stageLoop_first_exit (bs : List UInt8) {base : Nat} (ar : StageA
   have hheadP := b_head_phi bs ar carry xcarry entw xcount masks 0 0 0 (litv 64 0) false
     mem env hhead
   obtain ⟨q, d, im, w, bsw, ctl, k', nxp', m1, m3, m4, env', hk', hnxp', hrest, hhead',
-    h115', h111', h88', h104', h116'⟩ :=
+    h115', h111', h88', h104', h116', hframe', h69'⟩ :=
     stageLoop_step_post bs ar carry xcarry entw xcount masks 0 0 0 (litv 64 0) false mem
       (cells (stage80PhiCells 0 0 (litv 64 0) false) env) next "80" (some "73")
-      hheadP (by omega) hn hsep h81 h82 h83 h84
+      hheadP (by omega) hn hsep h81 h82 h83 h84 mem0 hlframe h69
   have hden : denoteCode (stageCalls base ar.win) stageBlock80.instrs
       { env := env, mem := mem, next := next, pc := "80", pre := some "73" } =
       some { env := env', mem := m4, next := next, pc := "80", pre := some "73" } := by
@@ -2375,7 +2450,7 @@ private theorem stageLoop_first_exit (bs : List UInt8) {base : Nat} (ar : StageA
     rw [← hsucc]
     exact h88'
   exact ⟨m4, env', Path.single (ok := fun _ => True) trivial hstep, rfl, hepPos, hxpPos,
-    hcntPos, h88Pos⟩
+    hcntPos, h88Pos, hframe', h69'⟩
 /-! ### The middle iteration and the conditional assembly -/
 
 private theorem b_one_add_sub_two {b : Nat} (hb : 2 ≤ b) :
@@ -2384,7 +2459,9 @@ private theorem b_one_add_sub_two {b : Nat} (hb : 2 ≤ b) :
 private theorem stageLoop_iterate (bs : List UInt8) {base : Nat} (ar : StageArena bs base)
     (carry xcarry entw xcount masks : Nat) :
     ∀ (i r k nxp : Nat) (quote : BitVec 64) (prevS : Bool) (mem : Mem) (env : Env)
-      (next : Nat),
+      (next : Nat) (mem0 : Mem),
+      UnchangedOutside mem0 mem (loopWriteRegions ar carry xcarry entw xcount masks) →
+      lookupName env "%69" = some (.ptr ar.window) →
       i + r + 1 ≤ blocksOf bs.length →
       StageLoopInv bs ar carry xcarry entw xcount masks i k nxp quote prevS mem env →
       bs.length ≤ 2 ^ 30 - 1 →
@@ -2395,22 +2472,24 @@ private theorem stageLoop_iterate (bs : List UInt8) {base : Nat} (ar : StageAren
           { env := env', mem := mem', next := next, pc := "80", pre := some "80" }),
         StageLoopInv bs ar carry xcarry entw xcount masks (i + r) k' nxp' quote' prevS'
           mem' env' ∧
-        p.length = r
-  | i, 0, k, nxp, quote, prevS, mem, env, next, hr, hinv, hn, hsep =>
+        p.length = r ∧
+        UnchangedOutside mem0 mem' (loopWriteRegions ar carry xcarry entw xcount masks) ∧
+        lookupName env' "%69" = some (.ptr ar.window)
+  | i, 0, k, nxp, quote, prevS, mem, env, next, mem0, hl, h69, hr, hinv, hn, hsep =>
       ⟨k, nxp, quote, prevS, mem, env,
         Path.nil { env := env, mem := mem, next := next, pc := "80", pre := some "80" },
-        hinv, rfl⟩
-  | i, r + 1, k, nxp, quote, prevS, mem, env, next, hr, hinv, hn, hsep => by
-      obtain ⟨k1, nxp1, q1, p1, m1, e1, path1, hinv1, hlen1⟩ :=
+        hinv, rfl, hl, h69⟩
+  | i, r + 1, k, nxp, quote, prevS, mem, env, next, mem0, hl, h69, hr, hinv, hn, hsep => by
+      obtain ⟨k1, nxp1, q1, p1, m1, e1, path1, hinv1, hlen1, hf1, h69_1⟩ :=
         stageLoop_body bs ar carry xcarry entw xcount masks i k nxp quote prevS mem env next
-          hinv (by omega) hn hsep
-      obtain ⟨k2, nxp2, q2, p2, m2, e2, path2, hinv2, hlen2⟩ :=
+          hinv (by omega) hn hsep mem0 hl h69
+      obtain ⟨k2, nxp2, q2, p2, m2, e2, path2, hinv2, hlen2, hf2, h69_2⟩ :=
         stageLoop_iterate bs ar carry xcarry entw xcount masks (i + 1) r k1 nxp1 q1 p1 m1 e1
-          next (by omega) hinv1 hn hsep
+          next mem0 hf1 h69_1 (by omega) hinv1 hn hsep
       have heq : (i + 1) + r = i + (r + 1) := by omega
       rw [heq] at hinv2
       exact ⟨k2, nxp2, q2, p2, m2, e2, Path.append path1 path2, hinv2,
-        by simp only [Path.length_append, hlen1, hlen2]; omega⟩
+        by simp only [Path.length_append, hlen1, hlen2]; omega, hf2, h69_2⟩
 
 private theorem stageLoop_run_of_gate (l : Limits) (bs : List UInt8) {base : Nat}
     (ar : StageArena bs base) (fr : StageFrame l bs) (mem : Mem)
@@ -2423,9 +2502,10 @@ private theorem stageLoop_run_of_gate (l : Limits) (bs : List UInt8) {base : Nat
     (halloc : fr.alloc + 296 < 2 ^ 64)
     (hbase : fr.base + arenaBytes bs < 2 ^ 64)
     (hsep : StageLoopSeparated bs fr.arena fr.carry fr.xcarry fr.entw fr.xcount fr.masks)
-    (hgate : ∃ (memg : Mem) (envg : Env),
-      StageLoopHead bs fr.arena fr.carry fr.xcarry fr.entw fr.xcount fr.masks
+    (memg : Mem) (envg : Env)
+    (hgate : StageLoopHead bs fr.arena fr.carry fr.xcarry fr.entw fr.xcount fr.masks
         0 0 0 0 false memg envg ∧
+      lookupName envg "%69" = some (.ptr fr.arena.window) ∧
       ∃ (p : Path (stageCalls fr.base fr.arena.win) tapeStagingFunction (fun _ => True)
           (EntryState tapeStagingFunction fr.args mem fr.alloc)
           { env := envg, mem := memg, next := fr.alloc + 296, pc := "80",
@@ -2437,26 +2517,31 @@ private theorem stageLoop_run_of_gate (l : Limits) (bs : List UInt8) {base : Nat
       p.length ≤ stageGateBudget + blocksOf bs.length + 2 ∧
       st.pc = "120" ∧
       StageStaged bs fr st.mem ∧
-      lookupName st.env "%88" = some (.int 64 (kQuotePrefix bs (blocksOf bs.length))) := by
-  obtain ⟨memg, envg, hhead, restG⟩ := hgate
+      lookupName st.env "%88" = some (.int 64 (kQuotePrefix bs (blocksOf bs.length))) ∧
+      lookupName st.env "%69" = some (.ptr fr.arena.window) ∧
+      UnchangedOutside memg st.mem (stageLoopWrites bs fr) := by
+  obtain ⟨hhead, h69g, restG⟩ := hgate
   obtain ⟨pG, hlenG⟩ := restG
   have hbpos : 0 < blocksOf bs.length := by
     unfold blocksOf
     exact Nat.div_pos (by omega) (by decide)
   by_cases h1 : 1 < blocksOf bs.length
-  · obtain ⟨k1, nxp1, q1, p1, m1, e1, path1, hinv1, hlen1⟩ :=
+  · obtain ⟨k1, nxp1, q1, p1, m1, e1, path1, hinv1, hlen1, hf1, h69_1⟩ :=
       stageLoop_first_inv bs fr.arena fr.carry fr.xcarry fr.entw fr.xcount fr.masks
-        memg envg (fr.alloc + 296) h1 hhead hn hsep
-    obtain ⟨k2, nxp2, q2, p2, m2, e2, path2, hinv2, hlen2⟩ :=
+        memg envg (fr.alloc + 296) h1 hhead hn hsep memg
+        (UnchangedOutside.refl' memg (loopWriteRegions fr.arena fr.carry fr.xcarry
+          fr.entw fr.xcount fr.masks)) h69g
+    obtain ⟨k2, nxp2, q2, p2, m2, e2, path2, hinv2, hlen2, hf2, h69_2⟩ :=
       stageLoop_iterate bs fr.arena fr.carry fr.xcarry fr.entw fr.xcount fr.masks
-        1 (blocksOf bs.length - 2) k1 nxp1 q1 p1 m1 e1 (fr.alloc + 296)
+        1 (blocksOf bs.length - 2) k1 nxp1 q1 p1 m1 e1 (fr.alloc + 296) memg hf1 h69_1
         (by omega) hinv1 hn hsep
-    obtain ⟨m3, e3, path3, hlen3, hep, hxp, hcnt, hq, h111⟩ :=
+    obtain ⟨m3, e3, path3, hlen3, hep, hxp, hcnt, hq, h111, hf3, h69_3⟩ :=
       stageLoop_last bs fr.arena fr.carry fr.xcarry fr.entw fr.xcount fr.masks
         (1 + (blocksOf bs.length - 2)) k2 nxp2 q2 p2 m2 e2 (fr.alloc + 296)
-        hinv2 (by omega) hbpos hn hsep
+        hinv2 (by omega) hbpos hn hsep memg hf2 h69_2
     refine ⟨{ env := e3, mem := m3, next := fr.alloc + 296, pc := "120", pre := some "80" },
-      Path.append pG (Path.append path1 (Path.append path2 path3)), ?_, rfl, ?_, hq⟩
+      Path.append pG (Path.append path1 (Path.append path2 path3)), ?_, rfl, ?_, hq,
+      h69_3, hf3⟩
     · simp only [Path.length_append, hlen1, hlen2, hlen3]
       have h8 : stageGateBudget = 8 := rfl
       have hpg : pG.length ≤ 8 := by rw [h8] at hlenG; exact hlenG
@@ -2467,11 +2552,13 @@ private theorem stageLoop_run_of_gate (l : Limits) (bs : List UInt8) {base : Nat
         (Nat.le_add_right (8 + blocksOf bs.length) 2)
     · exact ⟨hep, hxp, hcnt⟩
   · have hone : blocksOf bs.length = 1 := by omega
-    obtain ⟨m1, e1, path1, hlen1, hep, hxp, hcnt, hq⟩ :=
+    obtain ⟨m1, e1, path1, hlen1, hep, hxp, hcnt, hq, hf1, h69_1⟩ :=
       stageLoop_first_exit bs fr.arena fr.carry fr.xcarry fr.entw fr.xcount fr.masks
-        memg envg (fr.alloc + 296) hone hhead hn hsep
+        memg envg (fr.alloc + 296) hone hhead hn hsep memg
+        (UnchangedOutside.refl' memg (loopWriteRegions fr.arena fr.carry fr.xcarry
+          fr.entw fr.xcount fr.masks)) h69g
     refine ⟨{ env := e1, mem := m1, next := fr.alloc + 296, pc := "120", pre := some "80" },
-      Path.append pG path1, ?_, rfl, ?_, hq⟩
+      Path.append pG path1, ?_, rfl, ?_, hq, h69_1, hf1⟩
     · simp only [Path.length_append, hlen1]
       have h8 : stageGateBudget = 8 := rfl
       have hpg : pG.length ≤ 8 := by rw [h8] at hlenG; exact hlenG
@@ -2706,6 +2793,123 @@ open LeanLLVM.Refinement.JsonEntryIR
 open LeanLLVM.Refinement.BlockEval
 open LeanLLVM.Refinement.PipelineBodyFacts
 
+/-- Every region the loop writes ends at or below the window, and the gate's
+window lies inside the arena: the loop's frame leaves the `win - 3` window
+readable. -/
+private theorem loopWrites_apart_window {l : Limits} (bs : List UInt8)
+    (fr : StageFrame l bs) (mem : Mem) (hpre : StagePre fr mem) :
+    ∀ r ∈ stageLoopWrites bs fr,
+      RegionsApart r.1 r.2 (fr.arena.win - 3) (3 + 64 * blocksOf bs.length) := by
+  obtain ⟨-, -, -, -, -, -, -, -, -, -, hAbase, -⟩ := hpre
+  have hxpEq := s_xp_eq fr.arena
+  have hsc := fr.arena.hScratch
+  have hwi := fr.arena.hWindow
+  have hwn := fr.arena.hWin
+  have hwinEnd := s_win_end fr.arena
+  have hep0 : fr.base ≤ fr.arena.ep := (s_ep_bounds fr.arena).1
+  have hepW : fr.arena.epWords = epWordsOf bs := rfl
+  have hxpW : fr.arena.xpWords = xpWordsOf bs := rfl
+  have hcarry : fr.carry = fr.alloc + 120 := rfl
+  have hxcarry : fr.xcarry = fr.alloc + 192 := rfl
+  have hentw : fr.entw = fr.alloc + 208 := rfl
+  have hxcount : fr.xcount = fr.alloc := rfl
+  have hmasks : fr.masks = fr.alloc + 144 := rfl
+  have ha0 : fr.base ≤ fr.arena.win - 3 := by omega
+  have ha1 : fr.arena.win - 3 + (3 + 64 * blocksOf bs.length) ≤ fr.base + arenaBytes bs := by
+    omega
+  intro r hr
+  simp only [stageLoopWrites, List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · exact Or.inl (by omega)
+  · exact Or.inl (by omega)
+  · exact s_frame_apart_arena fr (s := fr.entw) (m := 8) (by omega) (by omega) ha0 ha1 hAbase
+  · exact s_frame_apart_arena fr (s := fr.xcarry) (m := 16) (by omega) (by omega) ha0 ha1 hAbase
+  · exact s_frame_apart_arena fr (s := fr.xcount) (m := 8) (by omega) (by omega) ha0 ha1 hAbase
+  · exact s_frame_apart_arena fr (s := fr.carry) (m := 24) (by omega) (by omega) ha0 ha1 hAbase
+  · exact s_frame_apart_arena fr (s := fr.masks) (m := 48) (by omega) (by omega) ha0 ha1 hAbase
+
+/-- **The loop's write regions, apart from the gate's window.**  The gate's
+`win - 3` window is disjoint from every region the block loop writes. -/
+theorem stageLoopWrites_apart_window {l : Limits} (bs : List UInt8)
+    (fr : StageFrame l bs) (mem : Mem) (hpre : StagePre fr mem) :
+    RegionsApart (fr.arena.win - 3) (3 + 64 * blocksOf bs.length) fr.arena.ep
+        (4 * fr.arena.epWords) ∧
+      RegionsApart (fr.arena.win - 3) (3 + 64 * blocksOf bs.length) fr.arena.xp
+        (4 * fr.arena.xpWords) ∧
+      RegionsApart (fr.arena.win - 3) (3 + 64 * blocksOf bs.length) fr.entw 8 ∧
+      RegionsApart (fr.arena.win - 3) (3 + 64 * blocksOf bs.length) fr.xcarry 16 ∧
+      RegionsApart (fr.arena.win - 3) (3 + 64 * blocksOf bs.length) fr.xcount 8 ∧
+      RegionsApart (fr.arena.win - 3) (3 + 64 * blocksOf bs.length) fr.carry 24 ∧
+      RegionsApart (fr.arena.win - 3) (3 + 64 * blocksOf bs.length) fr.masks 48 := by
+  have h := loopWrites_apart_window bs fr mem hpre
+  exact ⟨apart_symm (h (fr.arena.ep, 4 * fr.arena.epWords) (by simp [stageLoopWrites])),
+    apart_symm (h (fr.arena.xp, 4 * fr.arena.xpWords) (by simp [stageLoopWrites])),
+    apart_symm (h (fr.entw, 8) (by simp [stageLoopWrites])),
+    apart_symm (h (fr.xcarry, 16) (by simp [stageLoopWrites])),
+    apart_symm (h (fr.xcount, 8) (by simp [stageLoopWrites])),
+    apart_symm (h (fr.carry, 24) (by simp [stageLoopWrites])),
+    apart_symm (h (fr.masks, 48) (by simp [stageLoopWrites]))⟩
+
+/-- **The loop's window row.**  The accepted gate-and-loop run reaches
+`pc = "120"` with the gate's three prefix bytes and padded document still
+readable at `win - 3`, and the window base `%69` still bound. -/
+theorem stageLoop_run_window (l : Limits) (bs : List UInt8) {base : Nat}
+    (ar : StageArena bs base) (fr : StageFrame l bs) (mem : Mem)
+    (hpre : StagePre fr mem) (hn : bs.length ≤ 2 ^ 30 - 1)
+    (hpos : 0 < bs.length) (hmax : bs.length ≤ l.maxInput)
+    (hmaxlt : l.maxInput < 2 ^ 64)
+    (hnotBom : ¬ (bs.length ≥ 3 ∧ bs[0]? = some 0xEF ∧ bs[1]? = some 0xBB ∧
+      bs[2]? = some 0xBF))
+    (hbase0 : 0 < fr.base)
+    (halloc : fr.alloc + 296 < 2 ^ 64)
+    (hbase : fr.base + arenaBytes bs < 2 ^ 64) :
+    ∃ (st : State)
+      (p : Path (stageCalls fr.base fr.arena.win) tapeStagingFunction (fun _ => True)
+        (EntryState tapeStagingFunction fr.args mem fr.alloc) st),
+      p.length ≤ stageGateBudget + blocksOf bs.length + 2 ∧
+      st.pc = "120" ∧
+      readBytes st.mem (fr.arena.win - 3) (3 + 64 * blocksOf bs.length)
+        = some (LeanLLVM.Refinement.JsonUtf8IR.utf8Window bs bs.length
+            (blocksOf bs.length)) ∧
+      lookupName st.env "%69" = some (.ptr fr.arena.window) := by
+  obtain ⟨memg, envg, hgh, h69g, hwin3g, -, pG, hlenG⟩ :=
+    stageGate_run_head_frame (base := fr.base) bs fr mem hpre hn hpos hmax hmaxlt hnotBom
+      hbase0 halloc hbase
+  obtain ⟨st, p, hlen, hpc, -, -, h69, hfr⟩ :=
+    stageLoop_run_of_gate l bs ar fr mem hpre hn hpos hmax hmaxlt hnotBom hbase0 halloc hbase
+      (stageLoop_separated_of_pre (base := fr.base) bs fr mem hpre hbase0 hbase)
+      memg envg ⟨hgh.1, h69g, pG, hlenG⟩
+  refine ⟨st, p, hlen, hpc, ?_, h69⟩
+  rw [readBytes_of_apart hfr (loopWrites_apart_window bs fr mem hpre)]
+  exact hwin3g
+
+/-- **The accepted run's frame.**  The gate and the block loop write only the
+arena, the loop's streams and slots, and the header. -/
+theorem stageLoop_run_frame (l : Limits) (bs : List UInt8) {base : Nat}
+    (ar : StageArena bs base) (fr : StageFrame l bs) (mem : Mem)
+    (hpre : StagePre fr mem) (hn : bs.length ≤ 2 ^ 30 - 1)
+    (hpos : 0 < bs.length) (hmax : bs.length ≤ l.maxInput)
+    (hmaxlt : l.maxInput < 2 ^ 64)
+    (hnotBom : ¬ (bs.length ≥ 3 ∧ bs[0]? = some 0xEF ∧ bs[1]? = some 0xBB ∧
+      bs[2]? = some 0xBF))
+    (hbase0 : 0 < fr.base)
+    (halloc : fr.alloc + 296 < 2 ^ 64)
+    (hbase : fr.base + arenaBytes bs < 2 ^ 64) :
+    ∃ (st : State)
+      (p : Path (stageCalls fr.base fr.arena.win) tapeStagingFunction (fun _ => True)
+        (EntryState tapeStagingFunction fr.args mem fr.alloc) st),
+      p.length ≤ stageGateBudget + blocksOf bs.length + 2 ∧
+      st.pc = "120" ∧
+      UnchangedOutside mem st.mem (stageGateMemWrites bs fr ++ stageLoopWrites bs fr) := by
+  obtain ⟨memg, envg, hgh, h69g, -, hframeG, pG, hlenG⟩ :=
+    stageGate_run_head_frame (base := fr.base) bs fr mem hpre hn hpos hmax hmaxlt hnotBom
+      hbase0 halloc hbase
+  obtain ⟨st, p, hlen, hpc, -, -, -, hfr⟩ :=
+    stageLoop_run_of_gate l bs ar fr mem hpre hn hpos hmax hmaxlt hnotBom hbase0 halloc hbase
+      (stageLoop_separated_of_pre (base := fr.base) bs fr mem hpre hbase0 hbase)
+      memg envg ⟨hgh.1, h69g, pG, hlenG⟩
+  exact ⟨st, p, hlen, hpc, unchanged_append hframeG hfr⟩
+
 /-- The loop's whole run: the gate and the block loop reach the staged state. -/
 theorem stageLoop_run (l : Limits) (bs : List UInt8) {base : Nat}
     (ar : StageArena bs base) (fr : StageFrame l bs) (mem : Mem)
@@ -2725,14 +2929,19 @@ theorem stageLoop_run (l : Limits) (bs : List UInt8) {base : Nat}
       StageStaged bs fr st.mem ∧
       lookupName st.env "%88" = some (.int 64 (kQuotePrefix bs (blocksOf bs.length)))
   := by
-  obtain ⟨memg, envg, hgh, pG, hlenG⟩ :=
-    stageGate_run_head (base := fr.base) bs fr mem hpre hn hpos hmax hmaxlt hnotBom hbase0 halloc hbase
-  exact
+  obtain ⟨memg, envg, hgh, h69g, -, -, pG, hlenG⟩ :=
+    stageGate_run_head_frame (base := fr.base) bs fr mem hpre hn hpos hmax hmaxlt hnotBom
+      hbase0 halloc hbase
+  obtain ⟨st, p, hlen, hpc, hstaged, h88, -, -⟩ :=
     stageLoop_run_of_gate l bs ar fr mem hpre hn hpos hmax hmaxlt hnotBom hbase0 halloc hbase
       (stageLoop_separated_of_pre (base := fr.base) bs fr mem hpre hbase0 hbase)
-      ⟨memg, envg, hgh.1, pG, hlenG⟩
+      memg envg ⟨hgh.1, h69g, pG, hlenG⟩
+  exact ⟨st, p, hlen, hpc, hstaged, h88⟩
 
 example : stageLoop_runStatement := stageLoop_run
+
+#print axioms stageLoop_run_window -- expected: [propext, Classical.choice, Quot.sound]
+#print axioms stageLoop_run_frame -- expected: [propext, Classical.choice, Quot.sound]
 
 end
 

@@ -2556,6 +2556,102 @@ private theorem g_win_plus {bs : List UInt8} {base : Nat} (ar : StageArena bs ba
   rw [hwin, hAr]
   omega
 
+/-- The regions the gate's blocks write: the arena it allocates and fills, the
+outcome header it zeroes, and the escape count, escape carry and classifier
+carry slots of the frame. -/
+def stageGateMemWrites {l : Limits} (bs : List UInt8) (fr : StageFrame l bs) :
+    List (Nat × Nat) :=
+  [(fr.base, arenaBytes bs), (fr.out, 48), (fr.alloc, 8), (fr.xcarry, 16),
+   (fr.carry, 24)]
+
+/-- The window base sits at or above the arena base. -/
+private theorem g_win_lo {bs : List UInt8} {base : Nat} (ar : StageArena bs base) :
+    base ≤ ar.win - 3 := by
+  have h1 := (s_ep_bounds ar).1
+  have h2 := s_xp_eq ar
+  have h3 := ar.hScratch
+  have h4 := ar.hWindow
+  have h5 := ar.hWin
+  omega
+
+/-- The window spans three prefix bytes and the padded document, inside the
+arena. -/
+private theorem g_win_hi {bs : List UInt8} {base : Nat} (ar : StageArena bs base) :
+    (ar.win - 3) + (3 + 64 * blocksOf bs.length) ≤ base + arenaBytes bs := by
+  have h1 := s_win_end ar
+  have h2 := ar.hWin
+  omega
+
+/-- **The gate's memory frame.**  The gate's blocks write the arena, the outcome
+header, the escape count slot, the escape carry pair and the classifier carry
+slot, and nothing else. -/
+private theorem gGateMem_frame {l : Limits} (bs : List UInt8) (fr : StageFrame l bs) (mem : Mem) :
+    UnchangedOutside mem (gGateMem bs fr mem) (stageGateMemWrites bs fr) := by
+  have hwe : fr.arena.window + 3 ≤ fr.base + arenaBytes bs := by
+    have h1 := s_win_end fr.arena
+    have h2 := fr.arena.hWin
+    omega
+  have hwb : fr.base ≤ fr.arena.window := by
+    have h1 := g_win_lo fr.arena
+    have h2 := fr.arena.hWin
+    omega
+  have hwin : fr.base ≤ fr.arena.win := by
+    have h2 := fr.arena.hWin
+    omega
+  have hwp : fr.arena.win + bs.length + 128 ≤ fr.base + arenaBytes bs :=
+    g_win_plus fr.arena
+  unfold gGateMem gMem56 gMem3 gEntryMem
+  have h1 : UnchangedOutside mem (writeBytes mem fr.alloc (natToBytes 0 8))
+      (stageGateMemWrites bs fr) :=
+    (UnchangedOutside.refl' mem _).write_le (a := fr.alloc) (w := 8)
+      ⟨(fr.alloc, 8), by simp [stageGateMemWrites], le_rfl, by omega⟩
+      (by rw [natToBytes_length])
+  have h2 : UnchangedOutside mem
+      (writeBytes (writeBytes mem fr.alloc (natToBytes 0 8)) fr.out
+        (List.replicate 48 0)) (stageGateMemWrites bs fr) :=
+    h1.write_le (a := fr.out) (w := 48)
+      ⟨(fr.out, 48), by simp [stageGateMemWrites], le_rfl, by omega⟩ (by simp)
+  have h3 : UnchangedOutside mem
+      (writeBytes (writeBytes (writeBytes mem fr.alloc (natToBytes 0 8)) fr.out
+        (List.replicate 48 0)) fr.arena.window (List.replicate 3 0))
+      (stageGateMemWrites bs fr) :=
+    h2.write_le (a := fr.arena.window) (w := 3)
+      ⟨(fr.base, arenaBytes bs), by simp [stageGateMemWrites], hwb, hwe⟩ (by simp)
+  have h4 : UnchangedOutside mem
+      (writeBytes (writeBytes (writeBytes (writeBytes mem fr.alloc (natToBytes 0 8))
+        fr.out (List.replicate 48 0)) fr.arena.window (List.replicate 3 0))
+        (fr.arena.win + bs.length) (List.replicate 128 0))
+      (stageGateMemWrites bs fr) :=
+    h3.write_le (a := fr.arena.win + bs.length) (w := 128)
+      ⟨(fr.base, arenaBytes bs), by simp [stageGateMemWrites], by omega, hwp⟩
+      (by simp)
+  have h5 : UnchangedOutside mem
+      (writeBytes (writeBytes (writeBytes (writeBytes (writeBytes mem fr.alloc
+        (natToBytes 0 8)) fr.out (List.replicate 48 0)) fr.arena.window
+        (List.replicate 3 0)) (fr.arena.win + bs.length) (List.replicate 128 0))
+        fr.arena.win bs) (stageGateMemWrites bs fr) :=
+    h4.write_le (a := fr.arena.win) (w := bs.length)
+      ⟨(fr.base, arenaBytes bs), by simp [stageGateMemWrites], by omega,
+        by omega⟩ le_rfl
+  have h6 : UnchangedOutside mem
+      (writeBytes (writeBytes (writeBytes (writeBytes (writeBytes (writeBytes mem
+        fr.alloc (natToBytes 0 8)) fr.out (List.replicate 48 0)) fr.arena.window
+        (List.replicate 3 0)) (fr.arena.win + bs.length) (List.replicate 128 0))
+        fr.arena.win bs) fr.xcarry (List.replicate 16 0))
+      (stageGateMemWrites bs fr) :=
+    h5.write_le (a := fr.xcarry) (w := 16)
+      ⟨(fr.xcarry, 16), by simp [stageGateMemWrites], le_rfl, by omega⟩ (by simp)
+  have h7 : UnchangedOutside mem
+      (writeBytes (writeBytes (writeBytes (writeBytes (writeBytes (writeBytes (writeBytes
+        mem fr.alloc (natToBytes 0 8)) fr.out (List.replicate 48 0)) fr.arena.window
+        (List.replicate 3 0)) (fr.arena.win + bs.length) (List.replicate 128 0))
+        fr.arena.win bs) fr.xcarry (List.replicate 16 0)) fr.carry
+        (List.replicate 24 0))
+      (stageGateMemWrites bs fr) :=
+    h6.write_le (a := fr.carry) (w := 24)
+      ⟨(fr.carry, 24), by simp [stageGateMemWrites], le_rfl, by omega⟩ (by simp)
+  exact h7
+
 private theorem g_win_padded {l : Limits} (bs : List UInt8) (fr : StageFrame l bs)
     (mem : Mem) (hpre : StagePre fr mem)
     (hsep : StageLoopSeparated bs fr.arena fr.carry fr.xcarry fr.entw fr.xcount fr.masks)
@@ -3060,6 +3156,7 @@ private theorem g_gate_armA {l : Limits} (bs : List UInt8) (fr : StageFrame l bs
       lookupName envg "%69" = some (.ptr fr.arena.window) ∧
       readBytes memg (fr.arena.win - 3) (3 + 64 * blocksOf bs.length)
         = some (LeanLLVM.Refinement.JsonUtf8IR.utf8Window bs bs.length (blocksOf bs.length)) ∧
+      UnchangedOutside mem memg (stageGateMemWrites bs fr) ∧
       ∃ (p : Path (stageCalls fr.base fr.arena.win) tapeStagingFunction (fun _ => True)
           (EntryState tapeStagingFunction fr.args mem fr.alloc)
           { env := envg, mem := memg, next := fr.alloc + 296, pc := "80", pre := some "73" }),
@@ -3147,7 +3244,7 @@ private theorem g_gate_armA {l : Limits} (bs : List UInt8) (fr : StageFrame l bs
     rw [step_stateAt (s := ⟨gCells56 bs fr ++ (gCells41 bs fr ++ gXA bs fr),
       gMem56 bs fr (gEntryMem fr mem), fr.alloc + 296, "73", some "56"⟩) h, gJump_eq]
     simp only [gJump, gJ, gEntryOut, gE0, gEnvAt, gGateMem]
-  refine ⟨gGateMem bs fr mem, gEnvAt bs fr (gXA bs fr), ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_⟩
+  refine ⟨gGateMem bs fr mem, gEnvAt bs fr (gXA bs fr), ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_⟩
   · refine g_gate_head bs fr mem (gEnvAt bs fr (gXA bs fr)) hn hpos hpre hsep hbase0 hbase
       ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     · show lookupName (gEnvAt bs fr (gXA bs fr)) "%79" = _
@@ -3229,6 +3326,7 @@ private theorem g_gate_armA {l : Limits} (bs : List UInt8) (fr : StageFrame l bs
     rw [lookupName_cons_self]
   · exact g_env69 bs fr _ hbase hn
   · exact g_window_prefix bs fr mem hpre hsep hn hbase
+  · exact gGateMem_frame bs fr mem
   · refine ⟨Path.step trivial hE (Path.step trivial h27 (Path.step trivial h41
       (Path.step trivial h56 (Path.step trivial h73 (Path.nil _))))), ?_⟩
     simp [Path.length, stageGateBudget]
@@ -3246,6 +3344,7 @@ private theorem g_gate_armB {l : Limits} (bs : List UInt8) (fr : StageFrame l bs
       lookupName envg "%69" = some (.ptr fr.arena.window) ∧
       readBytes memg (fr.arena.win - 3) (3 + 64 * blocksOf bs.length)
         = some (LeanLLVM.Refinement.JsonUtf8IR.utf8Window bs bs.length (blocksOf bs.length)) ∧
+      UnchangedOutside mem memg (stageGateMemWrites bs fr) ∧
       ∃ (p : Path (stageCalls fr.base fr.arena.win) tapeStagingFunction (fun _ => True)
           (EntryState tapeStagingFunction fr.args mem fr.alloc)
           { env := envg, mem := memg, next := fr.alloc + 296, pc := "80", pre := some "73" }),
@@ -3343,7 +3442,7 @@ private theorem g_gate_armB {l : Limits} (bs : List UInt8) (fr : StageFrame l bs
     rw [step_stateAt (s := ⟨gCells56 bs fr ++ (gCells41 bs fr ++ gXB bs fr),
       gMem56 bs fr (gEntryMem fr mem), fr.alloc + 296, "73", some "56"⟩) h, gJump_eq]
     simp only [gJump, gJ, gEntryOut, gE0, gEnvAt, gGateMem]
-  refine ⟨gGateMem bs fr mem, gEnvAt bs fr (gXB bs fr), ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_⟩
+  refine ⟨gGateMem bs fr mem, gEnvAt bs fr (gXB bs fr), ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_⟩
   · refine g_gate_head bs fr mem (gEnvAt bs fr (gXB bs fr)) hn hpos hpre hsep hbase0 hbase
       ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     · show lookupName (gEnvAt bs fr (gXB bs fr)) "%79" = _
@@ -3425,6 +3524,7 @@ private theorem g_gate_armB {l : Limits} (bs : List UInt8) (fr : StageFrame l bs
     rw [lookupName_cons_self]
   · exact g_env69 bs fr _ hbase hn
   · exact g_window_prefix bs fr mem hpre hsep hn hbase
+  · exact gGateMem_frame bs fr mem
   · refine ⟨Path.step trivial hE (Path.step trivial h27 (Path.step trivial h29
       (Path.step trivial h41 (Path.step trivial h56 (Path.step trivial h73 (Path.nil _)))))), ?_⟩
     simp [Path.length, stageGateBudget]
@@ -3443,6 +3543,7 @@ private theorem g_gate_armC {l : Limits} (bs : List UInt8) (fr : StageFrame l bs
       lookupName envg "%69" = some (.ptr fr.arena.window) ∧
       readBytes memg (fr.arena.win - 3) (3 + 64 * blocksOf bs.length)
         = some (LeanLLVM.Refinement.JsonUtf8IR.utf8Window bs bs.length (blocksOf bs.length)) ∧
+      UnchangedOutside mem memg (stageGateMemWrites bs fr) ∧
       ∃ (p : Path (stageCalls fr.base fr.arena.win) tapeStagingFunction (fun _ => True)
           (EntryState tapeStagingFunction fr.args mem fr.alloc)
           { env := envg, mem := memg, next := fr.alloc + 296, pc := "80", pre := some "73" }),
@@ -3527,7 +3628,7 @@ private theorem g_gate_armC {l : Limits} (bs : List UInt8) (fr : StageFrame l bs
     rw [step_stateAt (s := ⟨gCells56 bs fr ++ (gCells41 bs fr ++ gXC bs fr),
       gMem56 bs fr (gEntryMem fr mem), fr.alloc + 296, "73", some "56"⟩) h, gJump_eq]
     simp only [gJump, gJ, gEntryOut, gE0, gEnvAt, gGateMem]
-  refine ⟨gGateMem bs fr mem, gEnvAt bs fr (gXC bs fr), ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_⟩
+  refine ⟨gGateMem bs fr mem, gEnvAt bs fr (gXC bs fr), ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_⟩
   · refine g_gate_head bs fr mem (gEnvAt bs fr (gXC bs fr)) hn hpos hpre hsep hbase0 hbase
       ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     · show lookupName (gEnvAt bs fr (gXC bs fr)) "%79" = _
@@ -3609,6 +3710,7 @@ private theorem g_gate_armC {l : Limits} (bs : List UInt8) (fr : StageFrame l bs
     rw [lookupName_cons_self]
   · exact g_env69 bs fr _ hbase hn
   · exact g_window_prefix bs fr mem hpre hsep hn hbase
+  · exact gGateMem_frame bs fr mem
   · refine ⟨Path.step trivial hE (Path.step trivial h27 (Path.step trivial h29
       (Path.step trivial h32 (Path.step trivial h41 (Path.step trivial h56
         (Path.step trivial h73 (Path.nil _))))))), ?_⟩
@@ -3629,6 +3731,7 @@ private theorem g_gate_armD {l : Limits} (bs : List UInt8) (fr : StageFrame l bs
       lookupName envg "%69" = some (.ptr fr.arena.window) ∧
       readBytes memg (fr.arena.win - 3) (3 + 64 * blocksOf bs.length)
         = some (LeanLLVM.Refinement.JsonUtf8IR.utf8Window bs bs.length (blocksOf bs.length)) ∧
+      UnchangedOutside mem memg (stageGateMemWrites bs fr) ∧
       ∃ (p : Path (stageCalls fr.base fr.arena.win) tapeStagingFunction (fun _ => True)
           (EntryState tapeStagingFunction fr.args mem fr.alloc)
           { env := envg, mem := memg, next := fr.alloc + 296, pc := "80", pre := some "73" }),
@@ -3700,7 +3803,7 @@ private theorem g_gate_armD {l : Limits} (bs : List UInt8) (fr : StageFrame l bs
     rw [step_stateAt (s := ⟨gCells56 bs fr ++ (gCells41 bs fr ++ gXD bs fr),
       gMem56 bs fr (gEntryMem fr mem), fr.alloc + 296, "73", some "56"⟩) h, gJump_eq]
     simp only [gJump, gJ, gEntryOut, gE0, gEnvAt, gGateMem]
-  refine ⟨gGateMem bs fr mem, gEnvAt bs fr (gXD bs fr), ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_⟩
+  refine ⟨gGateMem bs fr mem, gEnvAt bs fr (gXD bs fr), ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_⟩
   · refine g_gate_head bs fr mem (gEnvAt bs fr (gXD bs fr)) hn hpos hpre hsep hbase0 hbase
       ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     · show lookupName (gEnvAt bs fr (gXD bs fr)) "%79" = _
@@ -3782,6 +3885,7 @@ private theorem g_gate_armD {l : Limits} (bs : List UInt8) (fr : StageFrame l bs
     rw [lookupName_cons_self]
   · exact g_env69 bs fr _ hbase hn
   · exact g_window_prefix bs fr mem hpre hsep hn hbase
+  · exact gGateMem_frame bs fr mem
   · refine ⟨Path.step trivial hE (Path.step trivial h27 (Path.step trivial h29
       (Path.step trivial h32 (Path.step trivial h36 (Path.step trivial h41
         (Path.step trivial h56 (Path.step trivial h73 (Path.nil _)))))))), ?_⟩
@@ -3807,6 +3911,7 @@ private theorem stageGate_run_head_full {l : Limits} (bs : List UInt8) {base : N
       lookupName envg "%69" = some (.ptr fr.arena.window) ∧
       readBytes memg (fr.arena.win - 3) (3 + 64 * blocksOf bs.length)
         = some (LeanLLVM.Refinement.JsonUtf8IR.utf8Window bs bs.length (blocksOf bs.length)) ∧
+      UnchangedOutside mem memg (stageGateMemWrites bs fr) ∧
       ∃ (p : Path (stageCalls fr.base fr.arena.win) tapeStagingFunction (fun _ => True)
           (EntryState tapeStagingFunction fr.args mem fr.alloc)
           { env := envg, mem := memg, next := fr.alloc + 296, pc := "80", pre := some "73" }),
@@ -3916,7 +4021,7 @@ theorem stageGate_run_head {l : Limits} (bs : List UInt8) {base : Nat}
           (EntryState tapeStagingFunction fr.args mem fr.alloc)
           { env := envg, mem := memg, next := fr.alloc + 296, pc := "80", pre := some "73" }),
         p.length ≤ stageGateBudget := by
-  obtain ⟨memg, envg, hhead, -, -, p, hp⟩ :=
+  obtain ⟨memg, envg, hhead, -, -, -, p, hp⟩ :=
     stageGate_run_head_full (base := fr.base) bs fr mem hpre hn hpos hmax hmaxlt hnotBom
       hbase0 halloc hbase
   exact ⟨memg, envg, hhead, p, hp⟩
@@ -3938,6 +4043,32 @@ theorem stageGate_run_head_window {l : Limits} (bs : List UInt8) {base : Nat}
       lookupName envg "%69" = some (.ptr fr.arena.window) ∧
       readBytes memg (fr.arena.win - 3) (3 + 64 * blocksOf bs.length)
         = some (LeanLLVM.Refinement.JsonUtf8IR.utf8Window bs bs.length (blocksOf bs.length)) ∧
+      ∃ (p : Path (stageCalls fr.base fr.arena.win) tapeStagingFunction (fun _ => True)
+          (EntryState tapeStagingFunction fr.args mem fr.alloc)
+          { env := envg, mem := memg, next := fr.alloc + 296, pc := "80", pre := some "73" }),
+        p.length ≤ stageGateBudget := by
+  obtain ⟨memg, envg, hhead, h69, hwin, -, p, hp⟩ :=
+    stageGate_run_head_full (base := fr.base) bs fr mem hpre hn hpos hmax hmaxlt hnotBom
+      hbase0 halloc hbase
+  exact ⟨memg, envg, hhead, h69, hwin, p, hp⟩
+
+/-- **The gate's head row with its memory frame.**  The gate's run leaves every
+byte outside `stageGateMemWrites` as it was, and reaches the loop head with the
+`win-3` window and `%69` bound. -/
+theorem stageGate_run_head_frame {l : Limits} (bs : List UInt8) {base : Nat}
+    (fr : StageFrame l bs) (mem : Mem) (hpre : StagePre fr mem)
+    (hn : bs.length ≤ 2 ^ 30 - 1) (hpos : 0 < bs.length)
+    (hmax : bs.length ≤ l.maxInput) (hmaxlt : l.maxInput < 2 ^ 64)
+    (hnotBom : ¬ (bs.length ≥ 3 ∧ bs[0]? = some 0xEF ∧ bs[1]? = some 0xBB ∧
+      bs[2]? = some 0xBF))
+    (hbase0 : 0 < fr.base) (halloc : fr.alloc + 296 < 2 ^ 64)
+    (hbase : fr.base + arenaBytes bs < 2 ^ 64) :
+    ∃ (memg : Mem) (envg : Env),
+      StageGateHead bs fr memg envg ∧
+      lookupName envg "%69" = some (.ptr fr.arena.window) ∧
+      readBytes memg (fr.arena.win - 3) (3 + 64 * blocksOf bs.length)
+        = some (LeanLLVM.Refinement.JsonUtf8IR.utf8Window bs bs.length (blocksOf bs.length)) ∧
+      UnchangedOutside mem memg (stageGateMemWrites bs fr) ∧
       ∃ (p : Path (stageCalls fr.base fr.arena.win) tapeStagingFunction (fun _ => True)
           (EntryState tapeStagingFunction fr.args mem fr.alloc)
           { env := envg, mem := memg, next := fr.alloc + 296, pc := "80", pre := some "73" }),
