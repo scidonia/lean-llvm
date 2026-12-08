@@ -16,10 +16,10 @@ quote accumulator decides the edge:
 Block `202`'s own seven instructions are then executed: the phi selects the
 entering edge, the store writes `%203` at `fr.tw + 64`, the sink record is
 copied and its first field replaced with `%10`, and the fourteen walk argument
-cells are bound.  Two of those cells are re-exposed individually at `st'`:
-`%170`, the entry-position argument block `168` carries, and `%205`, the escape
-count the prefix loads.  The row stops at the walk call; the walk's contract and
-the post-walk status packing are above it.
+cells are bound.  `%170`, the entry-position argument block `168` carries, and
+`%205`, the escape count the prefix loads, are re-exposed individually at `st'`
+(`%205` is not one of the fourteen cells).  The row stops at the walk call; the
+walk's contract and the post-walk status packing are above it.
 
 **The sink inputs.**  The fixture's `@__const.leanllvm_json_tape.sink` global is
 not bound by `EntryState` and its initializer is dropped by the parser, so the
