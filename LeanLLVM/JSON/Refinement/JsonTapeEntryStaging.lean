@@ -48,6 +48,7 @@ import LeanLLVM.JSON.Refinement.JsonTapeAbiIR
 import LeanLLVM.JSON.Refinement.JsonTapeStagingIR
 import LeanLLVM.JSON.Refinement.JsonUtf8Steps
 import LeanLLVM.JSON.Refinement.JsonTapePolicyDispatch
+import LeanLLVM.JSON.Refinement.JsonTapeStaging.WalkSupply
 
 namespace LeanLLVM.Refinement
 
@@ -79,25 +80,6 @@ def fastStageFrame (l : Limits) (bs : List UInt8) (inPtr recv out base alloc : N
   { data := inPtr + 24, recv := recv, cap := bs.length, out := out,
     base := base, alloc := alloc, arena := arena }
 
-/-- What the staging run hands the walk: the staged streams, the escape count,
-and the twelve argument cells the call site leaves in the caller's environment. -/
-structure WalkEntrySupply (l : Limits) (bs : List UInt8) (fr : StageFrame l bs)
-    (st : State) : Prop where
-  staged : WalkStaged fr st.mem
-  count : readBytes st.mem fr.xcount 8 = some (wordBytes 8 (kEscapePositions bs).length)
-  data0 : lookupName st.env "%0" = some (.ptr fr.data)
-  win : lookupName st.env "%70" = some (.ptr fr.arena.win)
-  n : lookupName st.env "%1" = some (.int 64 (BitVec.ofNat 64 bs.length))
-  ep : lookupName st.env "%60" = some (.ptr fr.arena.ep)
-  epLen : lookupName st.env "%111" =
-    some (.int 64 (BitVec.ofNat 64 (kEntryPositions bs).length))
-  xp : lookupName st.env "%64" = some (.ptr fr.arena.xp)
-  scratch : lookupName st.env "%67" = some (.ptr fr.arena.scratch)
-  scratchBytes : lookupName st.env "%47" =
-    some (.int 64 (BitVec.ofNat 64 (bs.length + 64)))
-  slot80 : lookupName st.env "%11" = some (.ptr (fr.alloc + 80))
-  slot216 : lookupName st.env "%17" = some (.ptr (fr.alloc + 216))
-  slot104 : lookupName st.env "%12" = some (.ptr (fr.alloc + 104))
 
 theorem entryStaging_wrapper_step (calls : Calls)
     (v0 v1 v2 v3 : Value) (g : Nat) (mem : Mem) (a0 p : Nat) (mem' : Mem) (nxt : Nat)

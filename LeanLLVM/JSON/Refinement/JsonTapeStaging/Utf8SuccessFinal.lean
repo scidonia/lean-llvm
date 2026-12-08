@@ -44,6 +44,8 @@ import LeanLLVM.JSON.Refinement.JsonTapeStaging.CallsBridge
 import LeanLLVM.JSON.Refinement.JsonTapeStaging.Utf8Post
 import LeanLLVM.JSON.Refinement.JsonTapeStaging.Utf8TailB
 import LeanLLVM.JSON.Refinement.JsonTapeStaging.Utf8Success
+import LeanLLVM.JSON.Refinement.JsonTapeStaging.Dispatch
+import LeanLLVM.JSON.Refinement.JsonTapeStaging.GateRun
 import LeanLLVM.JSON.Refinement.JsonTapeValueResumeUniversal
 import LeanLLVM.JSON.Refinement.PipelineBodyFacts
 
@@ -149,8 +151,9 @@ tail, the prefilter and the walk call can visit. -/
 
 /-- The register cells the post-loop rows read at the loop exit. -/
 def carriedNames : List String :=
-  ["%0", "%1", "%2", "%3", "%4", "%5", "%6", "%10", "%11", "%13", "%14",
-   "%15", "%69", "%70", "%88", "%111"]
+  ["%0", "%1", "%2", "%3", "%4", "%5", "%6", "%9", "%10", "%11", "%12",
+   "%13", "%14", "%15", "%17", "%47", "%60", "%64", "%67", "%69", "%70",
+   "%88", "%111"]
 
 /-- A block defines none of `carriedNames`. -/
 def CellFree (b : Block) : Bool :=
@@ -381,6 +384,242 @@ theorem stageCallsUtf8_memset24 (arena win a next : Nat) (m : Mem) :
   simp [stageCallsUtf8, utf8Symbol, stageCalls, h24, h0]
 
 
+/-! ### C4x helpers
+
+The endpoint facts the walk-call row reads: the walk cells at block 202's entry,
+the document and sink reads at block 168's memory, the staged streams under the
+writer block, and the quote-edge correlation.  The arena bounds are the loop
+lane's arithmetic, restated here because this module cannot import the loop
+row (which imports this one). -/
+
+/-- The loop's write regions, as `stageLoopWrites` spells them. -/
+def loopWriteList {l : Limits} {bs : List UInt8} (fr : StageFrame l bs) :
+    List (Nat × Nat) :=
+  [(fr.arena.ep, 4 * fr.arena.epWords), (fr.arena.xp, 4 * fr.arena.xpWords),
+   (fr.entw, 8), (fr.xcarry, 16), (fr.xcount, 8), (fr.carry, 24), (fr.masks, 48)]
+
+theorem escapePositionsFrom_length_le' {bs : List UInt8} {st : ClassState} :
+    (escapePositionsFrom bs st).length ≤ bs.length := by
+  unfold escapePositionsFrom
+  simpa using (List.length_filter_le _ (List.range bs.length))
+
+theorem escapeGo_length_le (bs : List UInt8) (f i : Nat) :
+    (kEscapeGo bs f i).length ≤ 64 * f := by
+  induction f generalizing i with
+  | zero => simp [kEscapeGo]
+  | succ f ih =>
+      simp only [kEscapeGo, kEscapeBlock, List.length_append, List.length_map]
+      have hb := escapePositionsFrom_length_le' (bs := kBlock bs i) (st := kCarry bs i)
+      rw [kBlock_length] at hb
+      have := ih (i + 1)
+      omega
+
+theorem c4x_positionsOf_length_le (m : BitVec 64) (base : Nat) :
+    (positionsOf m base).length ≤ 64 := by
+  unfold positionsOf BitLanes.setLanes
+  have h := List.length_filter_le (fun i => m.getLsbD i) (List.range 64)
+  simpa using h
+
+theorem flatten_map_length_le (l : List Nat) (f : Nat → List Nat)
+    (hf : ∀ i, (f i).length ≤ 64) :
+    (l.map f).flatten.length ≤ 64 * l.length := by
+  induction l with
+  | nil => simp
+  | cons i rest ih =>
+      simp only [List.map_cons, List.flatten_cons, List.length_append, List.length_map,
+        List.length_cons]
+      have h := hf i
+      omega
+
+theorem kEntryPositions_length_le (bs : List UInt8) :
+    (kEntryPositions bs).length ≤ 64 * blocksOf bs.length := by
+  unfold kEntryPositions
+  rw [kEntryWords_length]
+  simpa [List.length_range] using
+    flatten_map_length_le (List.range (blocksOf bs.length))
+      (fun i => positionsOf ((kEntryWords bs).getD i 0) (64 * i))
+      (fun i => c4x_positionsOf_length_le _ _)
+
+/-! #### The arena's pieces inside its own extent -/
+
+private theorem c_align16_le (a : Nat) : align16 a ≤ a := by
+  unfold align16
+  simpa [Nat.mul_comm] using Nat.div_mul_le_self a 16
+
+private theorem c_align16_gt (a : Nat) : a < align16 a + 16 := by
+  unfold align16
+  have hq := Nat.div_add_mod a 16
+  have hr := Nat.mod_lt a (by decide : 0 < 16)
+  omega
+
+private theorem c_align16_add (a m : Nat) : align16 (a + 16 * m) = align16 a + 16 * m := by
+  unfold align16
+  rw [show a + 16 * m = 16 * m + a by omega]
+  rw [Nat.mul_add_div (by decide : 0 < 16) m a]
+  omega
+
+private theorem c_four_epWords {bs : List UInt8} {base : Nat} (_ar : StageArena bs base) :
+    4 * epWordsOf bs = 16 * (16 * blocksOf bs.length + 2) := by
+  have h : epWordsOf bs = 64 * blocksOf bs.length + 8 := rfl
+  rw [h]
+  omega
+
+private theorem c_xp_eq {bs : List UInt8} {base : Nat} (ar : StageArena bs base) :
+    ar.xp = ar.ep + 4 * ar.epWords := by
+  have h4 : 4 * epWordsOf bs = 16 * (16 * blocksOf bs.length + 2) := c_four_epWords ar
+  have h16 : 4 * ar.epWords = 16 * (16 * blocksOf bs.length + 2) := by
+    have h : ar.epWords = 64 * blocksOf bs.length + 8 := rfl
+    rw [h]
+    omega
+  calc ar.xp = align16 (base + 15 + 4 * epWordsOf bs) := ar.hXp
+    _ = align16 (base + 15) + 16 * (16 * blocksOf bs.length + 2) := by
+      rw [h4, c_align16_add]
+    _ = ar.ep + 4 * ar.epWords := by rw [ar.hEp, h16]
+
+private theorem c_ep_bounds {bs : List UInt8} {base : Nat} (ar : StageArena bs base) :
+    base ≤ ar.ep ∧ ar.ep ≤ base + 15 := by
+  have h1 : align16 (base + 15) ≤ base + 15 := c_align16_le _
+  have h2 : base + 15 < align16 (base + 15) + 16 := c_align16_gt _
+  rw [ar.hEp]
+  omega
+
+private theorem c_win_end {bs : List UInt8} {base : Nat} (ar : StageArena bs base) :
+    ar.win + 64 * blocksOf bs.length ≤ base + arenaBytes bs := by
+  have hxp := c_xp_eq ar
+  have hep := (c_ep_bounds ar).2
+  have hEW : 4 * ar.epWords = 256 * blocksOf bs.length + 32 := by
+    have h : ar.epWords = 64 * blocksOf bs.length + 8 := rfl
+    rw [h]
+    omega
+  have hXW : 4 * xpWordsOf bs = 256 * blocksOf bs.length + 288 := by
+    unfold xpWordsOf
+    omega
+  have hSB : scratchBytesOf bs = bs.length + 64 := by
+    unfold scratchBytesOf
+    omega
+  have hAr : arenaBytes bs = 512 * blocksOf bs.length + 2 * bs.length + 547 := by
+    unfold arenaBytes
+    omega
+  have hsc := ar.hScratch
+  have hwi := ar.hWindow
+  have hwn := ar.hWin
+  have hlt := blocksOf_lt bs.length
+  omega
+
+private theorem c_ep_hi {bs : List UInt8} {base : Nat} (ar : StageArena bs base) :
+    ar.ep + 4 * ar.epWords ≤ base + arenaBytes bs := by
+  have h1 := c_xp_eq ar
+  have h2 := ar.hScratch
+  have h3 := ar.hWindow
+  have h4 := ar.hWin
+  have h5 := c_win_end ar
+  omega
+
+private theorem c_xp_lo {bs : List UInt8} {base : Nat} (ar : StageArena bs base) :
+    base ≤ ar.xp := by
+  have h0 := (c_ep_bounds ar).1
+  have h1 := c_xp_eq ar
+  have h2 := ar.hScratch
+  have h3 := ar.hWindow
+  have h4 := ar.hWin
+  omega
+
+private theorem c_xp_hi {bs : List UInt8} {base : Nat} (ar : StageArena bs base) :
+    ar.xp + 4 * ar.xpWords ≤ base + arenaBytes bs := by
+  show ar.xp + 4 * xpWordsOf bs ≤ base + arenaBytes bs
+  have h2 := ar.hScratch
+  have h3 := ar.hWindow
+  have h4 := ar.hWin
+  have h5 := c_win_end ar
+  omega
+
+/-- A region inside the slot block, apart from the whole slot block, is apart
+from the region. -/
+theorem apart_slot {a k X w len : Nat} (h : RegionsApart a k X 296)
+    (hw0 : X ≤ w) (hw1 : w + len ≤ X + 296) : RegionsApart a k w len := by
+  rcases h with h | h
+  · left; omega
+  · right; omega
+
+/-- A sub-region of an apart region is apart. -/
+theorem apart_sub {a E a' k b m : Nat} (h : RegionsApart a E b m)
+    (h0 : a ≤ a') (h1 : a' + k ≤ a + E) : RegionsApart a' k b m := by
+  rcases h with h | h
+  · left; omega
+  · right; omega
+
+/-- The entry stream is apart from the slot block. -/
+theorem epApartAlloc {bs : List UInt8} {base : Nat} (ar : StageArena bs base) {X : Nat}
+    (hAbase : RegionsApart X 296 base (arenaBytes bs)) :
+    RegionsApart ar.ep (4 * ar.epWords) X 296 := by
+  have hep0 := (c_ep_bounds ar).1
+  have hephi := c_ep_hi ar
+  rcases hAbase with h | h
+  · right; omega
+  · left; omega
+
+/-- The escape stream is apart from the slot block. -/
+theorem xpApartAlloc {bs : List UInt8} {base : Nat} (ar : StageArena bs base) {X : Nat}
+    (hAbase : RegionsApart X 296 base (arenaBytes bs)) :
+    RegionsApart ar.xp (4 * ar.xpWords) X 296 := by
+  have hxp0 := c_xp_lo ar
+  have hxphi := c_xp_hi ar
+  rcases hAbase with h | h
+  · right; omega
+  · left; omega
+
+/-- A read framed past block 168's three writes. -/
+theorem block168Mem_readEq {l : Limits} {bs : List UInt8} (fr : StageFrame l bs)
+    (mem : Mem) {a k : Nat}
+    (h1 : RegionsApart a k (fr.alloc + 80) 24)
+    (h2 : RegionsApart a k fr.tw 40)
+    (h3 : RegionsApart a k (fr.tw + 40) 24) :
+    readBytes (block168Mem mem fr) a k = readBytes mem a k := by
+  unfold block168Mem block168MemPre
+  rw [JsonEntrySteps.readBytes_writeBytes_frame _ _ (fr.tw + 40) a k
+        (by rcases h3 with h | h
+            · left; simpa using h
+            · right; simpa using h),
+      JsonEntrySteps.readBytes_writeBytes_frame _ _ fr.tw a k
+        (by rcases h2 with h | h
+            · left; simpa using h
+            · right; simpa [writerFields_length] using h),
+      JsonEntrySteps.readBytes_writeBytes_frame _ _ (fr.alloc + 80) a k
+        (by rcases h1 with h | h
+            · left; simpa using h
+            · right; simpa [limitBytes_length] using h)]
+
+theorem block168Mem_read {l : Limits} {bs : List UInt8} (fr : StageFrame l bs)
+    (mem : Mem) {a k : Nat} {v : List UInt8}
+    (h : readBytes mem a k = some v)
+    (h1 : RegionsApart a k (fr.alloc + 80) 24)
+    (h2 : RegionsApart a k fr.tw 40)
+    (h3 : RegionsApart a k (fr.tw + 40) 24) :
+    readBytes (block168Mem mem fr) a k = some v := by
+  rw [block168Mem_readEq fr mem h1 h2 h3]; exact h
+
+/-- The walk cells minus `%170`, which block 168 defines. -/
+def walkCellList : List String :=
+  ["%10", "%9", "%0", "%70", "%1", "%60", "%111", "%64", "%67", "%47",
+   "%11", "%17", "%12"]
+
+theorem p168_cellfree_all :
+    walkCellList.all (fun n =>
+      p168.instrs.all (fun i => decide (i.dst? ≠ some n))) = true := by
+  decide
+
+theorem p168_cellfree {n : String} (hn : n ∈ walkCellList) :
+    ∀ i ∈ p168.instrs, i.dst? ≠ some n := by
+  have h := List.all_eq_true.mp p168_cellfree_all n hn
+  exact fun i hi => of_decide_eq_true (List.all_eq_true.mp h i hi)
+
+theorem WalkCells.setPc {l : Limits} {bs : List UInt8} {fr : StageFrame l bs}
+    {s : State} (h : WalkCells fr s) (pc : String) (pre : Option String) :
+    WalkCells fr { s with pc := pc, pre := pre } := by
+  cases h with
+  | mk tw xc d0 win n ep epLen epArg xp sc sb s80 s216 s104 =>
+      exact ⟨tw, xc, d0, win, n, ep, epLen, epArg, xp, sc, sb, s80, s216, s104⟩
+
 /-! ### The composed success row -/
 
 /-- **The staging slice's UTF-8 success row.**  From the gate's frame, a staged
@@ -423,7 +662,22 @@ theorem staging_utf8_success_final (l : Limits) (bs : List UInt8) (s : Staged)
     (h11 : lookupName st120.env "%11" = some (.ptr (fr.alloc + 80)))
     (h13 : lookupName st120.env "%13" = some (.ptr fr.carry))
     (h14 : lookupName st120.env "%14" = some (.ptr fr.masks))
-    (h15 : lookupName st120.env "%15" = some (.ptr fr.xcarry)) :
+    (h15 : lookupName st120.env "%15" = some (.ptr fr.xcarry))
+    (h9 : lookupName st120.env "%9" = some (.ptr fr.xcount))
+    (h60 : lookupName st120.env "%60" = some (.ptr fr.arena.ep))
+    (h64 : lookupName st120.env "%64" = some (.ptr fr.arena.xp))
+    (h12 : lookupName st120.env "%12" = some (.ptr (fr.alloc + 104)))
+    (h17 : lookupName st120.env "%17" = some (.ptr (fr.alloc + 216)))
+    (h47 : lookupName st120.env "%47" =
+      some (.int 64 (BitVec.ofNat 64 (bs.length + 64))))
+    (h67 : lookupName st120.env "%67" = some (.ptr fr.arena.scratch))
+    (hframe120 : UnchangedOutside mem st120.mem
+      (stageGateMemWrites bs fr ++ loopWriteList fr))
+    {tail : List UInt8} (htail : tail.length = 72)
+    {g : Nat} (hsink0 : readBytes mem g 80 = some (sinkSource tail))
+    (hgout : RegionsApart g 80 fr.out 48)
+    (hgbase : RegionsApart g 80 fr.base (arenaBytes bs))
+    (hgalloc : RegionsApart g 80 fr.alloc 296) :
     ∃ (st168 st : State)
       (p : Path (stageCallsUtf8 fr.base fr.arena.win) tapeStagingFunction (fun _ => True)
         (EntryState tapeStagingFunction fr.args mem fr.alloc) st),
@@ -437,7 +691,12 @@ theorem staging_utf8_success_final (l : Limits) (bs : List UInt8) (s : Staged)
         some (.int 64 (BitVec.ofNat 64 (kEntryPositions bs).length)) ∧
       st.mem = block168Mem st168.mem fr ∧
       readBytes st.mem fr.tw 64 = some (writerBytes fr) ∧
-      readBytes st.mem (fr.alloc + 80) 24 = some (limitBytes l) := by
+      readBytes st.mem (fr.alloc + 80) 24 = some (limitBytes l) ∧
+      WalkCells fr st ∧
+      readBytes st.mem fr.data bs.length = some bs ∧
+      (kQuotePrefix bs (blocksOf bs.length) = 0 ↔ st.pc = "202") ∧
+      StageStaged bs fr st.mem ∧
+      readBytes st.mem g 80 = some (sinkSource tail) := by
   -- the loop exit is destructed so the rows' literal start states are definitional
   cases st120 with
   | mk env120 mem120 next120 pc120 pre120 =>
@@ -445,6 +704,55 @@ theorem staging_utf8_success_final (l : Limits) (bs : List UInt8) (s : Staged)
   have hpre120' : pre120 = some "80" := hpre120
   subst pc120
   subst pre120
+  -- the pre's regions and the 120 reads they frame
+  obtain ⟨hdatamem, houtmem, hxcmem, hxcarrymem, hcarrymem, hdout, hdbase, hobase,
+    hadata, haout, habase, hbytes⟩ := hpre
+  have hep0 := (c_ep_bounds fr.arena).1
+  have hephi := c_ep_hi fr.arena
+  have hxp0 := c_xp_lo fr.arena
+  have hxphi := c_xp_hi fr.arena
+  have hslot_tw : fr.tw = fr.alloc + 8 := rfl
+  have hslot_xc : fr.xcount = fr.alloc := rfl
+  have hslot_carry : fr.carry = fr.alloc + 120 := rfl
+  have hslot_xcarry : fr.xcarry = fr.alloc + 192 := rfl
+  have hslot_entw : fr.entw = fr.alloc + 208 := rfl
+  have hslot_masks : fr.masks = fr.alloc + 144 := rfl
+  have houtData : ∀ x, fr.data ≤ x → x < fr.data + bs.length →
+      ∀ r ∈ stageGateMemWrites bs fr ++ loopWriteList fr,
+        ¬ (r.1 ≤ x ∧ x < r.1 + r.2) := by
+    rcases hdout with hd | hd <;> rcases hdbase with hb | hb <;>
+      rcases hadata with ha | ha
+    all_goals
+      intro x hx0 hx1 r hr
+      rintro ⟨hle, hlt⟩
+      simp only [stageGateMemWrites, loopWriteList, List.mem_append, List.mem_cons,
+        List.not_mem_nil, or_false] at hr
+      rcases hr with (rfl | rfl | rfl | rfl | rfl) |
+        (rfl | rfl | rfl | rfl | rfl | rfl | rfl)
+      all_goals simp only [Prod.fst, Prod.snd] at hle hlt; omega
+  have houtG : ∀ x, g ≤ x → x < g + 80 →
+      ∀ r ∈ stageGateMemWrites bs fr ++ loopWriteList fr,
+        ¬ (r.1 ≤ x ∧ x < r.1 + r.2) := by
+    rcases hgout with hd | hd <;> rcases hgbase with hb | hb <;>
+      rcases hgalloc with ha | ha
+    all_goals
+      intro x hx0 hx1 r hr
+      rintro ⟨hle, hlt⟩
+      simp only [stageGateMemWrites, loopWriteList, List.mem_append, List.mem_cons,
+        List.not_mem_nil, or_false] at hr
+      rcases hr with (rfl | rfl | rfl | rfl | rfl) |
+        (rfl | rfl | rfl | rfl | rfl | rfl | rfl)
+      all_goals simp only [Prod.fst, Prod.snd] at hle hlt; omega
+  have hdata120 : readBytes mem120 fr.data bs.length = some bs := by
+    rw [JsonEntrySteps.readBytes_congr_bytes (m' := mem120) (m := mem) (a := fr.data)
+      (n := bs.length) (fun j hj => hframe120 (fr.data + j)
+        (fun r hr => houtData (fr.data + j) (by omega) (by omega) r hr))]
+    exact hdatamem
+  have hsink120 : readBytes mem120 g 80 = some (sinkSource tail) := by
+    rw [JsonEntrySteps.readBytes_congr_bytes (m' := mem120) (m := mem) (a := g) (n := 80)
+      (fun j hj => hframe120 (g + j)
+        (fun r hr => houtG (g + j) (by omega) (by omega) r hr))]
+    exact hsink0
   -- the gate/loop path over the resolving environment
   let pT := pLoop.transferStageCalls
   have hlenT : pT.length = pLoop.length := Path.length_transferStageCalls pLoop
@@ -555,6 +863,31 @@ theorem staging_utf8_success_final (l : Limits) (bs : List UInt8) (s : Staged)
   have h15' : lookupName st168.env "%15" = some (.ptr fr.xcarry) :=
     (hlookTail "%15" (by simp [carriedNames])).trans
       ((hlook120 "%15" (by simp [carriedNames])).trans h15)
+  have h9' : lookupName st168.env "%9" = some (.ptr fr.xcount) :=
+    (hlookTail "%9" (by simp [carriedNames])).trans
+      ((hlook120 "%9" (by simp [carriedNames])).trans h9)
+  have h12' : lookupName st168.env "%12" = some (.ptr (fr.alloc + 104)) :=
+    (hlookTail "%12" (by simp [carriedNames])).trans
+      ((hlook120 "%12" (by simp [carriedNames])).trans h12)
+  have h17' : lookupName st168.env "%17" = some (.ptr (fr.alloc + 216)) :=
+    (hlookTail "%17" (by simp [carriedNames])).trans
+      ((hlook120 "%17" (by simp [carriedNames])).trans h17)
+  have h47' : lookupName st168.env "%47" =
+      some (.int 64 (BitVec.ofNat 64 (bs.length + 64))) :=
+    (hlookTail "%47" (by simp [carriedNames])).trans
+      ((hlook120 "%47" (by simp [carriedNames])).trans h47)
+  have h60' : lookupName st168.env "%60" = some (.ptr fr.arena.ep) :=
+    (hlookTail "%60" (by simp [carriedNames])).trans
+      ((hlook120 "%60" (by simp [carriedNames])).trans h60)
+  have h64' : lookupName st168.env "%64" = some (.ptr fr.arena.xp) :=
+    (hlookTail "%64" (by simp [carriedNames])).trans
+      ((hlook120 "%64" (by simp [carriedNames])).trans h64)
+  have h67' : lookupName st168.env "%67" = some (.ptr fr.arena.scratch) :=
+    (hlookTail "%67" (by simp [carriedNames])).trans
+      ((hlook120 "%67" (by simp [carriedNames])).trans h67)
+  have h70' : lookupName st168.env "%70" = some (.ptr fr.arena.win) :=
+    (hlookTail "%70" (by simp [carriedNames])).trans
+      ((hlook120 "%70" (by simp [carriedNames])).trans h70)
   have h111At : lookupName env124 "%111" =
       some (.int 64 (BitVec.ofNat 64 (kEntryPositions bs).length)) :=
     (hlook120 "%111" (by simp [carriedNames])).trans h111
@@ -565,6 +898,96 @@ theorem staging_utf8_success_final (l : Limits) (bs : List UInt8) (s : Staged)
   have h111' : lookupName st168.env "%111" =
       some (.int 64 (BitVec.ofNat 64 (kEntryPositions bs).length)) :=
     h111T.trans h111At
+  -- the endpoint reads at block 168's memory
+  have htw : fr.tw = fr.alloc + 8 := rfl
+  have h168mem : st168.mem = mem120 := hmem168.trans hmem124'
+  have hdata168 : readBytes st168.mem fr.data bs.length = some bs := by
+    rw [h168mem]; exact hdata120
+  have hsink168 : readBytes st168.mem g 80 = some (sinkSource tail) := by
+    rw [h168mem]; exact hsink120
+  have hstaged168 : StageStaged bs fr st168.mem := by
+    rw [h168mem]; exact hstaged
+  have hd1 : RegionsApart fr.data bs.length (fr.alloc + 80) 24 := by
+    rcases hadata with h | h
+    · right; omega
+    · left; omega
+  have hd2 : RegionsApart fr.data bs.length fr.tw 40 := by
+    rcases hadata with h | h
+    · right; omega
+    · left; omega
+  have hd3 : RegionsApart fr.data bs.length (fr.tw + 40) 24 := by
+    rcases hadata with h | h
+    · right; omega
+    · left; omega
+  have hg1 : RegionsApart g 80 (fr.alloc + 80) 24 := by
+    rcases hgalloc with h | h
+    · left; omega
+    · right; omega
+  have hg2 : RegionsApart g 80 fr.tw 40 := by
+    rcases hgalloc with h | h
+    · left; omega
+    · right; omega
+  have hg3 : RegionsApart g 80 (fr.tw + 40) 24 := by
+    rcases hgalloc with h | h
+    · left; omega
+    · right; omega
+  have hdataB : readBytes (block168Mem st168.mem fr) fr.data bs.length = some bs :=
+    block168Mem_read fr st168.mem hdata168 hd1 hd2 hd3
+  have hsinkB : readBytes (block168Mem st168.mem fr) g 80 = some (sinkSource tail) :=
+    block168Mem_read fr st168.mem hsink168 hg1 hg2 hg3
+  -- the staged streams and count under block 168's writes
+  have hepApart := epApartAlloc fr.arena habase
+  have hxpApart := xpApartAlloc fr.arena habase
+  have hlenE : (kEntryPositions bs).length ≤ fr.arena.epWords := by
+    have h := kEntryPositions_length_le bs
+    have hw : fr.arena.epWords = 64 * blocksOf bs.length + 8 := rfl
+    omega
+  have hlenX : (kEscapePositions bs).length ≤ fr.arena.xpWords := by
+    have h := escapeGo_length_le bs (blocksOf bs.length) 0
+    have hw : fr.arena.xpWords = 64 * blocksOf bs.length + 72 := rfl
+    show (kEscapePositions bs).length ≤ fr.arena.xpWords
+    unfold kEscapePositions
+    omega
+  have hepReadEq (j : Nat) (hj : j < (kEntryPositions bs).length) :
+      readBytes (block168Mem st168.mem fr) (fr.arena.ep + 4 * j) 4 =
+        readBytes st168.mem (fr.arena.ep + 4 * j) 4 := by
+    refine block168Mem_readEq fr st168.mem ?_ ?_ ?_
+    · exact apart_slot (apart_sub hepApart (by omega) (by omega))
+        (by omega) (by omega)
+    · exact apart_slot (apart_sub hepApart (by omega) (by omega))
+        (by omega) (by omega)
+    · exact apart_slot (apart_sub hepApart (by omega) (by omega))
+        (by omega) (by omega)
+  have hxpReadEq (j : Nat) (hj : j < (kEscapePositions bs).length) :
+      readBytes (block168Mem st168.mem fr) (fr.arena.xp + 4 * j) 4 =
+        readBytes st168.mem (fr.arena.xp + 4 * j) 4 := by
+    refine block168Mem_readEq fr st168.mem ?_ ?_ ?_
+    · exact apart_slot (apart_sub hxpApart (by omega) (by omega))
+        (by omega) (by omega)
+    · exact apart_slot (apart_sub hxpApart (by omega) (by omega))
+        (by omega) (by omega)
+    · exact apart_slot (apart_sub hxpApart (by omega) (by omega))
+        (by omega) (by omega)
+  have hepEq : readLanes32 (block168Mem st168.mem fr) fr.arena.ep
+        (kEntryPositions bs).length =
+      readLanes32 st168.mem fr.arena.ep (kEntryPositions bs).length :=
+    JsonEntrySteps.readLanes32_congr _ _ _ _ (fun j hj => hepReadEq j hj)
+  have hxpEq : readLanes32 (block168Mem st168.mem fr) fr.arena.xp
+        (kEscapePositions bs).length =
+      readLanes32 st168.mem fr.arena.xp (kEscapePositions bs).length :=
+    JsonEntrySteps.readLanes32_congr _ _ _ _ (fun j hj => hxpReadEq j hj)
+  have hxcEq : readBytes (block168Mem st168.mem fr) fr.xcount 8 =
+      readBytes st168.mem fr.xcount 8 := by
+    have hxc : fr.xcount = fr.alloc := rfl
+    refine block168Mem_readEq fr st168.mem ?_ ?_ ?_
+    · rw [hxc]; left; omega
+    · rw [hxc, htw]; left; omega
+    · rw [hxc, htw]; left; omega
+  have hstagedB : StageStaged bs fr (block168Mem st168.mem fr) := by
+    refine ⟨?_, ?_, ?_⟩
+    · rw [hepEq]; exact hstaged168.1
+    · rw [hxpEq]; exact hstaged168.2.1
+    · rw [hxcEq]; exact hstaged168.2.2
   -- block 168's control effect
   obtain ⟨stB, hcodeB, hpcB, h169B, h170B, hmemB, hterm, -, -⟩ :=
     block168_control (stageCallsUtf8 fr.base fr.arena.win) st168 hpc168' hpre168 h121'
@@ -576,6 +999,26 @@ theorem staging_utf8_success_final (l : Limits) (bs : List UInt8) (s : Staged)
            .int 1 (BitVec.ofInt 1 0)] (block168MemPre st168.mem fr) st168.next =
           some ⟨voidRet, block168Mem st168.mem fr, st168.next⟩
         exact stageCallsUtf8_memset24 _ _ _ _ _)
+  -- the walk cells at the writer block's state
+  have hcellsB : WalkCells fr stB := by
+    have hcf (n : String) (hn : n ∈ walkCellList) :
+        lookupName stB.env n = lookupName st168.env n :=
+      denoteCode_lookupName _ _ n (p168_cellfree hn) st168 stB hcodeB
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    · exact (hcf "%10" (by decide)).trans h10'
+    · exact (hcf "%9" (by decide)).trans h9'
+    · exact (hcf "%0" (by decide)).trans h0'
+    · exact (hcf "%70" (by decide)).trans h70'
+    · exact (hcf "%1" (by decide)).trans h1'
+    · exact (hcf "%60" (by decide)).trans h60'
+    · exact (hcf "%111" (by decide)).trans h111'
+    · exact h170B
+    · exact (hcf "%64" (by decide)).trans h64'
+    · exact (hcf "%67" (by decide)).trans h67'
+    · exact (hcf "%47" (by decide)).trans h47'
+    · exact (hcf "%11" (by decide)).trans h11'
+    · exact (hcf "%17" (by decide)).trans h17'
+    · exact (hcf "%12" (by decide)).trans h12'
   -- the terminator's branch
   have heval : evalOperand stB (.reg "%169") =
       some (.int 1 (if kQuotePrefix bs (blocksOf bs.length) = 0 then 1 else 0)) :=
@@ -588,6 +1031,16 @@ theorem staging_utf8_success_final (l : Limits) (bs : List UInt8) (s : Staged)
       (if kQuotePrefix bs (blocksOf bs.length) = 0 then 1 else 0) with hz | ho
   · -- `%169 = 0`: the prefilter
     let stF : State := { stB with pc := "180", pre := some stB.pc }
+    have hcellsF : WalkCells fr stF := hcellsB.setPc stF.pc stF.pre
+    have hqne : kQuotePrefix bs (blocksOf bs.length) ≠ 0 := by
+      intro hq0
+      rw [hq0] at hz
+      exact absurd hz (by decide)
+    have hquoteF : (kQuotePrefix bs (blocksOf bs.length) = 0 ↔ stF.pc = "202") := by
+      refine ⟨fun hq0 => absurd hq0 hqne, ?_⟩
+      intro hpc
+      exfalso
+      simpa [stF] using hpc
     have hstep : LeanLLVM.step (stageCallsUtf8 fr.base fr.arena.win) tapeStagingFunction
         st168 = .jump stF := by
       rw [step_of_block hfind168 hcodeB]
@@ -595,7 +1048,8 @@ theorem staging_utf8_success_final (l : Limits) (bs : List UInt8) (s : Staged)
       rw [show p168.term = .condbr (.reg "%169") "202" "180" from rfl,
         JsonEntrySteps.execTerm_condbr_false heval hz]
     refine ⟨st168, stF, Path.append post (Path.step trivial hstep (Path.nil _)),
-      ?_, hpc168', hpre168, Or.inl rfl, ?_, ?_, ?_, ?_, ?_, ?_⟩
+      ?_, hpc168', hpre168, Or.inl rfl, ?_, ?_, ?_, ?_, ?_, ?_,
+      ?_, ?_, ?_, ?_, ?_⟩
     · -- budget: the loop's bound, the accepted step, the tail and the writer
       rw [Path.length_append, Path.length_append, Path.length_append]
       simp only [Path.length, hlenT]
@@ -614,8 +1068,26 @@ theorem staging_utf8_success_final (l : Limits) (bs : List UInt8) (s : Staged)
     · show readBytes stF.mem (fr.alloc + 80) 24 = some (limitBytes l)
       rw [show stF.mem = block168Mem st168.mem fr from by simpa [stF] using hmemB]
       exact block168Mem_limits fr st168.mem
+    · exact hcellsF
+    · show readBytes stF.mem fr.data bs.length = some bs
+      rw [show stF.mem = block168Mem st168.mem fr from by simpa [stF] using hmemB]
+      exact hdataB
+    · exact hquoteF
+    · show StageStaged bs fr stF.mem
+      rw [show stF.mem = block168Mem st168.mem fr from by simpa [stF] using hmemB]
+      exact hstagedB
+    · show readBytes stF.mem g 80 = some (sinkSource tail)
+      rw [show stF.mem = block168Mem st168.mem fr from by simpa [stF] using hmemB]
+      exact hsinkB
   · -- `%169 = 1`: the walk call
     let stF : State := { stB with pc := "202", pre := some stB.pc }
+    have hcellsF : WalkCells fr stF := hcellsB.setPc stF.pc stF.pre
+    have hq0 : kQuotePrefix bs (blocksOf bs.length) = 0 := by
+      by_contra hq
+      rw [if_neg hq] at ho
+      exact absurd ho (by decide)
+    have hquoteF : (kQuotePrefix bs (blocksOf bs.length) = 0 ↔ stF.pc = "202") := by
+      refine ⟨fun _ => by simp [stF], fun _ => hq0⟩
     have hstep : LeanLLVM.step (stageCallsUtf8 fr.base fr.arena.win) tapeStagingFunction
         st168 = .jump stF := by
       rw [step_of_block hfind168 hcodeB]
@@ -623,7 +1095,8 @@ theorem staging_utf8_success_final (l : Limits) (bs : List UInt8) (s : Staged)
       rw [show p168.term = .condbr (.reg "%169") "202" "180" from rfl,
         JsonEntrySteps.execTerm_condbr_true heval ho]
     refine ⟨st168, stF, Path.append post (Path.step trivial hstep (Path.nil _)),
-      ?_, hpc168', hpre168, Or.inr rfl, ?_, ?_, ?_, ?_, ?_, ?_⟩
+      ?_, hpc168', hpre168, Or.inr rfl, ?_, ?_, ?_, ?_, ?_, ?_,
+      ?_, ?_, ?_, ?_, ?_⟩
     · rw [Path.length_append, Path.length_append, Path.length_append]
       simp only [Path.length, hlenT]
       have h120' : p120p.length ≤ 1 := by simpa [utf8Budget] using hlen120
@@ -641,6 +1114,17 @@ theorem staging_utf8_success_final (l : Limits) (bs : List UInt8) (s : Staged)
     · show readBytes stF.mem (fr.alloc + 80) 24 = some (limitBytes l)
       rw [show stF.mem = block168Mem st168.mem fr from by simpa [stF] using hmemB]
       exact block168Mem_limits fr st168.mem
+    · exact hcellsF
+    · show readBytes stF.mem fr.data bs.length = some bs
+      rw [show stF.mem = block168Mem st168.mem fr from by simpa [stF] using hmemB]
+      exact hdataB
+    · exact hquoteF
+    · show StageStaged bs fr stF.mem
+      rw [show stF.mem = block168Mem st168.mem fr from by simpa [stF] using hmemB]
+      exact hstagedB
+    · show readBytes stF.mem g 80 = some (sinkSource tail)
+      rw [show stF.mem = block168Mem st168.mem fr from by simpa [stF] using hmemB]
+      exact hsinkB
 
 #print axioms evalICmp_eq_if -- expected: [propext]
 #print axioms readBytes_padded_of_window -- expected: [propext, Quot.sound]
