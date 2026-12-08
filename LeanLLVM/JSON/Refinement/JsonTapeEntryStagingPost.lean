@@ -6,8 +6,9 @@ adapter passes to the producer symbol.  The entry is the walk start state at
 `fastStageFrame Limits.default bs …` (`JsonTapeEntryFrame`), and the conclusion
 is the staging chain's at that frame: the path over `stageCallsUtf8`, its
 budget, the `202` entry, block `202`'s run to `st'`, the `any_hi` value and its
-store, the walk's `WalkEntrySupply`, and the sink, writer and limits reads at
-the endpoint.
+store, the walk's `WalkEntrySupply`, the sink, writer and limits reads at the
+endpoint, and the walk's entry-position and escape-count argument cells `%170`
+and `%205`.
 
 The row's inputs are the document, the frame's arena and memory, the staging
 pre-state and stage result, the in-limit bounds, and the sink global's pinned
@@ -84,7 +85,11 @@ theorem entryStagingPost (bs : List UInt8) (s : Staged)
         some (writerBytes (fastStageFrame Limits.default bs inPtr recv out base alloc
           arena)) ∧
       readBytes st'.mem ((fastStageFrame Limits.default bs inPtr recv out base alloc
-        arena).alloc + 80) 24 = some (limitBytes Limits.default) := by
+        arena).alloc + 80) 24 = some (limitBytes Limits.default) ∧
+      lookupName st'.env "%170" =
+        some (.int 64 (BitVec.ofNat 64 (kEntryPositions bs).length)) ∧
+      lookupName st'.env "%205" =
+        some (.int 64 (BitVec.ofNat 64 (kEscapePositions bs).length)) := by
   exact staging_walk_success (bs := bs) (s := s) (mem := mem)
     (fr := fastStageFrame Limits.default bs inPtr recv out base alloc arena)
     hpre hstage hpos hmaxTokens hbound hmax hmaxlt hlen64 hbase0 halloc hbase

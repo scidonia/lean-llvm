@@ -16,8 +16,10 @@ quote accumulator decides the edge:
 Block `202`'s own seven instructions are then executed: the phi selects the
 entering edge, the store writes `%203` at `fr.tw + 64`, the sink record is
 copied and its first field replaced with `%10`, and the fourteen walk argument
-cells are bound.  The row stops at the walk call; the walk's contract and the
-post-walk status packing are above it.
+cells are bound.  Two of those cells are re-exposed individually at `st'`:
+`%170`, the entry-position argument block `168` carries, and `%205`, the escape
+count the prefix loads.  The row stops at the walk call; the walk's contract and
+the post-walk status packing are above it.
 
 **The sink inputs.**  The fixture's `@__const.leanllvm_json_tape.sink` global is
 not bound by `EntryState` and its initializer is dropped by the parser, so the
@@ -315,7 +317,8 @@ global's pinned bytes, the accepted staging chain, the UTF-8 success tail and
 block 168 reach `"202"`; the clean edge enters block 202 directly and the quote
 edge runs the prefilter, so `%203` is the model's `anyHi` on both.  Block 202's
 seven instructions then bind the twelve walk arguments at `st'`, whose
-`WalkEntrySupply` is the walk lane's entry. -/
+`WalkEntrySupply` is the walk lane's entry; `%170`'s entry-position value and
+`%205`'s escape count are read back beside it. -/
 theorem staging_walk_success (bs : List UInt8) (s : Staged)
     {fr : StageFrame Limits.default bs} {mem : Mem}
     (hpre : StagePre fr mem) (hstage : stage Limits.default bs = .ok s)
@@ -344,7 +347,11 @@ theorem staging_walk_success (bs : List UInt8) (s : Staged)
       WalkEntrySupply Limits.default bs fr st' ∧
       readBytes st'.mem (fr.alloc + 216) 80 = some (sinkBytes fr tail) ∧
       readBytes st'.mem fr.tw 64 = some (writerBytes fr) ∧
-      readBytes st'.mem (fr.alloc + 80) 24 = some (limitBytes Limits.default) := by
+      readBytes st'.mem (fr.alloc + 80) 24 = some (limitBytes Limits.default) ∧
+      lookupName st'.env "%170" =
+        some (.int 64 (BitVec.ofNat 64 (kEntryPositions bs).length)) ∧
+      lookupName st'.env "%205" =
+        some (.int 64 (BitVec.ofNat 64 (kEscapePositions bs).length)) := by
   have hnotBom := notBom_of_stage_ok hstage
   have hpre' := hpre
   obtain ⟨hdatamem, houtmem, hxcmem, hxcarrymem, hcarrymem, hdout, hdbase, hobase,
@@ -416,7 +423,11 @@ theorem staging_walk_success (bs : List UInt8) (s : Staged)
         WalkEntrySupply Limits.default bs fr st' ∧
         readBytes st'.mem (fr.alloc + 216) 80 = some (sinkBytes fr tail) ∧
         readBytes st'.mem fr.tw 64 = some (writerBytes fr) ∧
-        readBytes st'.mem (fr.alloc + 80) 24 = some (limitBytes Limits.default) := by
+        readBytes st'.mem (fr.alloc + 80) 24 = some (limitBytes Limits.default) ∧
+        lookupName st'.env "%170" =
+          some (.int 64 (BitVec.ofNat 64 (kEntryPositions bs).length)) ∧
+        lookupName st'.env "%205" =
+          some (.int 64 (BitVec.ofNat 64 (kEscapePositions bs).length)) := by
     intro sF pred v hpcF hpred hinc hv hcellsF hglobF hsinkF hstagedF hw64F hlimF
     have hglF : RegionsApart (fr.tw + 64) 4 g 80 :=
       regionsApart_tw64_global fr hgalloc
@@ -471,7 +482,7 @@ theorem staging_walk_success (bs : List UInt8) (s : Staged)
     have hvNat : (if anyHi bs then (1#32) else (0#32)).toNat =
         (if anyHi bs then (1 : Nat) else 0) := by
       split <;> simp
-    refine ⟨st', hden', hpc'.trans hpcF, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨st', hden', hpc'.trans hpcF, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · simpa [hv] using h203
     · simpa [hv, hvNat] using hstore
     · have hcount' : readBytes st'.mem fr.xcount 8 =
@@ -510,6 +521,8 @@ theorem staging_walk_success (bs : List UInt8) (s : Staged)
         (h2 := by left; omega)
         (h3 := by left; omega)]
       exact hlimF
+    · exact (hcell' "%170" (by decide) (by decide) (by decide) hcellsF.epArg)
+    · simpa using h205
   -- the clean edge
   rcases hpcC with hpc180 | hpc202
   · have hpc180L : stL.pc = "180" := hpcEq.trans hpc180
@@ -552,11 +565,12 @@ theorem staging_walk_success (bs : List UInt8) (s : Staged)
       have hinc' : phiIncoming pred stage202Phi =
           some (.imm (.int 32 (if anyHi bs then 1 else 0))) := by
         rw [← hv]; simpa [hbtrue] using hinc
-      obtain ⟨st', hden, hpc', h203, hstore, hsupply, hs80, hw64', hlim'⟩ :=
+      obtain ⟨st', hden, hpc', h203, hstore, hsupply, hs80, hw64', hlim', h170',
+        h205f⟩ :=
         finish st202 pred (if anyHi bs then 1 else 0) hpc202 hpred hinc' rfl hcells202
           hglob202 hsink202 hstaged202 hw64202 hlim202
       refine ⟨st202, st', pAll, ?_, hpc202, hden, hpc', h203, hstore, hsupply, hs80,
-        hw64', hlim'⟩
+        hw64', hlim', h170', h205f⟩
       rw [hlenAll, hlenL]
       have hbound := Nat.add_le_add hlenC hplen
       have hpb : prefilterBudget bs.length = 2 * (bs.length / 32) + 65 := rfl
@@ -581,11 +595,12 @@ theorem staging_walk_success (bs : List UInt8) (s : Staged)
       have hinc' : phiIncoming pred stage202Phi =
           some (.imm (.int 32 (if anyHi bs then 1 else 0))) := by
         rw [← hv]; simpa [hbtrue] using hinc
-      obtain ⟨st', hden, hpc', h203, hstore, hsupply, hs80, hw64', hlim'⟩ :=
+      obtain ⟨st', hden, hpc', h203, hstore, hsupply, hs80, hw64', hlim', h170',
+        h205f⟩ :=
         finish st202 pred (if anyHi bs then 1 else 0) hpc202 hpred hinc' rfl hcells202
           hglob202 hsink202 hstaged202 hw64202 hlim202
       refine ⟨st202, st', pAll, ?_, hpc202, hden, hpc', h203, hstore, hsupply, hs80,
-        hw64', hlim'⟩
+        hw64', hlim', h170', h205f⟩
       rw [hlenAll, hlenL]
       have hbound := Nat.add_le_add hlenC hplen
       have hpb : prefilterBudget bs.length = 2 * (bs.length / 32) + 65 := rfl
@@ -598,11 +613,12 @@ theorem staging_walk_success (bs : List UInt8) (s : Staged)
     have hq0 : kQuotePrefix bs (blocksOf bs.length) = 0 :=
       hquoteC.mpr (hpcEq.symm.trans hpc202L)
     have hany : anyHi bs = false := anyHi_eq_false_of_kQuotePrefix_eq_zero hq0
-    obtain ⟨st', hden, hpc', h203, hstore, hsupply, hs80, hw64', hlim'⟩ :=
+    obtain ⟨st', hden, hpc', h203, hstore, hsupply, hs80, hw64', hlim', h170',
+      h205f⟩ :=
       finish stL "168" 0 hpc202L hpreL (by simpa using phiIncoming_168) (by simp [hany])
         hcellsL hglobL hsinkL hstagedL hw64L hlimL
     refine ⟨stL, st', pL, ?_, hpc202L, hden, hpc', h203, hstore, hsupply, hs80,
-      hw64', hlim'⟩
+      hw64', hlim', h170', h205f⟩
     rw [hlenL]
     have hpb : prefilterBudget bs.length = 2 * (bs.length / 32) + 65 := rfl
     simp only [stageGateBudget, utf8Budget, tailBudgetB, block202Budget] at ⊢
