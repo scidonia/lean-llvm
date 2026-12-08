@@ -1000,7 +1000,7 @@ theorem runFuel_ret_none_of_void {calls : Calls} {f : Function}
           exact ih s' v m h
 
 /-- **`natToBytes` at eight bytes is injective below `2 ^ 64`.** -/
-theorem natToBytes8_inj {a b : Nat} (ha : a < 2 ^ 64) (hb : b < 2 ^ 64)
+theorem stagingNatToBytes8_inj {a b : Nat} (ha : a < 2 ^ 64) (hb : b < 2 ^ 64)
     (h : natToBytes a 8 = natToBytes b 8) : a = b := by
   have h1 := congrArg bytesToNat h
   rw [natToBytes_toNat, natToBytes_toNat] at h1
@@ -1009,13 +1009,13 @@ theorem natToBytes8_inj {a b : Nat} (ha : a < 2 ^ 64) (hb : b < 2 ^ 64)
   exact h1
 
 /-- A carry flag word decides its flag. -/
-theorem flagBytes_inj {a b : Bool} (h : flagBytes a = flagBytes b) : a = b := by
+theorem stagingFlagBytes_inj {a b : Bool} (h : flagBytes a = flagBytes b) : a = b := by
   have h' : natToBytes (if a then 1 else 0) 8 = natToBytes (if b then 1 else 0) 8 := h
-  have := natToBytes8_inj (by split <;> omega) (by split <;> omega) h'
+  have := stagingNatToBytes8_inj (by split <;> omega) (by split <;> omega) h'
   split at this <;> split at this <;> simp_all
 
 /-- **A carry slot's two flag words decide the pair.** -/
-theorem carrySlot_flags {a b c a' b' c' : Bool}
+theorem stagingCarrySlot_flags {a b c a' b' c' : Bool}
     (h : carrySlot a b c = carrySlot a' b' c') : a = a' ∧ b = b' := by
   have h' : flagBytes a ++ (flagBytes b ++ natToBytes (if c then 0xFFFFFFFFFFFFFFFF else 0) 8)
       = flagBytes a' ++
@@ -1026,10 +1026,10 @@ theorem carrySlot_flags {a b c a' b' c' : Bool}
   have hlen2 : (flagBytes b).length = (flagBytes b').length := by
     simp [flagBytes, natToBytes_length]
   obtain ⟨h2, -⟩ := List.append_inj hrest hlen2
-  exact ⟨flagBytes_inj h1, flagBytes_inj h2⟩
+  exact ⟨stagingFlagBytes_inj h1, stagingFlagBytes_inj h2⟩
 
 /-- **A carry slot's third word decides its in-string flag.** -/
-theorem carrySlot_inside {a b c a' b' c' : Bool}
+theorem stagingCarrySlot_inside {a b c a' b' c' : Bool}
     (h : carrySlot a b c = carrySlot a' b' c') : c = c' := by
   have h' : flagBytes a ++ (flagBytes b ++ natToBytes
         (if c then 0xFFFFFFFFFFFFFFFF else 0) 8) =
@@ -1041,13 +1041,13 @@ theorem carrySlot_inside {a b c a' b' c' : Bool}
   have hlen2 : (flagBytes b).length = (flagBytes b').length := by
     simp [flagBytes, natToBytes_length]
   obtain ⟨-, h3⟩ := List.append_inj hrest hlen2
-  have hv := natToBytes8_inj (a := if c then 0xFFFFFFFFFFFFFFFF else 0)
+  have hv := stagingNatToBytes8_inj (a := if c then 0xFFFFFFFFFFFFFFFF else 0)
     (b := if c' then 0xFFFFFFFFFFFFFFFF else 0) (by split <;> omega)
     (by split <;> omega) h3
   by_cases hc : c <;> by_cases hc' : c' <;> simp_all
 
 /-- **The two halves decide the block.** -/
-theorem block64_inj {lo hi lo' hi' : Block32} (h : block64 lo hi = block64 lo' hi') :
+theorem stagingBlock64_inj {lo hi lo' hi' : Block32} (h : block64 lo hi = block64 lo' hi') :
     lo = lo' ∧ hi = hi' := by
   unfold block64 at h
   have hlen : (List.ofFn lo).length = (List.ofFn lo').length := by simp
@@ -1241,15 +1241,15 @@ theorem masks_at_block (bs : List UInt8) {base : Nat} (ar : StageArena bs base)
       = block64 lo' hi' := by
     rw [hblock] at hblk'
     exact Option.some.inj hblk'
-  obtain ⟨hlo, hhi⟩ := block64_inj hbEq
+  obtain ⟨hlo, hhi⟩ := stagingBlock64_inj hbEq
   subst hlo; subst hhi
   have hslot : carrySlot (lastBackslash bs i) (kCarry bs i).oddRun (kCarry bs i).inside
       = carrySlot op' pp' st'.inside := by
     have h1 : kCarrySlot bs i = carrySlot op' pp' st'.inside :=
       Option.some.inj (hcarry.symm.trans hcr')
     simpa only [kCarrySlot] using h1
-  obtain ⟨hop, hpp⟩ := carrySlot_flags hslot
-  have hins := carrySlot_inside hslot
+  obtain ⟨hop, hpp⟩ := stagingCarrySlot_flags hslot
+  have hins := stagingCarrySlot_inside hslot
   have hodd'' : st'.oddRun = (lastBackslash bs i && (kCarry bs i).oddRun) := by
     rw [hod', ← hop, ← hpp]
   have hstEq : st' = kCarry bs i := by
@@ -1558,7 +1558,7 @@ private theorem escapeUnit_at_block {arena win : Nat}
     exact hblock
   have hbEq : block64 lo hi = block64 lo' hi' :=
     Option.some.inj (hblock''.symm.trans hblock')
-  obtain ⟨hlo, hhi⟩ := block64_inj hbEq
+  obtain ⟨hlo, hhi⟩ := stagingBlock64_inj hbEq
   have hloE : lo' = lo := hlo.symm
   have hhiE : hi' = hi := hhi.symm
   -- the three mask words are the caller's, read at its own state
@@ -1949,11 +1949,11 @@ def tapeStaging_refines : Prop :=
 #print axioms stageCalls_entry_b8       -- expected: [propext, Classical.choice, Quot.sound]
 #print axioms stageCalls_escape         -- expected: [propext, Classical.choice, Quot.sound]
 #print axioms runFuel_ret_none_of_void  -- expected: [propext, Classical.choice, Quot.sound]
-#print axioms natToBytes8_inj           -- expected: [propext, Classical.choice, Quot.sound]
-#print axioms flagBytes_inj             -- expected: [propext, Classical.choice, Quot.sound]
-#print axioms carrySlot_flags           -- expected: [propext, Classical.choice, Quot.sound]
-#print axioms carrySlot_inside          -- expected: [propext, Classical.choice, Quot.sound]
-#print axioms block64_inj               -- expected: [propext, Classical.choice, Quot.sound]
+#print axioms stagingNatToBytes8_inj           -- expected: [propext, Classical.choice, Quot.sound]
+#print axioms stagingFlagBytes_inj             -- expected: [propext, Classical.choice, Quot.sound]
+#print axioms stagingCarrySlot_flags           -- expected: [propext, Classical.choice, Quot.sound]
+#print axioms stagingCarrySlot_inside          -- expected: [propext, Classical.choice, Quot.sound]
+#print axioms stagingBlock64_inj               -- expected: [propext, Classical.choice, Quot.sound]
 #print axioms kCarry_succ_carry64       -- expected: [propext, Classical.choice, Quot.sound]
 #print axioms lastBackslash_succ        -- expected: [propext, Classical.choice, Quot.sound]
 #print axioms readBytes_block64         -- expected: [propext, Classical.choice, Quot.sound]
