@@ -2502,7 +2502,7 @@ private theorem stageLoop_iterate (bs : List UInt8) {base : Nat} (ar : StageAren
 /-- The gate-head and loop-head cells the loop's block-`80` steps leave alone. -/
 private def exitHeadCells : List String :=
   ["%0", "%70", "%1", "%60", "%64", "%67", "%47", "%11", "%17", "%12",
-   "%10", "%13", "%14", "%15"]
+   "%10", "%13", "%14", "%15", "%9"]
 
 /-- Every cell of `exitHeadCells` survives a block-`80` step. -/
 private theorem exitHeadCells_preserved :
@@ -2962,9 +2962,11 @@ private theorem exitEntryParams {l : Limits} {bs : List UInt8}
 `pc = "120"`, `pre = some "80"` with the staged streams, the quote accumulator
 `%88`, the entry count `%111`, the window interface `StageLoopWindow`, the ten
 argument cells the walk is called with, the writer `%10`, the three loop slots
-`%13`-`%15`, and the five policy arguments `%2`-`%6`.  The head cells are the
-gate head's own, carried along the loop's block-`80` steps; the policy arguments
-are the ABI parameters, carried from the entry state along the whole run. -/
+`%13`-`%15`, the escape count `%9`, the five policy arguments `%2`-`%6`, and the
+gate-and-loop memory frame.  The head cells are the gate head's own, carried
+along the loop's block-`80` steps; the policy arguments are the ABI parameters,
+carried from the entry state along the whole run; the frame is the gate's and
+the loop's write sets appended. -/
 theorem stageLoop_run_exit (l : Limits) (bs : List UInt8) {base : Nat}
     (ar : StageArena bs base) (fr : StageFrame l bs) (mem : Mem)
     (hpre : StagePre fr mem) (hn : bs.length ≤ 2 ^ 30 - 1)
@@ -3004,8 +3006,10 @@ theorem stageLoop_run_exit (l : Limits) (bs : List UInt8) {base : Nat}
       lookupName st.env "%3" = some (.int 64 (BitVec.ofNat 64 l.maxDepth)) ∧
       lookupName st.env "%4" = some (.int 64 (BitVec.ofNat 64 l.maxTokens)) ∧
       lookupName st.env "%5" = some (.ptr fr.recv) ∧
-      lookupName st.env "%6" = some (.int 64 (BitVec.ofNat 64 fr.cap)) := by
-  obtain ⟨memg, envg, hhead, h69g, hwin3g, -, pG, hlenG⟩ :=
+      lookupName st.env "%6" = some (.int 64 (BitVec.ofNat 64 fr.cap)) ∧
+      lookupName st.env "%9" = some (.ptr fr.xcount) ∧
+      UnchangedOutside mem st.mem (stageGateMemWrites bs fr ++ stageLoopWrites bs fr) := by
+  obtain ⟨memg, envg, hhead, h69g, hwin3g, hframeG, pG, hlenG⟩ :=
     stageGate_run_head_frame (base := fr.base) bs fr mem hpre hn hpos hmax hmaxlt hnotBom
       hbase0 halloc hbase
   obtain ⟨st, p, hlen, hpc, hpre120, hstaged, h88, h111, h69, hcellsEq, hfr⟩ :=
@@ -3022,7 +3026,7 @@ theorem stageLoop_run_exit (l : Limits) (bs : List UInt8) {base : Nat}
   unfold StageGateHead at hhead
   obtain ⟨hheadLoop, hg0, hg47, hg67, hg11, hg17, hg12, hg10⟩ := hhead
   unfold StageLoopHead at hheadLoop
-  obtain ⟨-, -, -, -, -, -, -, -, -, -, -, h70, h60, h64, -, h13, h14, h15,
+  obtain ⟨-, -, -, -, -, -, -, -, -, -, -, h70, h60, h64, h9, h13, h14, h15,
     -, -, -, -, -, -, h1⟩ := hheadLoop
   obtain ⟨hp2, hp3, hp4, hp5, hp6⟩ := exitEntryParams (l := l) fr mem
   have hpPreserved : ∀ n ∈ exitParamCells,
@@ -3052,7 +3056,9 @@ theorem stageLoop_run_exit (l : Limits) (bs : List UInt8) {base : Nat}
     hpcell (by decide) hp3,
     hpcell (by decide) hp4,
     hpcell (by decide) hp5,
-    hpcell (by decide) hp6⟩
+    hpcell (by decide) hp6,
+    (hcellsEq "%9" (by decide)).trans h9,
+    unchanged_append hframeG hfr⟩
 
 /-- **The accepted run's frame.**  The gate and the block loop write only the
 arena, the loop's streams and slots, and the header. -/
