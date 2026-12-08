@@ -231,6 +231,17 @@ write nothing and `memset` writes its bytes, while the in-module `walk_body` and
 `od_gap_recover` the fixture declares, and whatever the sink's direct calls
 reach, answer through the selection below. -/
 
+/-- The state the walk's entry block is run from: the twelve `walkArgs` cells,
+with the `@.str` symbol's address consed ahead of them.  `EntryState` binds only
+the parameters, and block `%28` stores the global `@.str` into the error record,
+so at the bare `EntryState` that store reads no value and the entry block is
+`ub`; the global's address is therefore part of the contract's premises. -/
+def delegateWalkStartState {l : Limits} {bs : List UInt8} (fr : StageFrame l bs)
+    (mem : Mem) (next : Nat) (strA : Nat) : State :=
+  { EntryState delegateFunction (walkArgs fr) mem next with
+    env := ("@.str", .ptr strA) ::
+      (EntryState delegateFunction (walkArgs fr) mem next).env }
+
 /-- The helper selection the contract is stated at.  `walk_body` answers the
 accepting status zero, and `od_gap_recover` — whose result the walk discards —
 answers like every other callee; neither moves the memory.  The sink's writes
@@ -261,12 +272,12 @@ the refusal words it left at the caller's error record `fr.alloc + 104`.  The
 record buffer and its count slot are the run's outputs — the buffer's address is
 the caller's writer's first field, which the entry supply does not name — so
 they are existentially bound. -/
-structure DelegateWalkSummary (f : Function) (l : Limits) (bs : List UInt8)
-    (fr : StageFrame l bs) (st : State) (ws : List UInt64)
+structure DelegateWalkSummary (l : Limits) (bs : List UInt8)
+    (fr : StageFrame l bs) (strA : Nat) (st : State) (ws : List UInt64)
     (status result reason offset : Nat) where
   s' : State
-  hrun : runFuel delegateWalkCalls (delegateWalkFuel bs) f
-      (EntryState f (walkArgs fr) st.mem st.next) =
+  hrun : runFuel delegateWalkCalls (delegateWalkFuel bs) delegateFunction
+      (delegateWalkStartState fr st.mem st.next strA) =
     some (.ret (some (.int 32 (BitVec.ofNat 32 status))) s'.mem)
   hstatus : status < 5
   hsink : ∃ recA, RecordsAt s'.mem recA ws
@@ -274,11 +285,17 @@ structure DelegateWalkSummary (f : Function) (l : Limits) (bs : List UInt8)
   hrefuse : readBytes s'.mem (fr.alloc + 104) 16 = some (refuseBytes result reason offset)
 
 /-- **The walk lane's entry contract.**  At the state the twelve `walkArgs` of a
-`WalkEntrySupply` produce, with the document's bytes readable at `fr.data`, the
-delegate walk — run under `delegateWalkCalls` — returns a
+`WalkEntrySupply` produce under the `@.str` binding's address `strA`, with the
+document's bytes readable at `fr.data` and the caller's writer and limit words
+readable, the delegate walk — run under `delegateWalkCalls` — returns a
 `DelegateWalkSummary`: its status word (the `range(i32 0, 5)` model), the packed
 words its sink wrote and their count, and the refusal words at the caller's
 error record `fr.alloc + 104`, within `delegateWalkFuel bs` control steps.
+
+The run starts at `delegateWalkStartState`, the entry environment with the
+`@.str` address the entry block's store reads, and the three words the entry
+block loads out of the caller's record are premises: the sink's first word (the
+writer pointer) and the two limit words the walk frame carries.
 
 This is stated, not proved: the body runs 220 blocks and calls `walk_body`, so
 the entry-to-summary row is the walk lane's C6 obligation, and the cutpoint
@@ -286,11 +303,16 @@ family discharges it and removes this axiom.  The fixture pin above is its
 evidence — the contract is stated at the function that committed text parses
 to. -/
 axiom delegateWalkEntry (l : Limits) (bs : List UInt8)
-    (fr : StageFrame l bs) (st : State)
+    (fr : StageFrame l bs) (st : State) (strA : Nat)
     (hEntry : WalkEntrySupply l bs fr st)
-    (hdata : readBytes st.mem fr.data bs.length = some bs) :
+    (hdata : readBytes st.mem fr.data bs.length = some bs)
+    (hreadTw : readBytes st.mem (fr.alloc + 216) 8 = some (natToBytes fr.tw 8))
+    (hreadTokens : readBytes st.mem (fr.alloc + 96) 8 =
+      some (natToBytes (BitVec.ofNat 64 l.maxTokens).toNat 8))
+    (hreadDepth : readBytes st.mem (fr.alloc + 88) 8 =
+      some (natToBytes (BitVec.ofNat 64 l.maxDepth).toNat 8)) :
     ∃ (ws : List UInt64) (status result reason offset : Nat),
-      Nonempty (DelegateWalkSummary delegateFunction l bs fr st ws status result
+      Nonempty (DelegateWalkSummary l bs fr strA st ws status result
         reason offset)
 
 /-! ### Axiom report -/
