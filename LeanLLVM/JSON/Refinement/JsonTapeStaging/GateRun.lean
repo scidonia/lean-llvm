@@ -262,7 +262,8 @@ def StageGateHead {l : Limits} (bs : List UInt8) (fr : StageFrame l bs)
   lookupName env "%67" = some (.ptr fr.arena.scratch) ∧
   lookupName env "%11" = some (.ptr (fr.alloc + 80)) ∧
   lookupName env "%17" = some (.ptr (fr.alloc + 216)) ∧
-  lookupName env "%12" = some (.ptr (fr.alloc + 104))
+  lookupName env "%12" = some (.ptr (fr.alloc + 104)) ∧
+  lookupName env "%10" = some (.ptr fr.tw)
 
 private def gBlockEntry : Block := tapeStagingFunction.blocks[0]'(by decide)
 
@@ -3244,7 +3245,7 @@ private theorem g_gate_armA {l : Limits} (bs : List UInt8) (fr : StageFrame l bs
     rw [step_stateAt (s := ⟨gCells56 bs fr ++ (gCells41 bs fr ++ gXA bs fr),
       gMem56 bs fr (gEntryMem fr mem), fr.alloc + 296, "73", some "56"⟩) h, gJump_eq]
     simp only [gJump, gJ, gEntryOut, gE0, gEnvAt, gGateMem]
-  refine ⟨gGateMem bs fr mem, gEnvAt bs fr (gXA bs fr), ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_⟩
+  refine ⟨gGateMem bs fr mem, gEnvAt bs fr (gXA bs fr), ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_⟩
   · refine g_gate_head bs fr mem (gEnvAt bs fr (gXA bs fr)) hn hpos hpre hsep hbase0 hbase
       ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     · show lookupName (gEnvAt bs fr (gXA bs fr)) "%79" = _
@@ -3324,6 +3325,11 @@ private theorem g_gate_armA {l : Limits} (bs : List UInt8) (fr : StageFrame l bs
     simp only [gEnvAt, gXA, gE0]
     g_strip
     rw [lookupName_cons_self]
+  · show lookupName (gEnvAt bs fr (gXA bs fr)) "%10" = _
+    simp only [gEnvAt, gXA, gE0]
+    g_strip
+    rw [lookupName_cons_self]
+    rfl
   · exact g_env69 bs fr _ hbase hn
   · exact g_window_prefix bs fr mem hpre hsep hn hbase
   · exact gGateMem_frame bs fr mem
@@ -3442,7 +3448,7 @@ private theorem g_gate_armB {l : Limits} (bs : List UInt8) (fr : StageFrame l bs
     rw [step_stateAt (s := ⟨gCells56 bs fr ++ (gCells41 bs fr ++ gXB bs fr),
       gMem56 bs fr (gEntryMem fr mem), fr.alloc + 296, "73", some "56"⟩) h, gJump_eq]
     simp only [gJump, gJ, gEntryOut, gE0, gEnvAt, gGateMem]
-  refine ⟨gGateMem bs fr mem, gEnvAt bs fr (gXB bs fr), ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_⟩
+  refine ⟨gGateMem bs fr mem, gEnvAt bs fr (gXB bs fr), ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_⟩
   · refine g_gate_head bs fr mem (gEnvAt bs fr (gXB bs fr)) hn hpos hpre hsep hbase0 hbase
       ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     · show lookupName (gEnvAt bs fr (gXB bs fr)) "%79" = _
@@ -3522,6 +3528,11 @@ private theorem g_gate_armB {l : Limits} (bs : List UInt8) (fr : StageFrame l bs
     simp only [gEnvAt, gXB, gE0]
     g_strip
     rw [lookupName_cons_self]
+  · show lookupName (gEnvAt bs fr (gXB bs fr)) "%10" = _
+    simp only [gEnvAt, gXB, gE0]
+    g_strip
+    rw [lookupName_cons_self]
+    rfl
   · exact g_env69 bs fr _ hbase hn
   · exact g_window_prefix bs fr mem hpre hsep hn hbase
   · exact gGateMem_frame bs fr mem
@@ -3628,7 +3639,7 @@ private theorem g_gate_armC {l : Limits} (bs : List UInt8) (fr : StageFrame l bs
     rw [step_stateAt (s := ⟨gCells56 bs fr ++ (gCells41 bs fr ++ gXC bs fr),
       gMem56 bs fr (gEntryMem fr mem), fr.alloc + 296, "73", some "56"⟩) h, gJump_eq]
     simp only [gJump, gJ, gEntryOut, gE0, gEnvAt, gGateMem]
-  refine ⟨gGateMem bs fr mem, gEnvAt bs fr (gXC bs fr), ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_⟩
+  refine ⟨gGateMem bs fr mem, gEnvAt bs fr (gXC bs fr), ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_⟩
   · refine g_gate_head bs fr mem (gEnvAt bs fr (gXC bs fr)) hn hpos hpre hsep hbase0 hbase
       ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     · show lookupName (gEnvAt bs fr (gXC bs fr)) "%79" = _
@@ -3708,6 +3719,11 @@ private theorem g_gate_armC {l : Limits} (bs : List UInt8) (fr : StageFrame l bs
     simp only [gEnvAt, gXC, gPreC29, gE0]
     g_strip
     rw [lookupName_cons_self]
+  · show lookupName (gEnvAt bs fr (gXC bs fr)) "%10" = _
+    simp only [gEnvAt, gXC, gPreC29, gE0]
+    g_strip
+    rw [lookupName_cons_self]
+    rfl
   · exact g_env69 bs fr _ hbase hn
   · exact g_window_prefix bs fr mem hpre hsep hn hbase
   · exact gGateMem_frame bs fr mem
@@ -3803,7 +3819,7 @@ private theorem g_gate_armD {l : Limits} (bs : List UInt8) (fr : StageFrame l bs
     rw [step_stateAt (s := ⟨gCells56 bs fr ++ (gCells41 bs fr ++ gXD bs fr),
       gMem56 bs fr (gEntryMem fr mem), fr.alloc + 296, "73", some "56"⟩) h, gJump_eq]
     simp only [gJump, gJ, gEntryOut, gE0, gEnvAt, gGateMem]
-  refine ⟨gGateMem bs fr mem, gEnvAt bs fr (gXD bs fr), ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_⟩
+  refine ⟨gGateMem bs fr mem, gEnvAt bs fr (gXD bs fr), ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_⟩
   · refine g_gate_head bs fr mem (gEnvAt bs fr (gXD bs fr)) hn hpos hpre hsep hbase0 hbase
       ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     · show lookupName (gEnvAt bs fr (gXD bs fr)) "%79" = _
@@ -3883,6 +3899,11 @@ private theorem g_gate_armD {l : Limits} (bs : List UInt8) (fr : StageFrame l bs
     simp only [gEnvAt, gXD, gPreD35, gPreC29, gE0]
     g_strip
     rw [lookupName_cons_self]
+  · show lookupName (gEnvAt bs fr (gXD bs fr)) "%10" = _
+    simp only [gEnvAt, gXD, gPreD35, gPreC29, gE0]
+    g_strip
+    rw [lookupName_cons_self]
+    rfl
   · exact g_env69 bs fr _ hbase hn
   · exact g_window_prefix bs fr mem hpre hsep hn hbase
   · exact gGateMem_frame bs fr mem

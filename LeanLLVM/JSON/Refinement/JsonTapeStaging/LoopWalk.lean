@@ -1759,7 +1759,7 @@ private theorem stageWalk_loop_head {l : Limits} (bs : List UInt8)
       lookupName st.env "%111" = some (.int 64 (BitVec.ofNat 64 (kEntryPositions bs).length)) ∧
       (∀ n ∈ walkCells, lookupName st.env n = lookupName envg n) := by
   unfold StageGateHead at hhead
-  obtain ⟨hheadg, -, -, -, -, -, -⟩ := hhead
+  obtain ⟨hheadg, -, -, -, -, -, -, -⟩ := hhead
   have hbp : 0 < blocksOf bs.length := walk_blocksOf_pos hpos
   have hloop : ∃ (memE : Mem) (envE : Env)
       (pLoop : Path (stageCalls fr.base fr.arena.win) tapeStagingFunction (fun _ => True)
@@ -1847,7 +1847,7 @@ theorem stageWalk_run_head {l : Limits} (bs : List UInt8)
     stageWalk_loop_head bs fr memg envg hhead hpos hn hsep
   have hh := hhead
   unfold StageGateHead at hh
-  obtain ⟨hheadg, hg0, hg47, hg67, hg11, hg17, hg12⟩ := hh
+  obtain ⟨hheadg, hg0, hg47, hg67, hg11, hg17, hg12, -⟩ := hh
   unfold StageLoopHead at hheadg
   obtain ⟨hle, hwin, hk0, hnxp0, hxc0, hcap, hcarry, hpair, hquote, hprev, h79, h70, h60,
     h64, h9, h13, h14, h15, h74, h75, h76, h77, h78, h16, h1⟩ := hheadg
@@ -1886,7 +1886,8 @@ private def wEnv : Env :=
    ("%78", .ptr 8376), ("%16", .ptr 8400),
    ("%1",  .int 64 (BitVec.ofNat 64 wBs.length)),
    ("%0",  .ptr 64), ("%47", .int 64 (BitVec.ofNat 64 (wBs.length + 64))),
-   ("%67", .ptr 1856), ("%11", .ptr 8272), ("%17", .ptr 8408), ("%12", .ptr 8296)]
+   ("%67", .ptr 1856), ("%11", .ptr 8272), ("%17", .ptr 8408), ("%12", .ptr 8296),
+   ("%10", .ptr 8200)]
 
 private def wAr : StageArena wBs 1024 :=
   { ep := 1024, xp := 1312, scratch := 1856, window := 1923, win := 1926,
@@ -1907,7 +1908,7 @@ private theorem wSep : StageLoopSeparated wBs wFr.arena wFr.carry wFr.xcarry
   decide
 
 private theorem wHead : StageGateHead wBs wFr wMem wEnv := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
       ?_, ?_, ?_, ?_, ?_, ?_⟩
     · decide
@@ -1941,6 +1942,7 @@ private theorem wHead : StageGateHead wBs wFr wMem wEnv := by
   · decide
   · decide
   · decide
+  · decide
 
 private theorem wPre : StagePre wFr wMem := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -1967,7 +1969,8 @@ private def mEnv : Env :=
    ("%78", .ptr 8376), ("%16", .ptr 8400),
    ("%1",  .int 64 (BitVec.ofNat 64 mBs.length)),
    ("%0",  .ptr 64), ("%47", .int 64 (BitVec.ofNat 64 (mBs.length + 64))),
-   ("%67", .ptr 2368), ("%11", .ptr 8272), ("%17", .ptr 8408), ("%12", .ptr 8296)]
+   ("%67", .ptr 2368), ("%11", .ptr 8272), ("%17", .ptr 8408), ("%12", .ptr 8296),
+   ("%10", .ptr 8200)]
 
 private def mAr : StageArena mBs 1024 :=
   { ep := 1024, xp := 1568, scratch := 2368, window := 2497, win := 2500,
@@ -1988,7 +1991,7 @@ private theorem mSep : StageLoopSeparated mBs mFr.arena mFr.carry mFr.xcarry
   decide
 
 private theorem mHead : StageGateHead mBs mFr mMem mEnv := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
       ?_, ?_, ?_, ?_, ?_, ?_⟩
     · decide
@@ -2016,6 +2019,7 @@ private theorem mHead : StageGateHead mBs mFr mMem mEnv := by
     · decide
     · decide
     · decide
+  · decide
   · decide
   · decide
   · decide
