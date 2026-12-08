@@ -6,9 +6,9 @@ adapter passes to the producer symbol.  The entry is the walk start state at
 `fastStageFrame Limits.default bs …` (`JsonTapeEntryFrame`), and the conclusion
 is the staging chain's at that frame: the path over `stageCallsUtf8`, its
 budget, the `202` entry, block `202`'s run to `st'`, the `any_hi` value and its
-store, the walk's `WalkEntrySupply`, the sink, writer and limits reads at the
-endpoint, and the walk's entry-position and escape-count argument cells `%170`
-and `%205`.
+store, the walk's `WalkEntrySupply`, the document read at the frame's `data`,
+the sink, writer and limits reads at the endpoint, and the walk's
+entry-position and escape-count argument cells `%170` and `%205`.
 
 The row's inputs are the document, the frame's arena and memory, the staging
 pre-state and stage result, the in-limit bounds, and the sink global's pinned
@@ -38,9 +38,9 @@ open LeanLLVM.Refinement.JsonScanSpec
 /-- **The staging row at the adapter's frame.**  From the fast lane's argument
 vector, the staging pre-state, the in-limit bounds and the sink global's pinned
 bytes, the staging chain reaches block `202` and its walk call: the `any_hi`
-word is the model's `anyHi` and is stored at `fr.tw + 64`, and the walk's twelve
-argument cells, the sink record, the writer words and the limits are read back
-at the block's exit. -/
+word is the model's `anyHi` and is stored at `fr.tw + 64`, and the document
+read, the walk's twelve argument cells, the sink record, the writer words and
+the limits are read back at the block's exit. -/
 theorem entryStagingPost (bs : List UInt8) (s : Staged)
     (inPtr recv out base alloc : Nat) (arena : StageArena bs base) (mem : Mem)
     (hpre : StagePre (fastStageFrame Limits.default bs inPtr recv out base alloc arena)
@@ -76,6 +76,8 @@ theorem entryStagingPost (bs : List UInt8) (s : Staged)
         some (natToBytes (if anyHi bs then 1 else 0) 4) ∧
       WalkEntrySupply Limits.default bs
         (fastStageFrame Limits.default bs inPtr recv out base alloc arena) st' ∧
+      readBytes st'.mem ((fastStageFrame Limits.default bs inPtr recv out base alloc
+        arena).data) bs.length = some bs ∧
       readBytes st'.mem ((fastStageFrame Limits.default bs inPtr recv out base alloc
         arena).alloc + 216) 80 =
         some (sinkBytes (fastStageFrame Limits.default bs inPtr recv out base alloc

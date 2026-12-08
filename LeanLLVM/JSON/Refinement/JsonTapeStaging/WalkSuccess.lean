@@ -317,8 +317,10 @@ global's pinned bytes, the accepted staging chain, the UTF-8 success tail and
 block 168 reach `"202"`; the clean edge enters block 202 directly and the quote
 edge runs the prefilter, so `%203` is the model's `anyHi` on both.  Block 202's
 seven instructions then bind the twelve walk arguments at `st'`, whose
-`WalkEntrySupply` is the walk lane's entry; `%170`'s entry-position value and
-`%205`'s escape count are read back beside it. -/
+`WalkEntrySupply` is the walk lane's entry; the document read at `fr.data` and
+the sink, writer and limits reads are carried past the block's three writes,
+and `%170`'s entry-position value and `%205`'s escape count are read back beside
+them. -/
 theorem staging_walk_success (bs : List UInt8) (s : Staged)
     {fr : StageFrame Limits.default bs} {mem : Mem}
     (hpre : StagePre fr mem) (hstage : stage Limits.default bs = .ok s)
@@ -345,6 +347,7 @@ theorem staging_walk_success (bs : List UInt8) (s : Staged)
       readBytes st'.mem (fr.tw + 64) 4 =
         some (natToBytes (if anyHi bs then 1 else 0) 4) ∧
       WalkEntrySupply Limits.default bs fr st' ∧
+      readBytes st'.mem fr.data bs.length = some bs ∧
       readBytes st'.mem (fr.alloc + 216) 80 = some (sinkBytes fr tail) ∧
       readBytes st'.mem fr.tw 64 = some (writerBytes fr) ∧
       readBytes st'.mem (fr.alloc + 80) 24 = some (limitBytes Limits.default) ∧
@@ -413,6 +416,7 @@ theorem staging_walk_success (bs : List UInt8) (s : Staged)
       WalkCells fr sF → lookupName sF.env sinkName = some (.ptr g) →
       readBytes sF.mem g 80 = some (sinkSource tail) →
       StageStaged bs fr sF.mem →
+      readBytes sF.mem fr.data bs.length = some bs →
       readBytes sF.mem fr.tw 64 = some (writerBytes fr) →
       readBytes sF.mem (fr.alloc + 80) 24 = some (limitBytes Limits.default) →
       ∃ st', denoteCode (stageCallsUtf8 fr.base fr.arena.win) stage202Instrs sF = some st' ∧
@@ -421,6 +425,7 @@ theorem staging_walk_success (bs : List UInt8) (s : Staged)
         readBytes st'.mem (fr.tw + 64) 4 =
           some (natToBytes (if anyHi bs then 1 else 0) 4) ∧
         WalkEntrySupply Limits.default bs fr st' ∧
+        readBytes st'.mem fr.data bs.length = some bs ∧
         readBytes st'.mem (fr.alloc + 216) 80 = some (sinkBytes fr tail) ∧
         readBytes st'.mem fr.tw 64 = some (writerBytes fr) ∧
         readBytes st'.mem (fr.alloc + 80) 24 = some (limitBytes Limits.default) ∧
@@ -428,7 +433,7 @@ theorem staging_walk_success (bs : List UInt8) (s : Staged)
           some (.int 64 (BitVec.ofNat 64 (kEntryPositions bs).length)) ∧
         lookupName st'.env "%205" =
           some (.int 64 (BitVec.ofNat 64 (kEscapePositions bs).length)) := by
-    intro sF pred v hpcF hpred hinc hv hcellsF hglobF hsinkF hstagedF hw64F hlimF
+    intro sF pred v hpcF hpred hinc hv hcellsF hglobF hsinkF hstagedF hdataF hw64F hlimF
     have hglF : RegionsApart (fr.tw + 64) 4 g 80 :=
       regionsApart_tw64_global fr hgalloc
     have hslF : RegionsApart (fr.tw + 64) 4 (fr.alloc + 216) 80 := by
@@ -482,7 +487,7 @@ theorem staging_walk_success (bs : List UInt8) (s : Staged)
     have hvNat : (if anyHi bs then (1#32) else (0#32)).toNat =
         (if anyHi bs then (1 : Nat) else 0) := by
       split <;> simp
-    refine ⟨st', hden', hpc'.trans hpcF, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨st', hden', hpc'.trans hpcF, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · simpa [hv] using h203
     · simpa [hv, hvNat] using hstore
     · have hcount' : readBytes st'.mem fr.xcount 8 =
@@ -506,6 +511,26 @@ theorem staging_walk_success (bs : List UInt8) (s : Staged)
       · exact (hcell' "%11" (by decide) (by decide) (by decide) hcellsF.slot80)
       · exact (hcell' "%17" (by decide) (by decide) (by decide) hcellsF.slot216)
       · exact (hcell' "%12" (by decide) (by decide) (by decide) hcellsF.slot104)
+    · -- the document read is outside the prefix's three writes
+      have hdocTw : RegionsApart fr.data bs.length (fr.tw + 64) 4 := by
+        rw [htw]
+        rcases hadata with h | h
+        · right; omega
+        · left; omega
+      have hdocSink : RegionsApart fr.data bs.length (fr.alloc + 216) 80 := by
+        rcases hadata with h | h
+        · right; omega
+        · left; omega
+      have hdocSink8 : RegionsApart fr.data bs.length (fr.alloc + 216) 8 := by
+        rcases hadata with h | h
+        · right; omega
+        · left; omega
+      rw [show st'.mem = stage202Mem3 sF fr.tw v (fr.alloc + 216) tail from hmemS]
+      rw [stage202Mem_readEq (l := Limits.default) (bs := bs) (fr := fr) (s := sF)
+        (tw := fr.tw) (v := v) (sink := fr.alloc + 216) (tail := tail)
+        (a := fr.data) (k := bs.length) (htail := htail)
+        (h1 := hdocTw) (h2 := hdocSink) (h3 := hdocSink8)]
+      exact hdataF
     · simpa using hs80
     · rw [show st'.mem = stage202Mem3 sF fr.tw v (fr.alloc + 216) tail from hmemS]
       rw [stage202Mem_readEq (l := Limits.default) (bs := bs) (fr := fr) (htail := htail)
@@ -565,12 +590,12 @@ theorem staging_walk_success (bs : List UInt8) (s : Staged)
       have hinc' : phiIncoming pred stage202Phi =
           some (.imm (.int 32 (if anyHi bs then 1 else 0))) := by
         rw [← hv]; simpa [hbtrue] using hinc
-      obtain ⟨st', hden, hpc', h203, hstore, hsupply, hs80, hw64', hlim', h170',
+      obtain ⟨st', hden, hpc', h203, hstore, hsupply, hdoc', hs80, hw64', hlim', h170',
         h205f⟩ :=
         finish st202 pred (if anyHi bs then 1 else 0) hpc202 hpred hinc' rfl hcells202
-          hglob202 hsink202 hstaged202 hw64202 hlim202
-      refine ⟨st202, st', pAll, ?_, hpc202, hden, hpc', h203, hstore, hsupply, hs80,
-        hw64', hlim', h170', h205f⟩
+          hglob202 hsink202 hstaged202 hdata202 hw64202 hlim202
+      refine ⟨st202, st', pAll, ?_, hpc202, hden, hpc', h203, hstore, hsupply, hdoc',
+        hs80, hw64', hlim', h170', h205f⟩
       rw [hlenAll, hlenL]
       have hbound := Nat.add_le_add hlenC hplen
       have hpb : prefilterBudget bs.length = 2 * (bs.length / 32) + 65 := rfl
@@ -595,12 +620,12 @@ theorem staging_walk_success (bs : List UInt8) (s : Staged)
       have hinc' : phiIncoming pred stage202Phi =
           some (.imm (.int 32 (if anyHi bs then 1 else 0))) := by
         rw [← hv]; simpa [hbtrue] using hinc
-      obtain ⟨st', hden, hpc', h203, hstore, hsupply, hs80, hw64', hlim', h170',
+      obtain ⟨st', hden, hpc', h203, hstore, hsupply, hdoc', hs80, hw64', hlim', h170',
         h205f⟩ :=
         finish st202 pred (if anyHi bs then 1 else 0) hpc202 hpred hinc' rfl hcells202
-          hglob202 hsink202 hstaged202 hw64202 hlim202
-      refine ⟨st202, st', pAll, ?_, hpc202, hden, hpc', h203, hstore, hsupply, hs80,
-        hw64', hlim', h170', h205f⟩
+          hglob202 hsink202 hstaged202 hdata202 hw64202 hlim202
+      refine ⟨st202, st', pAll, ?_, hpc202, hden, hpc', h203, hstore, hsupply, hdoc',
+        hs80, hw64', hlim', h170', h205f⟩
       rw [hlenAll, hlenL]
       have hbound := Nat.add_le_add hlenC hplen
       have hpb : prefilterBudget bs.length = 2 * (bs.length / 32) + 65 := rfl
@@ -613,11 +638,11 @@ theorem staging_walk_success (bs : List UInt8) (s : Staged)
     have hq0 : kQuotePrefix bs (blocksOf bs.length) = 0 :=
       hquoteC.mpr (hpcEq.symm.trans hpc202L)
     have hany : anyHi bs = false := anyHi_eq_false_of_kQuotePrefix_eq_zero hq0
-    obtain ⟨st', hden, hpc', h203, hstore, hsupply, hs80, hw64', hlim', h170',
+    obtain ⟨st', hden, hpc', h203, hstore, hsupply, hdoc', hs80, hw64', hlim', h170',
       h205f⟩ :=
       finish stL "168" 0 hpc202L hpreL (by simpa using phiIncoming_168) (by simp [hany])
-        hcellsL hglobL hsinkL hstagedL hw64L hlimL
-    refine ⟨stL, st', pL, ?_, hpc202L, hden, hpc', h203, hstore, hsupply, hs80,
+        hcellsL hglobL hsinkL hstagedL hdataL hw64L hlimL
+    refine ⟨stL, st', pL, ?_, hpc202L, hden, hpc', h203, hstore, hsupply, hdoc', hs80,
       hw64', hlim', h170', h205f⟩
     rw [hlenL]
     have hpb : prefilterBudget bs.length = 2 * (bs.length / 32) + 65 := rfl
