@@ -66,7 +66,7 @@ import LeanLLVM.Refinement.LoopFuel
 import LeanLLVM.JSON.Refinement.JsonS1BlocksPagePre
 import LeanLLVM.JSON.Refinement.JsonS1BlocksRefine
 
-namespace LeanLLVM.Refinement
+namespace LeanLLVM.Refinement.JsonTapeStaging
 
 set_option autoImplicit false
 set_option maxHeartbeats 0
@@ -1963,4 +1963,4 @@ def tapeStaging_refines : Prop :=
 #print axioms entryWord_at_block        -- expected: [propext, Classical.choice, Quot.sound]
 #print axioms escape_at_block           -- expected: [propext, Classical.choice, Quot.sound]
 
-end LeanLLVM.Refinement
+end LeanLLVM.Refinement.JsonTapeStaging

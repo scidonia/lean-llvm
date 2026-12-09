@@ -39,7 +39,7 @@ set_option maxRecDepth 16000
 set_option linter.unusedSimpArgs false
 set_option linter.unusedVariables false
 
-namespace LeanLLVM.Refinement
+namespace LeanLLVM.Refinement.JsonTapeStaging
 
 
 /-! ### The loop body and the write separations it needs -/
@@ -3466,4 +3466,4 @@ example : ∃ (st : State)
 
 end
 
-end LeanLLVM.Refinement
+end LeanLLVM.Refinement.JsonTapeStaging

@@ -31,6 +31,7 @@ open LeanLLVM.JSON
 open LeanLLVM.Refinement.JsonEntryIR
 open LeanLLVM.JSON.Refinement
 open LeanLLVM.JSON.Refinement.TapeEntry
+open LeanLLVM.Refinement.JsonTapeStaging
 
 /-- The eight values the adapter passes to the producer symbol: the input data
 past its header, the document length, the three limits, the record buffer, the

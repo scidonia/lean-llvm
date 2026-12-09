@@ -4,7 +4,7 @@ set_option autoImplicit false
 set_option maxHeartbeats 0
 set_option maxRecDepth 10000
 
-namespace LeanLLVM.Refinement
+namespace LeanLLVM.Refinement.JsonTapeStaging
 
 open LeanLLVM
 open LeanLLVM.Refinement.BlockEval
@@ -1520,4 +1520,4 @@ example :
 
 #print axioms stageLoop_entry
 
-end LeanLLVM.Refinement
+end LeanLLVM.Refinement.JsonTapeStaging

@@ -35,7 +35,7 @@ the model's `anyHi` values for those shapes.
 import LeanLLVM.JSON.Refinement.JsonTapeStaging.Base
 import LeanLLVM.JSON.Refinement.JsonTapePolicyDispatch
 
-namespace LeanLLVM.Refinement
+namespace LeanLLVM.Refinement.JsonTapeStaging
 
 set_option autoImplicit false
 set_option linter.unusedVariables false
@@ -712,4 +712,4 @@ theorem staging_anyhi_store_anyHi
 
 #print axioms stage202_prefix_denote
 
-end LeanLLVM.Refinement
+end LeanLLVM.Refinement.JsonTapeStaging

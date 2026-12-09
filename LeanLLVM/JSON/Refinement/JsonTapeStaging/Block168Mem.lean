@@ -40,7 +40,7 @@ observed lines are at or below `[propext, Classical.choice, Quot.sound]`.
 import LeanLLVM.JSON.Refinement.JsonTapeStaging.Base
 import LeanLLVM.JSON.Refinement.JsonSeam
 
-namespace LeanLLVM.Refinement
+namespace LeanLLVM.Refinement.JsonTapeStaging
 
 set_option autoImplicit false
 set_option linter.unusedVariables false
@@ -183,4 +183,4 @@ theorem block168Mem_tw72 {l : Limits} {bs : List UInt8} (fr : StageFrame l bs)
 #print axioms block168Mem_tw_anyHi -- expected: [propext, Classical.choice, Quot.sound]
 #print axioms block168Mem_tw72 -- expected: [propext, Classical.choice, Quot.sound]
 
-end LeanLLVM.Refinement
+end LeanLLVM.Refinement.JsonTapeStaging

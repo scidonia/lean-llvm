@@ -18,7 +18,7 @@ observed lines are at or below `[propext, Classical.choice, Quot.sound]`.
 -/
 import LeanLLVM.JSON.Refinement.JsonTapeStaging.Utf8Success
 
-namespace LeanLLVM.Refinement
+namespace LeanLLVM.Refinement.JsonTapeStaging
 
 set_option autoImplicit false
 set_option maxHeartbeats 4000000
@@ -288,4 +288,4 @@ theorem block168_empty (calls : Calls) (s : State) {l : Limits} {bs : List UInt8
 #print axioms block168_phi_run_empty -- expected: [propext, Quot.sound]
 #print axioms block168_empty -- expected: [propext, Quot.sound]
 
-end LeanLLVM.Refinement
+end LeanLLVM.Refinement.JsonTapeStaging

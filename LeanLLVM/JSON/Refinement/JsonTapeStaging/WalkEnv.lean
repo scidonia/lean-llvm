@@ -1,5 +1,5 @@
 import LeanLLVM.JSON.Refinement.JsonTapeStaging.Utf8SuccessFinal
-namespace LeanLLVM.Refinement
+namespace LeanLLVM.Refinement.JsonTapeStaging
 set_option autoImplicit false
 set_option maxRecDepth 16000
 set_option linter.unusedVariables false
@@ -524,4 +524,4 @@ theorem regionsApart_tw64_global {l : Limits} {bs : List UInt8} (fr : StageFrame
 #print axioms Path.length_envExtendTrue
 #print axioms Path.envGlobal
 
-end LeanLLVM.Refinement
+end LeanLLVM.Refinement.JsonTapeStaging

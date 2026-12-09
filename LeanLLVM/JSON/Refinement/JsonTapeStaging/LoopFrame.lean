@@ -20,7 +20,7 @@ observed set is reported there.
 import LeanLLVM.JSON.Refinement.JsonTapeStaging.LoopRun
 import LeanLLVM.JSON.Refinement.JsonTapeStaging.Utf8Refusal
 
-namespace LeanLLVM.Refinement
+namespace LeanLLVM.Refinement.JsonTapeStaging
 
 set_option autoImplicit false
 set_option maxHeartbeats 1200000
@@ -102,4 +102,4 @@ theorem stageLoop_run_refusalFrame (l : Limits) (bs : List UInt8) {base : Nat}
 
 #print axioms stageLoop_run_refusalFrame -- expected: [propext, Classical.choice, Quot.sound]
 
-end LeanLLVM.Refinement
+end LeanLLVM.Refinement.JsonTapeStaging

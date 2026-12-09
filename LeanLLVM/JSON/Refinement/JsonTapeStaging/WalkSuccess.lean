@@ -41,7 +41,7 @@ import LeanLLVM.JSON.Refinement.JsonTapeStaging.Prefilter
 import LeanLLVM.JSON.Refinement.JsonTapeStaging.WalkEnv
 import LeanLLVM.JSON.Refinement.JsonTapeStaging.WalkSupply
 
-namespace LeanLLVM.Refinement
+namespace LeanLLVM.Refinement.JsonTapeStaging
 
 set_option autoImplicit false
 set_option maxRecDepth 16000
@@ -672,4 +672,4 @@ theorem staging_walk_success (bs : List UInt8) (s : Staged)
 #print axioms stage202Mem_agree -- expected: [propext, Classical.choice, Quot.sound]
 
 
-end LeanLLVM.Refinement
+end LeanLLVM.Refinement.JsonTapeStaging

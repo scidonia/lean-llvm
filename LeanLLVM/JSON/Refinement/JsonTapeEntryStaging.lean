@@ -65,6 +65,7 @@ open LeanLLVM.Refinement.JsonUtf8Steps
 open LeanLLVM.JSON.Refinement
 open LeanLLVM.JSON.Refinement.TapeEntry
 open LeanLLVM.Refinement.JsonUtf8IR
+open LeanLLVM.Refinement.JsonTapeStaging
 
 theorem entryStaging_empty (l : Limits) (bs : List UInt8) (s : Staged)
     (m : Mem) (inPtr recv out base alloc : Nat) (arena : StageArena bs base)

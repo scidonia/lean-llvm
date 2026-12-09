@@ -36,7 +36,7 @@ consumer proving one step at the same environment applies
 import LeanLLVM.JSON.Refinement.JsonTapeStaging.Base
 import LeanLLVM.JSON.Refinement.JsonTapeStaging.Utf8Post
 
-namespace LeanLLVM.Refinement
+namespace LeanLLVM.Refinement.JsonTapeStaging
 
 set_option autoImplicit false
 set_option linter.unusedVariables false
@@ -284,4 +284,4 @@ theorem Path.length_transferStageCalls {arena win : Nat} {ok : String → Prop}
 #print axioms Path.length_transferCalls -- expected: [propext, Quot.sound]
 #print axioms Path.length_transferStageCalls -- expected: [propext, Quot.sound]
 
-end LeanLLVM.Refinement
+end LeanLLVM.Refinement.JsonTapeStaging

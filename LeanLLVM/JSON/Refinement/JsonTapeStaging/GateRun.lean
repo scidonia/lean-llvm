@@ -18,7 +18,7 @@ three zero prefix bytes plus the padded document read as one window at
 import LeanLLVM.JSON.Refinement.JsonTapeStaging.Base
 import LeanLLVM.JSON.Refinement.JsonUtf8IR
 
-namespace LeanLLVM.Refinement
+namespace LeanLLVM.Refinement.JsonTapeStaging
 
 set_option autoImplicit false
 set_option maxHeartbeats 8000000
@@ -4225,4 +4225,4 @@ example : ∃ (memg : Mem) (envg : Env),
   stageGate_run (base := w1_frame.base) w1_bs w1_frame w1_mem w1_hpre w1_hn w1_hpos w1_hmax
     w1_hmaxlt w1_hnotBom w1_hbase0 w1_halloc w1_hbase
 
-end LeanLLVM.Refinement
+end LeanLLVM.Refinement.JsonTapeStaging

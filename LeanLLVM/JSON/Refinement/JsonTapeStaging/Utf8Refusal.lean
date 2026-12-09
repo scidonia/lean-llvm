@@ -20,7 +20,7 @@ at the end of the module; the observed lines are at or below
 -/
 import LeanLLVM.JSON.Refinement.JsonTapeStaging.Utf8Post
 
-namespace LeanLLVM.Refinement
+namespace LeanLLVM.Refinement.JsonTapeStaging
 
 set_option autoImplicit false
 set_option maxHeartbeats 1200000
@@ -595,4 +595,4 @@ private theorem wUtf8_refusal_writer :
 #print axioms denote_167 -- expected: [propext, Quot.sound]
 #print axioms wUtf8_refusal_writer -- expected: [propext, Quot.sound]
 
-end LeanLLVM.Refinement
+end LeanLLVM.Refinement.JsonTapeStaging

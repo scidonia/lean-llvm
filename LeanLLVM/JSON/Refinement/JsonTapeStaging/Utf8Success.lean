@@ -36,7 +36,7 @@ import LeanLLVM.JSON.Refinement.JsonTapeStaging.Block168Mem
 import LeanLLVM.JSON.Refinement.JsonTapeStaging.Dispatch
 import LeanLLVM.JSON.Refinement.BlockEvalVector
 
-namespace LeanLLVM.Refinement
+namespace LeanLLVM.Refinement.JsonTapeStaging
 
 set_option autoImplicit false
 set_option maxHeartbeats 4000000
@@ -502,4 +502,4 @@ theorem block168_control (calls : Calls) (s : State) {l : Limits} {bs : List UIn
 #print axioms denoteCode_memset24 -- expected: [propext, Quot.sound]
 #print axioms block168_control -- expected: [propext, Quot.sound]
 
-end LeanLLVM.Refinement
+end LeanLLVM.Refinement.JsonTapeStaging
