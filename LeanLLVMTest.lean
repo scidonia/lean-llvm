@@ -1,6 +1,7 @@
 import LeanLLVMTest.Core
 import LeanLLVMTest.Refinement
 import LeanLLVMTest.Json
+import LeanLLVMTest.JsonTapeStaging
 import LeanLLVMTest.Counterexamples
 import LeanLLVMTest.Completion
 import LeanLLVMTest.TokenAssembly
