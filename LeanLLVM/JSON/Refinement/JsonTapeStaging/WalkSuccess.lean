@@ -371,9 +371,9 @@ theorem staging_walk_success (bs : List UInt8) (s : Staged)
       h111 hwindow h1 h70 h0 h2 h3 h4 h5 h6 h10 h11 h13 h14 h15 h9 h60 h64 h12 h17
       h47 h67 hframe120 htail hsink0 hgout hgbase hgalloc
   -- restart the accepted path at the global-bearing start
-  let ext := pC.envExtendTrue (walkStartState fr mem g) (walkStart_lift fr mem g)
+  let ext := Path.envExtendTrue pC (walkStartState fr mem g) (walkStart_lift fr mem g)
   have hlenProj : ext.2.1.length = pC.length :=
-    pC.length_envExtendTrue _ _
+    Path.length_envExtendTrue pC _ _
   obtain ⟨stL, pL, hLiftUp⟩ := ext
   have hLift : Lift stC stL := hLiftUp.down
   have hlenL : pL.length = pC.length := hlenProj
@@ -393,7 +393,7 @@ theorem staging_walk_success (bs : List UInt8) (s : Staged)
   have hlimL : readBytes stL.mem (fr.alloc + 80) 24 = some (limitBytes Limits.default) := by
     rw [← hmemEq]; exact hlimC
   have hglobL : lookupName stL.env sinkName = some (.ptr g) :=
-    pL.envGlobal (v := .ptr g) (walkStartState_glob fr mem g)
+    Path.envGlobal pL (v := .ptr g) (walkStartState_glob fr mem g)
   -- the carried cells at the lifted endpoint
   have hcellL (n : String) (hn : n ∈ walkRegNames) {v : Value}
       (hv : lookupName stC.env n = some v) : lookupName stL.env n = some v :=
@@ -573,7 +573,7 @@ theorem staging_walk_success (bs : List UInt8) (s : Staged)
     have hlim202 : readBytes st202.mem (fr.alloc + 80) 24 =
         some (limitBytes Limits.default) := by
       rw [hmem202]; exact hlimL
-    have hglob202 : lookupName st202.env sinkName = some (.ptr g) := pPre.envGlobal hglobL
+    have hglob202 : lookupName st202.env sinkName = some (.ptr g) := Path.envGlobal pPre hglobL
     let pAll := Path.append pL pPre
     have hlenAll : pAll.length = pL.length + pPre.length := Path.length_append _ _
     by_cases hbtrue : b = true

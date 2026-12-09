@@ -248,7 +248,7 @@ def Path.transferCalls {c1 c2 : Calls} {f : Function} {ok : String → Prop}
 def Path.transferStageCalls {arena win : Nat} {ok : String → Prop} {s e : State}
     (h : Path (stageCalls arena win) tapeStagingFunction ok s e) :
     Path (stageCallsUtf8 arena win) tapeStagingFunction ok s e :=
-  h.transferCalls (fun _ _ hstep => step_utf8_eq_of_jump hstep)
+  Path.transferCalls h (fun _ _ hstep => step_utf8_eq_of_jump hstep)
 
 /-- **The transfer preserves the path's count.**  A consumer's `p.length ≤ B`
 survives the recast: the transferred path has exactly the original length. -/
@@ -256,7 +256,7 @@ theorem Path.length_transferCalls {c1 c2 : Calls} {f : Function} {ok : String �
     {s e : State} (h : Path c1 f ok s e)
     (hs : ∀ (s s' : State), LeanLLVM.step c1 f s = .jump s' →
       LeanLLVM.step c2 f s = .jump s') :
-    (h.transferCalls hs).length = h.length := by
+    (Path.transferCalls h hs).length = h.length := by
   induction h with
   | nil s => rfl
   | step hok hstep rest ih =>
@@ -265,7 +265,7 @@ theorem Path.length_transferCalls {c1 c2 : Calls} {f : Function} {ok : String �
 /-- **The staging transfer preserves the path's count.** -/
 theorem Path.length_transferStageCalls {arena win : Nat} {ok : String → Prop}
     {s e : State} (h : Path (stageCalls arena win) tapeStagingFunction ok s e) :
-    (h.transferStageCalls (arena := arena) (win := win)).length = h.length :=
+    (Path.transferStageCalls h (arena := arena) (win := win)).length = h.length :=
   Path.length_transferCalls h _
 
 

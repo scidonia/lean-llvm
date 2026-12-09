@@ -754,7 +754,7 @@ theorem staging_utf8_success_final (l : Limits) (bs : List UInt8) (s : Staged)
         (fun r hr => houtG (g + j) (by omega) (by omega) r hr))]
     exact hsink0
   -- the gate/loop path over the resolving environment
-  let pT := pLoop.transferStageCalls
+  let pT := Path.transferStageCalls pLoop
   have hlenT : pT.length = pLoop.length := Path.length_transferStageCalls pLoop
   have hstartpc : ("120" : String) ∈ postLoopReach := by decide
   -- the UTF-8 call's branch

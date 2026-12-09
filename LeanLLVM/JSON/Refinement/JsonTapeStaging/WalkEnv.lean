@@ -389,14 +389,14 @@ noncomputable def Path.envExtendTrue {arena win : Nat} {s e : State}
   | .step hok hs rest =>
       let hex := step_agree h hs
       let t' := Classical.choose hex
-      let rest' := rest.envExtendTrue t' (Classical.choose_spec hex).2
+      let rest' := Path.envExtendTrue rest t' (Classical.choose_spec hex).2
       ⟨rest'.1, .step trivial (Classical.choose_spec hex).1 rest'.2.1, rest'.2.2⟩
 
 /-- The env-extended path has the original number of steps. -/
 theorem Path.length_envExtendTrue {arena win : Nat} {s e : State}
     (p : Path (stageCallsUtf8 arena win) tapeStagingFunction (fun _ => True) s e)
     (t0 : State) (h : Lift s t0) :
-    (p.envExtendTrue t0 h).2.1.length = p.length := by
+    (Path.envExtendTrue p t0 h).2.1.length = p.length := by
   induction p generalizing t0 with
   | nil => rfl
   | @step s s' e hok hs rest ih =>
