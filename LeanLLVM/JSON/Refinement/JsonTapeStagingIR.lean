@@ -45,6 +45,7 @@ open LeanLLVM
 open LeanLLVM.JSON
 open LeanLLVM.Refinement.JsonScanSpec
 open LeanLLVM.Refinement.JsonEntryIR
+open LeanLLVM.Refinement.JsonTapeStaging
 
 /-- The model's document refusals are the gate's, at the IR's own result.  For
 every frame satisfying `StagePre`, every refusal `r` of `stage` whose reason is

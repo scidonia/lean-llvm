@@ -8,7 +8,7 @@ proved here.
 -/
 import LeanLLVM.JSON.Refinement.JsonTapeStaging.Base
 
-namespace LeanLLVM.Refinement
+namespace LeanLLVM.Refinement.JsonTapeStaging
 
 set_option autoImplicit false
 set_option maxHeartbeats 0
@@ -1438,5 +1438,5 @@ example : ∃ (l : Limits) (bs : List UInt8) (fr : StageFrame l bs) (mem : Mem),
   exact ⟨l, bs, fr, mem, hpre, by decide, by decide, by decide⟩
 
 #print axioms staging_gate_refusals_arm1
-end LeanLLVM.Refinement
+end LeanLLVM.Refinement.JsonTapeStaging
 

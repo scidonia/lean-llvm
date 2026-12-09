@@ -28,7 +28,7 @@ quote accumulator `%121` and entry count `%111` are the ones the walk was given.
 -/
 import LeanLLVM.JSON.Refinement.JsonTapeStaging.Utf8Post
 
-namespace LeanLLVM.Refinement
+namespace LeanLLVM.Refinement.JsonTapeStaging
 
 set_option autoImplicit false
 set_option maxHeartbeats 800000
@@ -2543,4 +2543,4 @@ example :
 #print axioms kTailComplete_eq
 #print axioms if_kTailComplete_eq_if_cond
 
-end LeanLLVM.Refinement
+end LeanLLVM.Refinement.JsonTapeStaging

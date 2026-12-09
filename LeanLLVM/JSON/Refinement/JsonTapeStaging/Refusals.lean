@@ -12,7 +12,7 @@ import LeanLLVM.JSON.Refinement.JsonTapeStaging.RefusalsArm1
 import LeanLLVM.JSON.Refinement.JsonTapeStaging.RefusalsArm2
 import LeanLLVM.JSON.Refinement.JsonTapeStaging.RefusalsArm3
 
-namespace LeanLLVM.Refinement
+namespace LeanLLVM.Refinement.JsonTapeStaging
 
 set_option autoImplicit false
 
@@ -67,4 +67,4 @@ example : staging_gate_refusalsStatement := staging_gate_refusals
 
 #print axioms staging_gate_refusals
 
-end LeanLLVM.Refinement
+end LeanLLVM.Refinement.JsonTapeStaging

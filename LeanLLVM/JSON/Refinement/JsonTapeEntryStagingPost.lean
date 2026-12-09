@@ -34,6 +34,7 @@ set_option maxRecDepth 8000
 open LeanLLVM
 open LeanLLVM.JSON
 open LeanLLVM.Refinement.JsonScanSpec
+open LeanLLVM.Refinement.JsonTapeStaging
 
 /-- **The staging row at the adapter's frame.**  From the fast lane's argument
 vector, the staging pre-state, the in-limit bounds and the sink global's pinned

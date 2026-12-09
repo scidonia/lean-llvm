@@ -32,6 +32,7 @@ open LeanLLVM.JSON
 open LeanLLVM.Refinement.JsonScanSpec (blocksOf padded)
 open LeanLLVM.Refinement.JsonEntryIR (lit)
 open LeanLLVM.Refinement.JsonS1BlocksRefine (step_at execTerm_ret_int64)
+open LeanLLVM.Refinement.JsonTapeStaging
 
 namespace LeanLLVM.Refinement
 

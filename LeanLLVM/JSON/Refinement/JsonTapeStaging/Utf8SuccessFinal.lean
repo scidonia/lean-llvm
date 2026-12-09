@@ -49,7 +49,7 @@ import LeanLLVM.JSON.Refinement.JsonTapeStaging.GateRun
 import LeanLLVM.JSON.Refinement.JsonTapeValueResumeUniversal
 import LeanLLVM.JSON.Refinement.PipelineBodyFacts
 
-namespace LeanLLVM.Refinement
+namespace LeanLLVM.Refinement.JsonTapeStaging
 
 set_option autoImplicit false
 set_option maxHeartbeats 4000000
@@ -754,7 +754,7 @@ theorem staging_utf8_success_final (l : Limits) (bs : List UInt8) (s : Staged)
         (fun r hr => houtG (g + j) (by omega) (by omega) r hr))]
     exact hsink0
   -- the gate/loop path over the resolving environment
-  let pT := pLoop.transferStageCalls
+  let pT := Path.transferStageCalls pLoop
   have hlenT : pT.length = pLoop.length := Path.length_transferStageCalls pLoop
   have hstartpc : ("120" : String) ∈ postLoopReach := by decide
   -- the UTF-8 call's branch
@@ -1144,4 +1144,4 @@ theorem staging_utf8_success_final (l : Limits) (bs : List UInt8) (s : Staged)
 #print axioms stageCallsUtf8_memset24 -- expected: [propext, Classical.choice, Quot.sound]
 #print axioms staging_utf8_success_final -- expected: [propext, Classical.choice, Quot.sound]
 
-end LeanLLVM.Refinement
+end LeanLLVM.Refinement.JsonTapeStaging

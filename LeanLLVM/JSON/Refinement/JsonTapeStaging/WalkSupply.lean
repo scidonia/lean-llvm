@@ -10,7 +10,7 @@ import LeanLLVM.JSON.Refinement.JsonTapeStaging.Base
 import LeanLLVM.JSON.Refinement.JsonTapeStaging.GateRun
 import LeanLLVM.JSON.Refinement.JsonTapeStaging.LoopWalk
 
-namespace LeanLLVM.Refinement
+namespace LeanLLVM.Refinement.JsonTapeStaging
 
 set_option autoImplicit false
 set_option maxHeartbeats 8000000
@@ -208,4 +208,4 @@ example : ∃ (st : State)
 
 #print axioms staging_walk_supply  -- expected: [propext, Classical.choice, Quot.sound]
 
-end LeanLLVM.Refinement
+end LeanLLVM.Refinement.JsonTapeStaging

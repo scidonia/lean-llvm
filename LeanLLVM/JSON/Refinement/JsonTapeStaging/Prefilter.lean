@@ -32,7 +32,7 @@ reported there.
 import LeanLLVM.JSON.Refinement.JsonTapeStaging.Dispatch
 import LeanLLVM.JSON.Refinement.BlockEvalVector
 
-namespace LeanLLVM.Refinement
+namespace LeanLLVM.Refinement.JsonTapeStaging
 
 set_option autoImplicit false
 set_option maxHeartbeats 4000000
@@ -1780,4 +1780,4 @@ The observed sets are at or below `[propext, Classical.choice, Quot.sound]`. -/
 #print axioms prefilterVec_go
 #print axioms prefilterTail_go
 
-end LeanLLVM.Refinement
+end LeanLLVM.Refinement.JsonTapeStaging

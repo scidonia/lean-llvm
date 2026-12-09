@@ -8,7 +8,7 @@ block needs alongside the arm's own run, header and frame facts, and exports
 -/
 import LeanLLVM.JSON.Refinement.JsonTapeStaging.Base
 
-namespace LeanLLVM.Refinement
+namespace LeanLLVM.Refinement.JsonTapeStaging
 
 set_option autoImplicit false
 set_option maxHeartbeats 0
@@ -1714,4 +1714,4 @@ example : StagePre witFrame witMem ∧ witLimits.maxInput < 2 ^ 64 ∧
           (List.replicate 48 0)) 64 (List.replicate 296 0)) (List.replicate 547 0)⟩
 
 #print axioms staging_gate_refusals_arm3
-end LeanLLVM.Refinement
+end LeanLLVM.Refinement.JsonTapeStaging

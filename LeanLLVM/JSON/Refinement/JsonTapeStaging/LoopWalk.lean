@@ -16,7 +16,7 @@ import LeanLLVM.JSON.Refinement.JsonTapeStaging.LoopStep
 import LeanLLVM.JSON.Refinement.JsonTapeStaging.LoopExit
 import LeanLLVM.Refinement.PathTransport
 
-namespace LeanLLVM.Refinement
+namespace LeanLLVM.Refinement.JsonTapeStaging
 
 set_option autoImplicit false
 set_option maxHeartbeats 8000000
@@ -2079,4 +2079,4 @@ example : StageLoopSeparated wBs wFr.arena wFr.carry wFr.xcarry wFr.entw wFr.xco
 #print axioms stageWalk_run_head
 
 
-end LeanLLVM.Refinement
+end LeanLLVM.Refinement.JsonTapeStaging

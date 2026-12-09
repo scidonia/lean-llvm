@@ -7,7 +7,7 @@ changed.
 -/
 import LeanLLVM.JSON.Refinement.JsonTapeStaging.Base
 
-namespace LeanLLVM.Refinement
+namespace LeanLLVM.Refinement.JsonTapeStaging
 
 set_option autoImplicit false
 set_option maxHeartbeats 0
@@ -1364,4 +1364,4 @@ private theorem bomWitness :
 #print axioms bomWitness -- expected: [propext, Classical.choice, Quot.sound]
 #print axioms staging_gate_refusals_arm2          -- expected: [propext, Classical.choice, Quot.sound]
 
-end LeanLLVM.Refinement
+end LeanLLVM.Refinement.JsonTapeStaging

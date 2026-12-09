@@ -6,7 +6,7 @@ content, the statement is transcribed from `Base.lean` unchanged.
 
 import LeanLLVM.JSON.Refinement.JsonTapeStaging.Base
 
-namespace LeanLLVM.Refinement
+namespace LeanLLVM.Refinement.JsonTapeStaging
 
 set_option autoImplicit false
 set_option maxHeartbeats 8000000
@@ -1466,4 +1466,4 @@ example : stageLoop_exitStatement := stageLoop_exit
 
 #print axioms stageLoop_exit
 
-end LeanLLVM.Refinement
+end LeanLLVM.Refinement.JsonTapeStaging

@@ -34,7 +34,7 @@ import LeanLLVM.JSON.Refinement.JsonTapeProducer
 import LeanLLVM.JSON.Refinement.JsonUtf8Fused
 import LeanLLVM.Refinement.BlockEval
 
-namespace LeanLLVM.Refinement
+namespace LeanLLVM.Refinement.JsonTapeStaging
 
 set_option autoImplicit false
 set_option maxHeartbeats 800000
@@ -482,4 +482,4 @@ private theorem wUtf8_refusal :
 #print axioms denote_120 -- expected: [propext, Quot.sound]
 #print axioms findBlock_120 -- expected: [propext]
 
-end LeanLLVM.Refinement
+end LeanLLVM.Refinement.JsonTapeStaging
