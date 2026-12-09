@@ -40,6 +40,7 @@ open LeanLLVM
 open LeanLLVM.JSON
 open LeanLLVM.Refinement
 open LeanLLVM.Refinement.JsonTapeWalkIR
+open LeanLLVM.Refinement.JsonTapeStaging
 
 /-! ### The fixture -/
 
